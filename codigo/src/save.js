@@ -8,6 +8,7 @@ export const S=(()=>{const d=DEF();try{const s=JSON.parse(localStorage.getItem(K
   // sensibilidad en la escala de Valorant (0,07 grados por punto del raton), sacada de la que hubiera puesta
   if(!(d.set.sv>0))d.set.sv=+(d.set.sens*1.7189).toFixed(3);
   delete d.set.corre;
+  if(!['ffa','tdm','dom','sd','ctf'].includes(d.tipo))d.tipo='ffa';
   return d;})();
 // lo que tiene cada arma: p piezas, s camuflajes, c amuletos, k bajas hechas con ella
 export const mio=id=>S.wp[id]||(S.wp[id]={p:[],s:[],c:[],k:0});

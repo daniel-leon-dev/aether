@@ -16,6 +16,7 @@ import {Ca} from './caido.js';
 import {Se} from './senuelo.js';
 import {Ba} from './barricadas.js';
 import {WEAPONS} from './weapons.js';
+import {O} from './objetivos.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),CERO=V(),fin=Number.isFinite,r2=x=>+x.toFixed(2);
 const TZ=['normal','corredor','bomba','jefe'],FOTO=.045,ATRAS=.11;
 export const de=(g,n)=>g.ents.find(e=>e.ni===n);
@@ -94,6 +95,7 @@ export const Co={
   },
   // ---------- mensajes ----------
   rx:{
+    o:(g,r,m)=>O.rx(g,m),oe:(g,r,m)=>O.evento(g,m),
     zi:(g,r,m)=>Historia.rx(g,r,m),zh:(g,r,m)=>Horda.rx(g,r,m),
     zn:(g,r,m)=>Noche.rx(g,r,m),zy:(g,r,m)=>Astral.rx(g,r,m),
     b(g,R,m){

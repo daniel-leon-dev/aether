@@ -121,7 +121,7 @@ function solar(W){ // edificio caido: muros rotos y un trozo de planta que aguan
   escombro(W,[[-5,2.6,1.4],[-3.4,3.6,1],[3.2,3.4,1.5],[-6,-3.6,1.1]]);W.push(0,0,0,2.9);W.sandbags(4.6,-.95,3,0,3);W.pop();bidonFuego(W,5.6,-2.6);}
 
 export function construir(W){
-  W.border(34);metro(W);if(W.def.mode==='tdm')W.bases=[{x:-46,z:0},{x:46,z:0}];
+  W.border(34);metro(W);if(['tdm','dom','sd','ctf'].includes(W.def.mode))W.bases=[{x:-46,z:0},{x:46,z:0}];
   // suelos
   W.B(0,0,0,23,.05,27,'piedra',{nc:1,tint:[.95,.92,.86]});
   for(let x=-49;x<50;x+=3.4)if(Math.abs(x)>13)W.B(x,0,0,1.7,.02,.16,'blanco',{nc:1,tint:[.6,.58,.5]});for(let z=-49;z<50;z+=3.4)if(Math.abs(z)>15)W.B(0,0,z,.16,.02,1.7,'blanco',{nc:1,tint:[.6,.58,.5]});

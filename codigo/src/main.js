@@ -13,6 +13,7 @@ import {S,save,cfg} from './save.js';
 import {Z} from './zombis.js';
 import {C} from './campo.js';
 import {uno} from './duelobot.js';
+import {mapasPara,mapaPara} from './modos.js';
 import {noche,acabado} from './atmosfera.js';
 import {Fa} from './faros.js';
 import {Se} from './senuelo.js';
@@ -25,7 +26,7 @@ let gpu='desconocida';{const g=R.getContext(),x=g.getExtension('WEBGL_debug_rend
 const pm=new THREE.PMREMGenerator(R);
 const app={gpu,thumbs:{},running:false,mi:0,dirty:false};let game,ui,fx,world,studio,scale=1,paused=false,sun;
 function setLoad(t,p){$('#lt').textContent=t;$('#lb').style.transform=`scaleX(${p})`;}
-const TIPS=['En zombis empiezas con la P-19: la caja misteriosa te da un arma al azar por 950.','La Forja está en el metro: mejora el arma que llevas hasta tres veces.','En zombis, dispara a la cabeza: hace casi el triple de daño y da más oro.','Un zombi explosivo muerto entre los suyos se lleva a varios por delante.','Párate antes de disparar: corriendo, las balas no van donde apuntas.','Saca el cuchillo con el 3 para correr más.','Con Mayúsculas andas sin hacer ruido.','Pulsa V para matar de una cuchillada sin cambiar de arma.','En el campo de tiro puedes probar todas las armas antes de comprarlas.','Un tiro a la cabeza da 100 de oro; una baja normal, 50.','Haz daño con la Aether o la Vectra para cargar el núcleo y pulsa Q.','Pulsa T para ver a tu personaje mientras juegas.','El silenciador evita que salgas en el radar de los rivales.','Pulsa B en cualquier momento: la partida se para mientras compras.'];
+const TIPS=['En Dominio naces cerca de las banderas que tienes: tomar una mueve tu salida.','En Capturar la bandera, solo puntúas si la tuya está en su sitio.','En Buscar y destruir, mantén F dentro de A o de B para poner la bomba.','En zombis empiezas con la P-19: la caja misteriosa te da un arma al azar por 950.','La Forja está en el metro: mejora el arma que llevas hasta tres veces.','En zombis, dispara a la cabeza: hace casi el triple de daño y da más oro.','Un zombi explosivo muerto entre los suyos se lleva a varios por delante.','Párate antes de disparar: corriendo, las balas no van donde apuntas.','Saca el cuchillo con el 3 para correr más.','Con Mayúsculas andas sin hacer ruido.','Pulsa V para matar de una cuchillada sin cambiar de arma.','En el campo de tiro puedes probar todas las armas antes de comprarlas.','Un tiro a la cabeza da 100 de oro; una baja normal, 50.','Haz daño con la Aether o la Vectra para cargar el núcleo y pulsa Q.','Pulsa T para ver a tu personaje mientras juegas.','El silenciador evita que salgas en el radar de los rivales.','Pulsa B en cualquier momento: la partida se para mientras compras.'];
 const loading=on=>{$('#load').classList.toggle('off',!on);if(on)$('#tip').textContent=TIPS[Math.random()*TIPS.length|0];};
 // ---------- tamano y resolucion dinamica ----------
 function size(){const w=innerWidth,h=innerHeight;ponBorde(S.set.borde,w/h,h);const base=Math.min(devicePixelRatio,1.5)*(S.set.res||1);R.setPixelRatio(base*(S.set.res?1:scale));R.setSize(w,h,false);if(game){game.cam.aspect=game.vmCam.aspect=w/h;game.vmCam.updateProjectionMatrix();game.cam.updateProjectionMatrix();}const ph=h*R.getPixelRatio();glowMat().uniforms.h.value=ph*.6;fx?.height(ph*.6);if(world?.wx)world.wx.material.uniforms.h.value=ph*.6;}
@@ -70,7 +71,7 @@ canvas.addEventListener('pointerdown',e=>{if(!app.running||paused)startDrag(e);}
 function startDrag(e){if(!studio)return;studio.drag=true;studio.lx=e.clientX;studio.ly=e.clientY;}addEventListener('pointermove',e=>{if(studio?.drag){const d=(e.clientX-studio.lx)*.008;studio.yaw+=d;studio.vy=d*.6;studio.pit=clamp(studio.pit+(e.clientY-studio.ly)*.005,-.9,.9);studio.lx=e.clientX;studio.ly=e.clientY;}});addEventListener('pointerup',()=>{if(studio)studio.drag=false;});
 // ---------- cargar mapa ----------
 async function loadMap(i){
-  app.mi=i;const d=app.def=MAPS[i];loading(true);setLoad('Construyendo '+d.name,.15);await wait();await wait();
+  app.mi=i;const modo=i<ZOM&&(net.on?net.op.modo:S.tipo),d=app.def=modo?{...MAPS[i],mode:modo}:MAPS[i];loading(true);setLoad('Construyendo '+d.name,.15);await wait();await wait();
   if(world){fx.root.removeFromParent();for(const e of game.ents)e.ch?.root.removeFromParent();world.dispose();sun?.shadow.map?.dispose();world.env?.dispose();world.sky?.dispose();}
   const w=world=new World(d,S.set.q);w.build();setLoad('Calculando la luz',.45);await wait();for(const k in w.groups)if(k!=='luz'&&k!=='agua'){pbr(k);}await wait();w.finish();setLoad('Enseñando el mapa a los rivales',.7);await wait();w.nav();
   const s=w.scene,k=d.sky;w.sky=skyTexture(k);w.env=pm.fromEquirectangular(w.sky);s.background=w.sky;s.environment=w.env.texture;s.environmentIntensity=d.envI;game.vm.environment=w.env.texture;s.fog=new THREE.FogExp2(d.fog[0],d.fog[1]*.8);
@@ -103,7 +104,7 @@ function drawGame(){
 // ---------- flujo ----------
 const lock=()=>{try{const p=canvas.requestPointerLock({unadjustedMovement:true});p?.catch?.(()=>{try{canvas.requestPointerLock()?.catch?.(()=>needClick());}catch{needClick();}});}catch{needClick();}};
 const needClick=()=>{if(app.running&&!document.pointerLockElement&&!paused&&game.state!=='end'&&!app.test){paused=true;ui.pause();}};
-app.play=i=>{if(net.sala)net.sal();initAudio();document.documentElement.requestFullscreen?.().catch(()=>{});begin(i,false);};app.next=()=>app.mi===ZOM?begin(ZOM,false):begin((app.mi+1)%ZOM,true);
+app.play=i=>{if(net.sala)net.sal();if(i<ZOM)i=mapaPara(S.tipo,i);initAudio();document.documentElement.requestFullscreen?.().catch(()=>{});begin(i,false);};app.next=()=>app.mi===ZOM?begin(ZOM,false):begin(app.siguiente(),true);app.siguiente=()=>{const L=mapasPara(S.tipo),i=L.findIndex(([j])=>j===app.mi);return L[(i+1)%L.length][0];};
 app.resume=()=>{paused=false;ui.show(null);suspend(false);lock();};
 // menu del campo de tiro: elegir prueba y ver marcas
 app.campo=()=>{paused=true;game.keys={};document.exitPointerLock?.();ui.campo();};app.tiro=()=>app.play(TIRO);app.uno=()=>app.play(ARENA+uno().map);app.prueba=m=>{C.modo(game,m);game.campo.res=null;app.resume();};

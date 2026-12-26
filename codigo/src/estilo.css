@@ -60,6 +60,9 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 .sg button:hover {border-color:var(--borde);background:#26345a}
 .sg button.on {background:var(--hielo2);border-color:var(--hielo);font-weight:600}
 .sg.tres {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sg.modos {display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.sg.modos button {grid-column:span 2}
+.sg.modos button:nth-child(n+4) {grid-column:span 3}
 .sg.mapas {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .mapas button {display:grid;align-content:start;padding:0;overflow:hidden;text-align:left}
 .mapas img {display:block;width:100%;aspect-ratio:16/7;object-fit:cover;filter:brightness(.72);transition:filter var(--t)}
@@ -104,8 +107,8 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #menu .der header p {margin-top:4px;color:var(--mu)}
 #menu .ops {flex:0 1 auto;min-height:0;overflow-y:auto;padding:4px 20px 16px;border-bottom:1px solid var(--linea)}
 #menu .op {grid-template-columns:92px minmax(0,1fr);gap:6px 12px;margin-top:10px;line-height:1.2}
-#menu .op:has(.mapas) {grid-template-columns:1fr}
-#menu .op:has(.mapas)>span {position:absolute;clip-path:inset(50%)}
+#menu .op:has(.mapas),#menu .op:has(.modos) {grid-template-columns:1fr}
+#menu .op:has(.mapas)>span,#menu .op:has(.modos)>span {position:absolute;clip-path:inset(50%)}
 #menu .mapas img {aspect-ratio:16/6}
 #menu .sg:not(.mapas) button {padding-inline:3px}
 #menu .ops .note {margin-top:14px}
@@ -343,6 +346,25 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #hm.h i {background:var(--oro)}
 #hm.k i {width:14px;height:3px;background:#ff4a34}
 #en {position:absolute;left:50%;top:calc(50% + 44px);transform:translateX(-50%);color:#ffa596;font-weight:600}
+/* objetivos de Dominio, Buscar y destruir y Capturar la bandera */
+#marcas>div {position:absolute;left:0;top:0;display:grid;justify-items:center;gap:3px;--c:#c9d2e6;--p:var(--c)}
+#marcas .a {--c:#4f9dff}
+#marcas .e {--c:#ff5b47}
+#marcas .q0 {--p:#4f9dff}
+#marcas .q1 {--p:#ff5b47}
+#marcas i {position:relative;display:grid;place-items:center;width:34px;height:34px;font:700 1.300rem/1 var(--tit);color:#fff;border-radius:50%;background:radial-gradient(#0b101ee0 60%,transparent 62%),conic-gradient(var(--p) calc(var(--q,0)*360deg),color-mix(in srgb,var(--c) 45%,transparent) 0);box-shadow:inset 0 0 0 2px var(--c)}
+#marcas .q0 i,#marcas .q1 i {box-shadow:none;background:radial-gradient(color-mix(in srgb,var(--c) 55%,#0b101e) 60%,transparent 62%),conic-gradient(var(--p) calc(var(--q,0)*360deg),#ffffff40 0)}
+#marcas span {padding:0 6px;font-size:.8rem;font-weight:600;white-space:nowrap;background:#0b101eb0;border-radius:3px}
+#marcas .f span {display:none}
+#marcas .f i {width:28px;height:28px;font-size:1.050rem}
+#marcas .ap {opacity:.35}
+#obj {position:absolute;top:78px;left:50%;transform:translateX(-50%);padding:2px 12px;font-size:.92rem;font-weight:600;white-space:nowrap;background:#0b101ec4;border-radius:3px}
+#acc {position:absolute;left:50%;top:60%;transform:translateX(-50%);min-width:250px;padding:8px 16px 10px;text-align:center;font-weight:600;white-space:nowrap;background:#0b101ee6;border-radius:var(--r)}
+#acc .bar {margin-top:7px}
+#acc .bar i {background:var(--laton);transform:scaleX(0)}
+#banda {position:absolute;left:0;right:0;top:30%;padding:14px 0 16px;text-align:center;font:700 3.200rem/1.05 var(--tit);color:var(--hielo);background:linear-gradient(90deg,transparent,#0b101ed9 25% 75%,transparent)}
+#banda.mal {color:#ff9a8a}
+#banda small {display:block;margin-top:5px;font:600 1.1rem var(--ui);color:var(--tx)}
 #tags b {position:absolute;left:0;top:0;padding-bottom:9px;font-size:.86rem;font-weight:600;color:var(--hielo);white-space:nowrap}
 #tags b::after {content:"";position:absolute;left:50%;bottom:2px;margin-left:-4px;border:4px solid transparent;border-top-color:currentColor;border-bottom:0}
 #pop {position:absolute;left:50%;top:63%;transform:translateX(-50%);text-align:center;white-space:nowrap}
