@@ -5,6 +5,7 @@ import {THREE,clamp,lerp,rand,angDiff} from './util.js';
 import {sfx} from './audio.js';
 import {net,D} from './duelo.js';
 import {Z} from './zombis.js';
+import {WEAPONS} from './weapons.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),CERO=V(),fin=Number.isFinite,r2=x=>+x.toFixed(2);
 const TZ=['normal','corredor','bomba','jefe'],FOTO=.045,ATRAS=.11;
 export const de=(g,n)=>g.ents.find(e=>e.ni===n);
@@ -118,6 +119,15 @@ export const Co={
     zl(g){if(g.z&&!g.p.alive&&g.state==='play')Z.levanta(g);},
     za(g,R,m){if(g.z&&!g.z.abre.has(m.k))Z.abre(g,m.k);},
     zc(g,R,m){const q=g.w.puestos[m.i|0];if(g.z&&q?.t==='caja')g.z.caja.sig=q;},
+    // el compañero abre la caja: aqui sale lo mismo. Si la habeis abierto a la vez, vale la del anfitrion y al otro se le devuelve
+    zq(g,R,m){
+      const c=g.z?.caja;
+      if(!c||!Z.deCaja(m.id))return;
+      if(c.st!=='quieta'&&!c.aj){if(net.host)return;g.z.oro+=c.q.p;}
+      c.usos++;Z.gira(g,m.id,true);
+    },
+    zt(g){if(g.z)Z.vacia(g);},
+    zw(g,R,m){if(g.z&&!g.z.forja&&Object.hasOwn(WEAPONS,m.id))Z.funde(g,m.id,true);},
     zs(g,R,m){if(!g.z||net.host||![m.x,m.y,m.z].every(fin))return;Z.suelta(g,V(m.x,m.y,m.z),m.k,m.n);},
     zp(g,R,m){const i=g.z?g.z.suelta.findIndex(o=>o.n===m.n):-1;if(i>=0)Z.recoge(g,i,R);},
     zv(g,R){if(g.z&&net.host)Z.aparta(g,R);},
