@@ -1,3 +1,4 @@
+import {DOMINIO} from './dominio.js';
 import {visor} from './miras.js';
 import {THREE,clamp} from './util.js';
 import {S,save,cfg,mio} from './save.js';
@@ -153,7 +154,11 @@ export class UI{
         // en una sala con armas igualadas solo cuenta la mira
         ...(net.justo?[]:[parte('boca','Cañón'),parte('bajo','Empuñadura'),parte('carg','Cargador')])
       ].filter(q=>canAttach(id,q.k));
-      if(!net.justo)partes.push({k:'esp',n:'Pieza especial',pon:ESP[id][c.esp]?.name,L:Object.entries(ESP[id]).map(([k,x])=>it('esp',k,px(x),c.esp===k,M.p.includes(k)))});
+      if(!net.justo)partes.push({k:'esp',n:'Pieza especial',pon:ESP[id][c.esp]?.name,
+        nota:'Elige una pieza. Las dos de dominio se ganan gratis con las bajas de esta arma.',
+        L:Object.entries(ESP[id]).map(([k,x])=>it('esp',k,px(x),c.esp===k,
+          x.baj?M.k>=x.baj:M.p.includes(k),null,x.baj?nf(M.k)+' / '+x.baj+' bajas · Gratis':''))
+      });
       const aspecto=[
         {k:'pintura',n:'Pintura',pon:SKINS[skin]?.name,L:Object.entries(SKINS).map(([k,x])=>it('skin',k,x,skin===k,!x.price||M.s.includes(k),x.css))},
         {k:'camo',n:'Camuflaje animado',pon:CAMOS[skin]?.name,nota:sig?`Se desbloquean con bajas de esta arma. Llevas ${nf(M.k)}; el siguiente es ${sig.name}, con ${nf(sig.baj)}.`:'',L:camos.map(([k,x])=>it('camo',k,x,skin===k,M.s.includes(k),camoCss(k),M.k<x.baj?`${nf(M.k)} / ${nf(x.baj)} bajas`:''))},
@@ -178,6 +183,7 @@ export class UI{
         </div>
         <div class="ft">${boton}</div></div>
       <div class="cu"><nav class="lados">${[['partes','Accesorios'],['aspecto','Aspecto']].filter(([k])=>k==='aspecto'||partes.length).map(([k,n])=>`<button data-a="lado" data-v="${k}" class="${k===lado?'on':''}" aria-pressed="${k===lado}">${n}</button>`).join('')}</nav>
+      ${lado==='partes'?`<p class="note"><b>De serie</b> · ${DOMINIO[id].nota}</p>`:''}
       ${H.map(q=>`<section class="hue"><button data-a="abre" data-v="${q.k}" aria-expanded="${q.k===ab}"><span>${q.n}</span><b>${q.pon||'Sin poner'}</b><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500l5 5 5-5"/></svg></button>${q.k===ab?`${q.nota?`<p class="note">${q.nota}</p>`:''}<div class="gr b">${q.L.join('')}</div>`:''}</section>`).join('')}
       <p class="note">${net.justo&&lado==='partes'?'En esta sala las armas van igualadas: solo puedes cambiar la mira.':'Pulsa algo para probarlo en el arma. No gastas oro hasta que le das a Comprar.'}</p></div>`;
       this.abierto=ab;this.app.preview(id,ve);}
@@ -197,7 +203,11 @@ export class UI{
   pause(){this.show('pau');const g=this.app.game;$('#pau').innerHTML=`<div class="box pausa"><h2>Pausa</h2><p class="note">${this.app.def.name}, ${modeN[g.mode].toLowerCase()}.${g.net?' La partida sigue en marcha.':''}</p><div class="acts"><button class="p" data-a="resume">Seguir jugando</button>${g.campo?'<button data-a="campo">Elegir prueba</button>':''}${g.z?'':'<button data-a="arm">Armería</button>'}<button data-a="set">Ajustes</button><button data-a="ctl">Controles</button><button class="sal" data-a="quit">Salir al menú</button></div></div>`;}
   // de que va cada cosa que se puede pulsar en la armeria: hueco, lista de lo comprado, precio y si ya es tuya
   pieza(a,v){const id=this.sel,M=mio(id),q=(k,L,x,p,has)=>({a,v,k,L,x,p,has:has||L.includes(v)||!p});if(a==='gear')return q('',S.gear,GEAR[v],GEAR[v].price);if(a==='efecto')return q('',S.efs,EFECTOS[v],EFECTOS[v].price);
-    if(a==='skin')return q('skin',M.s,SKINS[v],SKINS[v].price);if(a==='camo')return{...q('skin',M.s,CAMOS[v],CAMOS[v].price),faltan:Math.max(0,CAMOS[v].baj-M.k)};if(a==='charm')return q('charm',M.c,CHARMS[v],CHARMS[v].price);if(a==='esp')return q('esp',M.p,ESP[id][v],precio(id,ESP[id][v]));
+    if(a==='skin')return q('skin',M.s,SKINS[v],SKINS[v].price);if(a==='camo')return{...q('skin',M.s,CAMOS[v],CAMOS[v].price),faltan:Math.max(0,CAMOS[v].baj-M.k)};if(a==='charm')return q('charm',M.c,CHARMS[v],CHARMS[v].price);if(a==='esp'){
+      const x=ESP[id][v],item=q('esp',M.p,x,precio(id,x));
+      if(x.baj){item.faltan=Math.max(0,x.baj-M.k);item.has=!item.faltan;}
+      return item;
+    }
     if(a==='optic')return q('optic',M.p,OPTICS[v],OPTICS[v].price?precio(id,OPTICS[v]):0,(WEAPONS[id].optic||'hierro')===v);if(a.startsWith('part-')){const k=a.slice(5);return q(k,M.p,PARTS[k][v],precio(id,PARTS[k][v]));}return null;}
   // lo que estas viendo sin haberlo comprado, con su boton
   compra(){const q=this.pieza(this.pr.a,this.pr.v),own=!q.k||S.w.includes(this.sel),no=!own?'Antes compra el arma':q.has?'':q.faltan?`Te faltan ${nf(q.faltan)} bajas`:S.gold<q.p?`Te faltan ${$$(q.p-S.gold)}`:'';
@@ -223,7 +233,7 @@ export class UI{
     if(a==='gear')this.armory();if(a==='efecto'){S.ef=v;save();this.armory();}
     if(!own)return;const M=mio(this.sel);if(a==='skin'&&this.buyThen(M.s,v,SKINS[v].price)){c.skin=v;this.ch();}
     if(a==='camo'&&(M.s.includes(v)||M.k>=CAMOS[v].baj)&&this.buyThen(M.s,v,CAMOS[v].price)){c.skin=v;this.ch();}
-    if(a==='esp'){if(c.esp===v){delete c.esp;this.ch();}else if(this.buyThen(M.p,v,precio(this.sel,ESP[this.sel][v]))){c.esp=v;this.ch();}}
+    if(a==='esp'){if(M.k<(ESP[this.sel][v].baj||0))return;if(c.esp===v){delete c.esp;this.ch();}else if(this.buyThen(M.p,v,precio(this.sel,ESP[this.sel][v]))){c.esp=v;this.ch();}}
     if(a==='optic'){const d=WEAPONS[this.sel].optic||'hierro';if(d===v||this.buyThen(M.p,v,precio(this.sel,OPTICS[v]))){c.optic=v;this.ch();}}
     if(a.startsWith('part-')){const k=a.slice(5);if(c[k]===v){delete c[k];this.ch();}else if(this.buyThen(M.p,v,precio(this.sel,PARTS[k][v]))){c[k]=v;this.ch();}}
     if(a==='charm'){if(c.charm===v){delete c.charm;this.ch();}else if(this.buyThen(M.c,v,CHARMS[v].price)){c.charm=v;this.ch();}}}
