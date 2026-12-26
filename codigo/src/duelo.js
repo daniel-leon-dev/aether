@@ -136,7 +136,7 @@ export const D={
     if(e.player&&g.z&&by.jefe&&!(e.prot>0))Z.empuje(e,by,s.name);
     g.damage(e,clamp(num(m.q),0,e.player?999:1e6),by,!!m.h,o,s,true);},
   m(g,R,m){const o=F3(m.o),e=de(g,m.i),by=de(g,m.u)||e;if(!o||!e?.alive||!(e.rem||e.aj))return;e.tm=performance.now()/1000;const s=m.w&&Object.hasOwn(WEAPONS,m.w)?m.w:undefined;if(by===g.p){g.ui.hit(!!m.h,true);sfx.hit(!!m.h);}g.kill(e,by,!!m.h,o,{name:String(m.n||'').slice(0,40),id:s,snd:s&&WEAPONS[s].snd,muro:by===g.p&&performance.now()-(e.muro||0)<1500});},
-  k(g,R,m){sfx.beep(false);if(net.juntos)return g.ui.toast(R.name+(m.k==='mortero'?' ha pedido un mortero':' tiene el radar activo'));g.ui.toast(m.k==='mortero'?'¡Mortero enemigo! Muévete':'El rival tiene el radar activo');},
+  k(g,R,m){sfx.beep(false);if(net.juntos)return g.ui.toast(R.name+(m.k==='mortero'?' ha pedido un mortero':m.k==='blindaje'?' ha activado el blindaje':' tiene el radar activo'));g.ui.toast(m.k==='blindaje'?'El rival ha activado el blindaje':m.k==='mortero'?'¡Mortero enemigo! Muévete':'El rival tiene el radar activo');},
   z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.l))return;for(const q of m.l){const e=Array.isArray(q)&&de(g,q[0]);if(e){e.k=q[1]|0;e.d=q[2]|0;e.hs=q[3]|0;}}if(Array.isArray(m.sc))g.scores=m.sc.slice(0,2).map(x=>x|0);g.finish();},
   // ---------- mover al rival en pantalla: se le pinta unas centesimas atras para que vaya suave ----------
   mueve(g,e,dt){if(!e.alive){e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});return;}

@@ -8,24 +8,24 @@ import {ARMAS2,ESP2,TINTE,disparo,modelos} from './arsenal.js';
 export {JUEGOS} from './arsenal.js';
 // ---------- DATOS ----------  dmg por bala, rof disparos/min, sp dispersion cadera, rec retroceso
 export const WEAPONS={
- aether:{name:'AETHER',cls:'firma',slot:1,type:'Rifle insignia · solo tuyo',price:0,dmg:34,rof:640,mag:32,rel:2.0,sp:.026,rec:.9,rng:70,auto:1,mv:.95,ads:.2,own:1,arc:1,snd:{pitch:1.12,body:1.1,arc:1},optic:'nucleo'},
- vectra:{name:'VECTRA',cls:'firma',slot:2,type:'Pistola insignia · solo tuya',price:0,dmg:48,rof:330,mag:12,rel:1.35,sp:.02,rec:1.5,rng:42,mv:1.03,ads:.13,own:1,arc:1,snd:{pitch:1.35,body:.8,arc:1}},
- p19:{name:'P-19',cls:'pistolas',slot:2,type:'Pistola semiautomática',price:400,dmg:28,rof:430,mag:17,rel:1.3,sp:.018,rec:.8,rng:34,mv:1.05,ads:.12,snd:{pitch:1.45,body:.6}},
- cobra:{name:'Cobra .50',cls:'pistolas',slot:2,type:'Pistola pesada',price:1400,dmg:62,rof:210,mag:7,rel:1.6,sp:.024,rec:2.6,rng:48,mv:1.02,ads:.16,snd:{pitch:.95,body:1.2}},
- vibora:{name:'Víbora 9',cls:'subfusiles',slot:1,type:'Subfusil compacto',price:1200,dmg:24,rof:850,mag:30,rel:1.6,sp:.03,rec:.62,rng:30,auto:1,mv:1.05,ads:.14,snd:{pitch:1.4,body:.65}},
- px90:{name:'PX-90',cls:'subfusiles',slot:1,type:'Subfusil bullpup',price:2200,dmg:22,rof:930,mag:50,rel:2.2,sp:.032,rec:.55,rng:32,auto:1,mv:1.03,ads:.16,snd:{pitch:1.5,body:.6}},
- trueno:{name:'Trueno 12',cls:'escopetas',slot:1,type:'Escopeta de corredera',price:1800,dmg:15,pel:9,rof:75,mag:7,rel:2.6,sp:.07,rec:3.4,rng:15,mv:1,ads:.19,snd:{pitch:.72,body:1.7},pump:1},
- ak47:{name:'AK-47',cls:'asalto',slot:1,type:'Fusil de asalto automático',price:2000,dmg:36,rof:600,mag:30,rel:2.2,sp:.032,rec:1.35,rng:58,auto:1,mv:.96,ads:.21,snd:{pitch:.92,body:1.2}},
- arc6:{name:'ARC-6',cls:'asalto',slot:1,type:'Fusil de asalto automático',price:2600,dmg:30,rof:720,mag:30,rel:1.9,sp:.027,rec:.85,rng:60,auto:1,mv:.97,ads:.19,snd:{pitch:1.08,body:1}},
- halcon:{name:'Halcón SPR',cls:'precisión',slot:1,type:'Tirador semiautomático',price:3600,dmg:66,rof:260,mag:12,rel:2.3,sp:.05,rec:2.1,rng:120,mv:.93,ads:.27,snd:{pitch:.88,body:1.4},optic:'x4'},
- boreal:{name:'Boreal .338',cls:'precisión',slot:1,type:'Francotirador de cerrojo',price:4800,dmg:125,rof:46,mag:5,rel:2.9,sp:.09,rec:4.2,rng:200,mv:.9,ads:.33,snd:{pitch:.68,body:2},optic:'x8',bolt:1},
- m250:{name:'M250 Titán',cls:'ligeras',slot:1,type:'Ametralladora ligera',price:4200,dmg:32,rof:690,mag:100,rel:4.2,sp:.042,rec:1.05,rng:64,auto:1,mv:.86,ads:.32,snd:{pitch:.85,body:1.3}},
- rpg:{name:'RPG-7',cls:'lanzadores',slot:1,type:'Lanzacohetes',price:7500,dmg:160,rof:40,mag:1,rel:2.8,sp:.02,rec:4,rng:80,mv:.88,ads:.3,rocket:1,snd:{pitch:.6,body:1.6}},
- gemelas:{name:'Gemelas P-19',cls:'pistolas',slot:2,type:'Dos pistolas a la vez',price:12000,dmg:26,rof:700,mag:34,rel:2.1,sp:.034,rec:.75,rng:30,mv:1.03,ads:.14,snd:{pitch:1.4,body:.65},sin:['optic','boca','bajo']},
- eclipse:{name:'Eclipse',cls:'precisión',slot:1,type:'Cañón de riel · atraviesa a todos los que pille',price:45000,dmg:118,rof:58,mag:4,rel:2.7,sp:.06,rec:3.6,rng:220,mv:.9,ads:.32,perf:9,haz:'#b06aff',snd:{pitch:1.9,body:1.7,arc:1},optic:'x4',sin:['boca']},
- ciclon:{name:'Ciclón M134',cls:'ligeras',slot:1,type:'Ametralladora giratoria · tarda en arrancar',price:60000,dmg:21,rof:1350,mag:200,rel:5,sp:.05,rec:.42,rng:55,auto:1,giro:1,mv:.76,ads:.36,snd:{pitch:1.15,body:.8},sin:['optic','boca','bajo']},
- ballesta:{name:'Ballesta Nébula',cls:'lanzadores',slot:1,type:'Virotes que explotan al clavarse',price:20000,dmg:78,rof:60,mag:1,rel:1.35,sp:.012,rec:1.6,rng:90,mv:.98,ads:.2,virote:1,rad:3.8,snd:{pitch:1,body:1},optic:'punto',sin:['boca','bajo','carg']},
- dragon:{name:'Dragón',cls:'fuego',slot:1,type:'Lanzallamas de corto alcance · deja ardiendo',price:30000,dmg:12,rof:900,mag:90,rel:3,sp:.09,rec:.12,rng:9,auto:1,llama:1,fuego:24,mv:.92,ads:.25,snd:{pitch:1,body:1},sin:['optic','boca','bajo']},
+ aether:{name:'AETHER',cls:'firma',slot:1,type:'Rifle insignia · solo tuyo',price:0,dmg:32,rof:640,mag:32,rel:2.0,sp:.026,rec:.9,rng:42,auto:1,mv:.95,ads:.2,own:1,arc:1,snd:{pitch:1.12,body:1.1,arc:1},optic:'nucleo'},
+ vectra:{name:'VECTRA',cls:'firma',slot:2,type:'Pistola insignia · solo tuya',price:0,dmg:48,rof:350,mag:12,rel:1.35,sp:.02,rec:1.5,rng:34,mv:1.03,ads:.13,own:1,arc:1,snd:{pitch:1.35,body:.8,arc:1}},
+ p19:{name:'P-19',cls:'pistolas',slot:2,type:'Pistola semiautomática',price:400,dmg:28,rof:460,mag:17,rel:1.3,sp:.018,rec:.8,rng:30,mv:1.05,ads:.12,snd:{pitch:1.45,body:.6}},
+ cobra:{name:'Cobra .50',cls:'pistolas',slot:2,type:'Pistola pesada',price:1400,dmg:60,rof:200,mag:7,rel:1.6,sp:.024,rec:2.6,rng:40,mv:1.02,ads:.16,snd:{pitch:.95,body:1.2}},
+ vibora:{name:'Víbora 9',cls:'subfusiles',slot:1,type:'Subfusil compacto',price:1200,dmg:25,rof:850,mag:30,rel:1.6,sp:.03,rec:.62,rng:14,auto:1,mv:1.05,ads:.14,snd:{pitch:1.4,body:.65}},
+ px90:{name:'PX-90',cls:'subfusiles',slot:1,type:'Subfusil bullpup',price:2200,dmg:25,rof:860,mag:50,rel:2.2,sp:.032,rec:.55,rng:18,auto:1,mv:1.03,ads:.16,snd:{pitch:1.5,body:.6}},
+ trueno:{name:'Trueno 12',cls:'escopetas',slot:1,type:'Escopeta de corredera',price:1800,dmg:18,pel:9,rof:75,mag:7,rel:2.6,sp:.045,rec:3.4,rng:15,mv:1,ads:.19,snd:{pitch:.72,body:1.7},pump:1},
+ ak47:{name:'AK-47',cls:'asalto',slot:1,type:'Fusil de asalto automático',price:2000,dmg:36,rof:550,mag:30,rel:2.2,sp:.032,rec:1.35,rng:48,auto:1,mv:.96,ads:.21,snd:{pitch:.92,body:1.2}},
+ arc6:{name:'ARC-6',cls:'asalto',slot:1,type:'Fusil de asalto automático',price:2600,dmg:31,rof:760,mag:30,rel:1.9,sp:.027,rec:.85,rng:50,auto:1,mv:.97,ads:.19,snd:{pitch:1.08,body:1}},
+ halcon:{name:'Halcón SPR',cls:'precisión',slot:1,type:'Tirador semiautomático',price:3600,dmg:64,rof:250,mag:12,rel:2.3,sp:.05,rec:2.1,rng:100,mv:.93,ads:.27,snd:{pitch:.88,body:1.4},optic:'x4'},
+ boreal:{name:'Boreal .338',cls:'precisión',slot:1,type:'Francotirador de cerrojo',price:4800,dmg:119,rof:45,mag:5,rel:2.9,sp:.09,rec:4.2,rng:150,mv:.9,ads:.33,snd:{pitch:.68,body:2},optic:'x8',bolt:1},
+ m250:{name:'M250 Titán',cls:'ligeras',slot:1,type:'Ametralladora ligera',price:4200,dmg:32,rof:740,mag:100,rel:4.2,sp:.042,rec:1.05,rng:52,auto:1,mv:.86,ads:.32,snd:{pitch:.85,body:1.3}},
+ rpg:{name:'RPG-7',cls:'lanzadores',slot:1,type:'Lanzacohetes',price:7500,dmg:134,rof:40,mag:1,rel:2.8,sp:.02,rec:4,rng:80,mv:.88,ads:.3,rocket:1,snd:{pitch:.6,body:1.6}},
+ gemelas:{name:'Gemelas P-19',cls:'pistolas',slot:2,type:'Dos pistolas a la vez',price:12000,dmg:24,rof:720,mag:34,rel:2.1,sp:.034,rec:.75,rng:22,mv:1.03,ads:.14,snd:{pitch:1.4,body:.65},sin:['optic','boca','bajo']},
+ eclipse:{name:'Eclipse',cls:'precisión',slot:1,type:'Cañón de riel · atraviesa a todos los que pille',price:45000,dmg:108,rof:54,mag:4,rel:2.7,sp:.06,rec:3.6,rng:110,mv:.9,ads:.32,perf:9,haz:'#b06aff',snd:{pitch:1.9,body:1.7,arc:1},optic:'x4',sin:['boca']},
+ ciclon:{name:'Ciclón M134',cls:'ligeras',slot:1,type:'Ametralladora giratoria · tarda en arrancar',price:60000,dmg:19,rof:1260,mag:200,rel:5,sp:.05,rec:.42,rng:38,auto:1,giro:1,mv:.76,ads:.36,snd:{pitch:1.15,body:.8},sin:['optic','boca','bajo']},
+ ballesta:{name:'Ballesta Nébula',cls:'lanzadores',slot:1,type:'Virotes que explotan al clavarse',price:20000,dmg:70,rof:60,mag:1,rel:1.35,sp:.012,rec:1.6,rng:75,mv:.98,ads:.2,virote:1,rad:3.8,snd:{pitch:1,body:1},optic:'punto',sin:['boca','bajo','carg']},
+ dragon:{name:'Dragón',cls:'fuego',slot:1,type:'Lanzallamas de corto alcance · deja ardiendo',price:30000,dmg:14,rof:900,mag:90,rel:3,sp:.09,rec:.12,rng:9,auto:1,llama:1,fuego:24,mv:.92,ads:.25,snd:{pitch:1,body:1},sin:['optic','boca','bajo']},
 };
 Object.assign(WEAPONS,ARMAS2);
 // el cuchillo lo lleva todo el mundo en el 3: no se compra ni sale en listas (por eso no es enumerable)
@@ -70,20 +70,20 @@ for(const id in ESP)for(const k in ESP[id])ESP[id][k].price=2500;
 const RIF=[1.1,.8,5.5,10],PIS=[.8,.5,2.6,8],SMG=[.6,.4,2.8,7],PES=[2,1.2,6,12],PRE=[1.5,1,7,12],ESC=[0,0,.6,1.5];
 export const VAL={
  aether:{como:'Phantom',rof:660,mag:30,rel:2.5,run:.8,eq:1,fb:[.2,.11],e:RIF,up:6.2,n:10,sd:1.7,gr:1,az:1.25,ar:.9,d:[[20,156,39,33],[1e9,140,35,30]]},
- vectra:{como:'Bandit',rof:306,mag:8,rel:1.5,run:.85,eq:.75,fb:[.275,.2],e:PIS,up:4.5,n:4,sd:.8,gr:1,az:1.15,ar:1,d:[[10,152,39,33],[30,128,39,33],[1e9,112,34,28]]},
- p19:{como:'Ghost',rof:405,mag:13,rel:1.5,run:.85,eq:.75,fb:[.3,.2],e:PIS,up:4,n:5,sd:.7,gr:1.2,az:1.15,ar:1,d:[[30,105,30,25.5],[1e9,87.5,25,21]]},
+ vectra:{como:'Bandit',rof:360,mag:8,rel:1.5,run:.85,eq:.75,fb:[.275,.2],e:PIS,up:4.5,n:4,sd:.8,gr:1,az:1.15,ar:1,d:[[10,152,39,33],[30,128,39,33],[1e9,112,34,28]]},
+ p19:{como:'Ghost',rof:445,mag:13,rel:1.5,run:.85,eq:.75,fb:[.3,.2],e:PIS,up:4,n:5,sd:.7,gr:1.2,az:1.15,ar:1,d:[[30,105,30,25.5],[1e9,87.5,25,21]]},
  cobra:{como:'Sheriff',rof:240,mag:6,rel:2.25,run:.8,eq:1,fb:[.25,.17],e:[1,.6,3.5,9],up:6.5,n:3,sd:.9,gr:2,az:1.15,ar:1,d:[[30,159.5,55,46.75],[1e9,145,50,42.5]]},
- gemelas:{como:'Frenzy',auto:1,rof:600,mag:30,rel:1.9,run:.85,eq:1,fb:[.65,.5],e:PIS,up:5.5,n:9,sd:1.8,gr:2,az:1.15,ar:1,d:[[20,78,26,22],[1e9,63,21,18]]},
- vibora:{como:'Stinger',rof:960,mag:20,rel:2.25,run:.85,eq:.75,fb:[.65,.35],e:SMG,up:6,n:9,sd:1.8,gr:1.5,az:1.15,ar:.9,d:[[12,68,30,24],[1e9,57,23,19]]},
- px90:{como:'Spectre',rof:800,mag:40,rel:2.55,run:.85,eq:.75,fb:[.4,.25],e:SMG,up:5,n:10,sd:1.6,gr:1.1,az:1.15,ar:.9,d:[[15,78,26,22],[30,66,22,19],[1e9,60,20,17]]},
- trueno:{como:'Bucky',rof:66,mag:5,rel:2.5,run:.75,eq:1,pel:15,fb:[3,2.6],e:ESC,up:4,n:1,sd:.3,gr:0,az:1.15,ar:1,d:[[8,34,17,14],[12,26,13,11],[1e9,18,9,7.7]]},
+ gemelas:{como:'Frenzy',auto:1,rof:645,mag:30,rel:1.9,run:.85,eq:1,fb:[.65,.5],e:PIS,up:5.5,n:9,sd:1.8,gr:2,az:1.15,ar:1,d:[[20,78,26,22],[1e9,63,21,18]]},
+ vibora:{como:'Stinger',rof:960,mag:20,rel:2.25,run:.85,eq:.75,fb:[.65,.35],e:SMG,up:6,n:9,sd:1.8,gr:1.5,az:1.15,ar:.9,d:[[12,68,30,24],[22,57,23,19],[1e9,48,19,16]]},
+ px90:{como:'Spectre',rof:880,mag:40,rel:2.55,run:.85,eq:.75,fb:[.4,.25],e:SMG,up:5,n:10,sd:1.6,gr:1.1,az:1.15,ar:.9,d:[[15,80,30,24],[28,65,23,19],[1e9,55,19,16]]},
+ trueno:{como:'Bucky',rof:66,mag:5,rel:2.5,run:.75,eq:1,pel:15,fb:[2.15,1.8],e:ESC,up:4,n:1,sd:.3,gr:0,az:1.15,ar:1,d:[[10,38,19,16],[15,28,14,12],[1e9,18,9,7.7]]},
  ak47:{como:'Vandal',rof:585,mag:25,rel:2.5,run:.8,eq:1,fb:[.25,.157],e:RIF,up:7,n:9,sd:2.1,gr:1.2,az:1.25,ar:.9,d:[[1e9,160,40,34]]},
- arc6:{como:'Bulldog',rof:640,mag:24,rel:2.5,run:.8,eq:1,fb:[.24,.12],e:RIF,up:6,n:9,sd:1.7,gr:1.2,az:1.25,ar:.9,d:[[1e9,128,38,31]]},
+ arc6:{como:'Bulldog',rof:640,mag:24,rel:2.5,run:.8,eq:1,fb:[.24,.12],e:RIF,up:6,n:9,sd:1.7,gr:1.2,az:1.25,ar:.9,d:[[32,128,38,31],[1e9,112,34,28]]},
  halcon:{como:'Guardian',rof:315,mag:12,rel:2.5,run:.8,eq:1,fb:[.1,0],e:RIF,up:5,n:4,sd:.8,gr:1.2,az:1.5,ar:1,d:[[1e9,195,65,48.75]]},
  boreal:{como:'Operator',rof:36,mag:5,rel:3.7,run:.76,eq:1.5,fb:[5,0],e:PRE,up:3,n:1,sd:.2,gr:0,az:2.5,ar:1,d:[[1e9,255,150,120]]},
- eclipse:{como:'Outlaw',rof:58,mag:4,rel:3.8,run:.8,eq:1.25,fb:[3.5,0],e:PRE,up:3,n:1,sd:.2,gr:0,az:1.5,ar:1,d:[[1e9,238,140,119]]},
- m250:{como:'Odin',rof:720,mag:100,rel:5,run:.76,eq:1.25,fb:[.8,.79],e:PES,up:6,n:12,sd:1.9,gr:.8,az:1.15,ar:1.05,d:[[30,95,36,30],[1e9,77.5,31,26]]},
- ciclon:{rof:1350,mag:200,rel:5,run:.7,eq:1.25,fb:[1,.9],e:PES,up:5,n:16,sd:2,gr:1,az:1.15,ar:1,d:[[30,52,21,18],[1e9,42,17,14]]}};
+ eclipse:{como:'Outlaw',rof:68,mag:4,rel:3.8,run:.8,eq:1.25,fb:[3.5,0],e:PRE,up:3,n:1,sd:.2,gr:0,az:1.5,ar:1,d:[[24,238,150,112],[1e9,220,135,105]]},
+ m250:{como:'Odin',rof:690,mag:100,rel:5,run:.76,eq:1.25,fb:[.8,.79],e:PES,up:6,n:12,sd:1.9,gr:.8,az:1.15,ar:1.05,d:[[30,95,36,30],[1e9,77.5,31,26]]},
+ ciclon:{rof:1260,mag:200,rel:5,run:.7,eq:1.25,fb:[1,.9],e:PES,up:5,n:16,sd:2,gr:1,az:1.15,ar:1,d:[[30,52,21,18],[1e9,42,17,14]]}};
 Object.assign(VAL,disparo(VAL));
 // con el cuchillo en la mano se va a toda velocidad (6,75 m/s)
 Object.defineProperty(VAL,'cuchillo',{value:{rof:120,mag:1,rel:1,run:1,eq:.75,fb:[0,0],e:[0,0,0,0],up:0,n:1,sd:0,gr:0,az:1,ar:1,d:[[1e9,50,50,50]]}});
@@ -91,6 +91,14 @@ Object.defineProperty(VAL,'cuchillo',{value:{rof:120,mag:1,rel:1,run:1,eq:.75,fb
 export function stats(id,c={},val){const v=val&&VAL[id],w=v?{...WEAPONS[id],rof:v.rof,mag:v.mag,rel:v.rel,pel:v.pel||WEAPONS[id].pel}:WEAPONS[id],s={...w,id},x=ESP[id]?.[c.esp];if(c.boca==='silenciador'){s.sup=1;s.rng*=.9;}if(c.boca==='compensador')s.rec*=.75;if(c.bajo==='empunadura')s.sp*=.8;if(c.bajo==='laser')s.sp*=.65;if(c.carg==='ampliado')s.mag=Math.ceil(s.mag*1.4);if(c.carg==='rapido')s.rel*=.7;if(x){for(const k in x.m||{})s[k]*=x.m[k];s.mag=Math.round(s.mag);if(x.pel)s.pel+=x.pel;for(const k of['perf','auto','carga','fuego','giro','vel'])if(x[k])s[k]=k==='fuego'?(s.fuego||0)+x[k]:x[k];}s.op=OPTICS[c.optic||w.optic||'hierro'];if(v){s.v=v;if(v.auto)s.auto=1;s.k={d:s.dmg/w.dmg,sp:s.sp/w.sp,rec:s.rec/w.rec,rng:s.rng/w.rng,mv:s.mv/w.mv};if(!s.op.scope)s.op={...s.op,zoom:v.az};}return s;}
 // dano de una bala segun la distancia y donde da
 export const danoClasico=(s,dist)=>s.dmg*(dist<s.rng?1:Math.max(.45,1-(dist-s.rng)/s.rng*.6));
+export function danoImpacto(s,dist,parte,zombi=false){
+  if(s.v)return danoVal(s,dist,parte);
+  if(s.llama)return s.dmg;
+  const base=danoClasico(s,dist);
+  if(parte!=='head')return base*(parte==='leg'?.8:1);
+  const factor=s.pel?1.3:s.bolt?2:1.9;
+  return base*factor*(zombi?(s.pel?2:1.55):1);
+}
 export const danoVal=(s,dist,part)=>{const d=s.v.d.find(x=>dist<=x[0]*s.k.rng)||s.v.d[s.v.d.length-1];return d[part==='head'?1:part==='leg'?3:2]*s.k.d;};
 export const canAttach=(id,k)=>{const w=WEAPONS[id];if(w.sin?.includes(k))return false;if(k==='optic')return !w.rocket;if(w.rocket)return false;if(w.cls==='firma'&&k==='boca')return true;return k==='bajo'?w.cls!=='pistolas'&&id!=='vectra':true;};
 
@@ -207,7 +215,64 @@ B.arc6=g=>{g.ex([[-.11,.056],[.17,.056],[.17,.098],[.15,.104],[-.09,.104],[-.11,
 B.halcon=g=>{B.arc6(g);g.p['body|metal']=g.p['body|metal'].slice();g.tube(.5,.66,.072,.0105,'metal');g.tube(.64,.72,.072,.0165,'dark');g.ex([[.4,.05],[.5,.056],[.5,.092],[.4,.1]],.036,'base');g.box(-.33,-.2,.1,.116,.03,'dark');return{muzzle:[.72,.072],rail:[.0,.115],sight:.135,under:[.38,.04],fore:[.33,.04],grip:[-.045,-.022],mag:[.1,-.05],charm:[-.11,.035],eject:[.015,.075]};};
 B.boreal=g=>{g.ex([[-.12,.03],[-.05,.012],[.2,.012],[.4,.03],[.4,.062],[-.12,.064]],.044,'base',{b:.01});g.tube(-.12,.2,.08,.02,'metal');g.tube(.2,.78,.08,.0125,'dark',{r2:.015});g.tube(.77,.86,.08,.019,'dark');for(let i=0;i<4;i++)g.box(.785+i*.017,.793+i*.017,.066,.094,.042,'metal',{b:.001});g.rail(-.09,.18,.103);g.guard(.0,.064,.014,.042);g.ex([[-.12,.062],[-.12,.028],[-.05,.012],[-.062,-.08],[-.105,-.08],[-.115,-.01],[-.2,-.01],[-.24,-.045],[-.43,-.055],[-.43,.07],[-.33,.09],[-.2,.09],[-.17,.062]],.04,'base',{b:.01});g.box(-.45,-.428,-.06,.076,.042,'dark');g.box(-.33,-.21,.088,.104,.03,'dark');g.ex([[.07,.014],[.14,.014],[.142,-.05],[.074,-.055]],.03,'dark',{g:'mag'});g.tube(-.105,-.085,.08,.012,'metal',{g:'slide'});{const b=new THREE.CylinderGeometry(.005,.005,.05,8);b.rotateZ(-1.1);b.translate(.04,.068,.08);g.add(b,'metal','slide');const s=new THREE.SphereGeometry(.011,10,8);s.translate(.063,.056,.08);g.add(s,'dark','slide');}for(const s of[-1,1])g.ex([[.3,.02],[.315,.02],[.45,-.01],[.45,.0]],.01,'dark',{x:s*.02});g.screws([[.02,.036],[.17,.036],[-.3,.02]],.0215);return{muzzle:[.86,.08],rail:[.04,.111],sight:.135,under:[.34,.02],fore:[.26,.022],grip:[-.075,-.03],mag:[.1,-.02],charm:[-.12,.02],eject:[.04,.085]};};
 B.m250=g=>{g.ex([[-.16,.02],[.18,.012],[.2,.03],[.2,.1],[-.14,.105],[-.16,.09]],.056,'base');g.ex([[-.1,.105],[.16,.1],[.15,.122],[-.08,.124]],.05,'base');g.rail(-.07,.14,.127);g.tube(.2,.56,.066,.012,'metal');g.ex([[.2,.034],[.38,.04],[.38,.094],[.2,.1]],.05,'dark',{b:.009});for(let i=0;i<5;i++)for(const s of[-1,1])g.box(.22+i*.03,.238+i*.03,.06,.075,.003,'metal',{x:s*.0255,b:0});g.tube(.55,.61,.066,.017,'dark');g.box(.24,.4,.1,.112,.014,'dark');g.guard(.0,.066,.016,.044);grip(g,-.03,.02);g.box(.05,.2,-.13,.0,.1,'green',{g:'mag',b:.008,x:-.01});g.box(.05,.2,-.012,.004,.104,'dark',{g:'mag',x:-.01});for(let i=0;i<6;i++)g.tube(.09,.135,.03+i*.009,.0055,'gold',{x:-.034-Math.sin(i*.6)*.012,s:8,g:'mag'});g.ex([[-.16,.09],[-.16,.03],[-.22,.03],[-.38,-.05],[-.4,-.045],[-.4,.09]],.04,'dark',{b:.009});g.box(-.416,-.398,-.05,.094,.044,'dark');for(const s of[-1,1])g.ex([[.4,.04],[.412,.046],[.5,-.01],[.49,-.02]],.012,'metal',{x:s*.022});for(const x of[-.012,.012])g.box(-.06,-.05,.13,.156,.005,'dark',{b:0,x});g.box(.38,.386,.112,.154,.005,'dark',{b:0});g.screws([[-.12,.06],[.0,.05],[.16,.06]],.0285);return{muzzle:[.61,.066],rail:[.03,.135],sight:.155,under:[.32,.036],fore:[.3,.036],grip:[-.045,-.024],mag:[.12,-.06],charm:[-.16,.03],eject:[.05,.05]};};
-B.rpg=g=>{g.tube(-.45,.42,.09,.026,'green');g.tube(-.12,.2,.09,.032,'wood');g.tube(-.62,-.45,.09,.055,'green',{r2:.027});g.tube(-.63,-.6,.09,.058,'metal',{r2:.056});g.tube(.4,.44,.09,.031,'metal');g.tube(.44,.52,.09,.02,'green',{g:'mag'});g.tube(.52,.62,.09,.055,'base',{r2:.022,g:'mag'});g.tube(.62,.76,.09,.012,'base',{r2:.055,g:'mag'});g.tube(.76,.79,.09,.006,'metal',{r2:.012,g:'mag'});g.guard(-.002,.06,.056,.044);grip(g,-.03,.06);g.ex([[-.2,.06],[-.16,.06],[-.18,-.04],[-.22,-.04]],.03,'wood');g.box(.1,.12,.12,.17,.006,'dark');g.box(-.1,-.09,.12,.172,.016,'dark');return{muzzle:[.44,.09],rail:[0,.12],sight:.168,under:[.2,.06],fore:[-.19,.0],grip:[-.045,.016],mag:[.6,.09],charm:[-.3,.06],eject:[0,0]};};
+// Perfil compartido por la carga y el proyectil en vuelo.
+function cabezaRpg(g,f,y,grupo){
+  const tramo=(a,b,r,r2,m)=>g.tube(f+a,f+b,y,r,m,{r2,g:grupo,s:24});
+  tramo(0,.068,.018,.018,'dark');
+  tramo(.022,.048,.019,.019,'metal');
+  tramo(.055,.078,.021,.027,'base');
+  tramo(.078,.132,.027,.049,'green');
+  tramo(.132,.176,.049,.049,'green');
+  tramo(.136,.146,.0496,.0496,'gold');
+  tramo(.176,.184,.05,.05,'dark');
+  tramo(.184,.223,.049,.045,'green');
+  tramo(.223,.282,.045,.03,'green');
+  tramo(.282,.331,.03,.012,'green');
+  tramo(.331,.34,.013,.013,'gold');
+  tramo(.34,.354,.011,.008,'metal');
+}
+B.rpg=g=>{
+  const tubo=(a,b,r,m,r2=r)=>g.tube(a,b,.09,r,m,{r2,s:24});
+  // Campana trasera, protector de madera y abrazaderas
+  tubo(-.63,-.565,.063,'dark',.049);
+  tubo(-.565,-.46,.049,'base',.027);
+  tubo(-.638,-.62,.066,'metal');
+  tubo(-.639,-.638,.059,'dark');
+  tubo(-.465,.405,.026,'base');
+  tubo(-.425,-.128,.034,'wood');
+  for(const f of[-.434,-.344,-.231,-.139]){
+    tubo(f,f+.018,.036,'dark');
+    tubo(f+.003,f+.006,.0365,'metal');
+  }
+  for(const x of[-.033,.033])g.box(-.42,-.14,.087,.093,.004,'dark',{x,b:.001});
+  tubo(-.12,.08,.031,'green');
+  tubo(.08,.095,.032,'dark');
+  tubo(.108,.32,.027,'green');
+  for(const f of[.102,.314,.364,.396])tubo(f,f+.009,.029,'dark');
+  tubo(.405,.44,.032,'dark');
+  tubo(.429,.441,.033,'metal');
+  tubo(.441,.442,.025,'dark');
+  cabezaRpg(g,.44,.09,'mag');
+
+  g.ex([[-.1,.084],[.074,.084],[.062,.044],[-.016,.044],[-.065,.024],[-.1,.048]],.044,'dark');
+  g.screws([[-.077,.059,.006],[-.032,.064],[.046,.058]],.0225);
+  g.guard(-.002,.06,.05,.044);
+  grip(g,-.03,.06);
+  g.box(-.226,-.151,.048,.067,.039,'dark');
+  g.ex([[-.207,.052],[-.165,.052],[-.186,-.05],[-.225,-.05]],.035,'wood',{b:.007});
+  g.box(-.23,-.182,-.056,-.043,.038,'dark',{b:.003});
+  g.screws([[-.189,.028],[-.2,-.024]],.0175);
+
+  // Alza abierta y punto protegido, con el centro libre al apuntar.
+  for(const f of[.014,.338]){
+    g.box(f-.02,f+.02,.11,.128,.033,'dark');
+    g.disc(f,.127,.008,.038,'metal');
+    for(const x of[-.012,.012])g.box(f-.006,f+.006,.126,.177,.005,'dark',{x,b:.001});
+  }
+  g.box(.005,.023,.127,.153,.022,'base');
+  g.box(.334,.342,.126,.166,.004,'dark',{b:.0005});
+  g.box(.334,.342,.164,.168,.004,'bone',{b:.0005});
+  return{muzzle:[.44,.09],rail:[0,.12],sight:.168,under:[.2,.06],fore:[-.19,.0],grip:[-.045,.016],mag:[.6,.09],charm:[-.3,.06],eject:[0,0]};};
 // nucleo de brujula de las armas insignia, en los dos costados
 function core(g,f,y,r,w){g.disc(f,y,r*1.02,w,'dark');for(const s of[-1,1]){const x=s*(w/2);g.disc(f,y,r*.7,.004,'lens',{x:x+s*.001});g.ring(f,y,r*.95,r*.13,'gold',{side:1,x:x+s*.002,s:28});g.ring(f,y,r*.7,r*.06,'metal',{side:1,x:x+s*.004,s:28});g.disc(f,y,r*.2,.005,'glow',{x:x+s*.004,s:12});
   for(let i=0;i<8;i++){const a=i*Math.PI/4,c=Math.cos(a),d=Math.sin(a),l=(i%2?.38:.66)*r,q=r*(i%2?.05:.085);g.ex([[f+c*l,y+d*l],[f-d*q+c*r*.14,y+c*q+d*r*.14],[f+d*q+c*r*.14,y-c*q+d*r*.14]],.003,'glow',{x:x+s*.004,b:0});
@@ -344,6 +409,15 @@ export function makeWeapon(id,c={},low=false){
 const letras={};function letrero(t){return letras[t]||(letras[t]=(()=>{const n=t.length*20+16,x=canvasTex(n,40,g=>{g.font='600 28px Arial Narrow, Arial';g.textBaseline='middle';g.textAlign='center';g.fillStyle='#fff';g.fillText(t,n/2,21,n-6);}),g=new THREE.PlaneGeometry(1,1);g.userData.keep=1;return{g,k:n/40,m:new THREE.MeshStandardMaterial({color:'#b9bcc0',map:x,transparent:true,opacity:.62,roughness:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})};})());}
 let ht;const holoTex=()=>ht||(ht=canvasTex(64,64,g=>{g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(32,32,24,0,7);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(32,32,2.6,0,7);g.fill();for(const[x,y]of[[32,4],[32,54],[4,32],[54,32]])g.fillRect(x-(x===32?1.2:0),y-(y===32?1.2:0),x===32?2.4:7,y===32?2.4:7);}));
 export function fragModel(){const g=new Gun();const s=new THREE.SphereGeometry(.04,14,12);s.scale(1,1.2,1);g.add(s,'green');for(let i=-1;i<2;i++){const r=new THREE.TorusGeometry(.039-Math.abs(i)*.004,.003,5,18);r.rotateX(Math.PI/2);r.translate(0,i*.02,0);g.add(r,'dark');}const t=new THREE.CylinderGeometry(.013,.013,.03,10);t.translate(0,.058,0);g.add(t,'metal');g.ex([[.01,.072],[.04,.05],[.05,-.02],[.043,-.02],[.034,.044],[.006,.062]],.012,'metal',{b:0});const o=new THREE.Group();build(g,'fabrica',o,{});return o;}
-export function rocketModel(){const g=new Gun();g.tube(-.1,.0,0,.02,'green');g.tube(0,.1,0,.055,'dark',{r2:.022});g.tube(.1,.24,0,.012,'dark',{r2:.055});for(const s of[-1,1])g.box(-.14,-.06,-.004,.004,.09,'metal',{x:s*.02});const o=new THREE.Group();build(g,'fabrica',o,{});return o;}
+export function rocketModel(){
+  const g=new Gun();
+  cabezaRpg(g,-.1,0,'body');
+  g.tube(-.19,-.1,0,.014,'dark');
+  for(let i=0;i<2;i++){
+    const fin=new THREE.BoxGeometry(.003,.084,.065);
+    fin.rotateZ(i*Math.PI/2);
+    g.add(fin.translate(0,0,.154),'metal');
+  }
+  const o=new THREE.Group();build(g,'fabrica',o,{});return o;}
 
 export function viroteModel(){const g=new Gun();g.tube(-.3,.1,0,.007,'dark',{s:8});g.tube(.1,.17,0,.016,'glow',{r2:.003,s:8});g.ring(.1,0,.013,.003,'gold');for(const r of[0,1,2]){const q=new THREE.BoxGeometry(.003,.05,.08);q.rotateZ(r*2.094);q.translate(0,0,.25);g.add(q,'glow');}const o=new THREE.Group();build(g,'fabrica',o,{});return o;}
