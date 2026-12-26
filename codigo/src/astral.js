@@ -61,7 +61,7 @@ export const Astral={
     const p=retos(),i=p.poder;
     const mejores=Object.entries(p.armas).sort((a,b)=>b[1]-a[1]).slice(0,4);
     return `<p class="note">${rango(p)} · ${p.xp%500}/500 PX${S.brecha?' · ◆ Guardián de la brecha':''}</p>
-    <button data-a="poder">Habilidad · ${poderes[i]} ↻</button>
+    <button data-a="poder"><span>Habilidad · ${poderes[i]}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.500 8a5.500 5.500 0 1 1-1.700-4M12.200 1v3.200H9"/></svg></button>
     <p class="note">${desc[i]}. Pulsa 4 al cargarla con 15 bajas. También puedes cambiar con 5 antes de la primera baja.</p>
     <details><summary>Registro y desafíos</summary>
     ${S.brecha?'<p class="note">La primera caja garantiza Singularidad. Tu orbe lleva la corona del Custodio.</p>':''}

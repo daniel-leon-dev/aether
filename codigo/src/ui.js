@@ -44,17 +44,17 @@ const CLASES={fusiles:{n:'Fusiles',slot:1,cls:['firma','asalto']},subfusiles:{n:
 // un grupo de botones de los que solo hay uno elegido
 const grupo=(a,n,k,L,v,c='')=>`<div class="op"><span id="o-${k}">${n}</span><div class="sg ${c}" role="group" aria-labelledby="o-${k}">${L.map(([x,t])=>{const on=String(+v)===String(+x)&&!isNaN(+x)||String(v)===String(x);return`<button data-a="${a}" data-k="${k}" data-v="${x}" class="${on?'on':''}" aria-pressed="${on}">${t}</button>`;}).join('')}</div></div>`;
 const ficha=(m,n=m.name)=>`<img src="${foto(m)}" alt=""><b>${n}</b>`;
-const frase=(m,i=1)=>(m.desc.split(' · ')[i]||'').replace(/^./,x=>x.toUpperCase());
 const TEC=t=>t.split(' ').map(x=>/^[/+]$/.test(x)?`<i>${x}</i>`:`<kbd>${x.replace('_',' ')}</kbd>`).join('');
 const modeN={...Object.fromEntries(Object.entries(TIPOS).map(([k,x])=>[k,x.n])),zom:'Zombis',duelo:'1 contra 1',campo:'Práctica',uno:'Duelo contra un bot'};
+const AYUDA='<p class="ayuda"><span><kbd>↑</kbd><kbd>↓</kbd> Elegir</span><span><kbd>Intro</kbd> Aceptar</span><span class="esc"><kbd>Esc</kbd> Volver</span></p>';
 export class UI{
-  constructor(app){this.app=app;this.sel='aether';this.tab='armas';this.map=MAPS[S.map]&&S.map<ZOM?S.map:0;this.modo=S.modo||'partida';this.aj='control';$('#av').src=avatar;this.hmT=0;this.sp=0;this.c={};for(const k of['menu','arm','pau','end'])$('#'+k).addEventListener('click',e=>this.click(e));document.addEventListener('mouseover',e=>{if(e.target.closest?.('[data-a]')&&e.target!==this.lh){this.lh=e.target;sfx.ui(0);}});$('#pau').addEventListener('input',e=>this.input(e));}
+  constructor(app){this.app=app;this.sel='aether';this.tab='armas';this.map=MAPS[S.map]&&S.map<ZOM?S.map:0;this.modo=S.modo||'partida';this.vista='titulo';this.tono='partida';this.aj='control';$('#av').src=avatar;this.hmT=0;this.sp=0;this.c={};for(const k of['menu','arm','pau','end'])$('#'+k).addEventListener('click',e=>this.click(e));document.addEventListener('mouseover',e=>{if(e.target.closest?.('[data-a]')&&e.target!==this.lh){this.lh=e.target;sfx.ui(0);}});$('#menu').addEventListener('mouseover',e=>this.mira(e.target.closest('nav button')));$('#menu').addEventListener('focusin',e=>this.mira(e.target.closest('nav button')));$('#pau').addEventListener('input',e=>this.input(e));}
   show(id){for(const k of['menu','arm','pau','end'])$('#'+k).hidden=k!==(id==='duelo'?'pau':id);$('#hud').hidden=id!==null;this.cur=id;if(id!==null)this.replay(null);}
   // ---------- 1 contra 1 ----------
   duelo(){
     // la pantalla se vuelve a pintar entera cada vez que cambia algo: se guarda el foco, lo que se esta escribiendo y el desplazamiento
     const f=document.activeElement,foc=f?.id==='nom'?{val:f.value,sel:[f.selectionStart,f.selectionEnd]}:null,vuelve=foco('#pau'),top=$('#pau .sala')?.scrollTop||0;
-    this.show('duelo');
+    if(this.vista==='titulo')this.vista='raiz';this.show('duelo');
     const o=net.op,r=net.rival,host=net.host,en=net.estado!=='off',win=/Windows/.test(navigator.userAgent);
     const AV={ido:'La partida se ha cortado: el otro jugador se ha ido.',lleno:'Ya hay alguien jugando con el anfitrión.',cerrada:'El anfitrión ha cerrado la partida.',corte:'No hay conexión con el anfitrión.',vieja:'La otra persona tiene abierto el juego de antes de actualizar. Dile que recargue la página (F5, o Cmd+R en Mac) y vuelva a entrar.',distinta:host?'Tenéis versiones distintas del juego. Ciérralo del todo, ábrelo otra vez y que la otra persona recargue la página.':'Tenéis versiones distintas del juego. Dile al anfitrión que lo cierre del todo y lo vuelva a abrir. Después, recarga esta página.',sinred:'Este ordenador no está conectado a ninguna red.'}[net.motivo]||'';
     const falla=host&&!net.ok&&net.int>8,lista=host&&net.dir&&!r&&net.ok&&net.motivo!=='sinred';
@@ -98,34 +98,82 @@ export class UI{
     <div class="acts"><button class="p" data-a="prueba" data-v="libre">Practicar</button>${x?'':'<button data-a="resume">Seguir</button>'}<button data-a="arm">Armería</button><button data-a="set">Ajustes</button><button class="sal" data-a="quit">Salir al menú</button></div></div>`;vuelve();}
   hudCampo(g,set){const c=g.campo,P=c.P,n=CT.nums(c),u=c.gol&&g.t-c.gol.t<1.6?c.gol:null;set('gol',u?`${{head:'Cabeza',leg:'Pierna'}[u.p]||'Cuerpo'} −${Math.round(u.q)}<small>${u.v?'le quedan '+u.v:'eliminado'}</small>`:'',v=>{$('#dan').innerHTML=v;$('#dan').className=u?.p==='head'?'h':'';});set('a',c.k+(P?'/'+P.tot:''),v=>$('#s0').innerHTML=v+'<small>Bajas</small>');set('t',mmss(c.t),v=>$('#tm b').textContent=v);set('l',P?P.n:'Práctica libre',v=>$('#tm small').textContent=v);set('b',n.cab,v=>$('#s1').innerHTML=v+' %<small>A la cabeza</small>');set('cc',c.fase==='cuenta'?Math.ceil(c.cd):0,v=>$('#cd').innerHTML=v>0?`${P.n}<small>${P.d}</small><b>${v}</b>`:'');}
   // ---------- duelo contra un bot ----------
-  duelobot(){this.modo='uno';this.menu();}
+  duelobot(){this.modo='uno';this.vista='reglas';this.menu();}
   // ---------- menu ----------
-  // a la izquierda se elige a que jugar; a la derecha, lo que tiene ese modo y el boton de empezar
+  // tres vistas: titulo (pulsa cualquier tecla), raiz (lista de modos) y reglas (lo del modo elegido y el boton de empezar)
   menu(){
-    const vuelve=foco('#menu'),el=$('#menu'),top=this.pin===this.modo?el.querySelector('.ops')?.scrollTop||0:0;this.show('menu');
+    const vuelve=foco('#menu'),el=$('#menu'),clave=this.vista+this.modo,igual=this.pin===clave&&!el.hidden,top=igual?el.querySelector('.ops')?.scrollTop||0:0;this.show('menu');
     const o=uno(),R=recs(),dif=DIFF.map((d,i)=>[i,d.n]),nivel=()=>grupo('diff','Dificultad','diff',dif,S.set.diff),num=(n,a,b)=>n+' '+(n===1?a:b);
     const M={
-      partida:()=>{this.map=mapaPara(S.tipo,this.map);const m=MAPS[this.map],k=S.tipo,obj=conObjetivo(k);return{m,t:`${TIPOS[k].n} · ${m.name}`,d:TIPOS[k].d,a:'play',b:'Jugar',
-        h:grupo('tipo','Modo','tipo',Object.entries(TIPOS).map(([q,x])=>[q,x.n]),k,'modos')+grupo('map','Mapa','map',mapasPara(k).map(([i,q])=>[i,ficha(q)]),this.map,'mapas')+nivel()
+      partida:()=>{this.map=mapaPara(S.tipo,this.map);const m=MAPS[this.map],k=S.tipo,obj=conObjetivo(k);return{m,t:'Partida',r:`${TIPOS[k].n} · ${m.name}`,p:m.desc,d:TIPOS[k].d,a:'play',b:'Jugar',g:grupo('map','Mapa','map',mapasPara(k).map(([i,q])=>[i,ficha(q)]),this.map,'mapas'),
+        h:grupo('tipo','Modo','tipo',Object.entries(TIPOS).map(([q,x])=>[q,x.n]),k,'modos')+nivel()
           +(obj?'':grupo('opt','Termina','gana',[[0,'Por tiempo'],[1,'Por bajas']],S.set.gana))+(k==='sd'?grupo('opt','Gana','rondas',RONDAS_SD.map(v=>[v,v+' rondas']),S.set.rondas||4):grupo('opt','Duración','min',[3,5,8,10,15].map(v=>[v,v+' min']),S.set.min))};},
-      uno:()=>{const m=ARENAS[o.map],q=o.r[S.set.diff];return{m,t:m.name,d:`${frase(m)}. Quien muere pierde la ronda.`,a:'ugo',b:'Empezar duelo',
-        h:grupo('uop','Arena','map',ARENAS.map((q,i)=>[i,ficha(q)]),o.map,'mapas')+nivel()+grupo('uop','Gana el primero a','meta',RONDAS.map(n=>[n,n+' rondas']),o.meta)+grupo('uop','Arma del bot','arma',Object.entries(ARMAS),o.arma,'tres')
+      uno:()=>{const m=ARENAS[o.map],q=o.r[S.set.diff];return{m,t:'Duelo por rondas',r:`Contra un bot · ${m.name}`,p:m.desc,d:'Tú contra un bot. Quien muere pierde la ronda.',a:'ugo',b:'Empezar duelo',g:grupo('uop','Arena','map',ARENAS.map((q,i)=>[i,ficha(q)]),o.map,'mapas'),
+        h:nivel()+grupo('uop','Gana el primero a','meta',RONDAS.map(n=>[n,n+' rondas']),o.meta)+grupo('uop','Arma del bot','arma',Object.entries(ARMAS),o.arma,'tres')
           +`<p class="note">${q?`En ${DIFF[S.set.diff].n} llevas ${num(q.g,'duelo ganado','duelos ganados')} y ${num(q.p,'perdido','perdidos')}.`:`Aún no has jugado ningún duelo en ${DIFF[S.set.diff].n}.`}</p>`};},
-      duelo:()=>({m:MAPS[0],t:'Jugar con otra persona',d:'Zombis, equipos, todos contra todos o 1 contra 1, cada uno en su ordenador.',a:'duelo',b:'Abrir la sala',
+      duelo:()=>({m:MAPS[0],t:'Dos jugadores',d:'Zombis, equipos, todos contra todos o 1 contra 1, cada uno en su ordenador.',a:'duelo',b:'Abrir la sala',
         h:'<ol class="pasos"><li>Abre la sala. Te dará una dirección.</li><li>La otra persona la escribe en Chrome o Edge, conectado a tu mismo wifi. No tiene que instalar nada.</li><li>Eliges modo y reglas, y a jugar.</li></ol>'}),
       zom:()=>({m:MAPS[ZOM],t:'Zombis',d:'Aguanta todas las rondas que puedas en la ciudad de noche.',a:'zom',b:'Entrar',
         h:nivel()+Astral.menu()+`<p class="note">Empiezas con una pistola. Mata para ganar oro y gástalo en armas, mejoras y zonas nuevas.</p><p class="note">${S.st.rz?`Tu récord es la ronda ${S.st.rz}.`:'Aún no tienes récord.'}</p>`}),
       tiro:()=>({m:MAPS[TIRO],t:'Campo de tiro',d:'Aquí puedes probar todas las armas antes de comprarlas.',a:'tiro',b:'Entrar',
         h:`<dl class="marcas">${Object.entries(PRUEBAS).map(([k,p])=>{const r=R[k]?.r;return`<div><dt>${p.n}<small>${p.d}</small></dt><dd>${r?p.crono?mmss(r.t):r.k+' de '+p.tot:'Sin marca'}</dd></div>`;}).join('')}</dl>`})
     };
-    if(!M[this.modo])this.modo='partida';this.pin=this.modo;const x=M[this.modo]();
-    const L={partida:['Partida','Equipos, Dominio, bomba, bandera…'],uno:['Duelo por rondas','Tú contra un bot'],duelo:['Con otra persona','Por wifi: zombis, equipos…'],zom:['Zombis',S.st.rz?`Récord: ronda ${S.st.rz}`:'Aguanta las oleadas'],tiro:['Campo de tiro','Afina la puntería']};
-    el.innerHTML=`<div class="izq"><h1>Aether</h1>
-      <nav aria-label="Modos de juego">${Object.entries(L).map(([k,[n,d]])=>`<button data-a="modo" data-v="${k}" class="${k===this.modo?'on':''}" aria-pressed="${k===this.modo}"><b>${n}</b><small>${d}</small></button>`).join('')}</nav>
-      <div class="otros"><button data-a="arm">Armería</button><button data-a="set">Ajustes</button><button data-a="ctl">Controles</button></div>
-      <p class="st"><span class="gold">${$$(S.gold)}</span><span><b>${nf(S.st.k)}</b> ${S.st.k===1?'baja':'bajas'}</span><span><b>${nf(S.st.win)}</b> ${S.st.win===1?'victoria':'victorias'}</span></p></div>
-      <section class="der"><header><img src="${foto(x.m)}" alt=""><div><h2>${x.t}</h2><p>${x.d}</p></div></header><div class="ops">${x.h}</div><button class="p jugar" data-a="${x.a}">${x.b}</button></section>`;
-    el.querySelector('.ops').scrollTop=top;vuelve();
+    if(!M[this.modo])this.modo='partida';this.pin=clave;
+    el.className='scr '+this.vista+(igual?'':' entra');
+    if(this.vista==='titulo'){el.innerHTML='<h1 class="oculto">Aether</h1><button class="tecla" data-a="entrar">Pulsa cualquier tecla</button>';return;}
+    if(this.vista==='reglas'){
+      const x=M[this.modo]();this.tono=this.modo;
+      el.innerHTML=`<header><button class="volver" data-a="umenu"><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M6.500 1l-5 5 5 5"/></svg>Menú principal</button><h1>${x.t}</h1><p>${x.d}</p></header>
+        <div class="ops">${x.h}</div>
+        <section class="mapa"><figure><img src="${foto(x.m)}" alt="">${this.modo==='duelo'?'':`<figcaption><h2>${x.m.name}</h2><p>${x.p||x.m.desc||''}</p></figcaption>`}</figure>${x.g||''}</section>
+        <footer>${AYUDA}<button class="p jugar" data-a="${x.a}">${x.b}</button></footer>`;
+      el.querySelector('.ops').scrollTop=top;vuelve();if(!igual)el.querySelector('.jugar').focus({preventScroll:true});return;
+    }
+    // «Jugar ya» repite lo ultimo que se preparo; la sala por wifi no, porque hace falta la otra persona
+    const ult=this.modo==='duelo'?'partida':this.modo,y=M[ult](),L=[
+      [y.a,'','Jugar ya',`Empieza con lo último que elegiste: ${y.r||y.t}.`,ult],
+      ['modo','partida','Partida','Todos contra todos, equipos, Dominio, Buscar y destruir y Capturar la bandera.'],
+      ['modo','zom','Zombis',S.st.rz?`Aguanta las rondas en la ciudad de noche. Tu récord es la ronda ${S.st.rz}.`:'Aguanta todas las rondas que puedas en la ciudad de noche.'],
+      ['modo','uno','Duelo por rondas','Tú contra un bot en una arena pequeña. Quien muere pierde la ronda.'],
+      ['modo','duelo','Dos jugadores','Juega con otra persona en tu mismo wifi, cada uno en su ordenador.'],
+      ['modo','tiro','Campo de tiro','Prueba todas las armas y mejora tus marcas.'],
+      ['arm','','Armería','Compra armas, accesorios y camuflajes, y elige lo que llevas.'],
+      ['set','','Ajustes','Sensibilidad, imagen y sonido.'],
+      ['ctl','','Controles','Qué hace cada tecla.']];
+    el.innerHTML=`<div class="lista"><h1>Aether</h1><nav aria-label="Menú principal">${L.map(([a,v,n,d,to],i)=>`<button data-a="${a}" data-v="${v}" data-t="${to||v||'partida'}" data-d="${esc(d).replace(/"/g,'&quot;')}" class="${i?i===6?'corte':'':'ya'}">${n}${i?'':`<small>${y.r||y.t}</small>`}</button>`).join('')}</nav></div>
+      <dl class="perfil"><div><dt>Oro</dt><dd class="gold">${$$(S.gold)}</dd></div><div><dt>Bajas</dt><dd>${nf(S.st.k)}</dd></div><div><dt>Victorias</dt><dd>${nf(S.st.win)}</dd></div></dl>
+      <button class="llevas" data-a="arm" aria-label="Abrir la armería"><span>${S.eq.map(id=>`<img src="${this.app.thumbs[id]}" alt="">`).join('')}</span><b>${S.eq.map(id=>WEAPONS[id].name).join(' y ')}</b></button>
+      <footer>${AYUDA}<p id="que"></p></footer>`;
+    vuelve();const B=[...el.querySelectorAll('nav button')];
+    if(!B.includes(document.activeElement))(B[this.sitio]||B[0]).focus({preventScroll:true});
+    this.mira(document.activeElement);
+  }
+  // el boton que se esta mirando, con raton o con teclado: su explicacion y el color del cielo
+  mira(b){if(!b||this.vista!=='raiz'||this.cur!=='menu'||!b.dataset.d)return;const B=[...$('#menu').querySelectorAll('nav button')];this.sitio=B.indexOf(b);if(document.activeElement!==b)b.focus({preventScroll:true});B.forEach(x=>x.classList.toggle('on',x===b));this.tono=b.dataset.t;$('#que').textContent=b.dataset.d;}
+  raiz(){this.vista='raiz';this.menu();}
+  entrar(){this.app.initAudio();sfx.ui(3);this.raiz();}
+  // teclado en los menus de fuera de la partida
+  tecla(e){
+    if(!$('#load').classList.contains('off')){e.preventDefault();return;}
+    const esc=e.code==='Escape';
+    if(this.cur==='pau'){if(esc&&this.back==='menu'&&$('#pau [data-a=back]'))this.menu();return;}
+    if(this.cur!=='menu'||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(this.vista==='titulo'){if(/^(F\d+|Shift|Control|Alt|Meta|CapsLock|Tab|Audio.*)$/.test(e.key))return;e.preventDefault();return this.entrar();}
+    if(esc){if(this.vista==='reglas'&&!e.repeat){sfx.ui(1);this.raiz();}return;}
+    const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.code];if(!d)return;
+    e.preventDefault();
+    const B=[...$('#menu').querySelectorAll(this.vista==='raiz'?'nav button':'button,summary')],f=document.activeElement;
+    let n;
+    if(this.vista==='raiz')n=d[1]?B[(B.indexOf(f)+d[1]+B.length)%B.length]:null;
+    else if(!B.includes(f))n=B.find(b=>b.classList.contains('on'))||B[0];
+    else{
+      // el mas cercano en esa direccion; apartarse de la linea cuenta el triple
+      const r=f.getBoundingClientRect();let mejor=1e9;
+      for(const b of B){if(b===f)continue;const q=b.getBoundingClientRect(),hu=(a0,a1,b0,b1)=>Math.max(0,b0-a1,a0-b1);
+        const av=d[0]?(d[0]>0?q.left-r.right:r.left-q.right):(d[1]>0?q.top-r.bottom:r.top-q.bottom);if(av<-2)continue;
+        const c=av+3*(d[0]?hu(r.top,r.bottom,q.top,q.bottom):hu(r.left,r.right,q.left,q.right))+.01*Math.abs(d[0]?q.top-r.top:q.left-r.left);if(c<mejor){mejor=c;n=b;}}
+    }
+    if(n){sfx.ui(0);n.focus();}
   }
   armory(){const vuelve=foco('#arm');this.show('arm');const el=$('#arm'),id=this.sel,w=WEAPONS[id],own=S.w.includes(id),eqs=EQ(),c=cfg(id),pr=this.pr,ve=pr&&pr.k?{...c,[pr.k]:pr.v}:c,val=net.sala?net.val:S.set.tiro,s=stats(id,ve,val),keep=[...el.querySelectorAll('.li,.cu')].map(x=>x.scrollTop);
     const head=`<header><h2>Armería</h2><button class="tb ${this.tab==='armas'?'on':''}" data-a="tab" data-v="armas">Armas</button><button class="tb ${this.tab==='gear'?'on':''}" data-a="tab" data-v="gear">Equipamiento</button><button class="tb ${this.tab==='efectos'?'on':''}" data-a="tab" data-v="efectos">Efectos de baja</button><span class="gold">${$$(S.gold)}</span><button class="x" data-a="close" title="Cerrar (B o Esc)" aria-label="Cerrar armería">Esc ×</button></header>`;
@@ -219,7 +267,7 @@ export class UI{
   click(e){const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v,A=this.app;sfx.ui(1);const c=cfg(this.sel),own=S.w.includes(this.sel);
     if(a==='duelo'&&!net.sala&&net.host)net.op.diff=S.set.diff;if(a==='duelo')net.abre(),this.duelo();if(a==='dentra'){net.motivo='';net.abre();this.duelo();}if(a==='dsal'){net.sal();net.motivo='';this.menu();}if(a==='dgo')net.empieza();if(a==='dcopia')this.copiaDir(b);if(a==='dop'&&net.host){const q=b.dataset.k;net.op[q]=q==='modo'?v:+v;if(q==='diff'){S.set.diff=+v;save();}if(q==='modo'){net.op.map=mapasDe(v)[0][0];net.op.lim=0;}net.opciones();this.duelo();}
     if(a==='dmas')net.empieza(+v);if(a==='dsala'){net.manda({t:'sala'});A.aSala();}if(a==='listo'){A.lock();$('#pau').innerHTML=`<div class="box aviso"><h2>Listo</h2><p class="note">Esperando a ${esc(net.rival?.nom||'tu rival')}…</p></div>`;net.yoListo();}
-    if(a==='uno'){if(A.running)A.quit();this.duelobot();}if(a==='ugo')A.uno();if(a==='umenu')this.menu();if(a==='uarm'){A.openArmory();A.from='uno';}if(a==='uop'){const k=b.dataset.k;if(k==='diff')S.set.diff=+v;else uno()[k]=k==='arma'?v:+v;save();this.duelobot();}if(a==='modo'){this.modo=S.modo=v;save();this.menu();}if(a==='aj'){this.aj=v;this.settings(this.back);}
+    if(a==='uno'){if(A.running)A.quit();this.duelobot();}if(a==='ugo')A.uno();if(a==='umenu')this.raiz();if(a==='entrar')this.entrar();if(a==='uarm'){A.openArmory();A.from='uno';}if(a==='uop'){const k=b.dataset.k;if(k==='diff')S.set.diff=+v;else uno()[k]=k==='arma'?v:+v;save();this.duelobot();}if(a==='modo'){this.modo=S.modo=v;this.vista='reglas';save();this.menu();}if(a==='aj'){this.aj=v;this.settings(this.back);}
     if(a==='poder'){Astral.cambia();this.menu();return;}if(a==='play')A.play(this.map);if(a==='zom')A.play(ZOM);if(a==='tiro')A.tiro();if(a==='campo')this.campo();if(a==='prueba')A.prueba(v);if(a==='top'){ops()[b.dataset.k]=+v;save();this.campo();}if(a==='arm')A.openArmory();if(a==='set')this.settings(A.running?'pause':'menu');if(a==='ctl')this.controls(A.running?'pause':'menu');if(a==='back')this.back==='pause'?A.game.campo?this.campo():this.pause():this.menu();if(a==='resume')A.resume();if(a==='quit')A.quit();if(a==='map'){this.map=S.map=+v;save();this.menu();}if(a==='tipo'){S.tipo=v;this.map=S.map=mapaPara(v,this.map);save();this.menu();}if(a==='diff'){S.set.diff=+v;save();this.menu();}if(a==='close'){this.pr=null;A.closeArmory();}if(a==='next')A.next();
     if(a==='opt'){S.set[b.dataset.k]=+v;save();A.applySettings();this.cur==='menu'?this.menu():this.settings(this.back);}
     if(a==='tab'){this.pr=null;this.tab=v;this.armory();}if(a==='perfil')return A.profile();
