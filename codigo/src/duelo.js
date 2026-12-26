@@ -15,6 +15,8 @@ import {Ra} from './rachas.js';
 import {Ta,TACTICAS,modeloTactica} from './tacticas.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),A3=v=>[+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)],F3=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)?V(...a):null,num=(x,d=0)=>Number.isFinite(x)?x:d;
 export const PUERTO=8777;
+// cuanto se guarda la partida a quien pierde la conexion (lo mismo que en servidor.mjs)
+const ESPERA=60000;
 // version del juego, la pone compilar.mjs: los dos tienen que llevar la misma
 export const VERSION=typeof __VERSION__==='undefined'?'dev':__VERSION__;
 // tu juego se abre desde el disco; el del rival, desde la direccion del wifi
@@ -41,7 +43,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff
       this.ok=false;
       this.motivo='corte';
       this.pierde(true);
-    },30000);
+    },ESPERA);
   },
   limpiaRed(){
     clearTimeout(this.limite);
@@ -52,12 +54,14 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff
   },
   vigila(ws){
     clearTimeout(this.vigia);
-    this.vigia=setTimeout(()=>{
+    // Al cargar un mapa la pagina se congela y los latidos se quedan en cola: el aviso salta aunque la conexion este bien.
+    // Antes de cortar se deja un rato para que lleguen; si llega uno, este temporizador se renueva solo.
+    this.vigia=setTimeout(()=>{this.vigia=setTimeout(()=>{
       if(this.ws!==ws)return;
       this.ws=null;
       ws.close();
       this.reconecta();
-    },this.reconectando?5000:12000);
+    },4000);},this.reconectando?5000:12000);
   },
   reconecta(){
     this.ok=false;

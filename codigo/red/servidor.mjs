@@ -16,7 +16,7 @@ const MAX_MENSAJE=1024*1024;
 class Canal{
   constructor(so,al,fin){this.so=so;this.vivo=Date.now();let buf=Buffer.alloc(0),par=[],total=0,cerrado=false;so.setNoDelay(true);so.setTimeout(0);
     const ya=()=>{if(cerrado)return;cerrado=true;clearInterval(this.lat);so.destroy();fin(this);};this.cierra=()=>{try{so.write(marco(8,Buffer.alloc(0)));}catch{}ya();};
-    so.on('error',ya);so.on('close',ya);so.on('end',ya);this.lat=setInterval(()=>{if(Date.now()-this.vivo>12000)return ya();so.write(marco(9,Buffer.alloc(0)));  if(this.clave)this.envia({s:"latido"});},1000);
+    so.on('error',ya);so.on('close',ya);so.on('end',ya);this.lat=setInterval(()=>{if(Date.now()-this.vivo>30000)return ya();so.write(marco(9,Buffer.alloc(0)));  if(this.clave)this.envia({s:"latido"});},1000);
     so.on('data',d=>{this.vivo=Date.now();buf=buf.length?Buffer.concat([buf,d]):d;
       for(;;){if(buf.length<2)return;const f=buf[0]&128,op=buf[0]&15;let n=buf[1]&127,p=2;if(!(buf[1]&128))return ya();if(n===126){if(buf.length<4)return;n=buf.readUInt16BE(2);p=4;}else if(n===127){
           if(buf.length<10)return;
@@ -53,7 +53,7 @@ function espera(c){
   reserva={clave:c.clave,cola:[],timer:setTimeout(()=>{
     libera();
     casa?.envia({s:'sale'});
-  },30000)};
+  },60000)};
 }
 function admite(so,clave){
   const c=new Canal(so,m=>{
