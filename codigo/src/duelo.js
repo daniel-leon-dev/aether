@@ -93,7 +93,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{map:0,lim:0,min
     if(m.t==='p')return this.manda({t:'P',a:m.a});if(m.t==='P'){this.ms=Math.round(lerp(this.ms||performance.now()-m.a,performance.now()-m.a,.3));return;}
     if(m.t==='w'){this.w=m;if(R)viste(R,m);return;}
     if(!R||!this.on)return;
-    if(m.t==='ya')this.ya();else if(['e','f','g','x','d','m','z'].includes(m.t))D[m.t](g,R,m);},
+    if(m.t==='ya')this.ya();else if(['e','f','g','x','d','m','z','k'].includes(m.t))D[m.t](g,R,m);},
   // mi arma, para que el rival la vea
   arma(){const g=this.app.game;if(g?.net&&g.p.id)this.manda({t:'w',id:g.p.id,c:g.cf(g.p.id),ef:S.ef});}
 };
@@ -113,6 +113,7 @@ export const D={
   estalla(g,n){net.manda({t:'x',n:n.id,p:A3(n.p)});},
   dano(g,q,head,from,s){net.manda({t:'d',q:+q.toFixed(1),h:head?1:0,o:A3(from),n:s.name,w:s.id});},
   muerto(g,by,head,from,s){net.manda({t:'m',u:by&&by.rem?0:1,h:head?1:0,o:A3(from),n:s.name,w:s.id});},
+  racha(k){net.manda({t:'k',k});},
   fin(g){net.manda({t:'z',k:[g.p.k,g.riv.k],d:[g.p.d,g.riv.d]});},
   // ---------- recibir ----------
   e(g,R,m){const p=F3(m.p),v=F3(m.v);if(!p||!v||!Number.isFinite(m.a))return;const t=performance.now()/1000,a=m.a/1000,d=t-a;R.off=d<R.off?d:lerp(R.off,d,.004);
@@ -125,6 +126,7 @@ export const D={
   x(g,R,m){const i=g.nades.findIndex(n=>n.by===R&&n.id===m.n),p=F3(m.p);if(!p)return;const n=i<0?null:g.nades[i];if(n){n.m.removeFromParent();g.nades.splice(i,1);}g.explode(p,R,n?n.s:{dmg:150,name:'Granada'},n?.r===2);},
   d(g,R,m){const o=F3(m.o);if(o)g.damage(g.p,clamp(num(m.q),0,999),R,!!m.h,o,{name:String(m.n||'').slice(0,40),id:m.w,dmg:0},true);},
   m(g,R,m){const o=F3(m.o);if(!o||!R.alive)return;R.tm=performance.now()/1000;const s=m.w&&Object.hasOwn(WEAPONS,m.w)?m.w:undefined;if(!m.u){g.ui.hit(!!m.h,true);sfx.hit(!!m.h);}g.kill(R,m.u?R:g.p,!!m.h,o,{name:String(m.n||'').slice(0,40),id:s});},
+  k(g,R,m){sfx.beep(false);g.ui.toast(m.k==='mortero'?'¡Mortero enemigo! Muévete':'El rival tiene el radar activo');},
   z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.k))return;R.k=m.k[0]|0;g.p.k=m.k[1]|0;if(Array.isArray(m.d)){R.d=m.d[0]|0;g.p.d=m.d[1]|0;}g.finish();},
   // ---------- mover al rival en pantalla: se le pinta unas centesimas atras para que vaya suave ----------
   mueve(g,e,dt){if(!e.alive){e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});return;}

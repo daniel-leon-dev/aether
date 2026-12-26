@@ -187,7 +187,18 @@ export const Z={
   potencia(g,o,i,dt){const z=g.z,p=g.p;o.t-=dt;o.m.children[0].rotation.y+=dt*2.4;o.m.visible=o.t>5||Math.sin(o.t*14)>-.3;const co=p.alive&&Math.hypot(o.m.position.x-p.pos.x,o.m.position.z-p.pos.z)<1.5&&Math.abs(o.m.position.y-p.pos.y-.9)<1.8;if(!co&&o.t>0)return;o.m.removeFromParent();z.suelta.splice(i,1);if(!co)return;
     sfx.buy();g.ui.toast(POT[o.k].n);if(POT[o.k].s)z.pot[o.k]=POT[o.k].s;
     if(o.k==='carga'){p.nades=S.gear.includes('granadas4')?4:2;p.cohetes=Math.max(p.cohetes,4);p.charge=100;p.hp=p.max;p.am.forEach((a,i)=>a.n=g.est(g.en(i)).mag);p.reload=0;g.ui.ammo(p);}
-    if(o.k==='bomba'){sfx.boom(null);g.fx.lamp(g.cam.position,'#ffffff',90);p.shake=1.2;for(const e of[...g.ents])if(e.z&&e.alive){if(e.jefe){e.hp=Math.max(1,e.hp-e.max*.25);continue;}e.alive=false;e.df=1;e.dy=e.yaw;e.mt=0;e.vel.set(0,0,0);if(e.sube>0){e.mt=9;}p.k++;S.st.k++;}this.paga(g,300);}},
+    if(o.k==='bomba'){
+      const targets=g.ents.filter(e=>e.z&&e.alive);
+      const last=targets.at(-1);
+      if(last&&!z.por&&!targets.some(e=>e.jefe))g.killcam.start(g,last,p,'Bomba','boom');
+      sfx.boom(null);g.fx.lamp(g.cam.position,'#ffffff',90);p.shake=1.2;
+      for(const e of targets){
+        if(e.jefe){e.hp=Math.max(1,e.hp-e.max*.25);continue;}
+        e.alive=false;e.df=1;e.dy=e.yaw;e.mt=e.sube>0?9:0;e.vel.set(0,0,0);p.k++;S.st.k++;
+      }
+      this.paga(g,300);
+    }
+  },
   // ---------- COMPRAS ----------
   mira(g){const z=g.z,p=g.p;let b=null,bd=2.3;for(const q of g.w.puestos){if(q.t==='caja'&&z.caja.q!==q)continue;const d=Math.hypot(q.x-p.pos.x,q.z-p.pos.z);if(d<bd&&Math.abs(q.y-p.pos.y)<1.5){bd=d;b=q;}}
     if(!b)for(const[k,q]of Object.entries(ZONAS)){if(z.abre.has(k)||p.pos.y<-1)continue;if(k==='metro'){if(p.pos.y<1.2&&BOCAS.some(([a,c,e,f])=>p.pos.x>a-1.6&&p.pos.x<c+1.6&&p.pos.z>e-1.4&&p.pos.z<f+1.4))b={t:'zona',id:k,p:q.p};}

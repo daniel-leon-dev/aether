@@ -1,3 +1,4 @@
+import {Ra} from './rachas.js';
 import {THREE,clamp,lerp} from './util.js';
 import {initNoise,pbr,skyTexture,canvasTex,glowTex} from './textures.js';
 import {World,glowMat,clearMats,GEO} from './world.js';
@@ -32,18 +33,20 @@ function dyn(ms){if(skip-->0)return;acc+=ms;if(++fr<45)return;const a=acc/fr;acc
 function makeStudio(){
   const sc=new THREE.Scene();const env=canvasTex(512,256,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#222838');q.addColorStop(.5,'#0d0f17');q.addColorStop(1,'#07070a');g.fillStyle=q;g.fillRect(0,0,w,h);const b=(x,y,W,H,c)=>{g.shadowColor=c;g.shadowBlur=26;g.fillStyle=c;g.fillRect(x,y,W,H);};b(40,40,90,34,'#ffffff');b(230,26,120,20,'#fff0dc');b(410,60,60,60,'#6fa8ff');b(170,100,26,70,'#ffc98a');b(330,110,22,60,'#3f78ff');});env.mapping=THREE.EquirectangularReflectionMapping;sc.environment=pm.fromEquirectangular(env).texture;sc.environmentIntensity=1.5;
   const k=new THREE.DirectionalLight('#ffe6c8',2.6);k.position.set(-2,3,-3);const r1=new THREE.DirectionalLight('#4a86ff',5);r1.position.set(3,2,3);const r2=new THREE.DirectionalLight('#3f6dff',2);r2.position.set(-3,1,3);sc.add(k,r1,r2);
+  // en la armeria la camara mira desde el otro lado: esta luz da al arma de frente
+  const fr=new THREE.DirectionalLight('#fff4e6',0);fr.position.set(1.5,2.5,4);sc.add(fr);
   // tarima con brujula
   const st=new THREE.Group();const fl=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.6,.16,48),new THREE.MeshStandardMaterial({color:'#15151c',metalness:.7,roughness:.4}));fl.position.y=-.08;st.add(fl);const au=new THREE.MeshStandardMaterial({color:'#c08a42',metalness:1,roughness:.28});
   const ring=(r,t,y)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,8,64),au);m.rotation.x=Math.PI/2;m.position.y=y;st.add(m);};ring(1.5,.022,0);ring(1.12,.01,.002);const back=new THREE.Group();const t1=new THREE.Mesh(new THREE.TorusGeometry(1.35,.03,8,72),au),t2=new THREE.Mesh(new THREE.TorusGeometry(1.0,.012,8,72),au);back.add(t1,t2);const bm=new THREE.MeshBasicMaterial({color:new THREE.Color(.16,.5,1.7)});for(let i=0;i<16;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(i%2?.028:.05,i%2?.3:.62,4),i%4?au:bm);const a=i*Math.PI/8;c.position.set(Math.cos(a)*(i%2?1.5:1.62),Math.sin(a)*(i%2?1.5:1.62),0);c.rotation.z=a-Math.PI/2;back.add(c);}back.position.set(0,1.25,1.5);st.add(back);
   const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#1d4fd8',blending:THREE.AdditiveBlending,opacity:.55,depthWrite:false}));h.scale.setScalar(5.4);h.position.set(0,1.3,1.9);st.add(h);sc.add(st);
   const ch=new Character('nomad');st.add(ch.root);const pv=new THREE.Group();sc.add(pv);const cam=new THREE.PerspectiveCamera(30,1,.02,30);
-  return{sc,st,back,ch,pv,cam,yaw:.35,pit:.08,vy:0,drag:false,idle:0};}
+  return{sc,st,back,ch,pv,cam,fr,yaw:.35,pit:.08,vy:0,drag:false,idle:0};}
 app.preview=(id,c)=>{const P=studio.pv;P.clear();const g=makeWeapon(id,c);const b=new THREE.Box3().setFromObject(g),ce=b.getCenter(new THREE.Vector3());g.position.sub(ce);P.add(g);P.userData.len=b.max.z-b.min.z;P.userData.g=g;};
 function menuGun(){const id=S.eq[0];studio.ch.setGun(makeWeapon(id,cfg(id),true));}
 function thumbs(){const sc=studio.sc,T=studio.pv,cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,10),o=[canvas.width,canvas.height];R.setPixelRatio(1);R.setSize(336,124,false);studio.st.visible=false;R.setClearColor(0,0);
   const cv=document.createElement('canvas');cv.width=336;cv.height=124;const cx=cv.getContext('2d');for(const id in WEAPONS){T.clear();const g=makeWeapon(id,{});const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3());g.position.sub(c);T.add(g);const l=Math.max(b.max.z-b.min.z,(b.max.y-b.min.y)*2.71)*.53;cam.left=-l;cam.right=l;cam.top=l*.369;cam.bottom=-l*.369;cam.position.set(-3,.0,0);cam.lookAt(0,0,0);cam.updateProjectionMatrix();T.rotation.set(0,0,0);R.toneMappingExposure=4.2;R.clear();R.render(sc,cam);cx.clearRect(0,0,336,124);cx.drawImage(canvas,0,0);app.thumbs[id]=cv.toDataURL();}
   T.clear();R.toneMappingExposure=1;studio.st.visible=true;size();}
-function drawStudio(dt){const s=studio,arm=ui.cur==='arm';s.st.visible=!arm;s.pv.visible=arm;R.setClearColor('#0a0a0f',1);R.clear();const w=innerWidth,h=innerHeight;R.toneMappingExposure=1.05;
+function drawStudio(dt){const s=studio,arm=ui.cur==='arm';s.st.visible=!arm;s.pv.visible=arm;R.setClearColor('#0a0a0f',1);R.clear();const w=innerWidth,h=innerHeight;s.fr.intensity=arm?4.5:0;R.toneMappingExposure=arm?1.5:1.05;
   if(!s.drag){s.yaw+=s.vy;s.vy*=.94;if(arm&&Math.abs(s.vy)<.001)s.yaw+=dt*.28;}
   if(arm){if(ui.tab!=='armas')return;const e=$('#arm .ce');if(!e)return;const r=e.getBoundingClientRect();R.setViewport(r.left,h-r.bottom,r.width,r.height);R.setScissor(r.left,h-r.bottom,r.width,r.height);R.setScissorTest(true);R.setClearColor('#10141f',1);R.clear();s.cam.aspect=r.width/r.height;s.cam.fov=28;const L=s.pv.userData.len||.8;s.cam.position.set(0,0,Math.max(L*2.35/Math.min(1.5,s.cam.aspect),.75));s.cam.lookAt(0,0,0);s.cam.updateProjectionMatrix();s.pv.rotation.set(s.pit,s.yaw+Math.PI/2,0,'XYZ');const c=s.pv.userData.g?.userData.charm;if(c)c.rotation.z=Math.sin(performance.now()*.002)*.12-s.vy*6;R.render(s.sc,s.cam);R.setScissorTest(false);R.setViewport(0,0,w,h);}
   else{s.back.rotation.z+=dt*.05;s.ch.root.rotation.y=0;s.ch.update(dt,{pos:ZV,yaw:s.yaw-.1,pitch:0,vel:ZV,ground:true,menu:true});s.cam.aspect=w/h;s.cam.fov=30;s.cam.position.set(0,1.2,-4.5);s.cam.lookAt(.0,.98,0);s.cam.updateProjectionMatrix();R.render(s.sc,s.cam);}}
@@ -69,7 +72,18 @@ app.despausa=()=>{paused=false;};
 app.aSala=()=>{app.running=false;paused=false;ui.g=null;game.net=null;net.estado='sala';net.rival&&(net.listo=net.elListo=false);document.exitPointerLock?.();menuGun();ui.duelo();};
 app.cortado=()=>{net.motivo='ido';app.aSala();};
 async function begin(i,keep,duelo){app.running=false;await loadMap(i);game.start(world,app.def,keep);scale=Math.min(scale,1);size();R.shadowMap.needsUpdate=true;game.update(.001);R.compile(world.scene,game.cam);R.compile(game.vm,game.vmCam);drawGame();setLoad('Listo',1);await wait();R.shadowMap.needsUpdate=true;drawGame();app.running=true;paused=false;skip=150;acc=fr=0;if(!duelo)ui.show(null);loading(false);if(!duelo)lock();}
-function drawGame(){R.toneMappingExposure=app.def.exp;R.clear();R.render(world.scene,game.cam);if(game.vmShow&&game.p.alive){R.clearDepth();R.render(game.vm,game.vmCam);}}
+function drawGame(){
+  const clip=game.killcam.clip;
+  R.toneMappingExposure=app.def.exp;
+  R.clear();
+  fx.root.visible=!clip||clip.played;
+  R.render(world.scene,game.cam);
+  fx.root.visible=true;
+  if(!clip&&game.vmShow&&game.p.alive){
+    R.clearDepth();
+    R.render(game.vm,game.vmCam);
+  }
+}
 // ---------- flujo ----------
 const lock=()=>{try{const p=canvas.requestPointerLock({unadjustedMovement:true});p?.catch?.(()=>{try{canvas.requestPointerLock()?.catch?.(()=>needClick());}catch{needClick();}});}catch{needClick();}};
 const needClick=()=>{if(app.running&&!document.pointerLockElement&&!paused&&game.state!=='end'&&!app.test){paused=true;ui.pause();}};
@@ -78,17 +92,18 @@ app.resume=()=>{paused=false;ui.show(null);suspend(false);lock();};
 // menu del campo de tiro: elegir prueba y ver marcas
 app.campo=()=>{paused=true;game.keys={};document.exitPointerLock?.();ui.campo();};app.tiro=()=>app.play(TIRO);app.uno=()=>app.play(ARENA+uno().map);app.prueba=m=>{C.modo(game,m);game.campo.res=null;app.resume();};
 app.quit=()=>{if(net.sala)net.sal();if(game.z)Z.cobra(game);app.running=false;paused=false;ui.g=null;menuGun();studio.yaw=.35;ui.menu();document.exitPointerLock?.();};
-app.openArmory=()=>{app.from=!app.running?(ui.cur==='duelo'?'duelo':'menu'):game.state==='end'?'end':'game';if(app.running){paused=true;game.keys={};document.exitPointerLock?.();}ui.pr=null;ui.sel=app.running?game.eq()[game.p.slot]||game.eq()[0]:EQ()[0];studio.yaw=.25;studio.pit=.1;ui.armory();};
+app.openArmory=()=>{app.from=!app.running?(ui.cur==='duelo'?'duelo':'menu'):game.state==='end'?'end':'game';if(app.running){paused=true;game.keys={};document.exitPointerLock?.();}ui.pr=ui.clase=null;ui.tab='armas';ui.sel=app.running?game.eq()[game.p.slot]||game.eq()[0]:EQ()[0];studio.yaw=.25;studio.pit=.1;ui.armory();};
 app.closeArmory=()=>{if(app.dirty&&app.running){game.equip(false);}app.dirty=false;if(app.from==='menu'){menuGun();studio.yaw=.35;ui.menu();}else if(app.from==='duelo'){menuGun();studio.yaw=.35;ui.duelo();}else if(app.from==='uno'){menuGun();studio.yaw=.35;ui.duelobot();}else if(app.from==='end'){ui.show('end');}else app.resume();};
 app.applySettings=()=>{setVol(S.set.vol);size();};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&app.running&&!paused&&game.state!=='end'&&!app.test){paused=true;game.keys={};ui.pause();}});
 addEventListener('blur',()=>{if(game)game.keys={};});
 addEventListener('mousemove',e=>{if(document.pointerLockElement&&app.running&&!paused&&Math.abs(e.movementX)<400&&Math.abs(e.movementY)<400)game.look(e.movementX,e.movementY);});
 addEventListener('mousedown',e=>{if(!app.running||paused||!document.pointerLockElement)return;if(e.button===0)game.keys.M1=true;if(e.button===2)game.keys.M2=true;});addEventListener('mouseup',e=>{if(!game)return;if(e.button===0)game.keys.M1=false;if(e.button===2)game.keys.M2=false;});addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('wheel',e=>{if(app.running&&!paused)game.swap(game.p.slot>1?game.p.ant||0:1-game.p.slot);},{passive:true});
+// un gesto en el panel tactil manda decenas de avisos seguidos: cuenta como un solo cambio de arma
+let rueda=-1e9;addEventListener('wheel',e=>{const seguido=e.timeStamp-rueda<150;rueda=e.timeStamp;if(!seguido&&e.deltaY&&app.running&&!paused)game.swap(game.p.slot>1?game.p.ant||0:1-game.p.slot);},{passive:true});
 addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code)&&app.running)e.preventDefault();if(app.running&&e.ctrlKey&&e.code!=='ControlLeft')e.preventDefault();if(e.repeat)return;if(!app.running){return;}
   if(ui.cur==='arm'){if(e.code==='KeyB'||e.code==='Escape')app.closeArmory();return;}if(paused)return;game.keys[e.code]=true;
-  switch(e.code){case'Digit1':game.swap(0);break;case'Digit2':game.swap(1);break;case'Digit3':game.swap(2);break;case'KeyE':game.pideNade();break;case'KeyV':game.melee();break;case'KeyQ':game.overload();break;case'KeyT':game.setThird(!game.third);break;case'KeyF':game.usa();break;case'KeyB':if(game.z)ui.toast('En zombis, las armas se compran en los puestos');else if(game.state!=='end')app.openArmory();break;}});
+  switch(e.code){case'Digit1':game.swap(0);break;case'Digit2':game.swap(1);break;case'Digit3':game.swap(2);break;case'Digit4':Ra.usa(game,'radar');break;case'Digit5':Ra.usa(game,'mortero');break;case'KeyE':game.pideNade();break;case'KeyV':game.melee();break;case'KeyQ':game.overload();break;case'KeyT':game.setThird(!game.third);break;case'KeyF':game.usa();break;case'KeyB':if(game.z)ui.toast('En zombis, las armas se compran en los puestos');else if(game.state!=='end')app.openArmory();break;}});
 addEventListener('keyup',e=>{if(game)game.keys[e.code]=false;});addEventListener('beforeunload',save);
 let ready=false;
 function loop(now){requestAnimationFrame(loop);const ms=now-last;last=now;if(!ready||!$('#load').classList.contains('off'))return;const dt=clamp(ms/1000,.001,.05);R.info.reset();

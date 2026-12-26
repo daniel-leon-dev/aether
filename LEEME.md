@@ -4,7 +4,7 @@ Shooter en primera persona contra bots, estilo Call of Duty, con mi personaje (e
 
 ## Cómo se juega
 
-Doble clic en `Jugar.bat`. Abre el juego en su propia ventana y pide a Windows que use la gráfica NVIDIA. El oro y las compras se guardan en esa ventana, así que ábrelo siempre desde ahí. No necesita internet.
+Doble clic en `Jugar.bat` (en Mac, `Jugar.command`). Abre el juego en su propia ventana y pide a Windows que use la gráfica NVIDIA. El oro y las compras se guardan en esa ventana, así que ábrelo siempre desde ahí. No necesita internet.
 
 - Partidas: todos contra todos y duelo por equipos, alternándose en 5 mapas (Zoco Dorado, Puerto Óxido, Ciudadela Astral, Frontera Helada y la Ciudad en Ruinas, que es la grande y sale en los dos modos).
 - Mapas nuevos, de diseño propio (`codigo\src\mapas2.js`): El Faro (pequeño, alrededor de la torre), El Acuario (interior de dos plantas) y La Estación (vestíbulo, andenes, tren abierto y pasarela). También salen en el 1 contra 1 y en el Duelo contra un bot. En El Acuario juegan 10 a la vez.
@@ -19,6 +19,8 @@ Doble clic en `Jugar.bat`. Abre el juego en su propia ventana y pide a Windows q
 - 43 armas repartidas en apartados: Aether, Tipo Valorant, Tipo Call of Duty, Tipo Killzone y Otros shooters. Las armas reales llevan su nombre; las demás son diseños propios con nombre propio. Las 25 nuevas están en `codigo\src\arsenal.js`.
 - Armería: cada arma tiene sus propios camuflajes, piezas y amuletos; lo comprado para una no sirve para otra. Al pulsar algo se ve puesto en el arma, y solo se gasta oro con el botón Comprar. Los camuflajes animados se desbloquean con bajas de esa arma. Cada arma tiene dos piezas especiales, y se lleva una. Los efectos de baja valen para todas.
 - Oro: 200 por baja, 500 si es en la cabeza (mata de un tiro; la escopeta, solo de cerca) y un premio al acabar.
+- Rachas (todos contra todos, equipos y 1 contra 1): con 3 bajas sin morir, un radar que enseña a los enemigos 20 segundos (tecla 4); con 5, un ataque de mortero donde apuntes (tecla 5). Se guardan hasta usarlas.
+- Ratón al revés: en Ajustes se invierte por separado arriba y abajo o a los lados.
 - Teclas: menú principal > Controles.
 
 ## Cómo modificarlo
@@ -34,8 +36,8 @@ No cambies los nombres internos (`id`) de las armas que ya existen: las partidas
 ## Carpetas
 
 - `index.html`: el juego ya montado (se genera, no se edita a mano).
-- `codigo\src`: el código. `maps.js` mapas, `ciudad.js` la Ciudad en Ruinas, `zombis.js` el modo zombis, `weapons.js` armas, piezas y precios, `camos.js` camuflajes animados, `fx.js` efectos de baja, `character.js` personajes, `game.js` partidas y bots, `duelo.js` el 1 contra 1, `campo.js` el campo de tiro, `duelobot.js` el duelo contra un bot y sus arenas, `ui.js` menús.
-- `codigo\red\servidor.mjs`: conecta a los dos jugadores del 1 contra 1. Lo arranca `Jugar.bat` sin ventana (necesita Node) y se cierra solo. Solo se abre al wifi mientras se está en el 1 contra 1.
+- `codigo\src`: el código. `maps.js` mapas, `ciudad.js` la Ciudad en Ruinas, `zombis.js` el modo zombis, `weapons.js` armas, piezas y precios, `camos.js` camuflajes animados, `fx.js` efectos de baja, `character.js` personajes, `game.js` partidas y bots, `duelo.js` el 1 contra 1, `rachas.js` el radar y el mortero, `campo.js` el campo de tiro, `duelobot.js` el duelo contra un bot y sus arenas, `ui.js` menús.
+- `codigo\red\servidor.mjs`: conecta a los dos jugadores del 1 contra 1. Lo arranca `Jugar.bat` (o `Jugar.command`) sin ventana (necesita Node) y se cierra solo. Solo se abre al wifi mientras se está en el 1 contra 1.
 - `codigo\compilar.mjs`: vuelve a crear `index.html`. En la carpeta `codigo`: `npm install` (solo la primera vez) y `node compilar.mjs`.
 - (no está en GitHub) `versiones\v1\` a `v20\`: copias de versiones anteriores, por si hay que volver atrás.
 - (no está en GitHub) `extras\`: imágenes de referencia y capturas de prueba.
