@@ -12,6 +12,7 @@ import {sfx} from './audio.js';
 import {Co,de} from './coop.js';
 import {Mu} from './mutila.js';
 import {Ra} from './rachas.js';
+import {Ta,TACTICAS,modeloTactica} from './tacticas.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),A3=v=>[+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)],F3=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)?V(...a):null,num=(x,d=0)=>Number.isFinite(x)?x:d;
 export const PUERTO=8777;
 // version del juego, la pone compilar.mjs: los dos tienen que llevar la misma
@@ -146,8 +147,8 @@ export const D={
   estado(g,dt){net.ac=(net.ac||0)+dt;net.pt=(net.pt||0)-dt;if(net.pt<0){net.pt=1;net.manda({t:'p',a:performance.now()});}if(net.ac<.0125)return;net.ac=0;const p=g.p,r=x=>+x.toFixed(3);
     net.manda({t:'e',a:r(performance.now()),p:A3(p.pos),v:A3(p.vel),y:r(p.yaw),i:r(p.pitch),f:(p.alive?1:0)|(p.ground?2:0)|(p.crouch?4:0)|(p.sprint?8:0)|(p.prot>0?16:0)|(p.over>0?32:0)|(p.qm>0?64:0)|(p.caido?128:0)|(g.z?.rev>0?256:0)|(g.o&&g.keys.KeyF?512:0),r:p.reload?r(1-p.reload):0,h:r(p.h),l:Math.ceil(p.hp),m:p.max,...(net.host?{tm:r(g.time)}:{})});},
   disparo(g,o,ds,over,by=g.p){net.manda({t:'f',i:by.ni,o:A3(o),d:ds.map(d=>[+d.x.toFixed(4),+d.y.toFixed(4),+d.z.toFixed(4)]),v:over?1:0});},
-  lanza(g,n){n.id=net.nid=(net.nid||0)+1;net.manda({t:'g',i:n.by.ni,n:n.id,r:n.r||0,p:A3(n.p),v:A3(n.v)});},
-  estalla(g,n){net.manda({t:'x',i:(n.by||g.p).ni,n:n.id,r:n.r,p:A3(n.p)});},
+  lanza(g,n){n.id=net.nid=(net.nid||0)+1;net.manda({t:'g',i:n.by.ni,n:n.id,r:n.k?TACTICAS[n.k].r:n.r||0,p:A3(n.p),v:A3(n.v)});},
+  estalla(g,n){net.manda({t:'x',i:(n.by||g.p).ni,n:n.id,r:n.k?TACTICAS[n.k].r:n.r,p:A3(n.p)});},
   dano(g,e,q,by,head,from,s,b){net.manda({t:'d',i:e.ni,u:by.ni,q:+q.toFixed(1),h:head?1:0,o:A3(from),n:s.name,w:s.id,b:b||undefined});},
   muerto(g,e,by,head,from,s){net.manda({t:'m',i:e.ni,u:(by||e).ni,h:head?1:0,o:A3(from),n:s.name,w:s.id,b:e.falta||undefined});},
   racha(k,p){net.manda({t:'k',k,p:p?A3(p):undefined});},
@@ -159,8 +160,8 @@ export const D={
     if(R.alive){R.hp=clamp(num(m.l,100),1,200);R.max=clamp(num(m.m,100),1,200);}R.prot=m.f&16?1:0;R.over=m.f&32?1:0;R.caido=!!(m.f&128);R.salva=!!(m.f&256);R.usaF=!!(m.f&512);if(!net.host&&Number.isFinite(m.tm)&&Math.abs(m.tm-g.time)>.15)g.time=m.tm;},
   f(g,R,m){R=de(g,m.i)||R;const o=F3(m.o);if(!o||!Array.isArray(m.d)||!R.alive)return;const s=R.st,mz=g.muzW(R);m.d.slice(0,16).forEach((q,i)=>{const d=F3(q);if(d&&d.lengthSq()>.5)g.shoot(R,o,d.normalize(),s,mz,i<4,!!m.v);});
     if(s.llama)sfx.llama(mz);else if(s.virote)sfx.cuerda(mz);else sfx.shot(s.snd,mz,s.sup);if(!s.virote&&!s.llama)g.fx.flash(mz,s.arc,s.sup?.4:1);R.ch.kick=1;if(!s.sup)R.loud=g.t;},
-  g(g,R,m){R=de(g,m.i)||R;const p=F3(m.p),v=F3(m.v);if(!p||!v)return;const r=m.r===1||m.r===2||m.r===3?m.r:0,o=r===3?filoModel():r===1?rocketModel():r===2?viroteModel():fragModel();o.position.copy(p);if(r)o.lookAt(V().copy(p).sub(v));else sfx.click(3600,.6,p);g.w.scene.add(o);const mano=r===3&&R.ch?.gun?g.muzW(R).sub(p):null;if(mano)R.ch.tiro=.74;g.nades.push({m:o,p,v,by:R,mano:mano&&mano.length()<1.5?mano:null,t:r===3?3:r?5:2.4,r:r||undefined,id:m.n,s:r?R.st:{dmg:150,name:'Granada'}});},
-  x(g,R,m){R=de(g,m.i)||R;const i=g.nades.findIndex(n=>n.by===R&&n.id===m.n),p=F3(m.p);if(!p)return;const n=i<0?null:g.nades[i];if(n){if(n.r===3)g.remataFilo(n,p);n.m.removeFromParent();g.nades.splice(i,1);}if(m.r===3||n?.r===3)return;g.explode(p,R,n?n.s:{dmg:150,name:'Granada'},n?.r===2);},
+  g(g,R,m){R=de(g,m.i)||R;const p=F3(m.p),v=F3(m.v);if(!p||!v)return;const k=Ta.tipo(m.r),r=m.r===1||m.r===2||m.r===3?m.r:0,o=k?modeloTactica(k):r===3?filoModel():r===1?rocketModel():r===2?viroteModel():fragModel();o.position.copy(p);if(r)o.lookAt(V().copy(p).sub(v));else sfx.click(3600,.6,p);g.w.scene.add(o);const mano=r===3&&R.ch?.gun?g.muzW(R).sub(p):null;if(mano)R.ch.tiro=.74;g.nades.push({m:o,p,v,by:R,mano:mano&&mano.length()<1.5?mano:null,k,t:k?TACTICAS[k].t:r===3?3:r?5:2.4,r:r||undefined,id:m.n,s:r?R.st:{dmg:k?0:150,name:k?TACTICAS[k].n:'Granada'}});},
+  x(g,R,m){R=de(g,m.i)||R;const i=g.nades.findIndex(n=>n.by===R&&n.id===m.n),p=F3(m.p);if(!p)return;const n=i<0?null:g.nades[i];if(n){if(n.r===3)g.remataFilo(n,p);n.m.removeFromParent();g.nades.splice(i,1);}if(m.r===3||n?.r===3)return;const k=Ta.tipo(m.r);if(k)return void(g.z||Ta.estalla(g,k,p,R));g.explode(p,R,n?n.s:{dmg:150,name:'Granada'},n?.r===2);},
   d(g,R,m){const o=F3(m.o),e=de(g,m.i);if(!o||!e||e.rem||e.aj)return;
     // si quien pega ya no esta (un zombi que ha estallado), sirve uno de pega
     const by=de(g,m.u)||{name:'Zombi',team:1,aj:true,pos:o,k:0,hs:0,gold:0,streak:0},s={name:String(m.n||'').slice(0,40),id:m.w,dmg:0};

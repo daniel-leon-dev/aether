@@ -355,6 +355,8 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 /* en partida: solo lo justo, sin cajas donde basta la sombra */
 #hud {position:fixed;inset:0;z-index:3;pointer-events:none;text-shadow:0 1px 3px #000d}
 #vig,#dmg {position:absolute;inset:0}
+#bruma,#ciega {position:absolute;inset:0;opacity:0;background:#fff}
+#bruma {background:#aab0b6}
 #vig {background:radial-gradient(ellipse,transparent 60%,#0006)}
 #dmg {opacity:0;background:radial-gradient(ellipse,transparent 42%,#a50f08b8)}
 #top {position:absolute;top:16px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:minmax(96px,1fr) auto minmax(96px,1fr);background:#0b101ed9;border-radius:var(--r);overflow:hidden}

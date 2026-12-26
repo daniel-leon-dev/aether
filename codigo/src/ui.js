@@ -1,3 +1,4 @@
+import {Ta,TACTICAS} from './tacticas.js';
 import {Astral} from './astral.js';
 import {DOMINIO} from './dominio.js';
 import {visor} from './miras.js';
@@ -247,7 +248,7 @@ export class UI{
     $('#pau').innerHTML=`<div class="box ajustes"><h2>Ajustes</h2><nav class="lados" aria-label="Apartados">${Object.entries(T).map(([k,[n]])=>`<button data-a="aj" data-v="${k}" class="${k===this.aj?'on':''}" aria-pressed="${k===this.aj}">${n}</button>`).join('')}</nav><div class="cuerpo">${T[this.aj][1]()}</div><div class="acts"><button class="p" data-a="back">Listo</button></div></div>`;vuelve();}
   controls(back){this.back=back;this.show('pau');
     const G=[['Moverte',[['W A S D','Andar'],['Mayús + W','Correr'],['Espacio','Saltar'],['C','Agacharte'],['Mayús + C','Deslizarte al correr']]],
-      ['Disparar',[['Clic_izq.','Disparar'],['Clic_der.','Apuntar'],['R','Recargar'],['Y','Mirar el arma'],['E','Granada'],['V','Cuchillada rápida'],['Q','Sobrecargar el núcleo']]],
+      ['Disparar',[['Clic_izq.','Disparar'],['Clic_der.','Apuntar'],['R','Recargar'],['Y','Mirar el arma'],['E','Granada'],['G','Granada de humo'],['X','Granada cegadora'],['V','Cuchillada rápida'],['Q','Sobrecargar el núcleo']]],
       ['Armas',[['1 / 2','Principal y secundaria'],['Rueda','Cambiar de arma'],['3','Cuchillo: corres más'],['B','Armería']]],
       ['Rachas y partida',[...Object.values(RACHAS).map(r=>[String(r.tecla),`${r.n}, con ${r.bajas} bajas sin morir`]),['F','Bomba (mantener), comprar en zombis o elegir prueba'],['G','Iconos de los puestos en zombis'],['Z','Radio trampa en zombis'],['T','Ver a tu personaje'],['Tab','Clasificación'],['Esc','Pausa']]]];
     $('#pau').innerHTML=`<div class="box controles"><h2>Controles</h2><div class="ks">${G.map(([t,L])=>`<section><h3>${t}</h3><dl>${L.map(([k,n])=>`<div><dt>${TEC(k)}</dt><dd>${n}</dd></div>`).join('')}</dl></section>`).join('')}</div><p class="note">Las balas atraviesan paredes finas según el arma: un subfusil cruza una caja de madera; un fusil de precisión, casi cualquier muro. Al otro lado llegan con menos daño.</p><div class="acts"><button class="p" data-a="back">Listo</button></div></div>`;}
@@ -297,7 +298,7 @@ export class UI{
   go(){$('#cd').innerHTML='';if(this.g.o)this.toast(O.papel(this.g));else if(!this.g.z&&!this.g.uno)this.toast(this.g.mode==='duelo'?'¡A por '+this.g.riv.name+'!':this.g.mode==='tdm'?'¡A por el otro equipo!':'¡Todos contra todos!');}
   spawned(){$('#dead').style.display='none';this.ammo(this.g?.p||this.app.game.p);}
   weapon(p){$('#wn').textContent=p.st.name;const s=$('#scope');s.className=p.st.op.scope===2?'n':'';if(p.st.op.scope)s.innerHTML=visor(p.st.op);this.ammo(p);}
-  ammo(p){const a=p.am[p.slot];if(!a||!p.st)return;$('#an b').textContent=p.slot===2?'':p.over>0?'∞':a.n;$('#an span').textContent=p.slot===2?'':'/ '+(p.st.rocket?Math.max(0,p.cohetes-a.n):this.app.game.z?a.r:p.st.mag);$('#an').className=p.slot<2&&a.n<=p.st.mag*.25&&!(p.over>0)?'lo':'';const q=this.app.game.eq();const tk=(k,n)=>`<span><kbd>${k}</kbd>${n}</span>`;$('#eq').innerHTML=[0,1].filter(i=>i!==p.slot&&q[i]).map(i=>tk(i+1,WEAPONS[q[i]].name)).join('')+(p.slot===2||this.app.game.z?'':tk(3,'Cuchillo'))+tk('V','Cuchillada')+tk('E',p.nades===1?'1 granada':p.nades+' granadas')+(this.app.game.z&&p.sen?tk('Z',p.sen===1?'1 radio':p.sen+' radios'):'');}
+  ammo(p){const a=p.am[p.slot];if(!a||!p.st)return;$('#an b').textContent=p.slot===2?'':p.over>0?'∞':a.n;$('#an span').textContent=p.slot===2?'':'/ '+(p.st.rocket?Math.max(0,p.cohetes-a.n):this.app.game.z?a.r:p.st.mag);$('#an').className=p.slot<2&&a.n<=p.st.mag*.25&&!(p.over>0)?'lo':'';const q=this.app.game.eq();const tk=(k,n)=>`<span><kbd>${k}</kbd>${n}</span>`;$('#eq').innerHTML=[0,1].filter(i=>i!==p.slot&&q[i]).map(i=>tk(i+1,WEAPONS[q[i]].name)).join('')+(p.slot===2||this.app.game.z?'':tk(3,'Cuchillo'))+tk('V','Cuchillada')+tk('E',p.nades===1?'1 granada':p.nades+' granadas')+(this.app.game.z||!p.tac?'':Object.entries(TACTICAS).map(([k,q])=>tk(q.tecla,p.tac[k]+' '+q.n.toLowerCase())).join(''))+(this.app.game.z&&p.sen?tk('Z',p.sen===1?'1 radio':p.sen+' radios'):'');}
   shot(){this.sp=Math.min(26,this.sp+5);}
   hit(h,k){const e=$('#hm');e.className=k?'k':h?'h':'';this.hmT=k?.34:.18;}
   hurt(from){this.dm=1;const d=document.createElement('div');d.className='di';$('#hud').append(d);const f={x:from.x,z:from.z},t0=performance.now();const s=()=>{const k=(performance.now()-t0)/1100;if(k>=1)return d.remove();const p=this.app.game.p,a=Math.atan2(-(f.x-p.pos.x),-(f.z-p.pos.z));d.style.transform=`rotate(${p.yaw-a}rad)`;d.style.opacity=1-k;requestAnimationFrame(s);};s();}
@@ -368,6 +369,7 @@ export class UI{
     const ra=g.racha;set('radar',!!(ra?.radar>g.t),v=>$('#mini').classList.toggle('barre',v));set('ra',ra?Object.entries(RACHAS).map(([k,r])=>[r.tecla,r.n,ra.tengo[k],Ra.estado(g,k),Ra.parte(g,k).toFixed(2),k].join()).join('|'):'',v=>{$('#ra').innerHTML=v&&v.split('|').map(x=>{const[t,n,si,e,q,k]=x.split(',');return`<div class="${+si?'si':''}" style="--q:${q};--c:${ESTILO[k].c}"><kbd>${t}</kbd>${emblema(k)}${n}<span>${e}</span></div>`;}).join('');});
     set('ch',Math.round(p.over>0?p.over/6*100:p.charge),v=>$('#hp .ov i').style.transform=`scaleX(${v/100})`);set('gd',g.z?g.z.oro:S.gold,v=>$('#gd').innerHTML=$$(v));
     this.dm=Math.max(0,(this.dm||0)-dt*1.6);set('dm',Math.round(Math.max(this.dm*.7,p.alive?(1-p.hp/p.max)*.75-.2:.5)*20)/20,v=>$('#dmg').style.opacity=v);
+    set('bru',Math.round((p.alive?Ta.bruma(g):0)*50)/50,v=>$('#bruma').style.opacity=v);set('cie',Math.round(Ta.blanco(p)*50)/50,v=>$('#ciega').style.opacity=v);
     this.hmT=Math.max(0,this.hmT-dt);set('hm',this.hmT>0,v=>$('#hm').style.opacity=v?1:0);
     const reflex=p.alive&&!g.third&&!g.scoped&&p.ads>.88&&g.state!=='end'&&!g.killcam.clip&&g.gun?.userData.a.op;
     set('reflex',reflex||'',v=>$('#reflex').className=v);

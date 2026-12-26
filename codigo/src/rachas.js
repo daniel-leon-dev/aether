@@ -4,6 +4,7 @@ import {THREE,rand,damp,angDiff} from './util.js';
 import {sfx} from './audio.js';
 import {D} from './duelo.js';
 import {Fx} from './rachas-fx.js';
+import {Ta} from './tacticas.js';
 
 export const RACHAS = {
   radar:{n:'Radar',bajas:3,tecla:4},
@@ -374,7 +375,7 @@ export const Ra = {
     o.m.scale.set(1,.05+.95*sale,1);
     const ojo = u.cabeza.getWorldPosition(V());
     const pecho = e => V(e.pos.x,e.pos.y+e.h*.62,e.pos.z);
-    const ve = e => e.alive && !(e.prot>0) && g.enemies(o.by,e) && e.pos.distanceTo(ojo) < c.rng && g.w.los(ojo,pecho(e));
+    const ve = e => e.alive && !(e.prot>0) && g.enemies(o.by,e) && e.pos.distanceTo(ojo) < c.rng && g.w.los(ojo,pecho(e)) && !Ta.tapa(g,ojo,pecho(e));
     // busca unas pocas veces por segundo; con el blanco elegido tarda un momento en abrir fuego
     if(g.t >= o.next) {
       o.next = g.t+.15;

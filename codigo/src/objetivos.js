@@ -1,5 +1,6 @@
 // Modos con objetivo: Dominio (dom), Buscar y destruir (sd) y Capturar la bandera (ctf).
 // Entre dos por wifi lo decide todo el anfitrión, que manda el estado; el invitado solo lo pinta y dice si mantiene la F.
+import {Ta} from './tacticas.js';
 import {THREE,clamp,rand,pick,angDiff} from './util.js';
 import {S,save} from './save.js';
 import {sfx,listener} from './audio.js';
@@ -68,7 +69,7 @@ export const O={
   },
   ronda(g,n){
     const o=g.o;o.ronda=n;o.cam=(n-1)&1;
-    for(const q of g.nades)q.m.removeFromParent();g.nades.length=0;g.caidos=[];
+    for(const q of g.nades)q.m.removeFromParent();g.nades.length=0;Ta.limpia(g);g.caidos=[];
     this.pon(g);
     for(const e of g.ents){e.alive=false;if(e.rem)e.sn.length=0;}
     for(const e of g.ents)if(e.aj)e.ch.root.visible=false;else if(!e.rem){g.spawn(e,true);if(!e.player)Object.assign(e,{see:false,espera:0,burst:0,cool:0,lastT:-99,alert:-99,loud:-9,visto:-9,ng:g.t+8});}

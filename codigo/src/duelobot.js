@@ -1,4 +1,5 @@
 // Duelo contra un bot: 1 contra 1 por rondas en una arena pequeña. Quien muere pierde la ronda y los dos vuelven a empezar con toda la vida.
+import {Ta} from './tacticas.js';
 import {S,save} from './save.js';
 import {stats,makeWeapon} from './weapons.js';
 import {NUEVOS} from './mapas2.js';
@@ -31,7 +32,7 @@ export const U={
   start(g){const b=g.ents[1];g.uno={n:1,lado:1,t:0,fin:0,sig:0,meta:uno().meta,b};b.skill=1;this.arma(g);},
   arma(g){const b=g.uno.b,k=uno().arma,L=Object.keys(ARMAS).slice(1),id=ARMAS[k]&&k!=='azar'?k:L[Math.random()*L.length|0];b.wid=id;b.st=stats(id,{},g.val);b.ch.setGun(makeWeapon(id,{},true));},
   nace(g,e){const s=(e.player?-1:1)*g.uno.lado,q=g.def.ini;return{x:s*(q?q[0]:g.w.half.x-2.2),y:0,z:q?q[s<0?1:2]:0};},
-  ronda(g){const u=g.uno,b=u.b;u.n++;u.lado*=-1;u.t=u.fin=u.sig=0;for(const n of g.nades)n.m.removeFromParent();g.nades.length=0;for(const e of g.ents)e.alive=false;
+  ronda(g){const u=g.uno,b=u.b;u.n++;u.lado*=-1;u.t=u.fin=u.sig=0;for(const n of g.nades)n.m.removeFromParent();g.nades.length=0;Ta.limpia(g);for(const e of g.ents)e.alive=false;
     this.arma(g);for(const e of g.ents)g.spawn(e,true);Object.assign(b,{see:false,espera:0,burst:0,cool:0,lastT:-99,alert:-99,loud:-9,visto:-9,ng:g.t+6});const p=g.p;p.reload=0;p.cool=0;g.ui.weapon(p);g.state='count';g.count=2.99;},
   // la primera muerte decide la ronda; si luego cae el otro, ya no cuenta
   muere(g,e){const u=g.uno;e.resp=99;if(u.fin)return;const i=e.player?1:0;g.scores[i]++;u.fin=.12;if(g.scores[i]<u.meta)g.ui.toast(i?`Ronda para ${u.b.name}`:'Ronda para ti');},
