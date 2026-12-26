@@ -209,8 +209,11 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #arm .cls {display:flex;flex-wrap:wrap;gap:5px;margin-top:16px}
 #arm .cls button {flex:1 0 auto;min-height:36px;padding:0 10px;color:var(--mu)}
 #arm .cls .on {color:var(--tx);font-weight:600}
-#arm .eqp+.wp,#arm .cls+.wp {margin-top:12px}
-#arm .wp {display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:50px;margin-bottom:5px;padding:5px 10px 5px 8px;text-align:left}
+#arm .fila {display:flex;gap:4px;margin-bottom:5px}
+#arm .rapido {padding:0 10px;border-radius:var(--r);background:var(--hielo2);color:var(--hielo);font-weight:600}
+#arm .rapido:hover {background:var(--laton);color:var(--sobre)}
+#arm .eqp+.fila,#arm .cls+.fila {margin-top:12px}
+#arm .wp {display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;align-items:center;flex:1;min-width:0;min-height:50px;padding:5px 10px 5px 8px;text-align:left}
 #arm .wp img {width:62px;height:36px;object-fit:contain}
 #arm .wp b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 #arm .cerrada img {opacity:.6}
