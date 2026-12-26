@@ -75,7 +75,8 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{map:0,lim:0,min
       return;
     }
     if(m.s==='dir'){this.dir=String(m.v);this.motivo='';}if(m.s==='sinred')this.motivo='sinred';if(m.s==='lleno')this.motivo='lleno';
-    if(m.s==='entra'){if(FUERA){this.clave=m.clave;this.vigila(this.ws);}this.rival={nom:'Rival'};this.motivo='';this.manda({t:'hola',n:this.nombre(),op:this.host?this.op:undefined});}
+    // un servidor abierto antes de actualizar no da clave ni latidos: vigilarlo cortaria la partida a los 5 segundos
+    if(m.s==='entra'){if(FUERA&&m.clave){this.clave=m.clave;this.vigila(this.ws);}this.rival={nom:'Rival'};this.motivo='';this.manda({t:'hola',n:this.nombre(),op:this.host?this.op:undefined});}
     if(m.s==='sale'){this.motivo=FUERA?'cerrada':'';if(FUERA){const w=this.ws;this.ws=null;w?.close();}return this.pierde(true);}if(m.s==='lleno'&&FUERA){const w=this.ws;this.ws=null;w?.close();}this.pinta();},
   nombre(){return(S.nom||(this.host?'Anfitrión':'Invitado')).slice(0,14);},
   opciones(){this.manda({t:'op',op:this.op});},
