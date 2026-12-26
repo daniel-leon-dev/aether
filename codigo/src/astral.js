@@ -67,7 +67,7 @@ export const Astral={
     ${S.brecha?'<p class="note">La primera caja garantiza Singularidad. Tu orbe lleva la corona del Custodio.</p>':''}
     ${expedientes.slice(0,p.archivos||0).map(t=>`<p class="note">${t}</p>`).join('')}<p class="note">Récord en solitario ${p.solo} · En pareja ${p.duo}<br>Hoy · ${Math.min(50,p.hoy)}/50 bajas (+250 PX)<br>Semana · ${Math.min(150,p.semana)}/150 tiros mortales a la cabeza (+1000 PX)<br>${mejores.map(([id,n])=>id.toUpperCase()+' · '+n).join(' / ')}</p>
     ${p.historial.map(h=>`<p class="note">${h.duo?'Dúo':'Solo'} · Ronda ${h.r} · ${h.k} bajas · +${h.xp} PX</p>`).join('')}</details>
-    <p class="note">F compra · H investiga · L linterna · J elige defensa · G activa o coloca · X evacuación · 6 y 7 en La Forja</p>`;
+    <p class="note">F compra · H investiga · L linterna · G iconos · J elige defensa · K activa o coloca · X evacuación · 6 y 7 en La Forja</p>`;
   },
   cambia(){const p=perfil();p.poder=(p.poder+1)%6;save();},
   start(g){
@@ -107,6 +107,7 @@ export const Astral={
       a.carga=0;sfx.charge();return aviso(poderes[a.poder]);
     }
     if(z.cerca?.t!=='forja')return aviso('Ve a La Forja del metro');
+    if(p.st?.raro)return aviso('Esta arma ya tiene un efecto propio · usa F para mejorarla');
     if(key===6){a.sel=(a.sel+1)%5;return;}
     if(z.forja)return aviso('Espera a que termine La Forja');
     if(a.elem[p.id]===a.sel)return aviso('Ya llevas este elemento');
@@ -176,7 +177,7 @@ export const Astral={
     const hud=document.getElementById('poderZ');
     if(hud){
       const texto='4 · '+poderes[a.poder]+'  '+(a.carga===15?'LISTA':a.carga+'/15')+(p.id==='ciclon'?' · Calor '+Math.ceil(a.calor)+'%':'')+
-        (z.cerca?.t==='forja'?'\n6 · '+elementos[a.sel]+'   7 · Aplicar por 1500':'');
+        (z.cerca?.t==='forja'&&!p.st.raro?'\n6 · '+elementos[a.sel]+'   7 · Aplicar por 1500':'');
       if(hud.textContent!==texto)hud.textContent=texto;
     }
   },

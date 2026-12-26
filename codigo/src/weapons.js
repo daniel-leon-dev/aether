@@ -6,6 +6,8 @@ import {CAMOS,camoMat} from './camos.js';
 import {acabar,redondea,curva,arista,pule,parte,ocluye} from './acabados.js';
 import {realistas} from './modelos.js';
 import {ARMAS2,ESP2,TINTE,disparo,modelos} from './arsenal.js';
+import {RARAS,TINTE_RARAS,modelosRaras} from './raras-armas.js';
+Object.assign(TINTE,TINTE_RARAS);
 export {JUEGOS} from './arsenal.js';
 // ---------- DATOS ----------  dmg por bala, rof disparos/min, sp dispersion cadera, rec retroceso
 export const WEAPONS={
@@ -29,6 +31,7 @@ export const WEAPONS={
  dragon:{name:'Dragón',cls:'fuego',slot:1,type:'Lanzallamas de corto alcance · deja ardiendo',price:30000,dmg:14,rof:900,mag:90,rel:3,sp:.09,rec:.12,rng:9,auto:1,llama:1,fuego:24,mv:.92,ads:.25,snd:{pitch:1,body:1},sin:['optic','boca','bajo']},
 };
 Object.assign(WEAPONS,ARMAS2);
+for(const k in RARAS)Object.defineProperty(WEAPONS,k,{value:RARAS[k]});
 // el cuchillo lo lleva todo el mundo en el 3: no se compra ni sale en listas (por eso no es enumerable)
 Object.defineProperty(WEAPONS,'cuchillo',{value:{name:'Cuchillo',cls:'cuerpo',slot:3,type:'Cuchillo',price:0,dmg:175,rof:120,mag:1,rel:1,sp:.01,rec:1,rng:3,mv:1.12,ads:.2,snd:{pitch:1,body:1},sin:['optic','boca','bajo','carg']}});
 export const CLASSES=[['firma','Insignia'],['pistolas','Secundarias'],['subfusiles','Subfusiles'],['escopetas','Escopetas'],['asalto','Asalto'],['precisión','Precisión'],['ligeras','Ligeras'],['lanzadores','Lanzadores'],['fuego','Fuego']];
@@ -338,7 +341,7 @@ B.dragon=g=>{g.ex([[-.14,.03],[-.04,.014],[.16,.014],[.2,.03],[.2,.09],[-.12,.09
   g.tube(-.02,.22,-.05,.042,'green',{g:'mag',s:16});g.tube(.22,.25,-.05,.03,'metal',{g:'mag',r2:.042,s:16});g.tube(-.04,-.02,-.05,.042,'metal',{g:'mag',r2:.03,s:16});g.box(.02,.06,-.08,-.02,.087,'red',{g:'mag',b:.002});g.tube(.05,.14,.105,.012,'gold');g.disc(.1,.112,.018,.05,'metal');g.disc(.1,.112,.013,.052,'white');
   g.guard(-.03,.03,.014,.03);g.ex([[-.075,.02],[-.035,.02],[-.045,-.03],[-.06,-.09],[-.105,-.09],[-.095,-.03]],.032,'dark',{b:.008});g.ex([[-.14,.085],[-.14,.035],[-.2,.03],[-.34,-.03],[-.36,-.025],[-.36,.085]],.034,'dark',{b:.009,h:[[[-.3,.01],[-.2,.045],[-.2,.062],[-.3,.062]]]});g.screws([[-.1,.06],[.02,.055],[.15,.055]],.024);
   return{muzzle:[.6,.062],rail:[0,.1],sight:.15,under:[.3,.03],fore:[.32,.028],grip:[-.075,-.035],mag:[.1,-.04],charm:[-.13,.03],eject:[0,.06]};};
-modelos(B,grip,THREE);
+modelos(B,grip,THREE);modelosRaras(B,grip);
 realistas(B,grip,THREE);
 // piezas especiales a la vista: un adorno segun el tipo
 function especial(g,a,v){const[mf,my]=a.muzzle,D=a.par?[0,a.par]:[0];for(const x of D){
@@ -469,9 +472,25 @@ const cache={};
 // en la version ligera se juntan materiales parecidos: menos llamadas de dibujo por enemigo
 const BASTO={poly:'dark',goma:'dark',negro:'dark',steel:'dark',alu:'base',laton:'gold',cobre:'gold',miel:'dark',red2:'dark',verdeg:'green',lona:'green',nylon:'dark'},NOB=new Set(['rpg','ciclon','dragon','ballesta','cuchillo','filo','eclipse','pulsar','aether','vectra','mandibula']);
 const build=(g,skin,parent,grps)=>{for(const k in g.p){const[gr,m]=k.split('|');const geo=mergeGeometries(g.p[k]);geo.userData.keep=1;const me=new THREE.Mesh(geo,part(skin,m));me.userData.keep=1;me.userData.m=m;(grps[gr]||(grps[gr]=new THREE.Group(),parent.add(grps[gr]),grps[gr])).add(me);}};
+// Piezas de las variantes de Zombis, agrupadas con las del cuerpo del arma.
+function legendaria(g,a,id){
+  const [f,y]=a.muzzle;
+  if(id==='eclipse'){
+    for(let i=0;i<4;i++)g.ring(f-.035-i*.038,y,.04+.006*Math.sin(i),.004,i%2?'gold':'glow');
+    for(const x of [-.041,.041])g.tube(f-.23,f-.01,y,.007,'gold',{x});
+  }else if(id==='mandibula'){
+    for(const x of [-.034,.034]){
+      g.box(f-.15,f-.012,y-.024,y+.017,.018,'gold',{x});
+      for(let i=0;i<4;i++)g.box(f-.13+i*.03,f-.115+i*.03,y-.018,y+.012,.006,'glow',{x:x*1.3});
+    }
+  }else if(id==='ciclon'){
+    for(let i=0;i<5;i++)g.ring(f-.08-i*.019,y,.058,.005,i%2?'glow':'cobre');
+    for(const x of [-.059,.059])g.tube(f-.21,f-.032,y,.009,'glow',{x});
+  }
+}
 export function makeWeapon(id,c={},low=false){
-  const key=id+[c.optic,c.boca,c.bajo,c.esp].join(),ab=(c.optic||WEAPONS[id].optic||'hierro')!=='hierro';if(low){let q=cache[key+'|b'];if(!q){const g=new Gun(true);g.abatida=ab;const a=B[id](g);attach(g,a,id,c);ocluye(Object.values(g.p).flat(),.01,1);const by={};for(const k in g.p){let m=k.split('|')[1];if(m==='glass'||m==='white')continue;m=BASTO[m]||m;(by[m]||(by[m]=[])).push(...g.p[k]);}q=cache[key+'|b']={a,low:Object.entries(by).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;return{m,g};})};}}
-  let r=low?cache[key+'|b']:cache[key];if(!r){const g=new Gun();g.abatida=ab;const a=B[id](g);attach(g,a,id,c);if(!NOB.has(id)&&!g.p['body|negro']){const[f,y]=a.muzzle;for(const x of a.par?[0,a.par]:[0])g.disc2(f,y,.0052,x);}ocluye(Object.values(g.p).flat());r=cache[key]={g,a};}
+  const key=id+(c.legendaria?"|z":"")+[c.optic,c.boca,c.bajo,c.esp].join(),ab=(c.optic||WEAPONS[id].optic||'hierro')!=='hierro';if(low){let q=cache[key+'|b'];if(!q){const g=new Gun(true);g.abatida=ab;const a=B[id](g);if(c.legendaria)legendaria(g,a,id);attach(g,a,id,c);ocluye(Object.values(g.p).flat(),.01,1);const by={};for(const k in g.p){let m=k.split('|')[1];if(m==='glass'||m==='white')continue;m=BASTO[m]||m;(by[m]||(by[m]=[])).push(...g.p[k]);}q=cache[key+'|b']={a,low:Object.entries(by).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;return{m,g};})};}}
+  let r=low?cache[key+'|b']:cache[key];if(!r){const g=new Gun();g.abatida=ab;const a=B[id](g);if(c.legendaria)legendaria(g,a,id);attach(g,a,id,c);if(!NOB.has(id)&&!g.p['body|negro']){const[f,y]=a.muzzle;for(const x of a.par?[0,a.par]:[0])g.disc2(f,y,.0052,x);}ocluye(Object.values(g.p).flat());r=cache[key]={g,a};}
   const o=new THREE.Group(),grps={};let skin=c.skin||'fabrica';if(skin==='fabrica'&&(id==='aether'||id==='vectra'))skin='firma';if(skin==='fabrica'&&TH['f_'+id])skin='f_'+id;
   if(low)for(const m of r.low){const me=new THREE.Mesh(m.g,part(skin,m.m));me.userData.keep=1;o.add(me);}
   else build(r.g,skin,o,grps);

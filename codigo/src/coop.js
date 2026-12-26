@@ -10,6 +10,8 @@ import {sfx} from './audio.js';
 import {net,D} from './duelo.js';
 import {Z} from './zombis.js';
 import {Mu} from './mutila.js';
+import {Rar,VALE} from './raras.js';
+import {Tr} from './trampas.js';
 import {WEAPONS} from './weapons.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),CERO=V(),fin=Number.isFinite,r2=x=>+x.toFixed(2);
 const TZ=['normal','corredor','bomba','jefe'],FOTO=.045,ATRAS=.11;
@@ -30,7 +32,7 @@ export const Co={
     for(const e of g.ents){
       if(e.player||e.rem||!e.alive)continue;
       const q=[e.ni,r2(e.pos.x),r2(e.pos.y-(e.stepUp||0)),r2(e.pos.z),r2(e.yaw),Math.ceil(e.hp)];
-      if(e.z)q.push(TZ.indexOf(e.z),r2(e.tam),Math.ceil(e.max),r2(Math.max(0,e.at)),r2(Math.max(0,e.slam||0)),r2(Math.max(0,e.sube)),e.falta|0);
+      if(e.z)q.push(TZ.indexOf(e.z),r2(e.tam),Math.ceil(e.max),r2(Math.max(0,e.at)),r2(Math.max(0,e.slam||0)),r2(Math.max(0,e.sube)),e.falta|0,r2(e.frio||0));
       else q.push(r2(e.pitch),(e.ground?1:0)|(e.crouch?2:0)|(e.prot>0?4:0),e.reload?r2(1-e.reload):0);
       l.push(q);
     }
@@ -68,7 +70,8 @@ export const Co={
     const s=this.sitio(g,e);
     if(!s)return;
     const{a}=s,c=e.ch,d=g.cam.position.distanceTo(e.pos),sube=e.sube=a.su;
-    e.ground=true;
+    e.ground=true;c.capa(e.frio>=1?2:e.frio>.1?1:0);
+    if(e.frio>=1){c.root.position.copy(e.pos);return;}
     if(sube>0){const f=clamp(sube/(e.jefe?1.8:1.15),0,1);c.update(dt,{pos:V(e.pos.x,e.pos.y-1.9*e.tam*f*f,e.pos.z),yaw:e.yaw,pitch:0,vel:CERO,ground:true,zom:e.z,sube:f});return;}
     c.update(dt,{pos:e.pos,yaw:e.yaw,pitch:0,vel:e.vel,ground:true,zom:e.z,rastra:e.rastra,at:a.at>0?1-a.at:0,sl:a.sl>0?1-a.sl:0});
     if(a.at>.45)e.dio=0;else if(a.at>0&&!e.dio){e.dio=1;sfx.zombi(e.pos,1);}
@@ -106,7 +109,7 @@ export const Co={
           if(!e.alive){e.alive=true;e.qm=0;e.sn=[];e.pos.copy(p);e.ch.root.visible=true;}
         }
         if(!e.alive)continue;
-        if(g.z&&q[12])Mu.corta(g,e,q[12]|0);
+        if(g.z){if(q[12])Mu.corta(g,e,q[12]|0);e.frio=q[13]||0;if(Math.abs(q[7]-e.tam)>.02)Rar.talla(e,clamp(q[7],.2,2));}
         vistos.add(q[0]);e.hp=Math.max(1,q[5]);
         const L=e.sn||(e.sn=[]),u=L[L.length-1];
         if(u&&u.p.distanceTo(p)>5)L.length=0;
@@ -132,9 +135,16 @@ export const Co={
     zq(g,R,m){
       const c=g.z?.caja;
       if(!c||!Z.deCaja(m.id))return;
-      if(c.st!=='quieta'&&!c.aj){if(net.host)return;g.z.oro+=c.q.p;}
+      if(c.st!=='quieta'&&!c.aj){if(net.host)return;g.z.oro+=c.pag??c.q.p;}
       c.usos++;Z.gira(g,m.id,true);
     },
+    // el compañero dispara un arma especial
+    zr(g,R,m){
+      if(!g.z||!VALE.includes(m.k)||![m.o,m.d].every(v=>Array.isArray(v)&&v.length===3&&v.every(fin)))return;
+      const o=V(...m.o),d=V(...m.d);
+      if(d.lengthSq()>.5)Rar.dispara(g,R,m.k,o,d,g.muzW(R),clamp(m.n|0,0,3));
+    },
+    ze(g,R,m){if(g.z)Tr.enciende(g,m.i|0,false);},
     zt(g){if(g.z)Z.vacia(g);},
     zw(g,R,m){if(g.z&&!g.z.forja&&Object.hasOwn(WEAPONS,m.id))Z.funde(g,m.id,true);},
     zs(g,R,m){if(!g.z||net.host||![m.x,m.y,m.z].every(fin))return;Z.suelta(g,V(m.x,m.y,m.z),m.k,m.n);},

@@ -12,7 +12,7 @@ const {Horda}=await import('../src/horda.js');
 const v=(...args)=>new THREE.Vector3(...args);
 function partida(){
   S.superviviente=null;
-  const g={t:2,state:'play',z:{niv:{},per:{},vivos:[],oro:1500,cerca:{t:'forja'},ronda:6},
+  const g={t:2,state:'play',z:{niv:{},pot:{},per:{},vivos:[],oro:1500,cerca:{t:'forja'},ronda:6},
     killcam:{},p:{alive:true,id:'p19',pos:v(),k:0},ui:{toast(){}},fx:{lamp(){}},equip(){}};
   Astral.start(g);return g;
 }

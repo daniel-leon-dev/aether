@@ -67,6 +67,14 @@ function iniciar(g){
   if(w.q>0){n.reflejo=new THREE.PointLight(0xff7332,0,9);root.add(n.reflejo);}
   n.luz=new THREE.SpotLight(0xfff2d6,65,24,.4,.68,1.4);
   root.add(n.luz,n.luz.target);
+  if(w.q===2){
+    n.luz.castShadow=true;n.luz.shadow.mapSize.set(512,512);
+    n.luz.shadow.bias=-.0007;n.luz.shadow.normalBias=.035;
+    n.luz.shadow.camera.near=.25;
+    n.solSombra=sc.children.find(o=>o.isDirectionalLight)?.shadow;
+    if(n.solSombra){n.solSombra.autoUpdate=false;n.solSombra.needsUpdate=true;}
+    n.cubos.geometry.addEventListener('dispose',()=>n.luz.shadow.dispose());
+  }
   n.sol=sc.children.find(o=>o.isDirectionalLight);
   n.cielo=sc.children.find(o=>o.isHemisphereLight);
   n.focos=sc.children.filter(o=>o.geometry?.attributes.bake);
@@ -146,12 +154,17 @@ function clima(g,n,dt,tick){
   sc.environmentIntensity=w.def.envI*(negro?.14:1);
   if(sc.fog){
     sc.fog.color.set(negro?0x0a0c15:n.ev===5?0x222334:rojo?0x592c40:n.base);
-    sc.fog.density=n.ev===5?.056:negro?.034:r>5?.017:w.def.fog[1]*.8;
+    sc.fog.density=-Math.abs(n.ev===5?.056:negro?.034:r>5?.017:w.def.fog[1]*.8);
   }
   n.eclipse.visible=r>20;
   if(n.eclipse.visible){n.eclipse.position.copy(p).add(V(50,55,-45));n.eclipse.lookAt(p);}
   n.luz.position.copy(p);n.luz.target.position.copy(p).add(g.cam.getWorldDirection(V()));
   n.luz.intensity=n.lin&&g.p.alive?70:0;
+  if(n.luz.castShadow&&n.lin&&g.R?.shadowMap&&t>=(n.proximaSombra||0)){
+    n.proximaSombra=t+.08;
+    for(const e of g.zvivos)for(const m of e.ch.meshes)m.castShadow=e.alive&&e.pos.distanceToSquared(p)<400;
+    g.R.shadowMap.needsUpdate=true;
+  }
   if(tick)n.techo=p.y<0||w.ray(p.x,p.y,p.z,0,1,0,20)<20;
   n.charcos.visible=r>=11;
   n.lluvia.visible=llueve&&!n.techo;
@@ -410,7 +423,7 @@ function controles(g,n,dt){
   const i=n.fijas.findIndex(q=>dentro(q.pos,g.p.pos,2.4)&&g.z.abre.has(zona(q.pos.x,q.pos.y,q.pos.z)));
   const q=n.fijas[i],k=q?q.k:MOVILES[n.elige],[nombre,precio]=EQUIPO[k];
   n.cd-=dt;
-  if(pulso('KeyG')&&!n.pend&&n.cd<=0){
+  if(pulso('KeyK')&&!n.pend&&n.cd<=0){
     n.detalle=g.t+5;
     if(q?.cd>0)g.ui.toast('Defensa en recarga');
     else if(g.z.oro<precio)g.ui.toast('Te faltan '+(precio-g.z.oro)+' de oro');
@@ -433,7 +446,7 @@ function controles(g,n,dt){
   }
   if(n.oferta)lineas.push('[X] Solicitar evacuación');
   if(q||n.elige!==0||g.z.t<16||n.detalle>g.t||!lineas.length)
-    lineas.push(q?.cd>0?nombre+' · '+Math.ceil(q.cd)+' s':'[G] '+nombre+' · '+precio+' ◈'+(q?'':'   [J] Cambiar'));
+    lineas.push(q?.cd>0?nombre+' · '+Math.ceil(q.cd)+' s':'[K] '+nombre+' · '+precio+' ◈'+(q?'':'   [J] Cambiar'));
   if(g.z.t<16||!n.lin)lineas.push('[L] Linterna · '+(n.lin?'Sí':'No'));
   if(!lineas.length)lineas.push('[J] Defensas · [L] Linterna');
   const msg=lineas.join('\n');

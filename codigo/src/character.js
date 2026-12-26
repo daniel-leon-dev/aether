@@ -197,6 +197,12 @@ function buildZombie(i,t){
     for(const[x,y,w,r]of[[0,1.34,.2,.5],[.06,1.24,.16,-.6],[-.08,1.2,.13,.2]])b.box('chest','glow','#ff5a20',x,y,-.178,w,.016,.012,0,0,r);b.box('head','cloth',H,0,1.735,-.085,.19,.034,.05);}
   return b;}
 const cache={},bcache={},piezas={};
+// el cuerpo entero en una sola pieza, para el borde y para el hielo
+function silueta(key){let g=bcache[key];if(!g){g=bcache[key]=mergeGeometries(cache[key].map(({g})=>{const q=new THREE.BufferGeometry();for(const k of['position','normal','skinIndex','skinWeight'])q.setAttribute(k,g.attributes[k]);return q;}));g.userData.keep=1;g.boundingSphere=new THREE.Sphere(V(0,1,0),1.7);}return g;}
+const hielos={};
+function escarcha(k){return hielos[k]||(hielos[k]=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{a:{value:k>1?.62:.26}},
+  vertexShader:'#include <common>\n#include <skinning_pars_vertex>\nvarying float f;varying vec3 w;void main(){\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\ntransformed+=objectNormal*.012;\n#include <skinning_vertex>\n#include <project_vertex>\nw=position;f=1.-abs(dot(normalize(normalMatrix*objectNormal),normalize(-mvPosition.xyz)));}',
+  fragmentShader:'uniform float a;varying float f;varying vec3 w;void main(){float n=sin(w.x*61.)*sin(w.y*47.)*sin(w.z*53.);vec3 c=mix(vec3(.38,.7,.92),vec3(.95,1.,1.),clamp(f*f+n*.35,0.,1.));gl_FragColor=vec4(c,clamp(a+f*.4+n*.12,0.,.95));\n#include <colorspace_fragment>\n}'}));}
 // muñon: carne viva con el hueso asomando. Mira hacia abajo, salvo el del cuello
 let mmat;
 function munon(b){
@@ -220,13 +226,23 @@ export class Character{
     if(kind==='nomad'){const o=this.orb=new THREE.Group(),G=new THREE.MeshStandardMaterial({color:'#b98440',metalness:1,roughness:.3});o.add(new THREE.Mesh(new THREE.SphereGeometry(.05,16,12),new THREE.MeshStandardMaterial({color:'#20222c',metalness:.9,roughness:.3})),new THREE.Mesh(new THREE.TorusGeometry(.05,.008,6,24),G),new THREE.Mesh(new THREE.TorusGeometry(.1,.0035,6,36),G),new THREE.Mesh(new THREE.TorusGeometry(.125,.0025,6,36),G));o.children[3].rotation.x=1.2;const c=new THREE.Mesh(new THREE.SphereGeometry(.024,12,10),new THREE.MeshBasicMaterial({color:'#6db4ff',toneMapped:false}));c.position.z=-.036;o.add(c);const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#2f7bff',blending:THREE.AdditiveBlending,depthWrite:false,opacity:.6}));h.scale.setScalar(.3);o.add(h);this.root.add(o);o.traverse(x=>x.userData.keep=1);}
   }
   // marca a este personaje como enemigo del jugador
-  enemigo(si){if(this.bor){this.bor.removeFromParent();this.bor=null;}if(!si)return;let g=bcache[this.key];if(!g){g=bcache[this.key]=mergeGeometries(cache[this.key].map(({g})=>{const q=new THREE.BufferGeometry();for(const k of['position','normal','skinIndex','skinWeight'])q.setAttribute(k,g.attributes[k]);return q;}));g.userData.keep=1;g.boundingSphere=new THREE.Sphere(V(0,1,0),1.7);}
+  enemigo(si){if(this.bor){this.bor.removeFromParent();this.bor=null;}if(!si)return;const g=silueta(this.key);
     const s=this.bor=new THREE.SkinnedMesh(g,borde);s.userData.keep=1;s.boundingSphere=g.boundingSphere;s.bind(this.sk,new THREE.Matrix4());this.body.add(s);}
   // postura de zombi: brazos por delante, cabeza caida y zarpazo
   zombi(s,ph,m){const B=this.bones,t=this.t,C=s.zom==='corredor',J=s.zom==='jefe',w=Math.sin(t*1.7+this.ph0),k=s.at||0,z=k?Math.sin(clamp(k/.5,0,1)*PI*.5)*(k<.5?1:Math.max(0,1-(k-.5)*4)):0,sl=s.sl||0,u=sl?(sl<.62?Math.min(1,sl/.45):Math.max(0,1-(sl-.62)*9)):0,su=s.sube||0;
     const L=C?.42:J?.16:.2;B.spine.rotation.x-=L*.6-z*.25+u*-.3;B.chest.rotation.set(-L*.5+w*.03+(k>.5?-.35*(1-k)*2:0),Math.sin(ph)*.12*(1+m),w*.05);B.hips.rotation.z+=w*.03;B.neck.rotation.set(.12+L*.5,0,w*.1);B.head.rotation.set(L*.5+.05,w*.12,.16*Math.sin(t*.8+this.ph0));
     for(const[q,o,x]of[['R',PI,1],['L',0,-1]]){const a=C?Math.sin(ph+o)*.9*m-.2:J?.35+Math.sin(ph+o)*.35*m:1.12+Math.sin(t*2.1+o)*.1+(q==='L'?-.22:.1);B['ua'+q].rotation.set(lerp(lerp(lerp(a,2.7,z),2.95,u),2.6,su),0,x*(J?.24:.1)-x*z*.25);B['fa'+q].rotation.set(lerp(C?1.1:J?.55:.32,.35,Math.max(z,u)),0,0);}
-    if(!C)B.thR.rotation.x*=.62;}
+    if(!C)B.thR.rotation.x*=.62;
+    if(su||sl)return;
+    const tipo=this.variante;
+    if(tipo===1){B.head.rotation.x-=.55;B.uaR.rotation.z+=.44;B.uaL.rotation.z-=.44;}
+    if(tipo===2||tipo===8){B.chest.rotation.y*=.4;B.faR.rotation.x+=.6;B.faL.rotation.x+=.6;}
+    if(tipo===3){B.spine.rotation.x-=.5;B.neck.rotation.x+=.52;B.uaR.rotation.x+=.5*Math.sin(ph);B.uaL.rotation.x-=.5*Math.sin(ph);}
+    if(tipo===4){B.chest.rotation.x+=.18*Math.sin(t*4);B.head.rotation.x-=.24;}
+    if(tipo===5){B.uaR.rotation.x+=.6;B.faR.rotation.x+=.38*Math.cos(t*3);}
+    if(tipo===6)B.spine.rotation.x-=.19*m;
+    if(tipo===7)B.chest.rotation.z+=.14*Math.sin(t*2);
+    if(tipo===9){B.uaR.rotation.z+=1;B.uaL.rotation.z-=1;}}
   // ---------- DESMEMBRAR ----------
   // el hueso cortado se encoge a nada y en su sitio queda un muñon
   corta(mask){
@@ -278,6 +294,14 @@ export class Character{
       B['ua'+q].rotation.set(lerp(2.35+a*.5,2.95,z),0,x*(.28+c*.25));B['fa'+q].rotation.set(lerp(.55-a*.4,.1,z),0,0);
       B['th'+q].rotation.set(-.05+a*.1,0,x*.09);B['sh'+q].rotation.x=-.1-c*.25;B['ft'+q].rotation.x=-.8;
     }
+  }
+  // capa de escarcha por encima: 1 helandose, 2 congelado del todo
+  capa(k){
+    if((this.cap||0)===k)return;
+    this.cap=k;this.esc?.removeFromParent();this.esc=null;
+    if(!k)return;
+    const g=silueta(this.key),s=this.esc=new THREE.SkinnedMesh(g,escarcha(k));
+    s.userData.keep=1;s.boundingSphere=g.boundingSphere;s.bind(this.sk,new THREE.Matrix4());this.body.add(s);
   }
   setGun(g){if(this.gun)this.gh.remove(this.gun);this.gun=g;if(g)this.gh.add(g);}
   ik(up,lo,ha,target,pole){ // dos huesos en el espacio del cuerpo

@@ -97,7 +97,7 @@ export class World{
     const f=tint.map(v=>v*.55);for(const a of[-1,1])for(const b of[-1,1]){this.B(a*(L/2-.06),y,b*(Wd/2-.06),.2,H+.02,.2,'metal',{nc:1,tint:f});}
     for(const b of[-1,1])for(const yy of[0,H-.16])this.B(0,y+yy,b*(Wd/2-.03),L,.18,.12,'metal',{nc:1,tint:f});
     if(!open)for(const b of[-.6,-.25,.25,.6])this.B(L/2+.03,y+.15,b,.05,H-.3,.05,'metal',{nc:1,tint:[.8,.8,.8]});this.pop();}
-  lamp(x,z,col='#ffc27a',h=3.8,int=1.3){this.G(GEO.pole,x,h/2,z,'metal',{s:[1,h,1],tint:[.35,.35,.38]});this.B(x,0,z,.2,h,.2,'metal',{nv:1});this.B(x,h,z,.42,.12,.42,'metal',{nc:1,tint:[.3,.3,.32]});this.B(x,h-.26,z,.26,.26,.26,'luz',{nc:1,tint:hex(col)});this.light(x,h-.4,z,col,int,11,1);}
+  lamp(x,z,col='#ffc27a',h=3.8,int=1.3){{const[X,Z]=this.tp(x,z);(this.farolas||(this.farolas=[])).push([X,h-.26,Z]);}this.G(GEO.pole,x,h/2,z,'metal',{s:[1,h,1],tint:[.35,.35,.38]});this.B(x,0,z,.2,h,.2,'metal',{nv:1});this.B(x,h,z,.42,.12,.42,'metal',{nc:1,tint:[.3,.3,.32]});this.B(x,h-.26,z,.26,.26,.26,'luz',{nc:1,tint:hex(col)});this.light(x,h-.4,z,col,int,11,1);}
   ground(mat,y=0,tint){const h=this.half;this.B(0,y-1,0,h.x*2+2,1,h.z*2+2,mat,{seg:1.3,tint,fijo:1});}
   border(h=30){const a=this.half;for(const[x,z,w,d]of[[a.x+.5,0,1,a.z*2+2],[-a.x-.5,0,1,a.z*2+2],[0,a.z+.5,a.x*2+2,1],[0,-a.z-.5,a.x*2+2,1]])this.B(x,-1,z,w,h,d,'blanco',{nv:1,fijo:1});}
 
@@ -203,7 +203,7 @@ function worldMat(name,q){const key=name+q;if(mats[key])return mats[key];let m;
   if(name==='luz')m=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
   else if(name==='agua')m=new THREE.MeshStandardMaterial({color:'#1d4650',roughness:.12,metalness:.2,normalMap:pbr('roca').normalMap,normalScale:new THREE.Vector2(.25,.25)});
   else{const t=pbr(name);m=q>0?new THREE.MeshStandardMaterial({map:t.map,normalMap:name==='blanco'?null:t.normalMap,roughness:t.roughness,metalness:t.metalness,vertexColors:true}):new THREE.MeshLambertMaterial({map:t.map,vertexColors:true});
-    m.onBeforeCompile=s=>{s.vertexShader='attribute vec3 bake;varying vec3 vBake;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBake=bake;');s.fragmentShader='varying vec3 vBake;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vBake;');};m.customProgramCacheKey=()=>'mundo'+q;}
+    m.onBeforeCompile=s=>{if(!['madera','arena'].includes(name))s.defines={...s.defines,SUELO:1};s.vertexShader='attribute vec3 bake;varying vec3 vBake;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBake=bake;');s.fragmentShader='varying vec3 vBake;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vBake;');};m.customProgramCacheKey=()=>'mundo'+q+(['madera','arena'].includes(name)?'':'s');}
   return mats[key]=m;}
 let gm;export function glowMat(){return gm||(gm=new THREE.ShaderMaterial({uniforms:{t:{value:glowTex()},h:{value:900}},vertexShader:'attribute float sz;attribute vec3 color;varying vec3 c;uniform float h;void main(){c=color;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(sz*1.5*h/-p.z,300.);}',fragmentShader:'uniform sampler2D t;varying vec3 c;void main(){gl_FragColor=vec4(c*texture2D(t,gl_PointCoord).a*.75,1.);}',blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));}
 const lathe=(p,s=14)=>new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0],q[1])),s);

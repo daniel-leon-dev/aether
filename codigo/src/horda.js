@@ -44,7 +44,7 @@ function aspecto(e,k){
 }
 function variante(g,e,k){
   if(!k)return;
-  e.horda=k;e.name=nombres[k];e.hTiempo=e.jefe?3:rand(1,2.4);e.hFase=1;
+  e.ch.variante=e.horda=k;e.name=nombres[k];e.hTiempo=e.jefe?3:rand(1,2.4);e.hFase=1;
   if(!e.aj&&!e.jefe){
     e.max=e.hp=Math.ceil(e.hp*[1,.88,1.4,.85,1.08,1.48][k]);
     e.v=[0,2.25,2.4,5.5,2.8,3.55][k];
@@ -222,7 +222,7 @@ function visual(g,e){
 }
 export const Horda={
   crea(g,e){
-    for(const m of e.ch.apendices||[])m.removeFromParent();e.ch.apendices=[];
+    for(const m of e.ch.apendices||[])m.removeFromParent();e.ch.apendices=[];e.ch.variante=0;
     if(fuera(g,e))return;
     const h=estado(g.z),k=e.aj?h.altas.get(e.ni):elige(g,e,h);h.altas.delete(e.ni);
     if(k){variante(g,e,k);envia(g,{a:'tipo',i:e.ni,k});}

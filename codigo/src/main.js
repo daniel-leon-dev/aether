@@ -13,6 +13,8 @@ import {S,save,cfg} from './save.js';
 import {Z} from './zombis.js';
 import {C} from './campo.js';
 import {uno} from './duelobot.js';
+import {noche,acabado} from './atmosfera.js';
+import {Fa} from './faros.js';
 import {net,FUERA,EQ,CAMPOS} from './duelo.js';
 import {initAudio,setVol,suspend,vol,sfx,audioInfo,vigila,nodos} from './audio.js';
 const $=q=>document.querySelector(q),canvas=$('#c'),wait=()=>new Promise(r=>{const c=new MessageChannel();requestAnimationFrame(()=>{c.port1.onmessage=r;c.port2.postMessage(0);});setTimeout(r,60);});
@@ -71,7 +73,7 @@ async function loadMap(i){
   if(world){fx.root.removeFromParent();for(const e of game.ents)e.ch?.root.removeFromParent();world.dispose();sun?.shadow.map?.dispose();world.env?.dispose();world.sky?.dispose();}
   const w=world=new World(d,S.set.q);w.build();setLoad('Calculando la luz',.45);await wait();for(const k in w.groups)if(k!=='luz'&&k!=='agua'){pbr(k);}await wait();w.finish();setLoad('Enseñando el mapa a los rivales',.7);await wait();w.nav();
   const s=w.scene,k=d.sky;w.sky=skyTexture(k);w.env=pm.fromEquirectangular(w.sky);s.background=w.sky;s.environment=w.env.texture;s.environmentIntensity=d.envI;game.vm.environment=w.env.texture;s.fog=new THREE.FogExp2(d.fog[0],d.fog[1]*.8);
-  const v=w.sunDir=new THREE.Vector3(...k.sun).normalize();sun=new THREE.DirectionalLight(d.sunC,d.sunI);sun.position.copy(v).multiplyScalar(80);sun.castShadow=true;const c=sun.shadow.camera,H=Math.hypot(d.half.x,d.half.z)+2;c.left=-H;c.right=H;c.top=H;c.bottom=-H;c.near=1;c.far=160;const ms=[1024,2048,4096][S.set.q];sun.shadow.mapSize.set(ms,ms);sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;sun.shadow.radius=2;s.add(sun,sun.target);if(d.luz)s.add(new THREE.HemisphereLight(d.luz[0],d.luz[1],d.luz[2]));
+  const v=w.sunDir=new THREE.Vector3(...k.sun).normalize();sun=new THREE.DirectionalLight(d.sunC,d.sunI);sun.position.copy(v).multiplyScalar(80);sun.castShadow=true;const c=sun.shadow.camera,H=Math.hypot(d.half.x,d.half.z)+2;c.left=-H;c.right=H;c.top=H;c.bottom=-H;c.near=1;c.far=160;const ms=[1024,2048,4096][S.set.q];sun.shadow.mapSize.set(ms,ms);sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;sun.shadow.radius=2;s.add(sun,sun.target);const hemi=d.luz&&new THREE.HemisphereLight(d.luz[0],d.luz[1],d.luz[2]);if(hemi)s.add(hemi);if(d.mode==='zom')noche(w,s,hemi);
   w.wx=weather(...(d.part??['polvo','#ffffff']));s.add(w.wx);fx.attach(s);
   if(w.core){const au=new THREE.MeshStandardMaterial({color:'#c08a42',metalness:1,roughness:.3}),g=new THREE.Group();g.position.set(...w.core);const rs=[2.1,2.5,2.9].map((r,i)=>{const o=new THREE.Group();o.add(new THREE.Mesh(new THREE.TorusGeometry(r,.07,8,60),au));for(let q=0;q<8;q++){const m=new THREE.Mesh(new THREE.BoxGeometry(.2,.34,.12),q%2?au:new THREE.MeshBasicMaterial({color:'#4f9dff',toneMapped:false}));m.position.set(Math.cos(q*Math.PI/4)*r,Math.sin(q*Math.PI/4)*r,0);m.rotation.z=q*Math.PI/4;o.add(m);}g.add(o);return o;});const orb=new THREE.Mesh(new THREE.SphereGeometry(.85,24,18),new THREE.MeshBasicMaterial({color:'#5fa8ff',toneMapped:false}));g.add(orb);s.add(g);w.anim.push((t)=>{rs[0].rotation.set(t*.5,t*.7,0);rs[1].rotation.set(1+t*.35,-t*.45,0);rs[2].rotation.set(-t*.25,t*.3,.5);orb.scale.setScalar(1+Math.sin(t*2.4)*.05);});}
   if(w.dish){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:'#dfe6ec',metalness:.3,roughness:.5,side:THREE.DoubleSide});const q=new THREE.Mesh(new THREE.SphereGeometry(1.8,24,8,0,6.3,0,.8),m);q.rotation.x=-Math.PI/2-.35+Math.PI;q.position.set(0,.4,-1.4);const a=new THREE.Mesh(new THREE.BoxGeometry(.5,1.1,.5),m);g.add(q,a);g.position.set(...w.dish);s.add(g);w.anim.push(t=>g.rotation.y=t*.4);}
@@ -95,6 +97,7 @@ function drawGame(){
     R.clearDepth();
     R.render(game.vm,game.vmCam);
   }
+  if(game.z)acabado(R,game.t);
 }
 // ---------- flujo ----------
 const lock=()=>{try{const p=canvas.requestPointerLock({unadjustedMovement:true});p?.catch?.(()=>{try{canvas.requestPointerLock()?.catch?.(()=>needClick());}catch{needClick();}});}catch{needClick();}};
@@ -116,7 +119,7 @@ let rueda=-1e9;addEventListener('wheel',e=>{const seguido=e.timeStamp-rueda<150;
 addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code)&&app.running)e.preventDefault();if(app.running&&e.ctrlKey&&e.code!=='ControlLeft')e.preventDefault();if(e.repeat)return;
   if(ui?.cur==='arm'){if(e.code==='KeyB'||e.code==='Escape')app.closeArmory();return;}if(!app.running||paused)return;game.keys[e.code]=true;
   if(game.z&&/^Digit[4567]$/.test(e.code)){Astral.tecla(game,+e.code[5]);return;}
-  switch(e.code){case'Digit1':game.swap(0);break;case'Digit2':game.swap(1);break;case'Digit3':game.swap(2);break;case'Digit4':Ra.usa(game,'radar');break;case'Digit5':Ra.usa(game,'mortero');break;case'Digit6':Ra.usa(game,'blindaje');break;case'KeyE':game.pideNade();break;case'KeyV':game.melee();break;case'KeyQ':game.overload();break;case'KeyY':if(game.p.alive)game.tacto.inspecciona();break;case'KeyT':game.setThird(!game.third);break;case'KeyF':game.usa();break;case'KeyB':if(game.z)ui.toast('En zombis, las armas se compran en los puestos');else if(game.state!=='end')app.openArmory();break;}});
+  switch(e.code){case'Digit1':game.swap(0);break;case'Digit2':game.swap(1);break;case'Digit3':game.swap(2);break;case'Digit4':Ra.usa(game,'radar');break;case'Digit5':Ra.usa(game,'mortero');break;case'Digit6':Ra.usa(game,'blindaje');break;case'KeyE':game.pideNade();break;case'KeyV':game.melee();break;case'KeyQ':game.overload();break;case'KeyY':if(game.p.alive)game.tacto.inspecciona();break;case'KeyT':game.setThird(!game.third);break;case'KeyF':game.usa();break;case'KeyG':Fa.cambia(game);break;case'KeyB':if(game.z)ui.toast('En zombis, las armas se compran en los puestos');else if(game.state!=='end')app.openArmory();break;}});
 addEventListener('keyup',e=>{if(game)game.keys[e.code]=false;});addEventListener('beforeunload',save);
 let ready=false;
 function loop(now){requestAnimationFrame(loop);const ms=now-last;last=now;if(!ready||!$('#load').classList.contains('off'))return;const dt=clamp(ms/1000,.001,.05);R.info.reset();
