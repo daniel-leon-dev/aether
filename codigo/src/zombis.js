@@ -228,7 +228,7 @@ export const Z={
     z.cerca=b;z.txt=b?this.texto(g,b):null;},
   precio(g,b){return b.t==='forja'?b.p*(1+(g.z.niv[g.p.id]||0)):b.p;},
   texto(g,b){const z=g.z,p=g.p;if(b.t==='zona')return['Abrir '+ZONAS[b.id].n,b.p];const coger=id=>`Coger ${WEAPONS[id].name}`+(z.eq.length<2?'':` (cambia tu ${WEAPONS[p.id].name})`);if(b.t==='arma')return z.eq.includes(b.id)?['Ya llevas '+WEAPONS[b.id].name,0]:[coger(b.id),b.p];
-    if(b.t==='caja'){const c=z.caja;return c.st==='quieta'?['Abrir la caja misteriosa',b.p]:c.st==='lista'?c.aj&&c.t>5?[`Le ha tocado ${WEAPONS[c.id].name} a ${g.riv.name}. Si no la coge, es tuya`,0]:z.eq.includes(c.id)?['Ya llevas '+WEAPONS[c.id].name,0]:[coger(c.id),0,1]:[c.st==='gira'?'A ver qué te toca…':'¡Se la lleva la calavera!',0];}
+    if(b.t==='caja'){const c=z.caja;return c.st==='quieta'?['Abrir la caja misteriosa',b.p]:c.st==='lista'?z.eq.includes(c.id)?['Ya llevas '+WEAPONS[c.id].name,0]:[coger(c.id),0,1]:[c.st==='gira'?'A ver qué te toca…':'¡Se la lleva la calavera!',0];}
     if(b.t==='mej')return z.per[b.id]?['Ya tienes '+MEJ[b.id].n,0]:[MEJ[b.id].n+': '+MEJ[b.id].d,b.p];if(z.forja)return['La Forja está trabajando…',0];const n=z.niv[p.id]||0;return n>=3?['Tu arma ya está al máximo',0]:[`Mejorar ${WEAPONS[p.id].name} a nivel ${n+1}: más daño y cargador`,this.precio(g,b)];},
   usa(g){const z=g.z,p=g.p,b=z.cerca;if(!b||!p.alive||g.state!=='play')return;const[,c,li]=this.texto(g,b);if(!c&&!li)return;if(z.oro<c){sfx.ui(2);g.ui.toast(`Te faltan ${c-z.oro} de oro`);return;}z.oro-=c;if(b.t!=='caja')sfx.buy();
     if(b.t==='zona'){this.abre(g,b.id);if(g.net)net.manda({t:'za',k:b.id});}
