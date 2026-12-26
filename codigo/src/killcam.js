@@ -72,6 +72,7 @@ export class Killcam {
     Sangre.recompone(actors);
     for(const n of g.nades)n.m.removeFromParent();
     g.nades.length = 0;
+    g.quitaFilos?.();
     g.fx.update(10);
     if(g.bl)g.bl.count = 0;
     g.lzDot.visible = false;

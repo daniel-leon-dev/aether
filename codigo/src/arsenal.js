@@ -5,7 +5,7 @@ const P=(pitch,body,o)=>({pitch,body,...o});
 export const ARMAS2={
  // ---------- Valorant ----------
  brisa:{jg:'val',name:'Brisa Auto',cls:'pistolas',slot:2,type:'Automática compacta · mantén pulsado',price:300,dmg:17,rof:855,mag:18,rel:1.55,sp:.032,rec:1.1,rng:11,mv:1.05,ads:.12,auto:1,snd:P(1.5,.6)},
- filo:{jg:'otros',name:'Filo',cls:'pistolas',slot:2,type:'Tres cuchillos arrojadizos · silenciosos y con caída',price:600,dmg:64,rof:115,mag:3,rel:1.4,sp:.004,rec:.1,rng:30,mv:1.1,ads:.12,hoja:1,sup:1,snd:P(1,.3),sin:['optic','boca','bajo','carg']},
+ filo:{jg:'otros',name:'Filo',cls:'pistolas',slot:2,type:'Tres cuchillos arrojadizos · matan de un golpe, con caída',price:600,dmg:175,rof:115,mag:3,rel:1.4,sp:.004,rec:.1,rng:30,mv:1.1,ads:.12,hoja:1,sup:1,snd:P(1,.3),sin:['optic','boca','bajo','carg']},
  posta:{jg:'otros',name:'Posta',cls:'pistolas',slot:2,type:'Recortada · dos tiros a quemarropa',price:900,dmg:14,pel:9,rof:180,mag:2,rel:2,sp:.081,rec:3,rng:6,mv:1.02,ads:.15,snd:P(.82,1.4),sin:['optic','boca','bajo','carg']},
  coyote:{jg:'val',name:'Coyote',cls:'pistolas',slot:2,type:'Revólver pesado',price:1800,dmg:56,rof:220,mag:6,rel:1.9,sp:.022,rec:2.5,rng:35,mv:1.02,ads:.16,snd:P(.9,1.35)},
  susurro:{jg:'val',name:'Susurro',cls:'subfusiles',slot:1,type:'Subfusil silencioso',price:2600,dmg:25,rof:845,mag:30,rel:1.9,sp:.028,rec:.6,rng:21,auto:1,mv:1.04,ads:.15,snd:P(1.3,.55)},
@@ -39,7 +39,7 @@ export const ARMAS2={
 // premia menos; las de Killzone pesan mas; todas matan en tiempos parecidos para que elegir una u otra sea cuestion de gusto
 export function disparo(V){const c=id=>({...V[id]}),PIS=V.p19.e,PRE=V.boreal.e,ESC=V.trueno.e,CR=[.5,.4,2.2,7],CS=[.3,.2,1.3,5],KR=[1.4,.9,6,12],KS=[.9,.6,3.6,9],OR=[.9,.6,3.6,8];return{
  brisa:{auto:1,rof:855,mag:18,rel:1.55,run:.88,eq:.5,fb:[.65,.45],e:PIS,up:5,n:6,sd:1,gr:1.65,az:1.1,ar:1,d:[[11,48,22,18],[22,38,18,15],[1e9,30,15,12]]},
- filo:{rof:115,mag:3,rel:1.4,run:.96,eq:.4,fb:[.24,.06],e:[.1,.08,.42,2],up:.25,n:1,sd:.05,gr:0,az:1.12,ar:1,d:[[1e9,175,95,78]]},
+ filo:{rof:115,mag:3,rel:1.4,run:.96,eq:.4,fb:[.24,.06],e:[.1,.08,.42,2],up:.25,n:1,sd:.05,gr:0,az:1.12,ar:1,d:[[1e9,175,175,175]]},
  posta:{rof:180,mag:2,rel:2,run:.84,eq:.6,pel:9,fb:[4.3,3.8],e:ESC,up:6,n:1,sd:.6,gr:0,az:1.1,ar:1,d:[[5,26,20,16],[9,17,12,10],[1e9,8,6,5]]},
  coyote:{...c('cobra'),rof:225,mag:7,rel:1.85,fb:[.32,.22]},
  susurro:{...c('px90'),rof:835,mag:28,rel:1.95,fb:[.35,.2],gr:1.25},
