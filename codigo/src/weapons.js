@@ -8,24 +8,24 @@ import {ARMAS2,ESP2,TINTE,disparo,modelos} from './arsenal.js';
 export {JUEGOS} from './arsenal.js';
 // ---------- DATOS ----------  dmg por bala, rof disparos/min, sp dispersion cadera, rec retroceso
 export const WEAPONS={
- aether:{name:'AETHER',cls:'firma',slot:1,type:'Rifle insignia · solo tuyo',price:0,dmg:34,rof:640,mag:32,rel:2.0,sp:.026,rec:.9,rng:70,auto:1,mv:.95,ads:.2,own:1,arc:1,snd:{pitch:1.12,body:1.1,arc:1},optic:'nucleo'},
- vectra:{name:'VECTRA',cls:'firma',slot:2,type:'Pistola insignia · solo tuya',price:0,dmg:48,rof:330,mag:12,rel:1.35,sp:.02,rec:1.5,rng:42,mv:1.03,ads:.13,own:1,arc:1,snd:{pitch:1.35,body:.8,arc:1}},
- p19:{name:'P-19',cls:'pistolas',slot:2,type:'Pistola semiautomática',price:400,dmg:28,rof:430,mag:17,rel:1.3,sp:.018,rec:.8,rng:34,mv:1.05,ads:.12,snd:{pitch:1.45,body:.6}},
- cobra:{name:'Cobra .50',cls:'pistolas',slot:2,type:'Pistola pesada',price:1400,dmg:62,rof:210,mag:7,rel:1.6,sp:.024,rec:2.6,rng:48,mv:1.02,ads:.16,snd:{pitch:.95,body:1.2}},
- vibora:{name:'Víbora 9',cls:'subfusiles',slot:1,type:'Subfusil compacto',price:1200,dmg:24,rof:850,mag:30,rel:1.6,sp:.03,rec:.62,rng:30,auto:1,mv:1.05,ads:.14,snd:{pitch:1.4,body:.65}},
- px90:{name:'PX-90',cls:'subfusiles',slot:1,type:'Subfusil bullpup',price:2200,dmg:22,rof:930,mag:50,rel:2.2,sp:.032,rec:.55,rng:32,auto:1,mv:1.03,ads:.16,snd:{pitch:1.5,body:.6}},
- trueno:{name:'Trueno 12',cls:'escopetas',slot:1,type:'Escopeta de corredera',price:1800,dmg:15,pel:9,rof:75,mag:7,rel:2.6,sp:.07,rec:3.4,rng:15,mv:1,ads:.19,snd:{pitch:.72,body:1.7},pump:1},
- ak47:{name:'AK-47',cls:'asalto',slot:1,type:'Fusil de asalto automático',price:2000,dmg:36,rof:600,mag:30,rel:2.2,sp:.032,rec:1.35,rng:58,auto:1,mv:.96,ads:.21,snd:{pitch:.92,body:1.2}},
- arc6:{name:'ARC-6',cls:'asalto',slot:1,type:'Fusil de asalto automático',price:2600,dmg:30,rof:720,mag:30,rel:1.9,sp:.027,rec:.85,rng:60,auto:1,mv:.97,ads:.19,snd:{pitch:1.08,body:1}},
- halcon:{name:'Halcón SPR',cls:'precisión',slot:1,type:'Tirador semiautomático',price:3600,dmg:66,rof:260,mag:12,rel:2.3,sp:.05,rec:2.1,rng:120,mv:.93,ads:.27,snd:{pitch:.88,body:1.4},optic:'x4'},
- boreal:{name:'Boreal .338',cls:'precisión',slot:1,type:'Francotirador de cerrojo',price:4800,dmg:125,rof:46,mag:5,rel:2.9,sp:.09,rec:4.2,rng:200,mv:.9,ads:.33,snd:{pitch:.68,body:2},optic:'x8',bolt:1},
- m250:{name:'M250 Titán',cls:'ligeras',slot:1,type:'Ametralladora ligera',price:4200,dmg:32,rof:690,mag:100,rel:4.2,sp:.042,rec:1.05,rng:64,auto:1,mv:.86,ads:.32,snd:{pitch:.85,body:1.3}},
+ aether:{name:'AETHER',cls:'firma',slot:1,type:'Rifle insignia · solo tuyo',price:0,dmg:32,rof:640,mag:32,rel:2.0,sp:.026,rec:.9,rng:42,auto:1,mv:.95,ads:.2,own:1,arc:1,snd:{pitch:1.12,body:1.1,arc:1},optic:'nucleo'},
+ vectra:{name:'VECTRA',cls:'firma',slot:2,type:'Pistola insignia · solo tuya',price:0,dmg:48,rof:350,mag:12,rel:1.35,sp:.02,rec:1.5,rng:34,mv:1.03,ads:.13,own:1,arc:1,snd:{pitch:1.35,body:.8,arc:1}},
+ p19:{name:'P-19',cls:'pistolas',slot:2,type:'Pistola semiautomática',price:400,dmg:28,rof:460,mag:17,rel:1.3,sp:.018,rec:.8,rng:30,mv:1.05,ads:.12,snd:{pitch:1.45,body:.6}},
+ cobra:{name:'Cobra .50',cls:'pistolas',slot:2,type:'Pistola pesada',price:1400,dmg:60,rof:200,mag:7,rel:1.6,sp:.024,rec:2.6,rng:40,mv:1.02,ads:.16,snd:{pitch:.95,body:1.2}},
+ vibora:{name:'Víbora 9',cls:'subfusiles',slot:1,type:'Subfusil compacto',price:1200,dmg:25,rof:850,mag:30,rel:1.6,sp:.03,rec:.62,rng:14,auto:1,mv:1.05,ads:.14,snd:{pitch:1.4,body:.65}},
+ px90:{name:'PX-90',cls:'subfusiles',slot:1,type:'Subfusil bullpup',price:2200,dmg:25,rof:860,mag:50,rel:2.2,sp:.032,rec:.55,rng:18,auto:1,mv:1.03,ads:.16,snd:{pitch:1.5,body:.6}},
+ trueno:{name:'Trueno 12',cls:'escopetas',slot:1,type:'Escopeta de corredera',price:1800,dmg:18,pel:9,rof:75,mag:7,rel:2.6,sp:.045,rec:3.4,rng:15,mv:1,ads:.19,snd:{pitch:.72,body:1.7},pump:1},
+ ak47:{name:'AK-47',cls:'asalto',slot:1,type:'Fusil de asalto automático',price:2000,dmg:36,rof:550,mag:30,rel:2.2,sp:.032,rec:1.35,rng:48,auto:1,mv:.96,ads:.21,snd:{pitch:.92,body:1.2}},
+ arc6:{name:'ARC-6',cls:'asalto',slot:1,type:'Fusil de asalto automático',price:2600,dmg:31,rof:760,mag:30,rel:1.9,sp:.027,rec:.85,rng:50,auto:1,mv:.97,ads:.19,snd:{pitch:1.08,body:1}},
+ halcon:{name:'Halcón SPR',cls:'precisión',slot:1,type:'Tirador semiautomático',price:3600,dmg:64,rof:250,mag:12,rel:2.3,sp:.05,rec:2.1,rng:100,mv:.93,ads:.27,snd:{pitch:.88,body:1.4},optic:'x4'},
+ boreal:{name:'Boreal .338',cls:'precisión',slot:1,type:'Francotirador de cerrojo',price:4800,dmg:119,rof:45,mag:5,rel:2.9,sp:.09,rec:4.2,rng:150,mv:.9,ads:.33,snd:{pitch:.68,body:2},optic:'x8',bolt:1},
+ m250:{name:'M250 Titán',cls:'ligeras',slot:1,type:'Ametralladora ligera',price:4200,dmg:32,rof:740,mag:100,rel:4.2,sp:.042,rec:1.05,rng:52,auto:1,mv:.86,ads:.32,snd:{pitch:.85,body:1.3}},
  rpg:{name:'RPG-7',cls:'lanzadores',slot:1,type:'Lanzacohetes',price:7500,dmg:320,rof:40,mag:1,rel:2.8,sp:.02,rec:4,rng:80,mv:.88,ads:.3,rocket:1,rad:7,snd:{pitch:.6,body:1.6}},
- gemelas:{name:'Gemelas P-19',cls:'pistolas',slot:2,type:'Dos pistolas a la vez',price:12000,dmg:26,rof:700,mag:34,rel:2.1,sp:.034,rec:.75,rng:30,mv:1.03,ads:.14,snd:{pitch:1.4,body:.65},sin:['optic','boca','bajo']},
- eclipse:{name:'Eclipse',cls:'precisión',slot:1,type:'Cañón de riel · atraviesa a todos los que pille',price:45000,dmg:118,rof:58,mag:4,rel:2.7,sp:.06,rec:3.6,rng:220,mv:.9,ads:.32,perf:9,haz:'#b06aff',snd:{pitch:1.9,body:1.7,arc:1},optic:'x4',sin:['boca']},
- ciclon:{name:'Ciclón M134',cls:'ligeras',slot:1,type:'Ametralladora giratoria · tarda en arrancar',price:60000,dmg:21,rof:1350,mag:200,rel:5,sp:.05,rec:.42,rng:55,auto:1,giro:1,mv:.76,ads:.36,snd:{pitch:1.15,body:.8},sin:['optic','boca','bajo']},
- ballesta:{name:'Ballesta Nébula',cls:'lanzadores',slot:1,type:'Virotes que explotan al clavarse',price:20000,dmg:78,rof:60,mag:1,rel:1.35,sp:.012,rec:1.6,rng:90,mv:.98,ads:.2,virote:1,rad:3.8,snd:{pitch:1,body:1},optic:'punto',sin:['boca','bajo','carg']},
- dragon:{name:'Dragón',cls:'fuego',slot:1,type:'Lanzallamas de corto alcance · deja ardiendo',price:30000,dmg:12,rof:900,mag:90,rel:3,sp:.09,rec:.12,rng:9,auto:1,llama:1,fuego:24,mv:.92,ads:.25,snd:{pitch:1,body:1},sin:['optic','boca','bajo']},
+ gemelas:{name:'Gemelas P-19',cls:'pistolas',slot:2,type:'Dos pistolas a la vez',price:12000,dmg:24,rof:720,mag:34,rel:2.1,sp:.034,rec:.75,rng:22,mv:1.03,ads:.14,snd:{pitch:1.4,body:.65},sin:['optic','boca','bajo']},
+ eclipse:{name:'Eclipse',cls:'precisión',slot:1,type:'Cañón de riel · atraviesa a todos los que pille',price:45000,dmg:108,rof:54,mag:4,rel:2.7,sp:.06,rec:3.6,rng:110,mv:.9,ads:.32,perf:9,haz:'#b06aff',snd:{pitch:1.9,body:1.7,arc:1},optic:'x4',sin:['boca']},
+ ciclon:{name:'Ciclón M134',cls:'ligeras',slot:1,type:'Ametralladora giratoria · tarda en arrancar',price:60000,dmg:19,rof:1260,mag:200,rel:5,sp:.05,rec:.42,rng:38,auto:1,giro:1,mv:.76,ads:.36,snd:{pitch:1.15,body:.8},sin:['optic','boca','bajo']},
+ ballesta:{name:'Ballesta Nébula',cls:'lanzadores',slot:1,type:'Virotes que explotan al clavarse',price:20000,dmg:70,rof:60,mag:1,rel:1.35,sp:.012,rec:1.6,rng:75,mv:.98,ads:.2,virote:1,rad:3.8,snd:{pitch:1,body:1},optic:'punto',sin:['boca','bajo','carg']},
+ dragon:{name:'Dragón',cls:'fuego',slot:1,type:'Lanzallamas de corto alcance · deja ardiendo',price:30000,dmg:14,rof:900,mag:90,rel:3,sp:.09,rec:.12,rng:9,auto:1,llama:1,fuego:24,mv:.92,ads:.25,snd:{pitch:1,body:1},sin:['optic','boca','bajo']},
 };
 Object.assign(WEAPONS,ARMAS2);
 // el cuchillo lo lleva todo el mundo en el 3: no se compra ni sale en listas (por eso no es enumerable)
@@ -70,20 +70,20 @@ for(const id in ESP)for(const k in ESP[id])ESP[id][k].price=2500;
 const RIF=[1.1,.8,5.5,10],PIS=[.8,.5,2.6,8],SMG=[.6,.4,2.8,7],PES=[2,1.2,6,12],PRE=[1.5,1,7,12],ESC=[0,0,.6,1.5];
 export const VAL={
  aether:{como:'Phantom',rof:660,mag:30,rel:2.5,run:.8,eq:1,fb:[.2,.11],e:RIF,up:6.2,n:10,sd:1.7,gr:1,az:1.25,ar:.9,d:[[20,156,39,33],[1e9,140,35,30]]},
- vectra:{como:'Bandit',rof:306,mag:8,rel:1.5,run:.85,eq:.75,fb:[.275,.2],e:PIS,up:4.5,n:4,sd:.8,gr:1,az:1.15,ar:1,d:[[10,152,39,33],[30,128,39,33],[1e9,112,34,28]]},
- p19:{como:'Ghost',rof:405,mag:13,rel:1.5,run:.85,eq:.75,fb:[.3,.2],e:PIS,up:4,n:5,sd:.7,gr:1.2,az:1.15,ar:1,d:[[30,105,30,25.5],[1e9,87.5,25,21]]},
+ vectra:{como:'Bandit',rof:360,mag:8,rel:1.5,run:.85,eq:.75,fb:[.275,.2],e:PIS,up:4.5,n:4,sd:.8,gr:1,az:1.15,ar:1,d:[[10,152,39,33],[30,128,39,33],[1e9,112,34,28]]},
+ p19:{como:'Ghost',rof:445,mag:13,rel:1.5,run:.85,eq:.75,fb:[.3,.2],e:PIS,up:4,n:5,sd:.7,gr:1.2,az:1.15,ar:1,d:[[30,105,30,25.5],[1e9,87.5,25,21]]},
  cobra:{como:'Sheriff',rof:240,mag:6,rel:2.25,run:.8,eq:1,fb:[.25,.17],e:[1,.6,3.5,9],up:6.5,n:3,sd:.9,gr:2,az:1.15,ar:1,d:[[30,159.5,55,46.75],[1e9,145,50,42.5]]},
- gemelas:{como:'Frenzy',auto:1,rof:600,mag:30,rel:1.9,run:.85,eq:1,fb:[.65,.5],e:PIS,up:5.5,n:9,sd:1.8,gr:2,az:1.15,ar:1,d:[[20,78,26,22],[1e9,63,21,18]]},
- vibora:{como:'Stinger',rof:960,mag:20,rel:2.25,run:.85,eq:.75,fb:[.65,.35],e:SMG,up:6,n:9,sd:1.8,gr:1.5,az:1.15,ar:.9,d:[[12,68,30,24],[1e9,57,23,19]]},
- px90:{como:'Spectre',rof:800,mag:40,rel:2.55,run:.85,eq:.75,fb:[.4,.25],e:SMG,up:5,n:10,sd:1.6,gr:1.1,az:1.15,ar:.9,d:[[15,78,26,22],[30,66,22,19],[1e9,60,20,17]]},
- trueno:{como:'Bucky',rof:66,mag:5,rel:2.5,run:.75,eq:1,pel:15,fb:[3,2.6],e:ESC,up:4,n:1,sd:.3,gr:0,az:1.15,ar:1,d:[[8,34,17,14],[12,26,13,11],[1e9,18,9,7.7]]},
+ gemelas:{como:'Frenzy',auto:1,rof:645,mag:30,rel:1.9,run:.85,eq:1,fb:[.65,.5],e:PIS,up:5.5,n:9,sd:1.8,gr:2,az:1.15,ar:1,d:[[20,78,26,22],[1e9,63,21,18]]},
+ vibora:{como:'Stinger',rof:960,mag:20,rel:2.25,run:.85,eq:.75,fb:[.65,.35],e:SMG,up:6,n:9,sd:1.8,gr:1.5,az:1.15,ar:.9,d:[[12,68,30,24],[22,57,23,19],[1e9,48,19,16]]},
+ px90:{como:'Spectre',rof:880,mag:40,rel:2.55,run:.85,eq:.75,fb:[.4,.25],e:SMG,up:5,n:10,sd:1.6,gr:1.1,az:1.15,ar:.9,d:[[15,80,30,24],[28,65,23,19],[1e9,55,19,16]]},
+ trueno:{como:'Bucky',rof:66,mag:5,rel:2.5,run:.75,eq:1,pel:15,fb:[2.15,1.8],e:ESC,up:4,n:1,sd:.3,gr:0,az:1.15,ar:1,d:[[10,38,19,16],[15,28,14,12],[1e9,18,9,7.7]]},
  ak47:{como:'Vandal',rof:585,mag:25,rel:2.5,run:.8,eq:1,fb:[.25,.157],e:RIF,up:7,n:9,sd:2.1,gr:1.2,az:1.25,ar:.9,d:[[1e9,160,40,34]]},
- arc6:{como:'Bulldog',rof:640,mag:24,rel:2.5,run:.8,eq:1,fb:[.24,.12],e:RIF,up:6,n:9,sd:1.7,gr:1.2,az:1.25,ar:.9,d:[[1e9,128,38,31]]},
+ arc6:{como:'Bulldog',rof:640,mag:24,rel:2.5,run:.8,eq:1,fb:[.24,.12],e:RIF,up:6,n:9,sd:1.7,gr:1.2,az:1.25,ar:.9,d:[[32,128,38,31],[1e9,112,34,28]]},
  halcon:{como:'Guardian',rof:315,mag:12,rel:2.5,run:.8,eq:1,fb:[.1,0],e:RIF,up:5,n:4,sd:.8,gr:1.2,az:1.5,ar:1,d:[[1e9,195,65,48.75]]},
  boreal:{como:'Operator',rof:36,mag:5,rel:3.7,run:.76,eq:1.5,fb:[5,0],e:PRE,up:3,n:1,sd:.2,gr:0,az:2.5,ar:1,d:[[1e9,255,150,120]]},
- eclipse:{como:'Outlaw',rof:58,mag:4,rel:3.8,run:.8,eq:1.25,fb:[3.5,0],e:PRE,up:3,n:1,sd:.2,gr:0,az:1.5,ar:1,d:[[1e9,238,140,119]]},
- m250:{como:'Odin',rof:720,mag:100,rel:5,run:.76,eq:1.25,fb:[.8,.79],e:PES,up:6,n:12,sd:1.9,gr:.8,az:1.15,ar:1.05,d:[[30,95,36,30],[1e9,77.5,31,26]]},
- ciclon:{rof:1350,mag:200,rel:5,run:.7,eq:1.25,fb:[1,.9],e:PES,up:5,n:16,sd:2,gr:1,az:1.15,ar:1,d:[[30,52,21,18],[1e9,42,17,14]]}};
+ eclipse:{como:'Outlaw',rof:68,mag:4,rel:3.8,run:.8,eq:1.25,fb:[3.5,0],e:PRE,up:3,n:1,sd:.2,gr:0,az:1.5,ar:1,d:[[24,238,150,112],[1e9,220,135,105]]},
+ m250:{como:'Odin',rof:690,mag:100,rel:5,run:.76,eq:1.25,fb:[.8,.79],e:PES,up:6,n:12,sd:1.9,gr:.8,az:1.15,ar:1.05,d:[[30,95,36,30],[1e9,77.5,31,26]]},
+ ciclon:{rof:1260,mag:200,rel:5,run:.7,eq:1.25,fb:[1,.9],e:PES,up:5,n:16,sd:2,gr:1,az:1.15,ar:1,d:[[30,52,21,18],[1e9,42,17,14]]}};
 Object.assign(VAL,disparo(VAL));
 // con el cuchillo en la mano se va a toda velocidad (6,75 m/s)
 Object.defineProperty(VAL,'cuchillo',{value:{rof:120,mag:1,rel:1,run:1,eq:.75,fb:[0,0],e:[0,0,0,0],up:0,n:1,sd:0,gr:0,az:1,ar:1,d:[[1e9,175,175,175]]}});
@@ -91,6 +91,14 @@ Object.defineProperty(VAL,'cuchillo',{value:{rof:120,mag:1,rel:1,run:1,eq:.75,fb
 export function stats(id,c={},val){const v=val&&VAL[id],w=v?{...WEAPONS[id],rof:v.rof,mag:v.mag,rel:v.rel,pel:v.pel||WEAPONS[id].pel}:WEAPONS[id],s={...w,id},x=ESP[id]?.[c.esp];if(c.boca==='silenciador'){s.sup=1;s.rng*=.9;}if(c.boca==='compensador')s.rec*=.75;if(c.bajo==='empunadura')s.sp*=.8;if(c.bajo==='laser')s.sp*=.65;if(c.carg==='ampliado')s.mag=Math.ceil(s.mag*1.4);if(c.carg==='rapido')s.rel*=.7;if(x){for(const k in x.m||{})s[k]*=x.m[k];s.mag=Math.round(s.mag);if(x.pel)s.pel+=x.pel;for(const k of['perf','auto','carga','fuego','giro','vel'])if(x[k])s[k]=k==='fuego'?(s.fuego||0)+x[k]:x[k];}s.op=OPTICS[c.optic||w.optic||'hierro'];if(v){s.v=v;if(v.auto)s.auto=1;s.k={d:s.dmg/w.dmg,sp:s.sp/w.sp,rec:s.rec/w.rec,rng:s.rng/w.rng,mv:s.mv/w.mv};if(!s.op.scope)s.op={...s.op,zoom:v.az};}return s;}
 // dano de una bala segun la distancia y donde da
 export const danoClasico=(s,dist)=>s.dmg*(dist<s.rng?1:Math.max(.45,1-(dist-s.rng)/s.rng*.6));
+export function danoImpacto(s,dist,parte,zombi=false){
+  if(s.v)return danoVal(s,dist,parte);
+  if(s.llama)return s.dmg;
+  const base=danoClasico(s,dist);
+  if(parte!=='head')return base*(parte==='leg'?.8:1);
+  const factor=s.pel?1.3:s.bolt?2:1.9;
+  return base*factor*(zombi?(s.pel?2:1.55):1);
+}
 // dano de una explosion a d metros del pecho. El cohete propio va aparte: no crece con el arma, para que el salto con cohete siga costando lo mismo
 export const danoExplosion=(s,d,propia)=>{const r=s.rad||6.2;if(d>r)return 0;if(s.rocket)return propia?47*Math.pow(Math.max(0,1-d/6.6),1.1):s.dmg*Math.pow(1-d/(r+.4),1.3);return s.dmg*Math.pow(1-d/(r+.4),.7)*(propia?.55:1);};
 export const danoVal=(s,dist,part)=>{const d=s.v.d.find(x=>dist<=x[0]*s.k.rng)||s.v.d[s.v.d.length-1];return d[part==='head'?1:part==='leg'?3:2]*s.k.d;};

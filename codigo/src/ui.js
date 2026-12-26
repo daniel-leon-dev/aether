@@ -10,7 +10,7 @@ import {PRUEBAS,OP,ops,recs,C as CT} from './campo.js';
 import {MAPS,ZOM,TIRO} from './maps.js';
 import {sfx,setVol} from './audio.js';
 import {MEJ} from './zombis.js';
-import {RACHAS} from './rachas.js';
+import {Ra,RACHAS} from './rachas.js';
 import {net,FUERA,MODOS,mapasDe,EQ,tengo} from './duelo.js';
 import {atraviesa} from './materiales.js';
 import {foto} from './mapas.js';
@@ -163,6 +163,7 @@ export class UI{
       const boton=pr?this.compra():eqs.includes(id)?`<button class="big" disabled>Equipada como ${hueco?'secundaria':'principal'}</button>`:tengo(id)?'<button class="big" data-a="equip">Equipar</button>':`<button class="big buy" data-a="buy" ${S.gold<w.price?'disabled':''}>${S.gold<w.price?`Te faltan ${$$(w.price-S.gold)}`:`Comprar · ${$$(w.price)}`}</button>`;
       el.innerHTML=head+list+`<div class="ce">
         <h1>${w.name}</h1><p>${w.type}</p>
+        ${own?`<button class="dominio" data-a="progreso">${nf(M.k)} bajas${sig?' · '+sig.name+' '+nf(M.k)+'/'+nf(sig.baj):''} ›</button>`:''}
         <div class="visor"></div>
         <div class="giro">Arrastra para girar <button data-a="perfil">Vista lateral</button></div>
         <div class="datos">
@@ -203,6 +204,7 @@ export class UI{
     if(a==='play')A.play(this.map);if(a==='zom')A.play(ZOM);if(a==='tiro')A.tiro();if(a==='campo')this.campo();if(a==='prueba')A.prueba(v);if(a==='top'){ops()[b.dataset.k]=+v;save();this.campo();}if(a==='arm')A.openArmory();if(a==='set')this.settings(A.running?'pause':'menu');if(a==='ctl')this.controls(A.running?'pause':'menu');if(a==='back')this.back==='pause'?A.game.campo?this.campo():this.pause():this.menu();if(a==='resume')A.resume();if(a==='quit')A.quit();if(a==='map'){this.map=S.map=+v;save();this.menu();}if(a==='diff'){S.set.diff=+v;save();this.menu();}if(a==='close'){this.pr=null;A.closeArmory();}if(a==='next')A.next();
     if(a==='opt'){S.set[b.dataset.k]=+v;save();A.applySettings();this.cur==='menu'?this.menu():this.settings(this.back);}
     if(a==='tab'){this.pr=null;this.tab=v;this.armory();}if(a==='perfil')return A.profile();
+    if(a==='progreso'){this.pr=null;this.lado='aspecto';this.abre='camo';this.armory();$('#arm .cu').scrollTop=0;return;}
     if(a==='clase'){
       const lista=catalogo(v);
       this.sel=lista.find(([i])=>EQ().includes(i))?.[0]||lista[0][0];
@@ -269,7 +271,7 @@ export class UI{
     if(!g.z&&!g.campo)set('l',g.limit,v=>$('#tm small').textContent=g.uno?'Primero a '+g.uno.meta:v===Infinity?'Más bajas gana':'A '+v+' bajas');set('hp',Math.ceil(p.hp),v=>{$('#hpn').textContent=v;const i=$('#hp .bar i');i.style.transform=`scaleX(${v/p.max})`;$('#hp').className=v<35?'mal':'';});
     const am=p.am[p.slot],seca=p.alive&&g.state==='play'&&p.slot<2&&am&&!p.reload&&!(p.over>0)&&am.n<=p.st.mag*.25&&(!p.st.rocket||p.cohetes>0);
     set('rec',seca?am.n?'Recarga':'Sin balas':'',v=>{$('#rec').innerHTML=v?`<kbd>R</kbd>${v}`:'';});
-    const ra=g.racha;set('ra',ra?Object.entries(RACHAS).map(([k,r])=>[r.tecla,r.n,ra.tengo[k],k==='radar'&&ra.radar>g.t?Math.ceil(ra.radar-g.t)+' s':ra.tengo[k]?'Listo':p.streak>=r.bajas?'Usado':p.streak+' / '+r.bajas].join()).join('|'):'',v=>{$('#ra').innerHTML=v&&v.split('|').map(x=>{const[t,n,si,e]=x.split(',');return`<div class="${+si?'si':''}"><kbd>${t}</kbd>${n}<span>${e}</span></div>`;}).join('');});
+    const ra=g.racha;set('ra',ra?Object.entries(RACHAS).map(([k,r])=>[r.tecla,r.n,ra.tengo[k],Ra.estado(g,k)].join()).join('|'):'',v=>{$('#ra').innerHTML=v&&v.split('|').map(x=>{const[t,n,si,e]=x.split(',');return`<div class="${+si?'si':''}"><kbd>${t}</kbd>${n}<span>${e}</span></div>`;}).join('');});
     set('ch',Math.round(p.over>0?p.over/6*100:p.charge),v=>$('#hp .ov i').style.transform=`scaleX(${v/100})`);set('gd',g.z?g.z.oro:S.gold,v=>$('#gd').innerHTML=$$(v));
     this.dm=Math.max(0,(this.dm||0)-dt*1.6);set('dm',Math.round(Math.max(this.dm*.7,p.alive?(1-p.hp/p.max)*.75-.2:.5)*20)/20,v=>$('#dmg').style.opacity=v);
     this.hmT=Math.max(0,this.hmT-dt);set('hm',this.hmT>0,v=>$('#hm').style.opacity=v?1:0);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {WEAPONS,stats,danoVal,danoClasico,danoExplosion,ESP,OPTICS,canAttach} from './src/weapons.js';
+import {WEAPONS,stats,danoVal,danoClasico,danoImpacto,danoExplosion,ESP,OPTICS,canAttach} from './src/weapons.js';
 import {visor} from './src/miras.js';
 
 const ids=Object.keys(WEAPONS);
@@ -76,6 +76,9 @@ test('escopetas a corta distancia y fuera del alcance eficaz',()=>{
       const total=d=>s.pel*bala(s,d,'body');
       assert.ok(total(4)>=(val?150:100),id);
       // Un torso circular de 24 cm de radio ocupa solo una fracción del cono.
+      const cono=s.v?s.v.fb[0]*Math.PI/180:s.sp;
+      const radioCerca=Math.tan(cono)*6;
+      assert.ok(total(6)*Math.min(1,(.24/radioCerca)**2)>=(val?150:100),id);
       const radio=Math.tan(s.v?s.v.fb[1]*Math.PI/180:s.sp*.65)*25;
       assert.ok(total(25)*Math.min(1,(.24/radio)**2)<(val?150:100),id);
     }
@@ -93,6 +96,30 @@ test('armas especiales con límites de alcance, arranque y recarga',()=>{
     assert.equal(rpg.mag,1);
     assert.equal(arco.mag,1);
     assert.ok(arco.rel<rpg.rel&&arco.dmg<rpg.dmg);
+  }
+});
+
+test('el daño por zona respeta el alcance y la clase',()=>{
+  for(const id of ids)for(const val of [true,false]){
+    const s=stats(id,{},val);
+    if(s.rocket||s.virote||s.llama)continue;
+    for(const d of distancias){
+      const golpe=parte=>danoImpacto(s,d,parte);
+      assert.equal(golpe('body'),bala(s,d,'body'));
+      assert.ok(golpe('leg')<=golpe('body')&&golpe('body')<golpe('head'),id);
+      if(!val&&s.cls==='subfusiles')assert.ok(golpe('head')<100,id);
+    }
+  }
+});
+
+test('los subfusiles ganan al AK de cerca y pierden a 40 metros',()=>{
+  for(const val of [true,false]){
+    const ak=stats('ak47',{},val);
+    for(const id of ids.filter(id=>WEAPONS[id].cls==='subfusiles')){
+      const s=stats(id,{},val);
+      assert.ok(tiempo(s,5,val,true)<tiempo(ak,5,val,true),id);
+      assert.ok(tiempo(s,40,val,true)>tiempo(ak,40,val,true),id);
+    }
   }
 });
 
