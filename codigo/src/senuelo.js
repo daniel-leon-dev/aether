@@ -1,4 +1,4 @@
-// Señuelo: una radio de juguete que toca una melodia. Los zombis la siguen unos segundos y luego estalla.
+// Radio trampa: una radio de juguete que toca una melodia. Los zombis la siguen unos segundos y luego estalla.
 // Cada ordenador la hace rodar por su cuenta; el anfitrion decide a donde van los zombis y quien la tiro decide las bajas.
 import {THREE,rand} from './util.js';
 import {net} from './duelo.js';
@@ -11,7 +11,7 @@ function radio(){geo||(geo={c:new THREE.BoxGeometry(.3,.2,.13),a:new THREE.Cylin
 export const Se={
   empieza(g){g.senuelos=[];g.p.sen=0;},
   modelo:radio,
-  tira(g){const p=g.p;if(!g.z||g.killcam.clip||!p.alive||p.caido||g.state!=='play'||p.thr>g.t)return;if(!(p.sen>0)){sfx.dry();g.ui.toast('Sin señuelos · se compran en su puesto');return;}
+  tira(g){const p=g.p;if(!g.z||g.killcam.clip||!p.alive||p.caido||g.state!=='play'||p.thr>g.t)return;if(!(p.sen>0)){sfx.dry();g.ui.toast('Sin radios · se compran en su puesto');return;}
     p.sen--;p.thr=g.t+.7;p.toss=1;const d=g.dirFrom(p.yaw,p.pitch+.14,0,V()),o=V(p.pos.x,p.pos.y+p.eye,p.pos.z).addScaledVector(d,.4),v=d.multiplyScalar(13);v.y+=1.5;this.pon(g,o,v,p);if(g.net)net.manda({t:'zk',p:o.toArray(),v:v.toArray()});g.ui.ammo(p);},
   pon(g,p,v,by){const m=radio();m.position.copy(p);g.w.scene.add(m);sfx.click(3000,.5,p);
     // cebo: hace de presa para los zombis. Con proteccion y como si fuera de otro ordenador, los zarpazos no le hacen nada
@@ -24,5 +24,5 @@ export const Se={
       s.no-=dt;if(s.no<=0){s.no=s.t<2?.09:.2;sfx.click(NOTAS[s.n++%NOTAS.length],.75,s.p);s.m.userData.l.material.color.set(s.t<2?(s.n%2?'#ff3a2a':'#ffffff'):['#7fe0ff','#ffd24a','#ff6ad0','#7aff8a'][s.n%4]);g.fx.spark.add(s.p.x,s.p.y+.35,s.p.z,rand(-.5,.5),rand(.8,1.5),rand(-.5,.5),.5,1,1.6,.9,.09,.7,0,0);}
       s.m.position.set(s.p.x,s.p.y-.07+Math.abs(Math.sin(g.t*11))*.07,s.p.z);s.m.rotation.set(0,s.m.rotation.y,Math.sin(g.t*11)*.16);
       if(s.t<=0){L.splice(i,1);s.m.removeFromParent();s.m.userData.l.material.dispose();const c=s.p.clone().setY(s.p.y+.25);g.fx.boom(c,false,g.mancha(c));sfx.boom(c);g.p.shake=Math.min(2.2,g.p.shake+Math.max(0,(16-g.cam.position.distanceTo(c))*.12));
-        if(s.by===g.p)for(const e of[...g.ents])if(e.z&&e.alive){const d=e.pos.distanceTo(c);if(d<RADIO)g.damage(e,(320+g.z.ronda*95)*(1.15-d/RADIO*.6),g.p,false,c,{name:'Señuelo',trampa:1,sil:1});}}}}
+        if(s.by===g.p)for(const e of[...g.ents])if(e.z&&e.alive){const d=e.pos.distanceTo(c);if(d<RADIO)g.damage(e,(320+g.z.ronda*95)*(1.15-d/RADIO*.6),g.p,false,c,{name:'Radio trampa',trampa:1,sil:1});}}}}
 };

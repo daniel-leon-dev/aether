@@ -21,7 +21,7 @@ export const Ca={
   muere(g){const p=g.p;this.armas(g);p.caido=0;p.prot=0;g.kill(p,p,false,p.pos,{name:'Desangrado'});const d=$('#dead');d.querySelector('small').textContent='Has muerto';d.querySelector('b').textContent='No han llegado a tiempo';d.querySelector('em').textContent='';},
   texto(g){const p=g.p;return[g.riv.salva?'Te están levantando…':`En el suelo · ${Math.ceil(p.caido)} s · dispara mientras llegan`,0];},
   paso(g,dt){const p=g.p,R=g.riv;if(!g.net||g.state!=='play')return;
-    if(p.caido){p.hp=1;p.prot=1;if(!R.salva)p.caido=Math.max(.001,p.caido-dt);const a=Math.ceil(p.caido);if(a!==this.lat&&a<=10)sfx.beep(false);this.lat=a;
+    if(g.z.historia?.arena)g.z.txt=null;if(p.caido){g.z.cerca=null;g.z.txt=this.texto(g);p.hp=1;p.prot=1;if(!R.salva)p.caido=Math.max(.001,p.caido-dt);const a=Math.ceil(p.caido);if(a!==this.lat&&a<=10)sfx.beep(false);this.lat=a;
       this.solo=enPie(R)?0:(this.solo||0)+dt;if(p.caido<=.001||this.solo>.6){this.solo=0;this.muere(g);}}
     // el nombre del compañero avisa en rojo mientras esta en el suelo
     const t=g.ui.tg.find(([e])=>e===R);if(t){const c=!!(R.alive&&R.caido);if(t[1].dataset.c!==String(c)){t[1].dataset.c=c;t[1].textContent=c?`¡${R.name} ha caído! Levántale`:R.name;t[1].style.color=c?'#ff7a66':'';if(c){sfx.beep(true);g.ui.toast(R.name+' ha caído · ve a levantarle');}}}}

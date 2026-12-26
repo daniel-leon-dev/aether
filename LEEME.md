@@ -9,7 +9,7 @@ Doble clic en `Jugar.bat` (en Mac, `Jugar.command`). Abre el juego en su propia 
 - Partidas: todos contra todos y duelo por equipos, alternándose en 5 mapas (Zoco Dorado, Puerto Óxido, Ciudadela Astral, Frontera Helada y la Ciudad en Ruinas, que es la grande y sale en los dos modos).
 - Mapas nuevos, de diseño propio (`codigo\src\mapas2.js`): El Faro (pequeño, alrededor de la torre), El Acuario (interior de dos plantas) y La Estación (vestíbulo, andenes, tren abierto y pasarela). También salen en el 1 contra 1 y en el Duelo contra un bot. En El Acuario juegan 10 a la vez.
 - Caer en zombis (entre dos): en vez de morir te quedas en el suelo 40 segundos con una pistola. Tu compañero te levanta manteniendo la F a tu lado. Si se acaba el tiempo, vuelves al acabar la ronda; si caéis los dos, se acaba la partida. Jugando solo no hay caída: usa Segunda vida.
-- Señuelos de zombis: 3 por 900 en su puesto, se tiran con la X. Suenan 8 segundos, los zombis van detrás y luego estallan.
+- Radios trampa de zombis: 3 por 900 en su puesto, se tiran con la Z. Suenan 8 segundos, los zombis van detrás y luego estallan.
 - Barricadas de zombis: tablones en las puertas de los edificios. Los zombis los arrancan para entrar (el jefe los revienta) y tú pasas entre ellos. Se reponen manteniendo la F: 10 de oro por tablón, hasta 150 por ronda.
 - Trampas eléctricas de zombis: dos postes en cada avenida. Por 1000 de oro sueltan rayos 18 segundos y matan a los zombis que crucen (a ti también te hacen daño); luego se recargan. Cada disparo que acierta da 10 de oro. Mejoras nuevas: Doble impacto (metro), Puntería mortal y Recarga eléctrica. Potenciadores nuevos: Fuego rápido y Rebajas (la caja cuesta 10).
 - Faros de zombis: una columna de luz marca desde lejos cada sitio útil de los barrios abiertos. Azul con dos focos que giran: caja misteriosa. Violeta: bocas de metro que bajan a La Forja. Verde: munición (parpadea si te quedan pocas balas). Dorado: armas. Rojo, amarillo, verde claro y celeste: mejoras. Los iconos con la distancia se quitan y se ponen con la G.
@@ -36,6 +36,26 @@ Doble clic en `Jugar.bat` (en Mac, `Jugar.command`). Abre el juego en su propia 
 - Ratón al revés: en Ajustes se invierte por separado arriba y abajo o a los lados.
 - Tecla Y: mirar el arma de cerca.
 - Teclas: menú principal > Controles.
+
+## Zombis · Proyecto Aether
+
+Puedes seguir jugando por rondas sin iniciar la historia. Para investigar la señal, busca el primer fusible de color ámbar cerca del monumento de la plaza. Pulsa **H** junto a las pistas. El panel indica la dirección y la distancia al siguiente objetivo. Al entrar en el portal se cierra el camino de vuelta. Si sois dos, tenéis que confirmar los dos.
+
+| Tecla | Acción |
+| --- | --- |
+| F | Comprar, abrir barrios, mejorar el arma o reanimar al compañero manteniendo la tecla. |
+| H | Investigar, usar un objeto de la historia o confirmar la entrada al portal. |
+| L | Encender o apagar la linterna. |
+| J / K | Elegir y colocar una mina, señuelo o barricada. Cerca de una defensa fija, K activa esa defensa. |
+| 4 / 5 | Activar la habilidad con 15 bajas o cambiarla antes de la primera baja. Resurrección es exclusiva del cooperativo. |
+| 6 / 7 | Elegir y aplicar un elemento por 1500 de oro junto a La Forja, sin gastar niveles de mejora. |
+| X | Solicitar una evacuación al superar la ronda 10 y después cada cinco rondas. Acumula 90 segundos dentro de la baliza de la avenida sur. |
+
+- Las defensas fijas incluyen alta tensión, lanzallamas, torretas, campanas, tren y barricadas. También puedes disparar a los coches señalizados.
+- Hay siete eventos, cinco objetivos secundarios y cinco tipos especiales de infectados. Los jefes se alternan cada cinco rondas. Las señales luminosas y los sonidos avisan antes de los ataques.
+- La caja puede entregar Singularidad (atrae enemigos), Leviatán (onda expansiva) y Tempestad (descargas en cadena y sobrecalentamiento). Son variantes de Eclipse, Mandíbula y Ciclón. La Forja permite cambiar su elemento.
+- En el menú de Zombis puedes elegir habilidad y abrir Registro y desafíos. El progreso, los documentos, las marcas en solitario y en pareja y las últimas ocho partidas se guardan en este dispositivo. Cada 500 PX subes de nivel y después del nivel 100 se suma un prestigio.
+- Evacuar da 3000 de oro de partida. Completar la historia da 5000, la insignia Guardián de la brecha, una corona para el orbe del personaje, el camuflaje Brecha y Singularidad en tu primera apertura de caja de las siguientes partidas.
 
 ## Cómo modificarlo
 

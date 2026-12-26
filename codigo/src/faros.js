@@ -22,7 +22,7 @@ export const Fa={
     this.quita(g);
     for(const q of g.w.puestos){if(q.t==='forja')for(const[a,b,e,f]of BOCAS)pon('forja',q,(a+b)/2,0,(e+f)/2,'metro',FORJA,34,.55,.9,'La Forja','fuera');
       if(q.t==='forja'){pon('forja',q,q.x,q.y,q.z,'metro',FORJA,3,.4,0,'La Forja','metro');continue;}
-      if(q.t==='caja')continue;const c=q.t==='mej'?MEJ[q.id].c:q.t==='mun'?MUN:q.t==='sen'?'#ff8a6a':ARMA;pon(q.t==='mej'?q.id:q.t,q,q.x,q.y,q.z,q.zn,c,q.y<0?3:q.t==='arma'?17:27,q.t==='arma'?.32:.42,q.y<0?0:q.t==='arma'?.6:.85,q.t==='mej'?MEJ[q.id].n:q.t==='mun'?'Munición':q.t==='sen'?'Señuelos':WEAPONS[q.id].name,q.y<0?'metro':'');}
+      if(q.t==='caja')continue;const c=q.t==='mej'?MEJ[q.id].c:q.t==='mun'?MUN:q.t==='sen'?'#ff8a6a':ARMA;pon(q.t==='mej'?q.id:q.t,q,q.x,q.y,q.z,q.zn,c,q.y<0?3:q.t==='arma'?17:27,q.t==='arma'?.32:.42,q.y<0?0:q.t==='arma'?.6:.85,q.t==='mej'?MEJ[q.id].n:q.t==='mun'?'Munición':q.t==='sen'?'Radios trampa':WEAPONS[q.id].name,q.y<0?'metro':'');}
     for(const t of g.w.trampas||[])pon('trampa',null,t.x,0,t.z,'centro','#7fd0ff',11,.22,.5,'Trampa','');
     pon('caja',null,0,0,0,null,CAJA,60,.7,1.4,'Caja misteriosa','');const caja=L.at(-1);caja.gi=giro(CAJA);s.add(caja.gi);
     let d=document.querySelector('#faros');if(!d){d=document.createElement('div');d.id='faros';document.querySelector('#hud').prepend(d);}

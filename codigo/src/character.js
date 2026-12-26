@@ -232,7 +232,17 @@ export class Character{
   zombi(s,ph,m){const B=this.bones,t=this.t,C=s.zom==='corredor',J=s.zom==='jefe',w=Math.sin(t*1.7+this.ph0),k=s.at||0,z=k?Math.sin(clamp(k/.5,0,1)*PI*.5)*(k<.5?1:Math.max(0,1-(k-.5)*4)):0,sl=s.sl||0,u=sl?(sl<.62?Math.min(1,sl/.45):Math.max(0,1-(sl-.62)*9)):0,su=s.sube||0;
     const L=C?.42:J?.16:.2;B.spine.rotation.x-=L*.6-z*.25+u*-.3;B.chest.rotation.set(-L*.5+w*.03+(k>.5?-.35*(1-k)*2:0),Math.sin(ph)*.12*(1+m),w*.05);B.hips.rotation.z+=w*.03;B.neck.rotation.set(.12+L*.5,0,w*.1);B.head.rotation.set(L*.5+.05,w*.12,.16*Math.sin(t*.8+this.ph0));
     for(const[q,o,x]of[['R',PI,1],['L',0,-1]]){const a=C?Math.sin(ph+o)*.9*m-.2:J?.35+Math.sin(ph+o)*.35*m:1.12+Math.sin(t*2.1+o)*.1+(q==='L'?-.22:.1);B['ua'+q].rotation.set(lerp(lerp(lerp(a,2.7,z),2.95,u),2.6,su),0,x*(J?.24:.1)-x*z*.25);B['fa'+q].rotation.set(lerp(C?1.1:J?.55:.32,.35,Math.max(z,u)),0,0);}
-    if(!C)B.thR.rotation.x*=.62;}
+    if(!C)B.thR.rotation.x*=.62;
+    if(su||sl)return;
+    const tipo=this.variante;
+    if(tipo===1){B.head.rotation.x-=.55;B.uaR.rotation.z+=.44;B.uaL.rotation.z-=.44;}
+    if(tipo===2||tipo===8){B.chest.rotation.y*=.4;B.faR.rotation.x+=.6;B.faL.rotation.x+=.6;}
+    if(tipo===3){B.spine.rotation.x-=.5;B.neck.rotation.x+=.52;B.uaR.rotation.x+=.5*Math.sin(ph);B.uaL.rotation.x-=.5*Math.sin(ph);}
+    if(tipo===4){B.chest.rotation.x+=.18*Math.sin(t*4);B.head.rotation.x-=.24;}
+    if(tipo===5){B.uaR.rotation.x+=.6;B.faR.rotation.x+=.38*Math.cos(t*3);}
+    if(tipo===6)B.spine.rotation.x-=.19*m;
+    if(tipo===7)B.chest.rotation.z+=.14*Math.sin(t*2);
+    if(tipo===9){B.uaR.rotation.z+=1;B.uaL.rotation.z-=1;}}
   // ---------- DESMEMBRAR ----------
   // el hueso cortado se encoge a nada y en su sitio queda un muñon
   corta(mask){

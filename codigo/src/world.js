@@ -42,6 +42,10 @@ export class World{
   wall(ax,x,z,len,h,t,op=[],mat,y=0,o={}){
     const put=(a,b,y0,y1)=>{if(b-a<.01||y1-y0<.01)return;const c=(a+b)/2;ax==='x'?this.B(x+c,y+y0,z,b-a,y1-y0,t,mat,o):this.B(x,y+y0,z+c,t,y1-y0,b-a,mat,o);const S=(yy,hh,e,q)=>ax==='x'?this.B(x+c,y+yy,z,b-a+.02,hh,t+e,'piedra',{nc:1,tint:q}):this.B(x,y+yy,z+c,t+e,hh,b-a+.02,'piedra',{nc:1,tint:q});if(o.plinth&&y0===0&&y1>.8)S(0,.38,.09,o.plinth);if(o.corn&&y1>h-.01&&h>2)S(h-.15,.13,.13,o.corn);};
     let at=0;for(const[c,w,b0,hh]of[...op].sort((p,q)=>p[0]-q[0])){put(at,c-w/2,0,h);put(c-w/2,c+w/2,0,b0);put(c-w/2,c+w/2,b0+hh,h);at=c+w/2;if(b0<.1&&hh>1.8){const q=ax==='x'?this.tp(x+c,z):this.tp(x,z+c),R=this.T[this.T.length-1];this.doors.push({x:q[0],z:q[1],y:R.y+y+b0,w,nx:(ax==='x')===!(R.r&1)?0:1});}
+      if(this.def.mode==='zom'&&b0>.5&&hh>1&&y<4){
+        const [X,Z]=ax==='x'?this.tp(x+c,z):this.tp(x,z+c),r=this.T.at(-1);
+        (this.ventanas??=[]).push({x:X,y:r.y+y+b0+hh/2,z:Z,w,h:hh,giro:(ax==='z')!==!!(r.r&1)});
+      }
       if(o.frame){const fr=(a,b,y0,y1)=>{const m=(a+b)/2;ax==='x'?this.B(x+m,y+y0,z,b-a,y1-y0,t+.12,o.frame,{nc:1,tint:o.ftint}):this.B(x,y+y0,z+m,t+.12,y1-y0,b-a,o.frame,{nc:1,tint:o.ftint});};
         fr(c-w/2-.12,c+w/2+.12,b0+hh,b0+hh+.16);if(b0>.1)fr(c-w/2-.12,c+w/2+.12,b0-.1,b0);else{fr(c-w/2-.12,c-w/2,b0,b0+hh);fr(c+w/2,c+w/2+.12,b0,b0+hh);}}
       if(o.shut&&b0>.5)for(const s of[-1,1]){const q=o.out*(t/2+.05),k=c+s*(w/2+.12+w*.24);if(k-w*.24<.1||k+w*.24>len-.1)continue;for(const[yy,h2,e]of[[0,hh,0],[.1,hh*.36,.025],[hh*.54,hh*.36,.025]])ax==='x'?this.B(x+k,y+b0+yy,z+q+Math.sign(q)*e,w*(e?.36:.48),h2,.05,'madera',{nc:1,tint:e?o.shut.map(v=>v*.75):o.shut}):this.B(x+q+Math.sign(q)*e,y+b0+yy,z+k,.05,h2,w*(e?.36:.48),'madera',{nc:1,tint:e?o.shut.map(v=>v*.75):o.shut});}}

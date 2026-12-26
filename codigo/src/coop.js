@@ -1,3 +1,7 @@
+import {Astral} from './astral.js';
+import {Historia} from './historia.js';
+import {Horda} from './horda.js';
+import {Noche} from './noche.js';
 // Los demas modos entre dos por wifi: zombis y equipos (juntos) y todos contra todos (con bots).
 // El anfitrion mueve a los bots y a los zombis y le manda una foto de todos unas 22 veces por segundo.
 // Cada uno decide si sus tiros dan; quien lleva la vida del que recibe (el anfitrion, la de bots y zombis) es quien lo mata.
@@ -90,6 +94,8 @@ export const Co={
   },
   // ---------- mensajes ----------
   rx:{
+    zi:(g,r,m)=>Historia.rx(g,r,m),zh:(g,r,m)=>Horda.rx(g,r,m),
+    zn:(g,r,m)=>Noche.rx(g,r,m),zy:(g,r,m)=>Astral.rx(g,r,m),
     b(g,R,m){
       if(net.host||!Array.isArray(m.l)||!fin(m.a)||g.state==='end')return;
       const a=m.a/1000,vistos=new Set();
