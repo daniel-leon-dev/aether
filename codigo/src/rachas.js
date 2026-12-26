@@ -1,8 +1,9 @@
-// Rachas de bajas sin morir. Las cargas se guardan hasta que se usan, aunque te maten.
+// Rachas sin morir: suman las bajas y los objetivos (cuánto da cada uno está en objetivos.js). Las cargas se guardan hasta que se usan, aunque te maten.
 // No hay en zombis, en el campo de tiro ni en el duelo por rondas.
 import {THREE,rand,damp,angDiff} from './util.js';
 import {sfx} from './audio.js';
 import {D} from './duelo.js';
+import {Fx} from './rachas-fx.js';
 
 export const RACHAS = {
   radar:{n:'Radar',bajas:3,tecla:4},
@@ -16,6 +17,7 @@ const RADAR = 20;
 const BLINDAJE = 50;
 const OBUS = {dmg:110,rad:4.5,name:'Mortero'};
 const ALCANCE = 90;
+const AVION = 1; // lo que tarda el avión en pasar por encima
 const CAIDA = 2.2;
 const AVISO = 5;
 // Las armas que disparan solas. La torreta se queda donde la pones; el dron te sigue.
@@ -88,24 +90,33 @@ function quita(o) {
 export const Ra = {
   start(g) {
     for(const o of g.racha?.obj || [])quita(o);
+    Fx.start();
     g.racha = g.z || g.campo || g.uno ? null : {
-      tengo:Object.fromEntries(Object.keys(RACHAS).map(k=>[k,0])),blindaje:0,radar:0,caen:[],obj:[]
+      tengo:Object.fromEntries(Object.keys(RACHAS).map(k=>[k,0])),puntos:0,blindaje:0,radar:0,caen:[],obj:[]
     };
   },
 
   cuenta:s => !SIN_RACHA.has(s.name),
 
-  baja(g, racha) {
-    if(!g.racha)return;
-    for(const [k,r] of Object.entries(RACHAS))if(r.bajas === racha) {
-      g.racha.tengo[k]++;
-      if(k === 'supernova')sfx.horn(true);else sfx.ui(3);
-      g.ui.toast(`Racha de ${racha} · ${r.n} · pulsa ${r.tecla}`);
-    }
+  // un objetivo puede dar varios puntos de golpe y saltarse un escalón: se dan todos los que cruza
+  suma(g, n=1) {
+    const q = g.racha;
+    if(!q || !g.p.alive || !(n > 0))return;
+    const antes = q.puntos;
+    q.puntos += n;
+    Object.entries(RACHAS).forEach(([k,r],i)=>{
+      if(r.bajas <= antes || r.bajas > q.puntos)return;
+      q.tengo[k]++;
+      sfx.racha(i);
+      Fx.gana(k,r);
+    });
   },
 
+  ve:Fx.ve,
+  luz:Fx.luz,
+
   muerte(g) {
-    if(g.racha)g.racha.blindaje=0;
+    if(g.racha)g.racha.blindaje = g.racha.puntos = 0;
   },
 
   absorbe(g, dano) {
@@ -126,8 +137,11 @@ export const Ra = {
     if(fin > g.t)return Math.ceil(fin-g.t)+' s'+reserva;
     if(n)return n>1?'×'+n:'Listo';
     const meta = RACHAS[k].bajas;
-    return g.p.streak>=meta?'Usado':g.p.streak+' / '+meta;
+    return q.puntos>=meta?'Usado':q.puntos+' / '+meta;
   },
+
+  // de 0 a 1, lo que llevas hacia cada racha
+  parte:(g,k) => Math.min(1,g.racha.puntos/RACHAS[k].bajas),
 
   usa(g, k) {
     const q = g.racha, p = g.p;
@@ -136,6 +150,8 @@ export const Ra = {
     let donde;
     if(k === 'radar') {
       q.radar = g.t + RADAR;
+      Fx.radar(g);
+      sfx.sonar();
       g.ui.toast('Radar activo · los enemigos salen en el mapa');
     } else if(k === 'mortero') {
       if(!this.mortero(g))return g.ui.toast('Apunta al suelo o a una pared más cercana');
@@ -155,9 +171,9 @@ export const Ra = {
       g.ui.toast('Dron activo · te sigue y dispara');
     } else {
       this.pon(g,k,p);
-      g.ui.toast('¡SUPERNOVA en '+AVISO+' segundos!');
     }
     q.tengo[k]--;
+    Fx.usada(k);
     sfx.beep(true);
     if(g.net && k !== 'paquete')D.racha(k,donde);
   },
@@ -187,15 +203,28 @@ export const Ra = {
   // pone en el mundo lo tuyo o, con eco, lo del rival: se ve y suena, pero el daño lo manda su juego
   pon(g, k, by, donde, eco=false) {
     const o = {k,by,eco,p:donde?.clone()||by.pos.clone(),yaw:by.yaw,pitch:0,next:0,visto:0};
-    if(k === 'supernova')o.fin = g.t+AVISO;
-    else {
+    if(k === 'supernova') {
+      o.fin = g.t+AVISO;
+      Fx.estrella(g,o,AVISO);
+      sfx.nova(0);
+    } else {
       o.m = modelo(k);
       if(k === 'paquete') {
-        o.cae = g.t+CAIDA;
+        o.cae = g.t+AVION+CAIDA;
         o.fin = o.cae+30;
         o.alto = Math.min(24,g.w.ray(o.p.x,o.p.y+.2,o.p.z,0,1,0,24)-1);
+        o.m.visible = false;
+        o.tela = Fx.paracaidas(o.m);
+        Fx.avion(g,o.p,by.yaw,AVION);
+        sfx.avion();
       } else o.fin = g.t+SOLAS[k].dura;
       if(k === 'dron')o.p.y += 2.6;
+      if(k === 'torreta')o.laser = Fx.laser(o.m.userData.cabeza);
+      if(k !== 'paquete') {
+        o.nace = g.t;
+        Fx.despliega(g,o.p,k==='dron'?'#6fe3e0':'#ff7a5e');
+        sfx.monta(o.p);
+      }
       o.m.position.copy(o.p);
       g.w.scene.add(o.m);
     }
@@ -244,6 +273,7 @@ export const Ra = {
   update(g, dt=0) {
     const q = g.racha;
     if(!q)return;
+    Fx.update(g,dt);
     if(g.state !== 'play') {
       q.caen.length = 0;
       for(const o of q.obj)quita(o);
@@ -263,14 +293,16 @@ export const Ra = {
     const q = g.racha;
     for(let i=q.caen.length;i--;) {
       const n = q.caen[i], f = n.t-g.t;
-      // humo rojo donde va a caer
+      // marca y humo rojo donde va a caer
       if(f > 0) {
+        if(!n.v) {n.v = 1;Fx.obus(g,n);}
         if(Math.random() < .35)g.fx.spark.add(n.p.x,n.p.y,n.p.z,rand(-.2,.2),rand(1,2),rand(-.2,.2),2.4,.3,.15,.7,.2,.3);
-        if(f < .35 && !n.s) {n.s = 1;sfx.whiz(n.p);}
+        if(f < .75 && !n.s) {n.s = 1;sfx.silbido(n.p);}
         continue;
       }
       q.caen.splice(i,1);
       if(g.net)D.estalla(g,{id:-1,p:n.p});
+      Fx.impacto(g,n.p);
       g.explode(n.p,g.p,OBUS);
     }
   },
@@ -278,10 +310,12 @@ export const Ra = {
   // devuelven false cuando se acaban
   paquete(g, o) {
     const f = Math.max(0,(o.cae-g.t)/CAIDA), p = g.p;
+    o.m.visible = f <= 1;
+    if(f > 1)return true;
     o.m.position.y = o.p.y+o.alto*f*f;
     o.m.rotation.y = f*4;
     if(f > 0)return true;
-    if(!o.suelo) {o.suelo = true;sfx.step(o.p,1.6);}
+    if(!o.suelo) {o.suelo = true;if(o.tela)o.tela.visible = false;Fx.polvo(g,o.p);sfx.step(o.p,1.6);sfx.patada(o.p);}
     if(p.alive && Math.hypot(p.pos.x-o.p.x,p.pos.z-o.p.z) < 1.5 && Math.abs(p.pos.y-o.p.y) < 1.5) {
       this.premio(g);
       return false;
@@ -296,13 +330,16 @@ export const Ra = {
       return true;
     }
     g.ui.destello();
-    sfx.boom(null);
+    sfx.nova(1);
     g.p.shake = 2.4;
+    const caidos = [];
     if(!o.eco)for(const e of [...g.ents]) {
       if(!e.alive || !g.enemies(o.by,e))continue;
       e.prot = 0;
       g.damage(e,9999,o.by,false,V(e.pos.x+.1,e.pos.y+8,e.pos.z),NOVA);
+      if(!e.alive)caidos.push(e);
     }
+    Fx.estalla(g,o,caidos);
     return false;
   },
 
@@ -321,14 +358,20 @@ export const Ra = {
   vigila(g, o, dt) {
     const c = SOLAS[o.k], u = o.m.userData;
     if(g.t >= o.fin) {
-      g.fx.hitWall(o.p.clone().setY(o.p.y+(o.k==='torreta'?.9:0)),[0,1,0],true);
+      const p = o.p.clone().setY(o.p.y+(o.k==='torreta'?.5:0));
+      Fx.adios(g,p,o.k==='dron');
+      sfx.boom(p);
       return false;
     }
     if(o.k === 'dron') {
       this.sigue(g,o,dt);
       o.m.position.copy(o.p);
       for(const a of u.aspas)a.rotation.y += dt*40;
+      Fx.estela(g,o.p);
     }
+    // se despliega de abajo arriba
+    const sale = Math.min(1,(g.t-o.nace)/.45);
+    o.m.scale.set(1,.05+.95*sale,1);
     const ojo = u.cabeza.getWorldPosition(V());
     const pecho = e => V(e.pos.x,e.pos.y+e.h*.62,e.pos.z);
     const ve = e => e.alive && !(e.prot>0) && g.enemies(o.by,e) && e.pos.distanceTo(ojo) < c.rng && g.w.los(ojo,pecho(e));
@@ -352,6 +395,10 @@ export const Ra = {
     }
     u.cabeza.rotation.set(o.pitch,o.yaw,0,'YXZ');
     u.ojo.visible = !!o.e || g.t%1 < .5;
+    if(o.laser) {
+      const d = V(-Math.sin(o.yaw)*Math.cos(o.pitch),Math.sin(o.pitch),-Math.cos(o.yaw)*Math.cos(o.pitch));
+      o.laser.scale.z = Math.max(.1,Math.min(c.rng,g.w.ray(ojo.x,ojo.y,ojo.z,d.x,d.y,d.z,c.rng))-.3);
+    }
     if(!firme || g.t-o.visto < c.fija || g.t < (o.tiro||0))return true;
     o.tiro = g.t+c.cad;
     u.cabeza.updateWorldMatrix(true,false);

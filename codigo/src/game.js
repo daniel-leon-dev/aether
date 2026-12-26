@@ -88,6 +88,7 @@ export class Game{
   setThird(b){this.third=b;}
   // ---------- BUCLE ----------
   update(dt){
+    Ra.ve(!this.killcam.clip);
     if(this.killcam.clip){this.killcam.update(this,dt);return;}
     if(this.state==='play'&&!this.campo&&(!this.net||!this.z))this.killcam.record(this);
     if(this.state==='count'&&!this.esp){const c=this.count|0;this.count-=dt;if((this.count|0)!==c&&this.count>0)sfx.beep(false);if(this.count<=1){this.state='play';sfx.beep(true);this.ui.go();}this.ui.countdown(this.count);}
@@ -244,7 +245,7 @@ export class Game{
       const pieza=DOMINIO[s.id]?.extras.find(x=>x.baj===bajas);
       if(pieza){save();this.ui.toast(WEAPONS[s.id].name+' · Desbloqueado '+pieza.name);}
     }if(e.ch&&this.fx.baja(S.ef,e.pos,e.tam||1))e.ch.root.visible=false;}if(e.player&&by?.rem)this.fx.baja(by.ef,e.pos);if(this.uno)U.muere(this,e);if(this.o)O.muere(this,e,by);if(e.tiro)return C.muere(this,e,head);if(e.z){Z.muere(this,e,by,head,s);if(by&&by.player){sfx.kill();sfx.coin();}return;}
-    if(by&&by!==e){const suma=by.alive&&Ra.cuenta(s);by.k++;if(suma)by.streak++;if(head)by.hs++;const g=head?500:200;by.gold+=g;by.multi=this.t-by.lastK<4?by.multi+1:1;by.lastK=this.t;if(this.mode==='tdm')this.scores[by.team]++;if(by.player){S.gold+=g;S.st.k++;if(head)S.st.h++;save();sfx.kill();sfx.coin();this.ui.killed(e,head,g,suma?by:{multi:by.multi,streak:0},this.medallas(e,from,s));if(suma)Ra.baja(this,by.streak);}}e.streak=0;
+    if(by&&by!==e){const suma=by.alive&&Ra.cuenta(s);by.k++;if(suma)by.streak++;if(head)by.hs++;const g=head?500:200;by.gold+=g;by.multi=this.t-by.lastK<4?by.multi+1:1;by.lastK=this.t;if(this.mode==='tdm')this.scores[by.team]++;if(by.player){S.gold+=g;S.st.k++;if(head)S.st.h++;save();sfx.kill();sfx.coin();this.ui.killed(e,head,g,suma?by:{multi:by.multi,streak:0},this.medallas(e,from,s));if(suma)Ra.suma(this);}}e.streak=0;
     if(e.player){Ra.muerte(this);S.st.d++;save();e.killer=by;if(by&&by!==e)e.ven=by;e.dt=0;e.dyc=e.yaw;e.over=0;e.lk=null;this.ui.died(by,s,head);}this.ui.feed(by,e,s,head);}
   medallas(e,from,s){const p=this.p,m=[];if(this.ents.reduce((n,x)=>n+x.k,0)===1)m.push('Primera baja');if(p.ven===e){m.push('Venganza');p.ven=null;}if(e.streak>=3)m.push('Racha cortada');if(s.muro)m.push('A través de la pared');if(s.snd&&e.pos.distanceTo(from)>28)m.push('Tiro lejano');return m;}
   // donde cae la mancha de una explosion: el suelo de debajo, encogida hasta que quepa entera

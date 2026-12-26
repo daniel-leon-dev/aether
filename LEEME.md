@@ -37,9 +37,9 @@ Doble clic en `Jugar.bat` (en Mac, `Jugar.command`). Abre el juego en su propia 
 - Todas las armas de precisión (Halcón, Llanero, Intervention, AWP y Eclipse) atraviesan a los enemigos que pillen en línea. Cada enemigo que cruza la bala le quita un 15 % de daño.
 - Armería: cada arma tiene sus propios camuflajes, piezas y amuletos; lo comprado para una no sirve para otra. Al pulsar algo se ve puesto en el arma, y solo se gasta oro con el botón Comprar. Los camuflajes animados se desbloquean con bajas de esa arma. Cada arma tiene cuatro piezas especiales y se lleva una. Dos se compran con oro y dos se desbloquean gratis con 5 y 20 bajas de esa arma. Las bajas del campo de tiro no cuentan. Los efectos de baja valen para todas.
 - Oro: 200 por baja, 500 si es en la cabeza (el daño depende del arma y la distancia) y un premio al acabar.
-- Rachas (todos contra todos, equipos y 1 contra 1), por bajas sin morir:
+- Rachas (todos contra todos, equipos, 1 contra 1 y los modos con objetivo), por puntos sin morir. Cada baja suma 1 y los objetivos también suman: poner la bomba 2, desactivarla 3, tomar una bandera de Dominio 1 (y 1 más si antes la neutralizas), robar la bandera rival 1, devolver la tuya 1, capturarla 3 y eliminar a quien lleva la bandera o la bomba 1 más. Los puntos se ajustan en `RACHA`, en `codigo\src\objetivos.js`, y los efectos, en `codigo\src\rachas-fx.js`.
   - 3, tecla 4: radar. Enseña a los enemigos 20 segundos.
-  - 4, tecla 5: paquete de ayuda. Cae donde apuntas y, al recogerlo, da blindaje (absorbe 50 de daño) u otra racha al azar.
+  - 4, tecla 5: paquete de ayuda. Lo suelta un avión donde apuntas y, al recogerlo, da blindaje (absorbe 50 de daño) u otra racha al azar.
   - 5, tecla 6: mortero donde apuntes.
   - 7, tecla 7: torreta que dispara sola 25 segundos.
   - 9, tecla 8: dron que te sigue y dispara 20 segundos.

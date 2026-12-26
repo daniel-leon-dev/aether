@@ -90,7 +90,7 @@ app.cortado=()=>{net.motivo='ido';app.aSala();};
 async function begin(i,keep,duelo){app.running=false;await loadMap(i);game.start(world,app.def,keep);scale=Math.min(scale,1);size();R.shadowMap.needsUpdate=true;game.update(.001);R.compile(world.scene,game.cam);R.compile(game.vm,game.vmCam);drawGame();setLoad('Listo',1);await wait();R.shadowMap.needsUpdate=true;drawGame();app.running=true;paused=false;skip=150;acc=fr=0;if(!duelo)ui.show(null);loading(false);if(!duelo)lock();}
 function drawGame(){
   const clip=game.killcam.clip;
-  R.toneMappingExposure=app.def.exp;
+  R.toneMappingExposure=app.def.exp*Ra.luz();
   R.clear();
   fx.root.visible=!clip||clip.played||clip.final;
   R.render(world.scene,game.cam);

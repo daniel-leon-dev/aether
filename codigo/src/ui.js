@@ -13,6 +13,7 @@ import {MAPS,ZOM,TIRO} from './maps.js';
 import {sfx,setVol} from './audio.js';
 import {MEJ,POT} from './zombis.js';
 import {Ra,RACHAS} from './rachas.js';
+import {ESTILO,emblema} from './rachas-fx.js';
 import {net,FUERA,MODOS,mapasDe,EQ,tengo} from './duelo.js';
 import {atraviesa} from './materiales.js';
 import {foto} from './mapas.js';
@@ -258,7 +259,7 @@ export class UI{
   // fogonazo a pantalla completa
   destello(){const d=document.createElement('div');d.className='destello';$('#hud').append(d);setTimeout(()=>d.remove(),1600);}
   // premio de un objetivo, en el mismo sitio que las bajas
-  punto(t,n){const d=document.createElement('div');d.innerHTML=`${esc(t)}<b>+${n}${ORO}</b>`;const P=$('#pop');P.append(d);while(P.children.length>4)P.firstChild.remove();setTimeout(()=>d.remove(),1900);}
+  punto(t,n,r){const d=document.createElement('div');d.innerHTML=`${esc(t)}<b>+${n}${ORO}</b>${r&&this.g?.racha?`<em>+${r} racha</em>`:''}`;const P=$('#pop');P.append(d);while(P.children.length>4)P.firstChild.remove();setTimeout(()=>d.remove(),1900);}
   // resultado de la ronda o descanso
   banda(t,s=''){const e=$('#banda');e.hidden=!t;e.className=/perdida|Derrota/.test(t)?'mal':'';e.innerHTML=t?`${esc(t)}<small>${esc(s)}</small>`:'';}
   // letras y distancias de los objetivos sobre la partida; lo que queda fuera de la vista se pega al borde
@@ -316,7 +317,7 @@ export class UI{
     if(!g.z&&!g.campo)set('l',g.limit,v=>$('#tm small').textContent=g.uno?'Primero a '+g.uno.meta:g.o?g.o.m==='sd'?'Primero a '+v+' rondas':g.o.m==='dom'?'A '+v+' puntos':'A '+v+' banderas':v===Infinity?'Más bajas gana':'A '+v+' bajas');set('hp',Math.ceil(p.hp),v=>{$('#hpn').textContent=v;const i=$('#hp .bar i');i.style.transform=`scaleX(${v/p.max})`;$('#hp').className=v<p.max*.35?'mal':'';});
     const am=p.am[p.slot],seca=p.alive&&g.state==='play'&&p.slot<2&&am&&!p.reload&&!(p.over>0)&&am.n<=p.st.mag*.25&&(!p.st.rocket||p.cohetes>0);
     set('rec',seca?g.z&&!p.st.rocket&&!(am.r>0)?am.n||g.z.txt?'':'Sin munición':am.n?'Recarga':'Sin balas':'',v=>{$('#rec').innerHTML=v?(v==='Sin munición'?'':'<kbd>R</kbd>')+v:'';});
-    const ra=g.racha;set('ra',ra?Object.entries(RACHAS).map(([k,r])=>[r.tecla,r.n,ra.tengo[k],Ra.estado(g,k)].join()).join('|'):'',v=>{$('#ra').innerHTML=v&&v.split('|').map(x=>{const[t,n,si,e]=x.split(',');return`<div class="${+si?'si':''}"><kbd>${t}</kbd>${n}<span>${e}</span></div>`;}).join('');});
+    const ra=g.racha;set('radar',!!(ra?.radar>g.t),v=>$('#mini').classList.toggle('barre',v));set('ra',ra?Object.entries(RACHAS).map(([k,r])=>[r.tecla,r.n,ra.tengo[k],Ra.estado(g,k),Ra.parte(g,k).toFixed(2),k].join()).join('|'):'',v=>{$('#ra').innerHTML=v&&v.split('|').map(x=>{const[t,n,si,e,q,k]=x.split(',');return`<div class="${+si?'si':''}" style="--q:${q};--c:${ESTILO[k].c}"><kbd>${t}</kbd>${emblema(k)}${n}<span>${e}</span></div>`;}).join('');});
     set('ch',Math.round(p.over>0?p.over/6*100:p.charge),v=>$('#hp .ov i').style.transform=`scaleX(${v/100})`);set('gd',g.z?g.z.oro:S.gold,v=>$('#gd').innerHTML=$$(v));
     this.dm=Math.max(0,(this.dm||0)-dt*1.6);set('dm',Math.round(Math.max(this.dm*.7,p.alive?(1-p.hp/p.max)*.75-.2:.5)*20)/20,v=>$('#dmg').style.opacity=v);
     this.hmT=Math.max(0,this.hmT-dt);set('hm',this.hmT>0,v=>$('#hm').style.opacity=v?1:0);

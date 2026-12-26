@@ -7,6 +7,7 @@ import {glowTex} from './textures.js';
 import {bases,puntos,lado,mira} from './nacer.js';
 import {conObjetivo} from './modos.js';
 import {net} from './duelo.js';
+import {Ra} from './rachas.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),fin=Number.isFinite,r2=x=>+x.toFixed(2);
 const hip=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),junto=(e,p,r)=>hip(e.pos,p)<r&&Math.abs(e.pos.y-p.y)<1.8;
 const COL=['#4f9dff','#ff5b47'],GRIS='#e6e9f0';
@@ -18,6 +19,8 @@ const RONDA=120,MECHA=45,PONE=5,QUITA=7.5,ZONA=3;
 const META_CTF=3,VUELVE=30;
 export const CASA=0,LLEVA=1,SUELO=2,PUESTA=3,FUERA=4;
 const ORO={toma:300,neutral:100,roba:150,devuelve:150,captura:600,pone:400,quita:600,portador:200};
+// lo que suma cada cosa para las rachas; una baja vale 1
+const RACHA={toma:1,neutral:1,roba:1,devuelve:1,captura:3,pone:2,quita:3,portador:1};
 const letra=i=>'ABC'[i],de=(g,n)=>g.ents.find(e=>e.ni===n)||null;
 
 // ---------- piezas ----------
@@ -110,8 +113,8 @@ export const O={
     if(b.est===SUELO){const h=at.some(e=>e.player||e.rem),e=at.filter(e=>junto(e,b.p,1.7)&&(e.player||e.rem||!h||o.t>5)).sort((p,q)=>(q.player||q.rem?1:0)-(p.player||p.rem?1:0))[0];if(e){b.est=LLEVA;b.q=e;if(A===0)this.avisa(g,(e.player?'Llevas':e.name+' lleva')+' la bomba',e.rem?'Llevas la bomba':undefined);this.cambia(g);}}
     if(b.est===LLEVA&&(b.q.player||b.q.rem)){const i=o.Z.findIndex(z=>hip(z.p,b.q.pos)<20);if(i>=0&&i!==o.plan){o.plan=i;this.cambia(g);}}
     const u=g.ents.find(e=>e.us>=1);
-    if(u?.usa==='pone'){b.est=PUESTA;b.q=null;b.p.copy(u.pos);b.t=g.time=MECHA;u.us=0;this.premio(g,u,ORO.pone,'Bomba puesta');this.avisa(g,A===0?'Bomba puesta: defiéndela':'¡Han puesto la bomba! Quítala');sfx.charge();this.cambia(g);}
-    else if(u?.usa==='quita'){b.est=FUERA;u.us=0;this.premio(g,u,ORO.quita,'Bomba desactivada');return this.gana(g,1-A,'Bomba desactivada');}
+    if(u?.usa==='pone'){b.est=PUESTA;b.q=null;b.p.copy(u.pos);b.t=g.time=MECHA;u.us=0;this.premio(g,u,'pone','Bomba puesta');this.avisa(g,A===0?'Bomba puesta: defiéndela':'¡Han puesto la bomba! Quítala');sfx.charge();this.cambia(g);}
+    else if(u?.usa==='quita'){b.est=FUERA;u.us=0;this.premio(g,u,'quita','Bomba desactivada');return this.gana(g,1-A,'Bomba desactivada');}
     if(b.est===PUESTA){
       b.t-=dt;g.time=Math.max(0,b.t);
       o.art=df.filter(e=>!e.player&&!e.rem).sort((p,q)=>hip(p.pos,b.p)-hip(q.pos,b.p))[0]||null;
@@ -137,8 +140,8 @@ export const O={
       if(t<0||t===p.due||(p.eq!==t&&p.q>0)){p.q=Math.max(0,p.q-dt/(t<0?6:3));if(!p.q)p.eq=-1;continue;}
       if(p.eq!==t){p.eq=t;if(p.due===0)this.avisa(g,`Están tomando ${p.id}`);}
       p.q+=dt/TOMA*Math.min(2,1+.5*(D[t].length-1));
-      if(p.q>=.5&&p.due===1-t){p.due=-1;this.avisa(g,t?`Hemos perdido ${p.id}`:`${p.id} neutralizada`);for(const e of D[t])this.premio(g,e,ORO.neutral,'Bandera neutralizada',true);this.cambia(g);}
-      if(p.q>=1){p.q=0;p.eq=-1;p.due=t;this.avisa(g,t?`El rival tiene ${p.id}`:`Tenemos ${p.id}`);if(!t)sfx.beep(true);for(const e of D[t])this.premio(g,e,ORO.toma,`Bandera ${p.id} tomada`);this.cambia(g);}
+      if(p.q>=.5&&p.due===1-t){p.due=-1;this.avisa(g,t?`Hemos perdido ${p.id}`:`${p.id} neutralizada`);for(const e of D[t])this.premio(g,e,'neutral','Bandera neutralizada',true);this.cambia(g);}
+      if(p.q>=1){p.q=0;p.eq=-1;p.due=t;this.avisa(g,t?`El rival tiene ${p.id}`:`Tenemos ${p.id}`);if(!t)sfx.beep(true);for(const e of D[t])this.premio(g,e,'toma',`Bandera ${p.id} tomada`);this.cambia(g);}
     }
     if((o.tic=(o.tic||0)+dt)>=CADA){o.tic-=CADA;for(const p of o.P)if(p.due>=0)g.scores[p.due]=Math.min(META_DOM,g.scores[p.due]+1);}
     this.partes(g,Math.max(...g.scores)>=META_DOM,Math.max(...g.scores)>=META_DOM/2);
@@ -151,16 +154,16 @@ export const O={
       if(f.est===LLEVA&&!f.q.alive){f.p.copy(this.suelo(g,f.q.pos));f.est=SUELO;f.t0=VUELVE;f.q=null;this.avisa(g,tuya?'Nuestra bandera está en el suelo':'Se ha caído su bandera');this.cambia(g);}
       if(f.est===SUELO){
         f.t0-=dt;const e=g.ents.find(e=>e.alive&&e.team===f.t&&junto(e,f.p,1.7));
-        if(e||f.t0<=0){f.est=CASA;f.p.copy(f.base);if(e)this.premio(g,e,ORO.devuelve,'Bandera devuelta');this.avisa(g,tuya?'Nuestra bandera ha vuelto':'Su bandera ha vuelto a su base');this.cambia(g);continue;}
+        if(e||f.t0<=0){f.est=CASA;f.p.copy(f.base);if(e)this.premio(g,e,'devuelve','Bandera devuelta');this.avisa(g,tuya?'Nuestra bandera ha vuelto':'Su bandera ha vuelto a su base');this.cambia(g);continue;}
       }
       if(f.est!==LLEVA){
         const e=g.ents.find(e=>e.alive&&e.team===r&&junto(e,f.p,1.7));
-        if(e){if(f.est===CASA)this.premio(g,e,ORO.roba,'Bandera robada');f.est=LLEVA;f.q=e;e.prot=0;this.avisa(g,tuya?'¡Nos han robado la bandera!':(e.player?'Tienes':e.name+' tiene')+' su bandera',!tuya&&e.rem?'Tienes su bandera':undefined);this.cambia(g);}
+        if(e){if(f.est===CASA)this.premio(g,e,'roba','Bandera robada');f.est=LLEVA;f.q=e;e.prot=0;this.avisa(g,tuya?'¡Nos han robado la bandera!':(e.player?'Tienes':e.name+' tiene')+' su bandera',!tuya&&e.rem?'Tienes su bandera':undefined);this.cambia(g);}
       }
       if(f.est===LLEVA){
         f.p.copy(f.q.pos);const m=o.B[r];
         if(junto(f.q,m.base,1.9)&&m.est===CASA){
-          const e=f.q;f.est=CASA;f.q=null;f.p.copy(f.base);g.scores[r]++;this.premio(g,e,ORO.captura,'¡Bandera capturada!');this.avisa(g,tuya?'El rival ha capturado nuestra bandera':'¡Punto! Bandera capturada');sfx.horn(!tuya);this.cambia(g);
+          const e=f.q;f.est=CASA;f.q=null;f.p.copy(f.base);g.scores[r]++;this.premio(g,e,'captura','¡Bandera capturada!');this.avisa(g,tuya?'El rival ha capturado nuestra bandera':'¡Punto! Bandera capturada');sfx.horn(!tuya);this.cambia(g);
         }
       }
     }
@@ -177,15 +180,16 @@ export const O={
 
   // ---------- avisos y premios ----------
   avisa(g,x,otro){g.ui.toast(x);sfx.ui(3);if(g.net&&net.host)net.manda({t:'oe',k:'x',x:otro||x});},
-  premio(g,e,n,x,menor){
+  premio(g,e,k,x,menor){
+    const n=ORO[k],r=RACHA[k];
     if(!menor)e.ob=(e.ob||0)+1;e.gold+=n;
-    if(e.player){S.gold+=n;save();sfx.coin();g.ui.punto(x,n);}else if(e.rem)net.manda({t:'oe',k:'oro',n,x,m:menor?1:0});
+    if(e.player){S.gold+=n;save();sfx.coin();g.ui.punto(x,n,r);Ra.suma(g,r);}else if(e.rem)net.manda({t:'oe',k:'oro',n,x,r,m:menor?1:0});
   },
   // al que cae con la bandera o la bomba
   muere(g,e,by){
     const o=g.o;e.us=0;e.usa='';
     e.resp=o.m==='sd'?1e9:e.player?o.m==='ctf'?5:3.5:o.m==='ctf'?rand(5,6):rand(3.5,4.5);
-    if((!g.net||net.host)&&by&&by!==e&&g.enemies(by,e)&&by.ni>0&&(o.b?.q===e||o.B.some(f=>f.q===e)))this.premio(g,by,ORO.portador,'Portador eliminado');
+    if((!g.net||net.host)&&by&&by!==e&&g.enemies(by,e)&&by.ni>0&&(o.b?.q===e||o.B.some(f=>f.q===e)))this.premio(g,by,'portador','Portador eliminado');
   },
   suelo(g,p){const n=g.w.nodeAt(p);return n&&(hip(n,p)>1.3||Math.abs(n.y-p.y)>1)?V(n.x,n.y,n.z):p;},
   // ha cambiado algo: los bots se lo replantean, no todos en el mismo instante
@@ -259,7 +263,7 @@ export const O={
     if(!g.o||net.host)return;const x=String(m.x||'').slice(0,60);
     if(m.k==='x'){g.ui.toast(x);sfx.ui(3);}
     else if(m.k==='banda'){g.ui.banda(x,String(m.s||'').slice(0,80));sfx.horn(!/perdida|Derrota/.test(x));}
-    else if(m.k==='oro'){const n=clamp(m.n|0,0,1000);if(!m.m)g.p.ob=(g.p.ob||0)+1;g.p.gold+=n;S.gold+=n;save();sfx.coin();g.ui.punto(x,n);}
+    else if(m.k==='oro'){const n=clamp(m.n|0,0,1000);if(!m.m)g.p.ob=(g.p.ob||0)+1;g.p.gold+=n;S.gold+=n;save();sfx.coin();const r=clamp(m.r|0,0,3);g.ui.punto(x,n,r);Ra.suma(g,r);}
     else if(m.k==='boom'){const p=g.o.b.p.clone();g.fx.boom(p.setY(p.y+.4),false,g.mancha(p));sfx.boom(p);}
   },
 
