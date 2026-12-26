@@ -80,7 +80,7 @@ async function loadMap(i){
 app.duelo=async i=>{initAudio();app.net=net;await begin(i,false,true);};
 app.despausa=()=>{paused=false;};
 // el rival se ha ido a mitad de partida, o el anfitrion vuelve a la sala
-app.aSala=()=>{app.running=false;paused=false;ui.g=null;game.net=null;net.estado='sala';net.rival&&(net.listo=net.elListo=false);document.exitPointerLock?.();menuGun();ui.duelo();};
+app.aSala=()=>{if(game.z)Z.cobra(game);app.running=false;paused=false;ui.g=null;game.net=null;net.estado='sala';net.rival&&(net.listo=net.elListo=false);document.exitPointerLock?.();menuGun();ui.duelo();};
 app.cortado=()=>{net.motivo='ido';app.aSala();};
 async function begin(i,keep,duelo){app.running=false;await loadMap(i);game.start(world,app.def,keep);scale=Math.min(scale,1);size();R.shadowMap.needsUpdate=true;game.update(.001);R.compile(world.scene,game.cam);R.compile(game.vm,game.vmCam);drawGame();setLoad('Listo',1);await wait();R.shadowMap.needsUpdate=true;drawGame();app.running=true;paused=false;skip=150;acc=fr=0;if(!duelo)ui.show(null);loading(false);if(!duelo)lock();}
 function drawGame(){

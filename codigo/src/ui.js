@@ -11,7 +11,7 @@ import {MAPS,ZOM,TIRO} from './maps.js';
 import {sfx,setVol} from './audio.js';
 import {MEJ} from './zombis.js';
 import {RACHAS} from './rachas.js';
-import {net,FUERA,CAMPOS,EQ,tengo} from './duelo.js';
+import {net,FUERA,MODOS,mapasDe,EQ,tengo} from './duelo.js';
 import {atraviesa} from './materiales.js';
 import {foto} from './mapas.js';
 import avatar from '../recursos/avatar.webp';
@@ -51,29 +51,29 @@ export class UI{
     const f=document.activeElement,foc=f?.id==='nom'?{val:f.value,sel:[f.selectionStart,f.selectionEnd]}:null,vuelve=foco('#pau'),top=$('#pau .sala')?.scrollTop||0;
     this.show('duelo');
     const o=net.op,r=net.rival,host=net.host,en=net.estado!=='off',win=/Windows/.test(navigator.userAgent);
-    const AV={ido:'La partida se ha cortado: el otro jugador se ha ido.',lleno:'Ya hay alguien jugando contra el anfitrión.',cerrada:'El anfitrión ha cerrado la partida.',corte:'No hay conexión con el anfitrión.',sinred:'Este ordenador no está conectado a ninguna red.'}[net.motivo]||'';
+    const AV={ido:'La partida se ha cortado: el otro jugador se ha ido.',lleno:'Ya hay alguien jugando con el anfitrión.',cerrada:'El anfitrión ha cerrado la partida.',corte:'No hay conexión con el anfitrión.',sinred:'Este ordenador no está conectado a ninguna red.'}[net.motivo]||'';
     const falla=host&&!net.ok&&net.int>8,lista=host&&net.dir&&!r&&net.ok&&net.motivo!=='sinred';
     const est=host
       ?falla?`No se ha podido preparar la conexión. Cierra el juego y ábrelo con <b>${win?'Jugar.bat':'Jugar.command'}</b>.`:r?'Ya estáis los dos. Elige las reglas y empieza.':lista||AV?'':'Preparando la conexión…'
       :!en?'Escribe tu nombre y pulsa Entrar.':r?`Estás dentro. Esperando a que <b>${esc(r.nom)}</b> empiece la partida…`:AV?'':'Conectando…';
-    const hueco=r?esc(r.nom):host?lista?'Esperando rival…':'Sin rival':en&&!AV?'Conectando…':'Sin conexión';
+    const hueco=r?esc(r.nom):host?lista?'Esperando…':'Nadie todavía':en&&!AV?'Conectando…':'Sin conexión';
 
-    const mapas=CAMPOS.map(([i,m])=>[i,ficha(m)]),
-      gana=[[0,'Más bajas'],...[5,10,15,20].map(v=>[v,'A '+v])],armas=[[1,'Igualadas'],[0,'Las de cada uno']];
-    const gr=(n,k,L,c='')=>grupo('dop',n,k,L,+o[k],c);
-    const dato=(n,v)=>`<div><dt>${n}</dt><dd>${v}</dd></div>`,cual=(L,v)=>L.find(([x])=>x===+v)?.[1]??'';
+    const M=mapasDe(o.modo),duo=o.modo==='duelo',zom=o.modo==='zom',mapas=M.map(([i,m])=>[i,ficha(m,m.id==='ruinas2'?'Ruinas (equipos)':m.name)]),
+      gana=[[0,'Más bajas'],...(o.modo==='tdm'?[30,50,75]:o.modo==='ffa'?[10,20,30]:[5,10,15,20]).map(v=>[v,'A '+v])],dif=DIFF.map((d,i)=>[i,d.n]),armas=[[1,'Igualadas'],[0,'Las de cada uno']];
+    const gr=(n,k,L,c='')=>grupo('dop',n,k,L,k==='modo'?o[k]:+o[k],c);
+    const dato=(n,v)=>`<div><dt>${n}</dt><dd>${v}</dd></div>`,cual=(L,v)=>L.find(([x])=>x===+v)?.[1]??'',que=`<p class="note">${{zom:'Vais juntos. Cada uno gana y gasta su oro, pero las zonas que se abren y los premios valen para los dos. Si uno cae, el otro lo levanta manteniendo F a su lado; si no, vuelve al acabar la ronda.',tdm:'Los dos en el mismo equipo, con bots de compañeros y de rivales.',ffa:'Cada uno por su cuenta: vosotros dos y los bots, todos contra todos.',duelo:'Los dos solos, uno contra otro.'}[o.modo]}</p>`;
     const nota=`<p class="note">${o.justo?'Los dos tenéis todas las armas, sin piezas, chaleco ni otras ventajas compradas. Los camuflajes y las miras sí se ven.':'Cada uno juega con lo que haya comprado: armas, piezas y equipamiento.'}</p>`;
     // el anfitrion elige; el invitado solo lee lo elegido
     const reglas=!en||!(host||r)?'':host
-      ?`<section class="reglas">${gr('Mapa','map',mapas,'mapas')}${gr('Gana','lim',gana)}${o.lim?'':gr('Duración','min',[3,5,8,10].map(v=>[v,v+' min']))}${gr('Armas','justo',armas)}${nota}</section>`
-      :`<section class="reglas"><h3>Reglas de la partida</h3><dl>${dato('Mapa',CAMPOS.find(([i])=>i===o.map)?.[1].name??'')}${dato('Gana',o.lim?`Quien llegue antes a ${o.lim} bajas`:`Quien haga más bajas en ${o.min} min`)}${dato('Armas',cual(armas,o.justo))}</dl>${nota}</section>`;
+      ?`<section class="reglas">${gr('Modo','modo',Object.entries(MODOS))}${que}${zom?gr('Dificultad','diff',dif):`${gr('Mapa','map',mapas,'mapas')}${duo?'':gr('Bots','diff',dif)}${gr('Gana','lim',gana)}${o.lim?'':gr('Duración','min',[3,5,8,10].map(v=>[v,v+' min']))}${gr('Armas','justo',armas)}${nota}`}</section>`
+      :`<section class="reglas"><h3>Reglas de la partida</h3><dl>${dato('Modo',MODOS[o.modo])}${duo?'':dato('Dificultad',cual(dif,o.diff))}${zom?'':dato('Mapa',M.find(([i])=>i===o.map)?.[1].name??'')}${zom?'':dato('Gana',o.lim?`Quien llegue antes a ${o.lim} bajas`:`Quien haga más bajas en ${o.min} min`)}${zom?'':dato('Armas',cual(armas,o.justo))}</dl>${que}${zom?'':nota}</section>`;
 
-    $('#pau').innerHTML=`<div class="box sala"><h2>1 contra 1</h2>
-      <div class="vs"><label for="nom"><span>Tu nombre</span><input id="nom" maxlength="14" autocomplete="off" spellcheck="false" placeholder="${host?'Anfitrión':'Invitado'}" value="${esc(S.nom||'').replace(/"/g,'&quot;')}"></label><div class="riv ${r?'esta':''}"><span>Rival</span><b>${hueco}</b></div></div>
-      ${lista?`<section class="invita"><p>Pásale esta dirección a tu rival. Se abre con Chrome o Edge en un ordenador conectado a <b>tu mismo wifi</b>.</p><div class="dir"><output>${esc(net.dir)}</output><button data-a="dcopia">Copiar</button></div>${win?'<p class="note">Si Windows pregunta por <b>Node.js</b>, pulsa Permitir. Si no, tu rival no podrá entrar.</p>':''}</section>`:''}
+    $('#pau').innerHTML=`<div class="box sala"><h2>Jugar con otra persona</h2>
+      <div class="vs"><label for="nom"><span>Tu nombre</span><input id="nom" maxlength="14" autocomplete="off" spellcheck="false" placeholder="${host?'Anfitrión':'Invitado'}" value="${esc(S.nom||'').replace(/"/g,'&quot;')}"></label><div class="riv ${r?'esta':''}"><span>La otra persona</span><b>${hueco}</b></div></div>
+      ${lista?`<section class="invita"><p>Pásale esta dirección a quien vaya a jugar contigo. Se abre con Chrome o Edge en un ordenador conectado a <b>tu mismo wifi</b>.</p><div class="dir"><output>${esc(net.dir)}</output><button data-a="dcopia">Copiar</button></div>${win?'<p class="note">Si Windows pregunta por <b>Node.js</b>, pulsa Permitir. Si no, la otra persona no podrá entrar.</p>':''}</section>`:''}
       ${AV?`<p class="avi" role="alert">${AV}</p>`:''}${est?`<p class="est ${falla?'avi':''}" role="status">${est}</p>`:''}
       ${reglas}
-      <div class="acts">${host?`<button class="p" data-a="dgo" ${r?'':'disabled'}>${r?'Empezar partida':'Falta tu rival'}</button>`:r?'':`<button class="p" data-a="dentra">${net.motivo?'Volver a intentarlo':'Entrar'}</button>`}${en&&(host||r)?'<button data-a="arm">Armería</button>':''}<button class="sal" data-a="dsal">${host?'Cerrar sala':'Jugar por mi cuenta'}</button></div></div>`;
+      <div class="acts">${host?`<button class="p" data-a="dgo" ${r?'':'disabled'}>${r?'Empezar partida':'Falta la otra persona'}</button>`:r?'':`<button class="p" data-a="dentra">${net.motivo?'Volver a intentarlo':'Entrar'}</button>`}${en&&(host||r)?'<button data-a="arm">Armería</button>':''}<button class="sal" data-a="dsal">${host?'Cerrar sala':'Jugar por mi cuenta'}</button></div></div>`;
 
     $('#pau .sala').scrollTop=top;
     if(foc){const n=$('#nom');n.value=foc.val;n.focus({preventScroll:true});n.setSelectionRange(...foc.sel);}else vuelve();
@@ -84,7 +84,7 @@ export class UI{
     // si el navegador no deja copiar, la direccion se queda seleccionada
     b.textContent=ok?'Copiada':'Cópiala a mano';setTimeout(()=>{b.textContent='Copiar';},2000);
   }
-  espera(){this.show('pau');$('#pau').innerHTML=`<div class="box aviso"><img src="${foto(this.app.def)}" alt=""><h2>Tú contra ${esc(net.rival?.nom||'Rival')}</h2><p class="note">${this.app.def.name} · ${net.op.lim?`gana quien llegue antes a ${net.op.lim} bajas`:`gana quien haga más bajas en ${net.op.min} minutos`}</p><div class="acts"><button class="p" data-a="listo">${'Estoy listo'}</button></div></div>`;}
+  espera(){this.show('pau');$('#pau').innerHTML=`<div class="box aviso"><img src="${foto(this.app.def)}" alt=""><h2>${net.op.modo==='duelo'?'Tú contra '+esc(net.rival?.nom||'Rival'):MODOS[net.op.modo]+' con '+esc(net.rival?.nom||'tu compañero')}</h2><p class="note">${this.app.def.name} · ${net.op.modo==='zom'?'aguantad juntos todas las rondas que podáis':net.op.lim?`gana quien llegue antes a ${net.op.lim} bajas`:`gana quien haga más bajas en ${net.op.min} minutos`}</p><div class="acts"><button class="p" data-a="listo">${'Estoy listo'}</button></div></div>`;}
   // ---------- campo de tiro ----------
   campo(){this.show('pau');const vuelve=foco('#pau'),c=this.app.game.campo,o=ops(),R=recs(),x=c.res,d=(v,n=1)=>v.toFixed(n).replace('.',','),marca=(k,r)=>PRUEBAS[k].crono?mmss(r.t)+','+Math.floor(r.t*10%10):r.k+' de '+PRUEBAS[k].tot,cel=(n,v)=>`<div><dt>${n}</dt><dd>${v}</dd></div>`,n=x?x.r:CT.nums(c);
     $('#pau').innerHTML=`<div class="box campo"><h2>${x?PRUEBAS[x.m].n+': '+marca(x.m,x.r):'Campo de tiro'}</h2>${x?`<p class="${x.nuevo?'ok':'note'}">${x.nuevo?x.antes?'¡Nuevo récord! Antes: '+marca(x.m,x.antes):'Tu primera marca. A ver si la mejoras.':'Tu récord: '+marca(x.m,R[x.m].r)}</p>`:''}
@@ -107,15 +107,15 @@ export class UI{
       uno:()=>{const m=ARENAS[o.map],q=o.r[S.set.diff];return{m,t:m.name,d:`${frase(m)}. Quien muere pierde la ronda.`,a:'ugo',b:'Empezar duelo',
         h:grupo('uop','Arena','map',ARENAS.map((q,i)=>[i,ficha(q)]),o.map,'mapas')+nivel()+grupo('uop','Gana el primero a','meta',RONDAS.map(n=>[n,n+' rondas']),o.meta)+grupo('uop','Arma del bot','arma',Object.entries(ARMAS),o.arma,'tres')
           +`<p class="note">${q?`En ${DIFF[S.set.diff].n} llevas ${num(q.g,'duelo ganado','duelos ganados')} y ${num(q.p,'perdido','perdidos')}.`:`Aún no has jugado ningún duelo en ${DIFF[S.set.diff].n}.`}</p>`};},
-      duelo:()=>({m:MAPS[0],t:'1 contra 1 por wifi',d:'Contra otra persona, cada uno en su ordenador.',a:'duelo',b:'Abrir la sala',
-        h:'<ol class="pasos"><li>Abre la sala. Te dará una dirección.</li><li>Tu rival la escribe en Chrome o Edge, conectado a tu mismo wifi. No tiene que instalar nada.</li><li>Elegís mapa y reglas, y a jugar.</li></ol>'}),
+      duelo:()=>({m:MAPS[0],t:'Jugar con otra persona',d:'Zombis, equipos, todos contra todos o 1 contra 1, cada uno en su ordenador.',a:'duelo',b:'Abrir la sala',
+        h:'<ol class="pasos"><li>Abre la sala. Te dará una dirección.</li><li>La otra persona la escribe en Chrome o Edge, conectado a tu mismo wifi. No tiene que instalar nada.</li><li>Eliges modo y reglas, y a jugar.</li></ol>'}),
       zom:()=>({m:MAPS[ZOM],t:'Zombis',d:'Aguanta todas las rondas que puedas en la ciudad de noche.',a:'zom',b:'Entrar',
         h:nivel()+`<p class="note">Empiezas con una pistola. Mata para ganar oro y gástalo en armas, mejoras y zonas nuevas.</p><p class="note">${S.st.rz?`Tu récord es la ronda ${S.st.rz}.`:'Aún no tienes récord.'}</p>`}),
       tiro:()=>({m:MAPS[TIRO],t:'Campo de tiro',d:'Aquí puedes probar todas las armas antes de comprarlas.',a:'tiro',b:'Entrar',
         h:`<dl class="marcas">${Object.entries(PRUEBAS).map(([k,p])=>{const r=R[k]?.r;return`<div><dt>${p.n}<small>${p.d}</small></dt><dd>${r?p.crono?mmss(r.t):r.k+' de '+p.tot:'Sin marca'}</dd></div>`;}).join('')}</dl>`})
     };
     if(!M[this.modo])this.modo='partida';this.pin=this.modo;const x=M[this.modo]();
-    const L={partida:['Partida','Contra bots, solo o en equipo'],uno:['Duelo por rondas','Tú contra un bot'],duelo:['1 contra 1','Con alguien de tu wifi'],zom:['Zombis',S.st.rz?`Récord: ronda ${S.st.rz}`:'Aguanta las oleadas'],tiro:['Campo de tiro','Afina la puntería']};
+    const L={partida:['Partida','Contra bots, solo o en equipo'],uno:['Duelo por rondas','Tú contra un bot'],duelo:['Con otra persona','Por wifi: zombis, equipos…'],zom:['Zombis',S.st.rz?`Récord: ronda ${S.st.rz}`:'Aguanta las oleadas'],tiro:['Campo de tiro','Afina la puntería']};
     el.innerHTML=`<div class="izq"><h1>Aether</h1>
       <nav aria-label="Modos de juego">${Object.entries(L).map(([k,[n,d]])=>`<button data-a="modo" data-v="${k}" class="${k===this.modo?'on':''}" aria-pressed="${k===this.modo}"><b>${n}</b><small>${d}</small></button>`).join('')}</nav>
       <div class="otros"><button data-a="arm">Armería</button><button data-a="set">Ajustes</button><button data-a="ctl">Controles</button></div>
@@ -123,7 +123,7 @@ export class UI{
       <section class="der"><header><img src="${foto(x.m)}" alt=""><div><h2>${x.t}</h2><p>${x.d}</p></div></header><div class="ops">${x.h}</div><button class="p jugar" data-a="${x.a}">${x.b}</button></section>`;
     el.querySelector('.ops').scrollTop=top;vuelve();
   }
-  armory(){const vuelve=foco('#arm');this.show('arm');const el=$('#arm'),id=this.sel,w=WEAPONS[id],own=S.w.includes(id),eqs=EQ(),c=cfg(id),pr=this.pr,ve=pr&&pr.k?{...c,[pr.k]:pr.v}:c,val=net.sala?net.op.val:S.set.tiro,s=stats(id,ve,val),keep=[...el.querySelectorAll('.li,.cu')].map(x=>x.scrollTop);
+  armory(){const vuelve=foco('#arm');this.show('arm');const el=$('#arm'),id=this.sel,w=WEAPONS[id],own=S.w.includes(id),eqs=EQ(),c=cfg(id),pr=this.pr,ve=pr&&pr.k?{...c,[pr.k]:pr.v}:c,val=net.sala?net.val:S.set.tiro,s=stats(id,ve,val),keep=[...el.querySelectorAll('.li,.cu')].map(x=>x.scrollTop);
     const head=`<header><h2>Armería</h2><button class="tb ${this.tab==='armas'?'on':''}" data-a="tab" data-v="armas">Armas</button><button class="tb ${this.tab==='gear'?'on':''}" data-a="tab" data-v="gear">Equipamiento</button><button class="tb ${this.tab==='efectos'?'on':''}" data-a="tab" data-v="efectos">Efectos de baja</button><span class="gold">${$$(S.gold)}</span><button class="x" data-a="close">Volver</button></header>`;
     // solo se ven las armas de un hueco y de una clase: la del arma elegida, o la que se pulse arriba
     const hueco=w.slot-1,clases=Object.entries(CLASES).filter(([,q])=>q.slot===w.slot),clase=this.clase||clases.find(([,q])=>q.cls.includes(w.cls))[0];
@@ -197,7 +197,7 @@ export class UI{
     return`<div class="cmp"><small>${q.k?'Lo estás viendo, aún no es tuyo':'Aún no es tuyo'}</small><b>${q.x.name}</b><div><button class="big buy" data-a="prok" ${no?'disabled':''}>${no||`Comprar · ${$$(q.p)}`}</button><button class="nop" data-a="prno">Dejarlo</button></div></div>`;}
   buyThen(L,k,price){if(L.includes(k)||!price)return true;if(S.gold<price){sfx.ui(2);return false;}S.gold-=price;L.push(k);sfx.buy();save();return true;}
   click(e){const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v,A=this.app;sfx.ui(1);const c=cfg(this.sel),own=S.w.includes(this.sel);
-    if(a==='duelo')net.abre(),this.duelo();if(a==='dentra'){net.motivo='';net.abre();this.duelo();}if(a==='dsal'){net.sal();net.motivo='';this.menu();}if(a==='dgo')net.empieza();if(a==='dcopia')this.copiaDir(b);if(a==='dop'&&net.host){const q=b.dataset.k;net.op[q]=q==='justo'?v==='1':+v;net.opciones();this.duelo();}
+    if(a==='duelo'&&!net.sala&&net.host)net.op.diff=S.set.diff;if(a==='duelo')net.abre(),this.duelo();if(a==='dentra'){net.motivo='';net.abre();this.duelo();}if(a==='dsal'){net.sal();net.motivo='';this.menu();}if(a==='dgo')net.empieza();if(a==='dcopia')this.copiaDir(b);if(a==='dop'&&net.host){const q=b.dataset.k;net.op[q]=q==='modo'?v:q==='justo'?v==='1':+v;if(q==='diff'){S.set.diff=+v;save();}if(q==='modo'){net.op.map=mapasDe(v)[0][0];net.op.lim=0;}net.opciones();this.duelo();}
     if(a==='dmas')net.empieza(+v);if(a==='dsala'){net.manda({t:'sala'});A.aSala();}if(a==='listo'){A.lock();$('#pau').innerHTML=`<div class="box aviso"><h2>Listo</h2><p class="note">Esperando a ${esc(net.rival?.nom||'tu rival')}…</p></div>`;net.yoListo();}
     if(a==='uno'){if(A.running)A.quit();this.duelobot();}if(a==='ugo')A.uno();if(a==='umenu')this.menu();if(a==='uarm'){A.openArmory();A.from='uno';}if(a==='uop'){const k=b.dataset.k;if(k==='diff')S.set.diff=+v;else uno()[k]=k==='arma'?v:+v;save();this.duelobot();}if(a==='modo'){this.modo=S.modo=v;save();this.menu();}if(a==='aj'){this.aj=v;this.settings(this.back);}
     if(a==='play')A.play(this.map);if(a==='zom')A.play(ZOM);if(a==='tiro')A.tiro();if(a==='campo')this.campo();if(a==='prueba')A.prueba(v);if(a==='top'){ops()[b.dataset.k]=+v;save();this.campo();}if(a==='arm')A.openArmory();if(a==='set')this.settings(A.running?'pause':'menu');if(a==='ctl')this.controls(A.running?'pause':'menu');if(a==='back')this.back==='pause'?A.game.campo?this.campo():this.pause():this.menu();if(a==='resume')A.resume();if(a==='quit')A.quit();if(a==='map'){this.map=S.map=+v;save();this.menu();}if(a==='diff'){S.set.diff=+v;save();this.menu();}if(a==='close'){this.pr=null;A.closeArmory();}if(a==='next')A.next();
@@ -225,7 +225,7 @@ export class UI{
   // ---------- HUD ----------
   newMatch(g){this.g=g;this.show(null);$('#kf').innerHTML='';$('#pop').innerHTML='';$('#dead').style.display='none';$('#tags').innerHTML='';this.tg=[];for(const e of g.ents)if(!e.player&&e.team===0){const b=document.createElement('b');b.textContent=e.name;$('#tags').append(b);this.tg.push([e,b]);}this.c={};for(const k of['zp','zb'])$('#'+k).style.display='none';$('#zx').innerHTML='';this.miniMap();this.weapon(g.p);}
   countdown(c){$('#cd').innerHTML=c>1&&!this.g.esp?`${this.g.def.name}<small>${this.g.z?'Aguanta todas las rondas que puedas':this.g.uno?`Ronda ${this.g.uno.n} · ${this.g.scores.join(' a ')}`:modeN[this.g.mode]+(this.g.limit===Infinity?' · gana quien más bajas haga':' · primero en llegar a '+this.g.limit)}</small><b>${Math.ceil(c-1)}</b>`:'';}
-  go(){$('#cd').innerHTML='';if(!this.g.z&&!this.g.uno)this.toast(this.g.net?'¡A por '+this.g.riv.name+'!':this.g.mode==='tdm'?'¡A por el otro equipo!':'¡Todos contra todos!');}
+  go(){$('#cd').innerHTML='';if(!this.g.z&&!this.g.uno)this.toast(this.g.mode==='duelo'?'¡A por '+this.g.riv.name+'!':this.g.mode==='tdm'?'¡A por el otro equipo!':'¡Todos contra todos!');}
   spawned(){$('#dead').style.display='none';this.ammo(this.g?.p||this.app.game.p);}
   weapon(p){$('#wn').textContent=p.st.name;const s=$('#scope');s.className=p.st.op.scope===2?'n':'';if(p.st.op.scope)s.innerHTML=visor(p.st.op);this.ammo(p);}
   ammo(p){const a=p.am[p.slot];if(!a||!p.st)return;$('#an b').textContent=p.slot===2?'':p.over>0?'∞':a.n;$('#an span').textContent=p.slot===2?'':'/ '+(p.st.rocket?Math.max(0,p.cohetes-a.n):p.st.mag);$('#an').className=p.slot<2&&a.n<=p.st.mag*.25&&!(p.over>0)?'lo':'';const q=this.app.game.eq();const tk=(k,n)=>`<span><kbd>${k}</kbd>${n}</span>`;$('#eq').innerHTML=[0,1].filter(i=>i!==p.slot&&q[i]).map(i=>tk(i+1,WEAPONS[q[i]].name)).join('')+(p.slot===2||this.app.game.z?'':tk(3,'Cuchillo'))+tk('E',p.nades===1?'1 granada':p.nades+' granadas');}
@@ -241,8 +241,8 @@ export class UI{
   // pantalla final comun: resultado, marcador, premio, tabla y botones
   fin({win,t,sc,p,tabla,pie='',acts}){document.exitPointerLock?.();this.show('end');const e=$('#end');e.className='scr '+(win>0?'w':win<0?'l':'');e.innerHTML=`<div class="fin"><h1>${t||(win>0?'Victoria':win<0?'Derrota':'Empate')}</h1>${sc?`<div class="marca"><span>${sc[0]}</span><b>${sc[1]}</b><i></i><b>${sc[2]}</b><span>${sc[3]}</span></div>`:''}<p>${p}</p>${tabla}${pie?`<p>${pie}</p>`:''}<div class="acts">${acts}<button data-a="arm">Armería</button><button class="sal" data-a="quit">Salir al menú</button></div></div>`;}
   end({win,rank,bonus,scores,mode}){const g=this.g,premio=`Premio: <b class="gold">+${$$(bonus)}</b>`,vale=()=>this.app.running&&this.g===g&&g.state==='end';
-    if(mode==='duelo')return void setTimeout(()=>{if(!vale()||!net.on)return;const i=CAMPOS.findIndex(([q])=>q===net.op.map),n=CAMPOS[(i+1)%CAMPOS.length],r=esc(g.riv.name);
-      this.fin({win,sc:['Tú',g.p.k,g.riv.k,r],p:premio,tabla:this.table(rank),pie:net.host?'':`Esperando a que ${r} elija la siguiente…`,acts:net.host?`<button class="p" data-a="dmas" data-v="${net.op.map}">Revancha</button><button data-a="dmas" data-v="${n[0]}">Siguiente mapa: ${n[1].name}</button><button data-a="dsala">Cambiar reglas</button>`:''});},1900);
+    if(g.net)return void setTimeout(()=>{if(!vale()||!net.on)return;const eq=mode==='tdm',M=mapasDe(mode),i=M.findIndex(([q])=>q===net.op.map),n=M[(i+1)%M.length],r=esc(g.riv.name);
+      this.fin({win,sc:eq?['Tu equipo',scores[0],scores[1],'Rivales']:['Tú',g.p.k,g.riv.k,r],p:premio,tabla:this.table(rank,eq),pie:net.host?'':`Esperando a que ${r} elija la siguiente…`,acts:net.host?`<button class="p" data-a="dmas" data-v="${net.op.map}">Revancha</button><button data-a="dmas" data-v="${n[0]}">Siguiente mapa: ${n[1].name}</button><button data-a="dsala">Cambiar reglas</button>`:''});},1900);
     if(mode==='uno')return void setTimeout(()=>{if(!vale())return;const q=uno().r[S.set.diff];
       this.fin({win,sc:['Tú',scores[0],scores[1],esc(g.uno.b.name)],p:premio,tabla:this.table(rank),pie:`En ${DIFF[S.set.diff].n} llevas ${q.g} ${q.g===1?'ganado':'ganados'} y ${q.p} ${q.p===1?'perdido':'perdidos'}.`,acts:'<button class="p" data-a="ugo">Revancha</button><button data-a="uno">Cambiar reglas</button>'});},1500);
     const n=MAPS[(this.app.mi+1)%ZOM],eq=mode==='tdm';setTimeout(()=>{if(!vale())return;
@@ -250,7 +250,7 @@ export class UI{
   // ---------- zombis ----------
   ronda(r,j){const c=$('#cd');c.innerHTML=`${j?'Viene El Coloso':'Ronda'}<b>${r}</b>`;clearTimeout(this.rt);this.rt=setTimeout(()=>{if(this.g?.state!=='count')c.innerHTML='';},2300);}
   endZ(r){setTimeout(()=>{if(!this.app.running||this.g.state!=='end')return;const c=(n,v)=>`<div><dt>${n}</dt><dd>${v}</dd></div>`;
-    this.fin({win:r.nuevo?1:-1,t:'Ronda '+r.ronda,p:r.nuevo?'¡Tu mejor marca!':`Tu récord es la ronda <b>${S.st.rz}</b>.`,tabla:`<dl class="nm">${c('Zombis',r.k)}${c('En la cabeza',r.hs)}${c('Tiempo',mmss(r.t))}${c('Oro de la partida',$$(r.oro))}</dl>`,pie:`A tu cuenta va la décima parte: <b class="gold">+${$$(r.cuenta)}</b>`,acts:'<button class="p" data-a="next">Otra vez</button>'});},1900);}
+    this.fin({win:r.nuevo?1:-1,t:'Ronda '+r.ronda,p:r.nuevo?'¡Tu mejor marca!':`Tu récord es la ronda <b>${S.st.rz}</b>.`,tabla:`<dl class="nm">${c('Zombis',r.k)}${c('En la cabeza',r.hs)}${c('Tiempo',mmss(r.t))}${c('Oro de la partida',$$(r.oro))}</dl>`,pie:`A tu cuenta va la décima parte: <b class="gold">+${$$(r.cuenta)}</b>`+(r.riv?`. ${esc(r.riv.name)} ha matado ${r.riv.k} zombis.${net.host?'':' Esperando a que elija si seguís…'}`:''),acts:!r.riv?'<button class="p" data-a="next">Otra vez</button>':net.host?`<button class="p" data-a="dmas" data-v="${net.op.map}">Otra vez</button><button data-a="dsala">Cambiar reglas</button>`:''});},1900);}
   zom(g,set){const z=g.z,p=g.p,n=z.por+(z.vivos?.length||0);set('a',z.ronda,v=>$('#s0').innerHTML=v+'<small>Ronda</small>');set('t',z.pausa>0?'·'+Math.ceil(z.pausa):n,v=>$('#tm b').textContent=String(v).replace('·',''));set('l',z.pausa>0,v=>$('#tm small').textContent=v?'Siguiente ronda en':'Zombis que quedan');set('b',p.k,v=>$('#s1').innerHTML=v+'<small>Bajas</small>');
     set('zp',z.txt&&g.state==='play'&&p.alive?z.txt[0]+'|'+z.txt[1]+'|'+(z.oro>=z.txt[1])+'|'+(z.txt[2]?1:''):'',v=>{const e=$('#zp');e.style.display=v?'block':'none';if(!v)return;const[a,b,c,li]=v.split('|');e.innerHTML=+b?`<kbd>F</kbd>${a}<b class="${c==='true'?'':'no'}">${$$(+b)}</b>`:li?`<kbd>F</kbd>${a}`:a;});
     set('zb',z.jefe?Math.max(0,z.jefe.hp/z.jefe.max).toFixed(3):'',v=>{$('#zb').style.display=v?'block':'none';if(v)$('#zb i').style.transform=`scaleX(${v})`;});
@@ -278,7 +278,7 @@ export class UI{
     set('sc',!!g.scoped,v=>$('#scope').style.display=v?'block':'none');this.sp*=Math.exp(-9*dt);const asp=g.aimSpread(),show=p.alive&&!reflex&&!g.scoped&&(p.ads<.6||g.third||asp>.007&&!p.st.v)&&g.state!=='end';set('cv',show,v=>$('#ch').style.display=v?'':'none');
     if(show){const hs=Math.hypot(p.vel.x,p.vel.z),r=p.st.v&&!S.set.cruz?5:Math.round((3+asp*innerHeight*.5/Math.tan(g.cam.fov*Math.PI/360)+(p.st.v?0:this.sp*.25))*2)/2;set('cr',r,v=>{const i=$('#ch').children;i[0].style.left=-v-8+'px';i[1].style.left=v+'px';i[2].style.top=-v-8+'px';i[3].style.top=v+'px';});set('ce',!!g.aimE&&g.enemies(p,g.aimE),v=>$('#ch').className=v?'e':'');}
     set('en',g.aimE&&p.alive&&g.enemies(p,g.aimE)?g.aimE.name:'',v=>$('#en').textContent=v);
-    if(!p.alive&&g.z)$('#dead p').textContent='';else if(!p.alive)set('rs',Math.max(1,Math.ceil(p.resp)),v=>$('#dead p').textContent=g.uno?'Has perdido la ronda':'Vuelves en '+v);else C.rs=0;
+    if(!p.alive&&g.z)$('#dead p').textContent=g.net&&g.riv.alive?'Tu compañero puede levantarte. Si no, vuelves al acabar la ronda':'';else if(!p.alive)set('rs',Math.max(1,Math.ceil(p.resp)),v=>$('#dead p').textContent=g.uno?'Has perdido la ronda':'Vuelves en '+v);else C.rs=0;
     const W=innerWidth,Hh=innerHeight;for(const[e,b]of this.tg){V1.set(e.pos.x,e.pos.y+e.h+.28,e.pos.z).project(g.cam);const on=e.alive&&V1.z<1&&Math.abs(V1.x)<1&&Math.abs(V1.y)<1;b.style.display=on?'':'none';if(on)b.style.transform=`translate(${(V1.x+1)/2*W|0}px,${(1-V1.y)/2*Hh|0}px) translate(-50%,-100%)`;}
     const tb=!!g.keys.Tab;if(tb!==this.tb||(tb&&(this.tq=(this.tq||0)+1)%30===0)){this.tb=tb;$('#tab').style.display=tb?'block':'none';if(tb)$('#tab').innerHTML=this.table([...g.ents].filter(e=>!e.z&&!e.tiro).sort((a,b)=>b.k-a.k||a.d-b.d),g.mode==='tdm');}
     this.mt=(this.mt||0)+dt;if(this.mt>.05){this.mt=0;const x=$('#mini canvas').getContext('2d'),s=this.ms,H=g.w.half;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,190,190);x.translate(95,95);x.rotate(p.yaw);x.scale(.8,.8);x.translate(-(p.pos.x+H.x)*s,-(p.pos.z+H.z)*s);x.drawImage(this.mm,0,0);for(const e of g.ents){if(e===p||!e.alive)continue;const al=!g.enemies(p,e);if(e.z?e.pos.distanceTo(p.pos)>20&&g.z.por+g.z.vivos.length>4&&!e.jefe:!al&&!(g.racha?.radar>g.t)&&g.t-Math.max(e.loud??-9,e.visto??-9)>1.6)continue;x.fillStyle=al?'#86b9ff':'#ff5b47';x.beginPath();x.arc((e.pos.x+H.x)*s,(e.pos.z+H.z)*s,6.5,0,7);x.fill();}if(g.z)for(const q of g.w.puestos){if(!g.z.abre.has(q.zn))continue;if(q.t==='caja'){if(g.z.caja?.q!==q)continue;const X=(q.x+H.x)*s,Y=(q.z+H.z)*s;x.save();x.translate(X,Y);x.rotate(-p.yaw);x.fillStyle='#5aa8ff';x.fillRect(-10,-10,20,20);x.fillStyle='#fff';x.font='700 20px "Saira Condensed",sans-serif';x.textAlign='center';x.fillText('?',0,7);x.restore();continue;}x.fillStyle=q.t==='arma'?'#ffcf6b':q.t==='forja'?'#a98bff':MEJ[q.id].c;x.fillRect((q.x+H.x)*s-6,(q.z+H.z)*s-6,12,12);}x.setTransform(1,0,0,1,95,95);x.fillStyle='#fff';x.beginPath();x.moveTo(0,-8);x.lineTo(5.5,6);x.lineTo(0,3);x.lineTo(-5.5,6);x.fill();}
