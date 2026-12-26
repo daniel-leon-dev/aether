@@ -4,7 +4,7 @@ import {THREE,rand} from './util.js';
 import {sfx} from './audio.js';
 export const BRAZOS=3,PIERNAS=12,CABEZA=16;
 export const CORTES={1:'faR',2:'faL',4:'shR',8:'shL',16:'head'};
-const BITS=[1,2,4,8,16],MAX=26,v=new THREE.Vector3(),q=new THREE.Quaternion();
+const BITS=[1,2,4,8,16],MAX=26,ARRIBA=new THREE.Vector3(0,1,0),v=new THREE.Vector3(),q=new THREE.Quaternion();
 const EXPLOTA=['Granada','Explosión','Mortero'];
 // parte: miembro tocado (bit) o 0. Devuelve lo que pierde con este golpe
 export function pierde(e,dano,parte,cabeza,s){
@@ -24,6 +24,7 @@ export function pierde(e,dano,parte,cabeza,s){
   return m&~(e.falta|0);
 }
 const sangre=(g,p,n,k=1)=>{
+  if(g.fx.gore)return g.fx.gore.chorro(p,ARRIBA,n*2,3.4*k+.3,.5,1.3,k<.5?.4:.25);
   for(let i=0;i<n;i++)g.fx.smoke.add(p.x,p.y,p.z,rand(-1.6,1.6)*k,rand(.2,2.6)*k,rand(-1.6,1.6)*k,.3,.015,.012,.75,rand(.06,.16),rand(.3,.6),7,.25);
 };
 export const Mu={
@@ -46,7 +47,7 @@ export const Mu={
   },
   salta(g,e,b,p,giro){
     const L=g.trozos||(g.trozos=[]),m=e.ch.pieza(CORTES[b]);
-    m.position.copy(p);m.quaternion.copy(giro);m.scale.setScalar(e.tam);g.w.scene.add(m);
+    m.position.copy(p);m.quaternion.copy(giro);m.scale.setScalar(e.tam||1);g.w.scene.add(m);
     L.push({m,v:new THREE.Vector3(rand(-2,2)+e.vel.x*.5,rand(2,4.4),rand(-2,2)+e.vel.z*.5),w:new THREE.Vector3(rand(-9,9),rand(-5,5),rand(-9,9)),t:7});
     if(L.length>MAX)L.shift().m.removeFromParent();
   },
@@ -61,7 +62,7 @@ export const Mu={
       o.v.y-=13*dt;
       const h=g.w.ray(p.x,p.y+.1,p.z,0,-1,0,3)-.1;
       if(o.v.y<0&&h<=.05-o.v.y*dt){
-        p.y-=h-.05;o.v.y*=-.3;o.v.x*=.5;o.v.z*=.5;o.w.multiplyScalar(.45);
+        p.y-=h-.05;if(!o.mancha){o.mancha=1;g.fx.gore?.marca(1,p,{x:0,y:-1,z:0},1.5,rand(.6,1));}o.v.y*=-.3;o.v.x*=.5;o.v.z*=.5;o.w.multiplyScalar(.45);
         if(o.v.y<.5)o.quieto=1;
       }else p.y+=o.v.y*dt;
       const l=Math.hypot(o.v.x,o.v.z);
