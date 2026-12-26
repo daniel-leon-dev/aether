@@ -1,29 +1,106 @@
-// Rachas de bajas sin morir: a las 3 un radar, a las 5 un mortero y a las 7 blindaje. Se guardan hasta que se usan.
+// Rachas de bajas sin morir. Las cargas se guardan hasta que se usan, aunque te maten.
 // No hay en zombis, en el campo de tiro ni en el duelo por rondas.
-import {THREE,rand} from './util.js';
+import {THREE,rand,damp,angDiff} from './util.js';
 import {sfx} from './audio.js';
 import {D} from './duelo.js';
 
 export const RACHAS = {
   radar:{n:'Radar',bajas:3,tecla:4},
-  mortero:{n:'Mortero',bajas:5,tecla:5},
-  blindaje:{n:'Blindaje',bajas:7,tecla:6}
+  paquete:{n:'Paquete',bajas:4,tecla:5},
+  mortero:{n:'Mortero',bajas:5,tecla:6},
+  torreta:{n:'Torreta',bajas:7,tecla:7},
+  dron:{n:'Dron',bajas:9,tecla:8},
+  supernova:{n:'Supernova',bajas:12,tecla:9}
 };
 const RADAR = 20;
+const BLINDAJE = 50;
 const OBUS = {dmg:110,rad:4.5,name:'Mortero'};
 const ALCANCE = 90;
+const CAIDA = 2.2;
+const AVISO = 5;
+// Las armas que disparan solas. La torreta se queda donde la pones; el dron te sigue.
+const SOLAS = {
+  torreta:{dura:25,rng:28,cad:.125,dmg:12,punt:.65,fija:.5,s:{name:'Torreta',sil:1},snd:{pitch:1.1,body:.8}},
+  dron:{dura:20,rng:34,cad:.15,dmg:15,punt:.7,fija:.35,s:{name:'Dron',sil:1},snd:{pitch:1.5,body:.6}}
+};
+const NOVA = {name:'Supernova',sil:1};
+// Sus bajas suman en el marcador, pero no alargan la racha: si no, una traería la siguiente sin hacer nada.
+const SIN_RACHA = new Set(['Torreta','Dron','Supernova']);
+// Qué puede traer el paquete y con qué peso.
+const PREMIOS = [['blindaje',35],['mortero',28],['torreta',20],['dron',14],['supernova',3]];
+
+const V = (x=0,y=0,z=0) => new THREE.Vector3(x,y,z);
+const abajo = (g,x,y,z,max) => g.w.ray(x,y,z,0,-1,0,max);
+
+// ---------- modelos ----------
+const mat = (color,extra) => new THREE.MeshStandardMaterial({color,metalness:.6,roughness:.45,...extra});
+const luz = color => new THREE.MeshBasicMaterial({color,toneMapped:false});
+function pieza(g, geo, m, x=0, y=0, z=0) {
+  const o = new THREE.Mesh(geo,m);
+  o.position.set(x,y,z);
+  g.add(o);
+  return o;
+}
+function modelo(k) {
+  const m = new THREE.Group(), u = m.userData;
+  const caja = (x,y,z) => new THREE.BoxGeometry(x,y,z);
+  if(k === 'paquete') {
+    pieza(m,caja(.9,.7,.9),mat('#39465f'),0,.35);
+    for(const x of [-.28,.28])pieza(m,caja(.1,.74,.94),mat('#c8954a'),x,.35);
+    u.haz = pieza(m,new THREE.CylinderGeometry(.22,.22,9,12,1,true),new THREE.MeshBasicMaterial({
+      color:'#ffcf6b',transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}),0,5);
+    return m;
+  }
+  const oscuro = mat('#2a303b'), oro = mat('#c8954a');
+  const cabeza = u.cabeza = new THREE.Group();
+  m.add(cabeza);
+  if(k === 'torreta') {
+    for(let i=0;i<3;i++) {
+      const a = i*Math.PI*2/3, p = pieza(m,new THREE.CylinderGeometry(.03,.04,.85,6),oscuro,Math.sin(a)*.22,.36,Math.cos(a)*.22);
+      p.rotation.set(-Math.cos(a)*.55,0,Math.sin(a)*.55);
+    }
+    cabeza.position.y = .92;
+    pieza(cabeza,caja(.3,.28,.5),oscuro);
+    pieza(cabeza,caja(.36,.08,.3),oro,0,.16);
+    for(const x of [-.07,.07])pieza(cabeza,new THREE.CylinderGeometry(.025,.025,.55,8).rotateX(Math.PI/2),oscuro,x,0,-.5);
+    u.ojo = pieza(cabeza,caja(.12,.05,.02),luz('#ff4030'),0,.09,-.26);
+    u.boca = V(0,0,-.8);
+  } else {
+    pieza(cabeza,caja(.26,.12,.4),oscuro);
+    pieza(cabeza,caja(.14,.06,.3),oro,0,.08);
+    pieza(cabeza,new THREE.CylinderGeometry(.018,.018,.3,6).rotateX(Math.PI/2),oscuro,0,-.08,-.25);
+    u.ojo = pieza(cabeza,caja(.08,.04,.02),luz('#ff4030'),0,0,-.21);
+    u.aspas = [];
+    for(const x of [-.3,.3])for(const z of [-.24,.24]) {
+      pieza(cabeza,caja(.3,.025,.03),oscuro,x/2,.02,z);
+      u.aspas.push(pieza(cabeza,caja(.34,.008,.03),oro,x,.07,z));
+    }
+    u.boca = V(0,-.08,-.42);
+  }
+  return m;
+}
+function quita(o) {
+  if(!o.m)return;
+  o.m.removeFromParent();
+  o.m.traverse(x=>{x.geometry?.dispose();x.material?.dispose();});
+}
 
 export const Ra = {
   start(g) {
-    g.racha = g.z || g.campo || g.uno ? null : {tengo:{radar:0,mortero:0,blindaje:0},blindaje:0,radar:0,caen:[]};
+    for(const o of g.racha?.obj || [])quita(o);
+    g.racha = g.z || g.campo || g.uno ? null : {
+      tengo:Object.fromEntries(Object.keys(RACHAS).map(k=>[k,0])),blindaje:0,radar:0,caen:[],obj:[]
+    };
   },
+
+  cuenta:s => !SIN_RACHA.has(s.name),
 
   baja(g, racha) {
     if(!g.racha)return;
     for(const [k,r] of Object.entries(RACHAS))if(r.bajas === racha) {
       g.racha.tengo[k]++;
-      sfx.ui(3);
-      g.ui.toast(`${r.n} listo · pulsa ${r.tecla}`);
+      if(k === 'supernova')sfx.horn(true);else sfx.ui(3);
+      g.ui.toast(`Racha de ${racha} · ${r.n} · pulsa ${r.tecla}`);
     }
   },
 
@@ -40,10 +117,13 @@ export const Ra = {
     return dano-absorbido;
   },
 
+  // lo tuyo que está en marcha; lo del rival lleva eco
+  activo:(g,k) => g.racha.obj.find(o=>o.k===k && !o.eco),
+
   estado(g,k) {
     const q = g.racha, n = q.tengo[k], reserva = n?' · ×'+n:'';
-    if(k==='blindaje' && q.blindaje)return Math.ceil(q.blindaje)+' PV'+reserva;
-    if(k==='radar' && q.radar>g.t)return Math.ceil(q.radar-g.t)+' s'+reserva;
+    const fin = k==='radar' ? q.radar : this.activo(g,k)?.fin;
+    if(fin > g.t)return Math.ceil(fin-g.t)+' s'+reserva;
     if(n)return n>1?'×'+n:'Listo';
     const meta = RACHAS[k].bajas;
     return g.p.streak>=meta?'Usado':g.p.streak+' / '+meta;
@@ -52,26 +132,85 @@ export const Ra = {
   usa(g, k) {
     const q = g.racha, p = g.p;
     if(!q || !q.tengo[k] || !p.alive || g.state !== 'play' || g.killcam.clip)return;
-    if(k === 'blindaje') {
-      if(q.blindaje)return g.ui.toast('Ya tienes blindaje');
-      q.blindaje = 50;
-      g.ui.toast('Blindaje activo · +50 de protección');
-    } else if(k === 'radar') {
-      if(q.radar>g.t)return g.ui.toast('El radar sigue activo');
+    if(k==='radar' ? q.radar>g.t : this.activo(g,k))return g.ui.toast(RACHAS[k].n+': ya hay uno en marcha');
+    let donde;
+    if(k === 'radar') {
       q.radar = g.t + RADAR;
       g.ui.toast('Radar activo · los enemigos salen en el mapa');
-    } else if(!this.mortero(g)) {
-      g.ui.toast('Apunta al suelo o a una pared más cercana');
-      return;
-    } else g.ui.toast('Mortero en camino');
+    } else if(k === 'mortero') {
+      if(!this.mortero(g))return g.ui.toast('Apunta al suelo o a una pared más cercana');
+      g.ui.toast('Mortero en camino');
+    } else if(k === 'paquete') {
+      donde = this.suelo(g);
+      if(!donde)return g.ui.toast('Apunta al suelo, más cerca');
+      this.pon(g,k,p,donde);
+      g.ui.toast('Paquete en camino · recógelo');
+    } else if(k === 'torreta') {
+      donde = this.hueco(g);
+      if(!donde)return g.ui.toast('La torreta no cabe aquí');
+      this.pon(g,k,p,donde);
+      g.ui.toast('Torreta colocada');
+    } else if(k === 'dron') {
+      this.pon(g,k,p);
+      g.ui.toast('Dron activo · te sigue y dispara');
+    } else {
+      this.pon(g,k,p);
+      g.ui.toast('¡SUPERNOVA en '+AVISO+' segundos!');
+    }
     q.tengo[k]--;
     sfx.beep(true);
-    if(g.net)D.racha(k);
+    if(g.net && k !== 'paquete')D.racha(k,donde);
+  },
+
+  // el suelo que hay bajo el punto al que apuntas
+  suelo(g) {
+    const c = g.cam, d = V(0,0,-1).applyQuaternion(c.quaternion);
+    const t = g.trace(c.position,d,g.p,30);
+    if(!t.hit)return null;
+    const o = c.position.clone().addScaledVector(d,Math.max(0,t.d-.5));
+    const y = abajo(g,o.x,o.y+.1,o.z,6);
+    if(y >= 6)return null;
+    o.y += .1-y;
+    return g.w.free(o.x,o.y+.02,o.z,.45,.8) ? o : null;
+  },
+
+  // sitio libre justo delante para la torreta
+  hueco(g) {
+    const p = g.p, dx = -Math.sin(p.yaw), dz = -Math.cos(p.yaw), y = p.pos.y+1.1;
+    if(g.w.ray(p.pos.x,y,p.pos.z,dx,0,dz,1.7) < 1.7)return null;
+    const x = p.pos.x+dx*1.3, z = p.pos.z+dz*1.3, h = abajo(g,x,y,z,3);
+    if(h >= 3)return null;
+    const o = V(x,y-h,z);
+    return g.w.free(x,o.y+.02,z,.3,1.1) ? o : null;
+  },
+
+  // pone en el mundo lo tuyo o, con eco, lo del rival: se ve y suena, pero el daño lo manda su juego
+  pon(g, k, by, donde, eco=false) {
+    const o = {k,by,eco,p:donde?.clone()||by.pos.clone(),yaw:by.yaw,pitch:0,next:0,visto:0};
+    if(k === 'supernova')o.fin = g.t+AVISO;
+    else {
+      o.m = modelo(k);
+      if(k === 'paquete') {
+        o.cae = g.t+CAIDA;
+        o.fin = o.cae+30;
+        o.alto = Math.min(24,g.w.ray(o.p.x,o.p.y+.2,o.p.z,0,1,0,24)-1);
+      } else o.fin = g.t+SOLAS[k].dura;
+      if(k === 'dron')o.p.y += 2.6;
+      o.m.position.copy(o.p);
+      g.w.scene.add(o.m);
+    }
+    g.racha.obj.push(o);
+    return o;
+  },
+
+  ajena(g, by, k, donde) {
+    if(!g.racha || g.state !== 'play')return;
+    if(k==='torreta' ? donde : k==='dron' || k==='supernova')this.pon(g,k,by,donde,true);
   },
 
   // seis obuses alrededor de donde apuntas, con un segundo de margen para apartarse
   mortero(g) {
-    const c = g.cam, d = new THREE.Vector3(0,0,-1).applyQuaternion(c.quaternion);
+    const c = g.cam, d = V(0,0,-1).applyQuaternion(c.quaternion);
     const t = g.trace(c.position,d,g.p,ALCANCE);
     if(!t.hit)return false;
     const o = c.position.clone().addScaledVector(d,Math.max(0,t.d-.5));
@@ -79,16 +218,49 @@ export const Ra = {
     for(let i=0;i<6;i++) {
       const a = rand(Math.PI*2), r = i ? rand(1,4.5) : 0;
       const x = o.x+Math.cos(a)*r, z = o.z+Math.sin(a)*r;
-      const y = g.w.ray(x,o.y+.5,z,0,-1,0,12);
-      if(y < 12)g.racha.caen.push({p:new THREE.Vector3(x,o.y+.55-y,z),t:g.t+1.1+i*.28});
+      const y = abajo(g,x,o.y+.5,z,12);
+      if(y < 12)g.racha.caen.push({p:V(x,o.y+.55-y,z),t:g.t+1.1+i*.28});
     }
     return g.racha.caen.length > previos;
   },
 
-  update(g) {
+  // lo que toca al abrir el paquete
+  premio(g, azar=Math.random()) {
     const q = g.racha;
-    if(!q || !q.caen.length)return;
-    if(g.state !== 'play') {q.caen.length = 0;return;}
+    let n = azar*PREMIOS.reduce((s,x)=>s+x[1],0);
+    const k = (PREMIOS.find(x=>(n-=x[1])<0) || PREMIOS[0])[0];
+    if(k === 'blindaje') {
+      q.blindaje = BLINDAJE;
+      g.ui.toast(`Paquete: blindaje · +${BLINDAJE} de protección`);
+      if(g.net)D.racha(k);
+    } else {
+      q.tengo[k]++;
+      g.ui.toast(`Paquete: ${RACHAS[k].n} · pulsa ${RACHAS[k].tecla}`);
+    }
+    sfx.buy();
+    return k;
+  },
+
+  update(g, dt=0) {
+    const q = g.racha;
+    if(!q)return;
+    if(g.state !== 'play') {
+      q.caen.length = 0;
+      for(const o of q.obj)quita(o);
+      q.obj.length = 0;
+      return;
+    }
+    this.obuses(g);
+    for(const o of [...q.obj]) {
+      const sigue = o.k==='paquete' ? this.paquete(g,o) : o.k==='supernova' ? this.nova(g,o) : this.vigila(g,o,dt);
+      if(sigue)continue;
+      quita(o);
+      q.obj.splice(q.obj.indexOf(o),1);
+    }
+  },
+
+  obuses(g) {
+    const q = g.racha;
     for(let i=q.caen.length;i--;) {
       const n = q.caen[i], f = n.t-g.t;
       // humo rojo donde va a caer
@@ -101,5 +273,98 @@ export const Ra = {
       if(g.net)D.estalla(g,{id:-1,p:n.p});
       g.explode(n.p,g.p,OBUS);
     }
+  },
+
+  // devuelven false cuando se acaban
+  paquete(g, o) {
+    const f = Math.max(0,(o.cae-g.t)/CAIDA), p = g.p;
+    o.m.position.y = o.p.y+o.alto*f*f;
+    o.m.rotation.y = f*4;
+    if(f > 0)return true;
+    if(!o.suelo) {o.suelo = true;sfx.step(o.p,1.6);}
+    if(p.alive && Math.hypot(p.pos.x-o.p.x,p.pos.z-o.p.z) < 1.5 && Math.abs(p.pos.y-o.p.y) < 1.5) {
+      this.premio(g);
+      return false;
+    }
+    return g.t < o.fin;
+  },
+
+  nova(g, o) {
+    const quedan = Math.ceil(o.fin-g.t);
+    if(quedan > 0) {
+      if(quedan !== o.beep) {o.beep = quedan;sfx.beep(quedan===1);}
+      return true;
+    }
+    g.ui.destello();
+    sfx.boom(null);
+    g.p.shake = 2.4;
+    if(!o.eco)for(const e of [...g.ents]) {
+      if(!e.alive || !g.enemies(o.by,e))continue;
+      e.prot = 0;
+      g.damage(e,9999,o.by,false,V(e.pos.x+.1,e.pos.y+8,e.pos.z),NOVA);
+    }
+    return false;
+  },
+
+  // el dron va sobre el hombro de su dueño sin meterse en paredes ni techos
+  sigue(g, o, dt) {
+    const a = o.by;
+    if(!a.alive)return;
+    const w = g.t*.9, ojo = V(a.pos.x,a.pos.y+1.5,a.pos.z);
+    const d = V(Math.cos(w)*1.3,1.1+Math.sin(g.t*2.3)*.1,Math.sin(w)*1.3), l = d.length();
+    d.divideScalar(l);
+    const libre = g.w.ray(ojo.x,ojo.y,ojo.z,d.x,d.y,d.z,l+.35);
+    ojo.addScaledVector(d,Math.max(.2,Math.min(l,libre-.35)));
+    if(o.p.distanceTo(ojo) > 12)o.p.copy(ojo);else o.p.lerp(ojo,1-Math.exp(-6*dt));
+  },
+
+  vigila(g, o, dt) {
+    const c = SOLAS[o.k], u = o.m.userData;
+    if(g.t >= o.fin) {
+      g.fx.hitWall(o.p.clone().setY(o.p.y+(o.k==='torreta'?.9:0)),[0,1,0],true);
+      return false;
+    }
+    if(o.k === 'dron') {
+      this.sigue(g,o,dt);
+      o.m.position.copy(o.p);
+      for(const a of u.aspas)a.rotation.y += dt*40;
+    }
+    const ojo = u.cabeza.getWorldPosition(V());
+    const pecho = e => V(e.pos.x,e.pos.y+e.h*.62,e.pos.z);
+    const ve = e => e.alive && !(e.prot>0) && g.enemies(o.by,e) && e.pos.distanceTo(ojo) < c.rng && g.w.los(ojo,pecho(e));
+    // busca unas pocas veces por segundo; con el blanco elegido tarda un momento en abrir fuego
+    if(g.t >= o.next) {
+      o.next = g.t+.15;
+      const antes = o.e;
+      if(!o.e || !ve(o.e))o.e = g.ents.filter(ve).sort((a,b)=>a.pos.distanceToSquared(ojo)-b.pos.distanceToSquared(ojo))[0];
+      if(o.e && o.e !== antes) {o.visto = g.t;sfx.click(3200,.35,o.p);}
+    }
+    if(o.e && !o.e.alive)o.e = null;
+    let firme = false;
+    if(o.e) {
+      const d = pecho(o.e).sub(ojo), yaw = Math.atan2(-d.x,-d.z), k = 1-Math.exp(-9*dt);
+      o.yaw += angDiff(yaw,o.yaw)*k;
+      o.pitch = damp(o.pitch,Math.atan2(d.y,Math.hypot(d.x,d.z)),9,dt);
+      firme = Math.abs(angDiff(yaw,o.yaw)) < .15;
+    } else {
+      o.yaw += Math.sin(g.t*.8)*dt*.7;
+      o.pitch = damp(o.pitch,0,4,dt);
+    }
+    u.cabeza.rotation.set(o.pitch,o.yaw,0,'YXZ');
+    u.ojo.visible = !!o.e || g.t%1 < .5;
+    if(!firme || g.t-o.visto < c.fija || g.t < (o.tiro||0))return true;
+    o.tiro = g.t+c.cad;
+    u.cabeza.updateWorldMatrix(true,false);
+    const boca = u.boca.clone().applyMatrix4(u.cabeza.matrixWorld);
+    const da = Math.random() < c.punt, fin = pecho(o.e);
+    if(!da)fin.add(V(rand(-.8,.8),rand(-.3,.9),rand(-.8,.8)));
+    g.fx.tracer(boca,fin);
+    g.fx.flash(boca,false,.6);
+    sfx.shot(c.snd,boca);
+    if(da) {
+      g.fx.hitBody(fin,fin.clone().sub(boca).normalize());
+      if(!o.eco)g.damage(o.e,c.dmg,o.by,false,ojo,c.s);
+    }
+    return true;
   }
 };

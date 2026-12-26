@@ -13,7 +13,7 @@ test('las tres secundarias tienen funciones distintas en ambos modos',()=>{
     assert.ok(stats('brisa',{esp:'rafaga'},val).rof>auto.rof);
     assert.ok(filo.sup&&filo.hoja&&filo.mag===3&&filo.slot===2);
     assert.ok(!canAttach('filo','optic')&&!canAttach('posta','carg'));
-    const vida=val?150:100;
+    const vida=val?150:75;
     assert.ok(danoImpacto(filo,8,'head')>=vida&&danoImpacto(filo,8,'body')<vida);
     assert.ok(posta.slot===2&&posta.mag===2&&posta.pel*danoImpacto(posta,3,'body')>=vida);
     assert.ok(posta.pel*danoImpacto(posta,12,'body')<vida);

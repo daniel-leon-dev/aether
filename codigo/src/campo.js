@@ -1,7 +1,7 @@
 // Campo de tiro: bots de practica que no disparan, pruebas cronometradas y muro para ver la rafaga. No da oro ni bajas.
 import {THREE,clamp,damp,rand,pick} from './util.js';
 import {S,save} from './save.js';
-import {stats,makeWeapon} from './weapons.js';
+import {stats,makeWeapon,vidaBase} from './weapons.js';
 import {Character} from './character.js';
 import {sfx} from './audio.js';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),CERO=V(),LINEA=20;
@@ -51,7 +51,7 @@ export const C={
   // sitio despejado que se vea entero desde el puesto
   sitio(g,a,b){const W=g.w;for(let i=0;i<60;i++){const x=rand(-12.5,12.5),z=LINEA-rand(a,b);if(!W.free(x,.05,z,.5,1.8)||g.ents.some(o=>o.tiro&&o.alive&&Math.hypot(o.pos.x-x,o.pos.z-z)<1.8))continue;
       let ok=true;for(const q of[-3,0,3])for(const y of[.9,1.6])if(!W.los(V(clamp(g.p.pos.x,-8,8)+q,1.62,LINEA),V(x,y,z)))ok=false;if(ok)return V(x,.02,z);}return V(rand(-2,2),.02,LINEA-12);},
-  saca(g,pos,mov){const e=this.libre(g);if(!e)return null;const v=ops().esc||g.campo.P?(g.val?150:100):100;Object.assign(e,{alive:true,hp:v,max:v,fin:0,qm:0,tag:0,nac:g.campo.t,x0:pos.x,mov,dir:pick([-1,1]),cam:rand(.3,.9),vx:rand(3.2,5.2),ruta:null,crouch:false,h:1.8});e.dmgBy.clear();e.pos.copy(pos);e.gy=pos.y;e.vel.set(0,0,0);e.yaw=Math.atan2(pos.x-g.p.pos.x,pos.z-g.p.pos.z);e.ch.root.visible=true;return e;},
+  saca(g,pos,mov){const e=this.libre(g);if(!e)return null;const v=vidaBase(g.val);Object.assign(e,{alive:true,hp:v,max:v,fin:0,qm:0,tag:0,nac:g.campo.t,x0:pos.x,mov,dir:pick([-1,1]),cam:rand(.3,.9),vx:rand(3.2,5.2),ruta:null,crouch:false,h:1.8});e.dmgBy.clear();e.pos.copy(pos);e.gy=pos.y;e.vel.set(0,0,0);e.yaw=Math.atan2(pos.x-g.p.pos.x,pos.z-g.p.pos.z);e.ch.root.visible=true;return e;},
   // cruza de un muro a otro, o se asoma, se para y vuelve
   asoma(g){const i=Math.random()*3|0,s=pick([-1,1]),a=MUROS[s>0?i:i+1],b=MUROS[s>0?i+1:i],e=this.saca(g,V(a,.02,-1.1),0);if(!e)return;e.vx=g.val?5.4:5;e.ruta=Math.random()<.5?[[b,0]]:[[a+s*rand(2,2.6),rand(.45,.8)],[a,0]];},
   update(g,dt){const c=g.campo,p=g.p,P=c.P,o=ops();if(!P&&o.inf&&p.alive)for(const[i,id]of g.eq().entries()){const m=i===p.slot?p.st.mag:g.est(id).mag;if(p.am[i]&&p.am[i].n<m&&i===p.slot&&!p.reload){p.am[i].n=m;g.ui.ammo(p);}}p.nades=Math.max(p.nades,2);p.cohetes=3;

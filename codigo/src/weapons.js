@@ -97,6 +97,8 @@ Object.defineProperty(VAL,'cuchillo',{value:{rof:120,mag:1,rel:1,run:1,eq:.75,fb
 // val: con el disparo de Valorant. Las piezas multiplican igual en los dos casos (k = cuanto cambia cada cosa respecto al arma pelada)
 export function stats(id,c={},val){const v=val&&VAL[id],w=v?{...WEAPONS[id],rof:v.rof,mag:v.mag,rel:v.rel,pel:v.pel||WEAPONS[id].pel}:WEAPONS[id],s={...w,id},x=ESP[id]?.[c.esp];if(c.boca==='silenciador'){s.sup=1;s.rng*=.9;}if(c.boca==='compensador')s.rec*=.75;if(c.bajo==='empunadura')s.sp*=.8;if(c.bajo==='laser')s.sp*=.65;if(c.carg==='ampliado')s.mag=Math.ceil(s.mag*1.4);if(c.carg==='rapido')s.rel*=.7;if(x){for(const k in x.m||{})s[k]*=x.m[k];s.mag=Math.round(s.mag);if(x.pel)s.pel+=x.pel;for(const k of['perf','auto','carga','fuego','giro','vel'])if(x[k])s[k]=k==='fuego'?(s.fuego||0)+x[k]:x[k];}s.op=OPTICS[c.optic||w.optic||'hierro'];if(v){s.v=v;if(v.auto)s.auto=1;s.k={d:s.dmg/w.dmg,sp:s.sp/w.sp,rec:s.rec/w.rec,rng:s.rng/w.rng,mv:s.mv/w.mv};if(!s.op.scope)s.op={...s.op,zoom:v.az};}return s;}
 // dano de una bala segun la distancia y donde da
+// vida de jugadores y bots fuera de zombis (sin contar el chaleco)
+export const VIDA=75,vidaBase=val=>val?150:VIDA;
 export const danoClasico=(s,dist)=>s.dmg*(dist<s.rng?1:Math.max(.45,1-(dist-s.rng)/s.rng*.6));
 export function danoImpacto(s,dist,parte,zombi=false){
   if(s.v)return danoVal(s,dist,parte);
@@ -107,7 +109,7 @@ export function danoImpacto(s,dist,parte,zombi=false){
   return base*factor*(zombi?(s.pel?2:1.55):1);
 }
 // dano de una explosion a d metros del pecho. El cohete propio va aparte: no crece con el arma, para que el salto con cohete siga costando lo mismo
-export const danoExplosion=(s,d,propia)=>{const r=s.rad||6.2;if(d>r)return 0;if(s.rocket)return propia?47*Math.pow(Math.max(0,1-d/6.6),1.1):s.dmg*Math.pow(1-d/(r+.4),1.3);return s.dmg*Math.pow(1-d/(r+.4),.7)*(propia?.55:1);};
+export const danoExplosion=(s,d,propia)=>{const r=s.rad||6.2;if(d>r)return 0;if(s.rocket)return propia?35*Math.pow(Math.max(0,1-d/6.6),1.1):s.dmg*Math.pow(1-d/(r+.4),1.3);return s.dmg*Math.pow(1-d/(r+.4),.7)*(propia?.55:1);};
 export const danoVal=(s,dist,part)=>{const d=s.v.d.find(x=>dist<=x[0]*s.k.rng)||s.v.d[s.v.d.length-1];return d[part==='head'?1:part==='leg'?3:2]*s.k.d;};
 export const canAttach=(id,k)=>{const w=WEAPONS[id];if(w.sin?.includes(k))return false;if(k==='optic')return !w.rocket;if(w.rocket)return false;if(w.cls==='firma'&&k==='boca')return true;return k==='bajo'?w.cls!=='pistolas'&&id!=='vectra':true;};
 

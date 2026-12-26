@@ -1,5 +1,5 @@
 import {Astral} from './astral.js';
-import {Ra} from './rachas.js';
+import {Ra,RACHAS} from './rachas.js';
 import {THREE,clamp,lerp} from './util.js';
 import {initNoise,pbr,skyTexture,canvasTex,glowTex} from './textures.js';
 import {World,glowMat,clearMats,GEO} from './world.js';
@@ -120,7 +120,8 @@ let rueda=-1e9;addEventListener('wheel',e=>{const seguido=e.timeStamp-rueda<150;
 addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code)&&app.running)e.preventDefault();if(app.running&&e.ctrlKey&&e.code!=='ControlLeft')e.preventDefault();if(e.repeat)return;
   if(ui?.cur==='arm'){if(e.code==='KeyB'||e.code==='Escape')app.closeArmory();return;}if(!app.running||paused)return;game.keys[e.code]=true;
   if(game.z&&/^Digit[4567]$/.test(e.code)){if(!game.p.caido)Astral.tecla(game,+e.code[5]);return;}
-  switch(e.code){case'Digit1':game.swap(0);break;case'Digit2':game.swap(1);break;case'Digit3':game.swap(2);break;case'Digit4':Ra.usa(game,'radar');break;case'Digit5':Ra.usa(game,'mortero');break;case'Digit6':Ra.usa(game,'blindaje');break;case'KeyE':game.pideNade();break;case'KeyV':game.melee();break;case'KeyQ':game.overload();break;case'KeyY':if(game.p.alive)game.tacto.inspecciona();break;case'KeyT':game.setThird(!game.third);break;case'KeyF':game.usa();break;case'KeyG':Fa.cambia(game);break;case'KeyZ':Se.tira(game);break;case'KeyB':if(game.z)ui.toast('En zombis, las armas se compran en los puestos');else if(game.state!=='end')app.openArmory();break;}});
+  const racha=Object.keys(RACHAS).find(k=>e.code==='Digit'+RACHAS[k].tecla);if(racha)return Ra.usa(game,racha);
+  switch(e.code){case'Digit1':game.swap(0);break;case'Digit2':game.swap(1);break;case'Digit3':game.swap(2);break;case'KeyE':game.pideNade();break;case'KeyV':game.melee();break;case'KeyQ':game.overload();break;case'KeyY':if(game.p.alive)game.tacto.inspecciona();break;case'KeyT':game.setThird(!game.third);break;case'KeyF':game.usa();break;case'KeyG':Fa.cambia(game);break;case'KeyZ':Se.tira(game);break;case'KeyB':if(game.z)ui.toast('En zombis, las armas se compran en los puestos');else if(game.state!=='end')app.openArmory();break;}});
 addEventListener('keyup',e=>{if(game)game.keys[e.code]=false;});addEventListener('beforeunload',save);
 let ready=false;
 function loop(now){requestAnimationFrame(loop);const ms=now-last;last=now;if(!ready||!$('#load').classList.contains('off'))return;const dt=clamp(ms/1000,.001,.05);R.info.reset();
