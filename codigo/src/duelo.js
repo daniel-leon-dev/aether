@@ -12,7 +12,7 @@ export const PUERTO=8777;
 // tu juego se abre desde el disco; el del rival, desde la direccion del wifi
 export const FUERA=location.protocol.startsWith('http');
 export const CAMPOS=MAPS.slice(0,ZOM).map((m,i)=>[i,m]).filter(([,m])=>!m.gente);
-export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{map:0,lim:0,min:5,justo:true,val:true},ws:null,ms:0,app:null,
+export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{map:0,lim:0,min:5,justo:true,val:false},ws:null,ms:0,app:null,
   get sala(){return this.estado==='sala'||this.estado==='juego';},get on(){return this.estado==='juego';},get justo(){return this.sala&&!!this.op.justo;},
   ctl(o){if(this.ws?.readyState===1)this.ws.send(JSON.stringify(o));},
   // lo que pasa en un mismo instante sale junto en un solo mensaje
@@ -80,7 +80,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{map:0,lim:0,min
     if(m.s==='sale'){this.motivo=FUERA?'cerrada':'';if(FUERA){const w=this.ws;this.ws=null;w?.close();}return this.pierde(true);}if(m.s==='lleno'&&FUERA){const w=this.ws;this.ws=null;w?.close();}this.pinta();},
   nombre(){return(S.nom||(this.host?'Anfitrión':'Invitado')).slice(0,14);},
   opciones(){this.manda({t:'op',op:this.op});},
-  pon(o){if(!o)return;this.op={map:CAMPOS.some(([i])=>i===o.map)?o.map:0,lim:clamp(o.lim|0,0,50),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:!!o.val};},
+  pon(o){if(!o)return;this.op={map:CAMPOS.some(([i])=>i===o.map)?o.map:0,lim:clamp(o.lim|0,0,50),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:false};},
   // ---------- partida ----------
   empieza(map){if(!this.host||!this.rival)return;this.op.map=map??this.op.map;const sm=Math.random()*1e6|0;this.manda({t:'mapa',op:this.op,sm});this.carga(sm);},
   async carga(sm){this.sm=sm;this.estado='juego';this.listo=this.elListo=false;await this.app.duelo(this.op.map);if(this.on&&this.rival)this.app.ui().espera();},
