@@ -8,10 +8,10 @@ const lienzo=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:lie
 globalThis.document={createElement:()=>({getContext:()=>lienzo})};
 globalThis.localStorage={getItem:()=>null,setItem(){}};
 const r=await build({stdin:{contents:`import './src/astral.js';export {MAPS,ZOM} from './src/maps.js';export {World} from './src/world.js';
-  export * as N from './src/nacer.js';export {O,CASA,LLEVA,SUELO,PUESTA} from './src/objetivos.js';export {mapasPara} from './src/modos.js';export {THREE} from './src/util.js';`,resolveDir:process.cwd()},
+  export * as N from './src/nacer.js';export {O,CASA,LLEVA,SUELO,PUESTA} from './src/objetivos.js';export {mapasPara} from './src/modos.js';export {net} from './src/duelo.js';export {THREE} from './src/util.js';`,resolveDir:process.cwd()},
   bundle:true,write:false,format:'cjs',platform:'node',loader:{'.webp':'dataurl'}});
 const mod={};new Function('module','require',r.outputFiles[0].text)(mod,()=>({}));
-const {MAPS,World,N,O,CASA,LLEVA,SUELO,PUESTA,mapasPara,THREE}=mod.exports;
+const {net,MAPS,World,N,O,CASA,LLEVA,SUELO,PUESTA,mapasPara,THREE}=mod.exports;
 
 const mundos=new Map();
 function mundo(i,mode){
@@ -143,4 +143,47 @@ test('los objetivos del jugador suman para su racha',()=>{
   assert.equal(con('dom',({o,e,pasa})=>{o.P[1].due=1;e.pos.copy(o.P[1].p);pasa(10.5);}),2);
   assert.equal(con('ctf',({o,e,pasa})=>{e.pos.copy(o.B[1].base);pasa(.1);}),1);
   assert.equal(con('sd',({g,o,e,pasa})=>{o.t=6;e.pos.copy(o.b.p);pasa(.1);e.pos.copy(o.Z[0].p);g.keys.KeyF=true;pasa(5.5);assert.equal(o.b.est,PUESTA);}),2);
+});
+
+// dos ordenadores en bandos distintos: cada uno llama 0 a su equipo y el invitado lo ve todo del reves
+function pareja(mode){
+  const A=partida(mode,1,4),B=partida(mode,1,4),cola=[];
+  A.g.net=B.g.net=true;B.g.gira=1;B.g.ajeno=true;
+  for(const e of B.g.ents)e.team^=1;
+  A.g.riv=A.g.ents[1];Object.assign(A.g.riv,{rem:true,sn:[]});
+  O.start(B.g);B.o=B.g.o;
+  const manda=net.manda;net.manda=m=>cola.push(structuredClone(m));
+  return{A,B,cola,llega(){net.host=false;try{for(const m of cola.splice(0))if(m.t==='o')O.rx(B.g,m);else if(m.t==='oe')O.evento(B.g,m);}finally{net.host=true;}},fin(){net.manda=manda;net.host=true;}};
+}
+
+test('en bandos distintos los dos ordenadores ponen a cada uno en el mismo sitio',()=>{
+  for(const mode of['tdm','dom','sd','ctf']){
+    const p=pareja(mode);
+    try{
+      for(const e of p.B.g.ents)p.B.g.spawn(e,true);
+      for(const e of p.A.g.ents){const q=p.B.g.ents.find(x=>x.ni===e.ni);assert.notEqual(q.team,e.team);assert.ok(hip(e.pos,q.pos)<.01,mode);}
+    }finally{p.fin();}
+  }
+});
+
+test('en bandos distintos el invitado ve el marcador, las banderas y los avisos desde su lado',()=>{
+  let p=pareja('dom');
+  try{
+    p.A.o.P[0].due=0;p.A.o.P[2].due=1;p.A.g.scores=[30,12];O.foto(p.A.g);p.llega();
+    assert.deepEqual(p.B.o.P.map(x=>x.due),[1,-1,0]);assert.deepEqual(p.B.g.scores,[12,30]);
+  }finally{p.fin();}
+  p=pareja('ctf');
+  try{
+    for(const t of[0,1])assert.ok(hip(p.A.o.B[t].base,p.B.o.B[1-t].base)<.01);
+    const e=p.A.g.riv;e.pos.copy(p.A.o.B[0].p);p.A.pasa(.1);O.foto(p.A.g);p.llega();
+    assert.equal(p.B.o.B[1].est,LLEVA);assert.equal(p.B.o.B[1].q.ni,e.ni);
+    assert.ok(p.A.avisos.includes('¡Nos han robado la bandera!'));assert.ok(p.B.avisos.includes('Tienes su bandera'));
+  }finally{p.fin();}
+  p=pareja('sd');
+  try{
+    assert.equal(O.ataca(p.A.g),0);assert.equal(O.ataca(p.B.g),1);
+    O.gana(p.A.g,1,'Atacantes eliminados');p.llega();
+    assert.ok(p.A.avisos.some(x=>x.startsWith('Ronda perdida')));assert.ok(p.B.avisos.some(x=>x.startsWith('Ronda ganada')));
+    assert.deepEqual(p.B.g.scores,[1,0]);
+  }finally{p.fin();}
 });

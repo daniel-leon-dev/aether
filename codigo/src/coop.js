@@ -7,7 +7,7 @@ import {Noche} from './noche.js';
 // Cada uno decide si sus tiros dan; quien lleva la vida del que recibe (el anfitrion, la de bots y zombis) es quien lo mata.
 import {THREE,clamp,lerp,rand,angDiff} from './util.js';
 import {sfx} from './audio.js';
-import {net,D} from './duelo.js';
+import {net,D,giro} from './duelo.js';
 import {Z} from './zombis.js';
 import {Mu} from './mutila.js';
 import {Rar,VALE} from './raras.js';
@@ -40,7 +40,7 @@ export const Co={
       else q.push(r2(e.pitch),(e.ground?1:0)|(e.crouch?2:0)|(e.prot>0?4:0),e.reload?r2(1-e.reload):0);
       l.push(q);
     }
-    net.manda({t:'b',a:Math.round(performance.now()),l,sc:g.scores,...(z?{z:{r:z.ronda,p:z.por,u:r2(Math.max(0,z.pausa)),ab:[...z.abre]}}:{})});
+    net.manda({t:'b',a:Math.round(performance.now()),l,sc:g.scores,vu:g.vuelta|0,...(z?{z:{r:z.ronda,p:z.por,u:r2(Math.max(0,z.pausa)),ab:[...z.abre]}}:{})});
   },
   // un bot dispara: que se vea y se oiga tambien en la otra pantalla
   tiro(g,o,ds,e){D.disparo(g,o,ds,false,e);},
@@ -121,7 +121,8 @@ export const Co={
         L.push(g.z?{a,p,y:q[4],at:q[9],sl:q[10],su:q[11]}:{a,p,y:q[4],i:clamp(q[6],-1.5,1.5),f:q[7]|0,r:clamp(q[8],0,1)});
         if(L.length>12)L.shift();
       }
-      if(Array.isArray(m.sc)&&m.sc.every(fin))g.scores=m.sc.slice(0,2);
+      if(Array.isArray(m.sc)&&m.sc.every(fin))g.scores=giro(g,m.sc);
+      g.vuelta=m.vu&1;
       const z=g.z,k=m.z;
       if(!z||!k)return;
       // el que ya no sale en la foto se ha ido a otro sitio
