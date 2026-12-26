@@ -11,6 +11,7 @@ import {Co} from './coop.js';
 import {Mu} from './mutila.js';
 import {Rar} from './raras.js';
 import {Fa} from './faros.js';
+import {Tr} from './trampas.js';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V(),v2=V(),CERO=V();
 export const L=8; // las cortinas de niebla van a 8 m del centro de cada avenida
 // ---------- DATOS ----------
@@ -25,6 +26,7 @@ export const PUESTOS=[
  {t:'arma',id:'halcon',p:1800,x:-12,z:27},{t:'mej',id:'otra',p:2500,x:-22,z:21},
  {t:'arma',id:'rpg',p:4000,x:13,y:-4.6,z:4.4},
  {t:'mun',id:'mun',p:500,x:5.5,z:-11},
+ {t:'mej',id:'doble',p:3000,x:-14,y:-4.6,z:-4.4},{t:'mej',id:'punteria',p:2500,x:34,z:-27},{t:'mej',id:'chispa',p:2000,x:-34,z:27},
  // sitios de la caja misteriosa: empieza en el primero y se va mudando por los barrios abiertos
  {t:'caja',id:'caja',p:950,x:-5.5,z:11},{t:'caja',id:'caja',p:950,x:-22,z:-28},{t:'caja',id:'caja',p:950,x:28,z:-22},{t:'caja',id:'caja',p:950,x:22,z:28},{t:'caja',id:'caja',p:950,x:-28,z:22}];
 // lo que puede salir de la caja y lo facil que es
@@ -32,11 +34,11 @@ const SUERTE={cobra:1,vibora:.8,px90:1.3,trueno:1,ak47:1.2,arc6:1.2,halcon:1,bor
  centella:.3,vendaval:.35,escarcha:.35,abismo:.3,menguante:.35};
 // nombre de cada arma cuando pasa por La Forja
 const FORJADA={p19:'Última Palabra',cobra:'Basilisco',vibora:'Nido de Víboras',px90:'Avispero',trueno:'Tormenta 12',ak47:'Martillo Rojo',arc6:'Arcángel',halcon:'Ojo del Cielo',boreal:'Aurora .338',m250:'Cronos',rpg:'Fin del Mundo',aether:'AETHER Ω',vectra:'VECTRA Ω',gemelas:'Juicio Doble',ballesta:'Supernova',dragon:'Infierno',eclipse:'Eclipse Total',ciclon:'Ojo del Huracán',mp5:'Enjambre',m4a1:'Rompecráneos',scar:'Duna Roja',spas:'Portazo',interv:'Punto Final',pulsar:'Supernova Violeta',mandibula:'Quijada de Hierro',rompehielos:'Glaciar',centella:'Tormenta Perfecta',vendaval:'Huracán',escarcha:'Cero Absoluto',abismo:'Horizonte Final',menguante:'Liliput'};
-export const MEJ={vida:{n:'Vida extra',d:'+75 de vida',c:'#ff5a4a'},pies:{n:'Piernas ligeras',d:'corres un 14 % más',c:'#ffd24a'},manos:{n:'Manos rápidas',d:'recargas el doble de rápido',c:'#5ae08a'},otra:{n:'Segunda vida',d:'te levanta una vez',c:'#6db4ff'}};
+export const MEJ={vida:{n:'Vida extra',d:'+75 de vida',c:'#ff5a4a'},pies:{n:'Piernas ligeras',d:'corres un 14 % más',c:'#ffd24a'},manos:{n:'Manos rápidas',d:'recargas el doble de rápido',c:'#5ae08a'},otra:{n:'Segunda vida',d:'te levanta una vez',c:'#6db4ff'},doble:{n:'Doble impacto',d:'un 33 % más de daño',c:'#ff9a3a'},punteria:{n:'Puntería mortal',d:'la cabeza duele un 50 % más',c:'#ff6ad0'},chispa:{n:'Recarga eléctrica',d:'al recargar sueltas una descarga',c:'#7ff0ff'}};
 // municion de reserva: cargadores que llevas aparte del puesto. Las especiales traen la suya (res)
 const CARGAS={pistolas:9,subfusiles:7,escopetas:7,asalto:7,'precisión':8,ligeras:3,fuego:3,lanzadores:20,firma:7};
 export const reserva=s=>s.rocket?0:s.res?Math.round(s.res*s.mag/WEAPONS[s.id].mag):Math.max(24,Math.round(s.mag*(CARGAS[s.cls]||6)));
-const POT={oro:{n:'Oro doble',c:'#ffcf5a',s:25},golpe:{n:'Un solo golpe',c:'#ff5a4a',s:20},bomba:{n:'Limpieza',c:'#ffffff'},carga:{n:'Carga completa',c:'#6db4ff'}};
+export const POT={oro:{n:'Oro doble',c:'#ffcf5a',s:25},golpe:{n:'Un solo golpe',c:'#ff5a4a',s:20},bomba:{n:'Limpieza',c:'#ffffff'},carga:{n:'Carga completa',c:'#6db4ff'},rapido:{n:'Fuego rápido',c:'#ff9a3a',s:20},rebajas:{n:'Rebajas en la caja',c:'#c78bff',s:30}};
 const TIPO={normal:{n:'Zombi',tam:1,hp:1,dm:46},corredor:{n:'Corredor',tam:.96,hp:.6,dm:36},bomba:{n:'Explosivo',tam:1.08,hp:.9,dm:0},jefe:{n:'El Coloso',tam:1.46,hp:1,dm:78}};
 export const zona=(x,y,z)=>y<-.1?'metro':Math.abs(x)>L&&Math.abs(z)>L?(z<0?'n':'s')+(x<0?'o':'e'):'centro';
 
@@ -45,7 +47,7 @@ export function colocar(W){W.puestos=[];for(const q of PUESTOS){const y=q.y||0,z
   for(let r=0;r<9&&!b;r+=.5)for(let i=0;i<16&&!b;i++){const a=i*PI/8,x=q.x+Math.cos(a)*r,z=q.z+Math.sin(a)*r;if(zona(x,y,z)!==zn||(y>=0&&(Math.abs(Math.abs(x)-L)<2.2||Math.abs(Math.abs(z)-L)<2.2)))continue;if(zn==='centro'&&Math.abs(z)<7.5&&Math.abs(x)>9)continue;if(y<0&&(Math.abs(z)<3.6||Math.abs(z)>5.6))continue;if(W.clear(x,z,q.t==='caja'?3.6:2.4,q.t==='caja'?2.8:y<0?1.6:2.4))b=[x,z];}
   if(b&&q.t==='caja'){W.B(b[0],0,b[1],2,.62,1.05,'madera',{tint:[.55,.5,.5]});for(const s of[-1,1])W.B(b[0]+s*.7,0,b[1],.12,.66,1.1,'metal',{nc:1,tint:[.35,.35,.42]});W.puestos.push({...q,x:b[0],y,z:b[1],zn});W.pop();continue;}
   if(b){const f=.95;W.B(b[0],0,b[1],f,.16,f,'piedra',{tint:[.8,.76,.7]});W.B(b[0],.16,b[1],f*.76,.66,f*.76,'metal',{tint:[.35,.35,.42]});W.B(b[0],.82,b[1],f*.94,.1,f*.94,'laton',{});W.puestos.push({...q,x:b[0],y,z:b[1],zn});}W.pop();}
- W.puestos.push({t:'forja',id:'forja',p:4000,x:-1,y:-4.6,z:-11.35,zn:'metro'});}
+ W.puestos.push({t:'forja',id:'forja',p:4000,x:-1,y:-4.6,z:-11.35,zn:'metro'});Tr.coloca(W);}
 
 // ---------- CORTINA DE NIEBLA ----------
 const NIEBLA=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{T:{value:0},K:{value:1},D:{value:new THREE.Vector2()}},
@@ -76,7 +78,7 @@ const otroSitio=g=>g.w.puestos.filter(q=>q.t==='caja'&&q!==g.z.caja.q&&g.z.abre.
 const saleArma=(z)=>{const L=Object.entries(SUERTE).filter(([k])=>!z.eq.includes(k));let a=Math.random()*L.reduce((s,[,v])=>s+v,0);for(const[k,v]of L)if((a-=v)<=0)return k;return L[0][0];};
 function cajaPaso(g,dt){const c=g.z.caja;if(c.sig&&c.st==='quieta'){if(c.sig!==c.q)cajaVa(g,c.sig);c.sig=null;}const ve=k=>{for(const i in c.ar)c.ar[i].visible=i===k;};c.ab=damp(c.ab,c.st==='quieta'?0:1,9,dt);c.tapa.rotation.x=-c.ab*1.75;c.luz.material.opacity=c.ab*.9;c.s.visible=c.st==='quieta';
   if(c.st==='gira'){c.t-=dt;const k=1-c.t/3.3;c.arm.visible=true;c.arm.position.y=.35+.75*Math.min(1,k*1.3);c.cam-=dt;if(c.cam<=0){c.cam=.05+k*k*.34;const L=Object.keys(SUERTE);let i;do i=pick(L);while(i===c.ve);ve(c.ve=i);}
-    if(c.t<=0){if(c.id==='calavera'){ve('calavera');c.st='huye';c.t=2.6;sfx.caja(1);if(c.aj)g.ui.toast('La caja se muda');else{g.z.oro+=c.q.p;g.ui.toast('La caja se muda · te devuelve los '+c.q.p+' de oro');}}else{ve(c.id);c.st='lista';c.t=10;if(WEAPONS[c.id].raro){sfx.charge();g.fx.lamp(v0.copy(c.o.position).setY(c.o.position.y+1.2),WEAPONS[c.id].haz,60);if(!c.aj)g.ui.toast('¡Arma especial! '+WEAPONS[c.id].name+' · '+WEAPONS[c.id].type);}else sfx.buy();if(c.aj)g.ui.toast('A '+g.riv.name+' le ha salido: '+WEAPONS[c.id].name);}}}
+    if(c.t<=0){if(c.id==='calavera'){ve('calavera');c.st='huye';c.t=2.6;sfx.caja(1);if(c.aj)g.ui.toast('La caja se muda');else{g.z.oro+=c.pag;g.ui.toast('La caja se muda · te devuelve los '+c.pag+' de oro');}}else{ve(c.id);c.st='lista';c.t=10;if(WEAPONS[c.id].raro){sfx.charge();g.fx.lamp(v0.copy(c.o.position).setY(c.o.position.y+1.2),WEAPONS[c.id].haz,60);if(!c.aj)g.ui.toast('¡Arma especial! '+WEAPONS[c.id].name+' · '+WEAPONS[c.id].type);}else sfx.buy();if(c.aj)g.ui.toast('A '+g.riv.name+' le ha salido: '+WEAPONS[c.id].name);}}}
   else if(c.st==='lista'){c.t-=dt;c.arm.position.y=.35+.75*clamp(c.t/6,0,1);if(c.t<=0){c.st='quieta';c.arm.visible=false;}}
   else if(c.st==='huye'){c.t-=dt;const k=1-c.t/2.6;c.arm.rotation.y+=dt*7;c.o.position.y=c.q.y+.62+k*k*k*22;if(c.t<=0){c.arm.visible=false;c.arm.rotation.y=0;if(c.aj){cajaVa(g,c.sig||c.q);c.sig=null;return;}const L=otroSitio(g);cajaVa(g,L.length?pick(L):c.q);if(g.net)net.manda({t:'zc',i:g.w.puestos.indexOf(c.q)});}}}
 function forjaNueva(g,q){const o=q.o=new THREE.Group();o.position.set(q.x,q.y,q.z);const A=new THREE.MeshStandardMaterial({color:'#c08a42',metalness:1,roughness:.3}),m=q.m=new THREE.Group();q.orbe=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:'#a98bff',toneMapped:false}));m.add(q.orbe);m.position.y=1.4;q.br=brillo('#a98bff',2);q.br.position.y=1.4;const s=letrero('La Forja','mejora tu arma','#c4adff');s.position.y=2.98;o.add(m,q.br,s);
@@ -101,7 +103,7 @@ function puestos(g){for(const q of g.w.puestos){if(q.t==='caja')continue;if(q.t=
     else if(q.t==='mun'){c='#8fd16a';m=municion();}
     else{c=q.t==='forja'?'#a98bff':MEJ[q.id].c;const M=new THREE.MeshBasicMaterial({color:c,toneMapped:false});m=new THREE.Group();m.add(new THREE.Mesh(q.t==='forja'?new THREE.OctahedronGeometry(.26):new THREE.IcosahedronGeometry(.19),M));for(let i=0;i<2;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(.32+i*.08,.014,6,32),new THREE.MeshStandardMaterial({color:'#c08a42',metalness:1,roughness:.3}));r.rotation.x=1+i;m.add(r);}}
     m.position.y=1.35;q.m=m;const s=letrero(q.t==='arma'?WEAPONS[q.id].name:q.t==='mun'?'Munición':MEJ[q.id].n,q.p+' ◈',c);s.position.y=2.2;
-    const h=new THREE.Mesh(new THREE.CylinderGeometry(.36,.46,q.y<0?3.6:7,16,1,true).translate(0,q.y<0?2.6:4.3,0),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{c:{value:new THREE.Color(c)}},vertexShader:'varying float y;void main(){y=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 c;varying float y;void main(){gl_FragColor=vec4(c,.2*pow(1.-y,1.6));}'}));
+    const h=new THREE.Mesh(new THREE.CylinderGeometry(.36,.46,q.y<0?3.6:7,16,1,true).translate(0,q.y<0?2.6:4.3,0),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{c:{value:new THREE.Color(c)}},vertexShader:'varying float y;void main(){y=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 c;varying float y;void main(){gl_FragColor=vec4(c,.12*pow(1.-y,1.6));}'}));
     const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:c,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.8}));gl.scale.setScalar(2.1);gl.position.y=1.35;o.add(m,s,h,gl);g.w.scene.add(o);}}
 
 const saca=(g,t)=>{const P=g.zPool||(g.zPool={}),l=P[t]||(P[t]=[]);let c=l.pop();if(!c){P.n=(P.n||0)+1;c=new Character('zombi',t==='normal'?P.n%4:0,t);c.zt=t;}if(c.root.parent!==g.w.scene)g.w.scene.add(c.root);return c;};
@@ -111,13 +113,13 @@ export const Z={
   // ---------- PARTIDA ----------
   start(g){g.trozos=[];Rar.empieza(g);for(const e of g.zvivos||[])if(e.ch)guarda(g,e.ch);g.zvivos=[];
     const z=g.z={ronda:0,por:0,total:0,pausa:1.2,cad:0,oro:500,tot:0,pag:0,abre:new Set(['centro']),per:{},niv:{},pot:{},suelta:[],eq:['p19'],t:0,cabeza:0,desde:0,campoT:0,id:0};
-    g.w.nodes.forEach(n=>{n.zn=zona(n.x,n.y,n.z);n.fq=0;});this.principal(g);cortinas(g);puestos(g);cajaNueva(g);Fa.empieza(g);
+    g.w.nodes.forEach(n=>{n.zn=zona(n.x,n.y,n.z);n.fq=0;});this.principal(g);cortinas(g);puestos(g);cajaNueva(g);Tr.empieza(g);Fa.empieza(g);
     z.sue=g.w.nodes.filter(n=>Math.abs(n.y)<.5||n.y<-4.3);
     const cs=[];for(const[t,k]of[['normal',14],['corredor',5],['bomba',3],['jefe',1]])for(let i=0;i<k;i++)cs.push(saca(g,t));for(const c of cs)guarda(g,c);
     g.p.team=0;if(g.riv)g.riv.team=0;g.p.slot=0;g.p.pot=null;},
   nace(g){const p=g.p,n=g.w.nodeAt(V(p.ni===2?1.6:0,0,9));p.pos.set(n.x,n.y+.05,n.z);p.yaw=0;p.max=100+(S.gear.includes('chaleco')?25:0);p.hp=p.max;},
   // caracteristicas de un arma con lo mejorado en la partida
-  arma(g,s,id){const z=g.z,n=z.niv[id]||0;if(n){s.dmg*=1+n*1.1;if(s.fuego)s.fuego*=1+n*1.1;s.mag=s.rocket?1:Math.ceil(s.mag*(1+n*.25));s.name=FORJADA[id]+' '+'★'.repeat(n);}if(z.per.manos)s.rel*=.5;return s;},
+  arma(g,s,id){const z=g.z,n=z.niv[id]||0;if(n){s.dmg*=1+n*1.1;if(s.fuego)s.fuego*=1+n*1.1;s.mag=s.rocket?1:Math.ceil(s.mag*(1+n*.25));s.name=FORJADA[id]+' '+'★'.repeat(n);}if(z.per.manos)s.rel*=.5;if(z.pot.rapido)s.rof*=1.35;return s;},
   // al recargar, las balas salen de la reserva
   mete(am,s){const n=Math.min(s.mag-am.n,am.r);am.n+=n;am.r-=n;},
   llena(g,i,cargador){const p=g.p,id=g.en(i),a=p.am[i];if(!a||!id)return;const s=g.est(id);a.r=reserva(s);if(cargador)a.n=s.mag;},
@@ -126,11 +128,11 @@ export const Z={
   // ---------- BUCLE ----------
   update(g,dt){const z=g.z,W=g.w,p=g.p,live=g.state==='play';z.t+=live?dt:0;
     for(const k in z.cort){const c=z.cort[k],u=c.mt.uniforms;u.T.value=g.t;if(c.fin){u.K.value-=dt*1.1;if(u.K.value<=0){for(const m of c.ms)m.removeFromParent();c.mt.dispose();delete z.cort[k];}}}
-    for(const q of W.puestos){if(q.t==='caja')continue;q.m.rotation.y+=dt*(q.t==='forja'&&z.forja?5:.9);q.m.position.y=1.35+Math.sin(g.t*1.7+q.x)*.05;if(q.t==='forja')forjaPaso(g,q,dt);}cajaPaso(g,dt);Fa.paso(g,dt);
+    for(const q of W.puestos){if(q.t==='caja')continue;q.m.rotation.y+=dt*(q.t==='forja'&&z.forja?5:.9);q.m.position.y=1.35+Math.sin(g.t*1.7+q.x)*.05;if(q.t==='forja')forjaPaso(g,q,dt);}cajaPaso(g,dt);Tr.paso(g,dt);Tr.recarga(g);Fa.paso(g,dt);
     // cadaveres: se hunden y vuelven a la reserva
     for(let i=g.ents.length;i--;){const e=g.ents[i];if(e.z&&!e.alive&&e.mt>3.4){guarda(g,e.ch);g.ents.splice(i,1);}}
     Mu.paso(g,dt);Rar.paso(g,dt);g.zvivos=g.ents.filter(e=>e.z);const viv=z.vivos=g.zvivos.filter(e=>e.alive);z.jefe=viv.find(e=>e.jefe)||null;
-    for(let i=z.suelta.length;i--;)this.potencia(g,z.suelta[i],i,dt);for(const k in z.pot){z.pot[k]-=dt;if(z.pot[k]<=0)delete z.pot[k];}
+    for(let i=z.suelta.length;i--;)this.potencia(g,z.suelta[i],i,dt);for(const k in z.pot){z.pot[k]-=dt;if(z.pot[k]<=0){delete z.pot[k];if(k==='rapido')p.st=g.est(p.id);}}
     if(!live)return;
     if(g.net){
       if(!net.host){this.mira(g);Co.ayuda(g,dt);return;}
@@ -212,12 +214,12 @@ export const Z={
   temblor(g,e){const p=g.p,d=p.pos.distanceTo(e.pos);v0.copy(e.pos);sfx.boom(v0);g.fx.lamp(v1.copy(e.pos).setY(e.pos.y+1),'#ff5a30',70);for(let i=0;i<34;i++){const a=i/34*PI*2;g.fx.smoke.add(e.pos.x+Math.cos(a),e.pos.y+.2,e.pos.z+Math.sin(a),Math.cos(a)*9,.7,Math.sin(a)*9,.42,.36,.32,.6,rand(.7,1.1),.8,0,1);if(i%2)g.fx.spark.add(e.pos.x+Math.cos(a),e.pos.y+.2,e.pos.z+Math.sin(a),Math.cos(a)*12,1,Math.sin(a)*12,2.4,.7,.2,1,.1,.5,3);}
         p.shake=Math.min(2.2,p.shake+Math.max(0,1.8-d*.12));},
   // ---------- DAÑO Y ORO ----------
-  golpe(g,e,q,by,s){const z=g.z;if(e.frio>=1&&!e.jefe)return e.hp+1;if(by!==g.p)return q;if(s.fuego)q*=1+z.ronda*.06;if(s.rocket||s.virote||s.name==='Granada'||s.name==='Explosión')q*=1.6+z.ronda*.22;if(s.name==='Guantelete')q=Math.max(q,e.jefe?200:q*(1+z.ronda*.06));if(z.pot.golpe&&!e.jefe)q=Math.max(q,e.hp+1);return q;},
+  golpe(g,e,q,by,s,head){const z=g.z;if(e.frio>=1&&!e.jefe)return e.hp+1;if(by!==g.p)return q;if(!s.trampa){if(!s.llama&&!(z.golT>g.t)){z.golT=g.t+.06;this.paga(g,10);}if(z.per.doble)q*=1.33;if(head&&z.per.punteria)q*=1.5;}if(s.fuego)q*=1+z.ronda*.06;if(s.rocket||s.virote||s.name==='Granada'||s.name==='Explosión')q*=1.6+z.ronda*.22;if(s.name==='Guantelete')q=Math.max(q,e.jefe?200:q*(1+z.ronda*.06));if(z.pot.golpe&&!e.jefe)q=Math.max(q,e.hp+1);return q;},
   paga(g,n){const z=g.z;if(z.pot.oro)n*=2;n=Math.round(n);z.oro+=n;z.tot+=n;g.p.gold+=n;return n;},
   // a tu cuenta pasa la decima parte de lo ganado en la partida
   cobra(g){const z=g.z;if(!z)return;const n=Math.round(z.tot*.1);if(n===z.pag)return;S.gold+=n-z.pag;z.pag=n;save();},
   muere(g,e,by,head,s){const z=g.z,p=g.p;e.mt=0;Rar.muere(g,e,by,s);g.zfue.add(e.ni);if(by?.rem)by.k++;sfx.zombi(e.pos,3);
-    if(by===p){p.k++;S.st.k++;p.multi=g.t-p.lastK<3?p.multi+1:1;p.lastK=g.t;if(head){p.hs++;S.st.h++;}const n=this.paga(g,e.jefe?1500:head?110:70);g.ui.killed(e,head,n,{multi:e.jefe?1:p.multi>4&&p.multi%5===0?9:1,streak:0});if(e.jefe){save();sfx.horn(true);}}
+    if(by===p){p.k++;S.st.k++;p.multi=g.t-p.lastK<3?p.multi+1:1;p.lastK=g.t;if(head){p.hs++;S.st.h++;}const n=this.paga(g,e.jefe?1500:head?100:60);g.ui.killed(e,head,n,{multi:e.jefe?1:p.multi>4&&p.multi%5===0?9:1,streak:0});if(e.jefe){save();sfx.horn(true);}}
     if(e.z==='bomba')g.nades.push({z:1,m:new THREE.Group(),p:V(e.pos.x,e.pos.y+.9,e.pos.z),v:V(),by:by===p||by?.rem?by:e,t:.18,s:{dmg:by===p?120:115,name:by===p?'Explosión':'Zombi explosivo'}});
     if(e.aj)return;z.sin=(z.sin||0)+1;if(e.jefe||((by===p||by?.rem)&&Math.random()<.028)||z.sin>38){z.sin=0;this.suelta(g,e.pos,e.jefe?'carga':pick(Object.keys(POT)));}},
   salva(g,p){const z=g.z;if(!p.player||!z.per.otra)return false;delete z.per.otra;p.hp=p.max*.6;p.prot=2.5;sfx.charge();g.fx.lamp(g.cam.position,'#3f86ff',60);g.ui.toast('Segunda vida · te levantas');if(g.net&&!net.host)net.manda({t:'zv'});else this.aparta(g,p);return true;},
@@ -227,7 +229,7 @@ export const Z={
   potencia(g,o,i,dt){const z=g.z,p=g.p;o.t-=dt;o.m.children[0].rotation.y+=dt*2.4;o.m.visible=o.t>5||Math.sin(o.t*14)>-.3;const co=p.alive&&Math.hypot(o.m.position.x-p.pos.x,o.m.position.z-p.pos.z)<1.5&&Math.abs(o.m.position.y-p.pos.y-.9)<1.8;if(!co&&o.t>0)return;if(!co){o.m.removeFromParent();z.suelta.splice(i,1);return;}if(g.net)net.manda({t:'zp',n:o.n});this.recoge(g,i,p);},
   // el premio vale para los dos, lo coja quien lo coja
   recoge(g,i,quien){const z=g.z,p=g.p,o=z.suelta[i];o.m.removeFromParent();z.suelta.splice(i,1);
-    sfx.buy();g.ui.toast(POT[o.k].n);if(POT[o.k].s)z.pot[o.k]=POT[o.k].s;
+    sfx.buy();g.ui.toast(POT[o.k].n);if(POT[o.k].s)z.pot[o.k]=POT[o.k].s;if(o.k==='rapido')p.st=g.est(p.id);
     if(o.k==='carga'){p.nades=S.gear.includes('granadas4')?4:2;p.cohetes=Math.max(p.cohetes,4);p.charge=100;if(p.alive)p.hp=p.max;p.am.forEach((a,i)=>this.llena(g,i,true));p.reload=0;g.ui.ammo(p);}
     if(o.k==='bomba'){
       const targets=g.ents.filter(e=>e.z&&e.alive);
@@ -243,19 +245,21 @@ export const Z={
   },
   // ---------- COMPRAS ----------
   mira(g){const z=g.z,p=g.p;let b=null,bd=2.3;for(const q of g.w.puestos){if(q.t==='caja'&&z.caja.q!==q)continue;const d=Math.hypot(q.x-p.pos.x,q.z-p.pos.z);if(d<bd&&Math.abs(q.y-p.pos.y)<1.5){bd=d;b=q;}}
+    if(!b)b=Tr.cerca(g);
     if(!b)for(const[k,q]of Object.entries(ZONAS)){if(z.abre.has(k)||p.pos.y<-1)continue;if(k==='metro'){if(p.pos.y<1.2&&BOCAS.some(([a,c,e,f])=>p.pos.x>a-1.6&&p.pos.x<c+1.6&&p.pos.z>e-1.4&&p.pos.z<f+1.4))b={t:'zona',id:k,p:q.p};}
       else{const x=p.pos.x*q.x,y=p.pos.z*q.z;if(x>L-2.3&&y>L-2.3&&Math.min(Math.abs(x-L),Math.abs(y-L))<2.4)b={t:'zona',id:k,p:q.p};}}
     z.cerca=b;z.txt=b?this.texto(g,b):null;},
-  precio(g,b){const z=g.z,n=z.niv[b.t==='arma'?b.id:g.p.id]||0;if(b.t==='arma'&&z.eq.includes(b.id))return Math.round(b.p/20)*10*(1+n);if(b.t==='mun')return b.p*(1+n)*(g.p.st.raro||g.p.st.rocket?3:1);return b.t==='forja'?b.p*(1+n):b.p;},
-  texto(g,b){const z=g.z,p=g.p;if(b.t==='zona')return['Abrir '+ZONAS[b.id].n,b.p];const coger=id=>`Coger ${WEAPONS[id].name}`+(z.eq.length<2?'':` (cambia tu ${WEAPONS[p.id].name})`);if(b.t==='mun')return this.falta(g)?['Munición para '+WEAPONS[p.id].name,this.precio(g,b)]:['Tienes toda la munición de '+WEAPONS[p.id].name,0];
+  precio(g,b){const z=g.z;if(b.t==='caja')return z.pot.rebajas?10:b.p;const n=z.niv[b.t==='arma'?b.id:g.p.id]||0;if(b.t==='arma'&&z.eq.includes(b.id))return Math.round(b.p/20)*10*(1+n);if(b.t==='mun')return b.p*(1+n)*(g.p.st.raro||g.p.st.rocket?3:1);return b.t==='forja'?b.p*(1+n):b.p;},
+  texto(g,b){const z=g.z,p=g.p;if(b.t==='trampa')return Tr.texto(g,b);if(b.t==='zona')return['Abrir '+ZONAS[b.id].n,b.p];const coger=id=>`Coger ${WEAPONS[id].name}`+(z.eq.length<2?'':` (cambia tu ${WEAPONS[p.id].name})`);if(b.t==='mun')return this.falta(g)?['Munición para '+WEAPONS[p.id].name,this.precio(g,b)]:['Tienes toda la munición de '+WEAPONS[p.id].name,0];
     if(b.t==='arma'){if(!z.eq.includes(b.id))return[coger(b.id),b.p];if(p.id!==b.id)return['Saca '+WEAPONS[b.id].name+' para comprarle munición',0];return this.falta(g)?['Munición para '+WEAPONS[b.id].name,this.precio(g,b)]:['Tienes toda la munición de '+WEAPONS[b.id].name,0];}
-    if(b.t==='caja'){const c=z.caja;return c.st==='quieta'?['Abrir la caja misteriosa',b.p]:c.st==='lista'?z.eq.includes(c.id)?['Ya llevas '+WEAPONS[c.id].name,0]:[coger(c.id),0,1]:[c.st==='gira'?'A ver qué te toca…':'¡Se la lleva la calavera!',0];}
+    if(b.t==='caja'){const c=z.caja;return c.st==='quieta'?['Abrir la caja misteriosa',this.precio(g,b)]:c.st==='lista'?z.eq.includes(c.id)?['Ya llevas '+WEAPONS[c.id].name,0]:[coger(c.id),0,1]:[c.st==='gira'?'A ver qué te toca…':'¡Se la lleva la calavera!',0];}
     if(b.t==='mej')return z.per[b.id]?['Ya tienes '+MEJ[b.id].n,0]:[MEJ[b.id].n+': '+MEJ[b.id].d,b.p];if(z.forja)return['La Forja está trabajando…',0];const n=z.niv[p.id]||0;return n>=3?['Tu arma ya está al máximo',0]:[`Mejorar ${WEAPONS[p.id].name} a nivel ${n+1}: más daño y cargador`,this.precio(g,b)];},
   usa(g){const z=g.z,p=g.p,b=z.cerca;if(!b||!p.alive||g.state!=='play')return;const[,c,li]=this.texto(g,b);if(!c&&!li)return;if(z.oro<c){sfx.ui(2);g.ui.toast(`Te faltan ${c-z.oro} de oro`);return;}z.oro-=c;if(b.t!=='caja')sfx.buy();
-    if(b.t==='zona'){this.abre(g,b.id);if(g.net)net.manda({t:'za',k:b.id});}
+    if(b.t==='trampa')Tr.enciende(g,b.i,true);
+    else if(b.t==='zona'){this.abre(g,b.id);if(g.net)net.manda({t:'za',k:b.id});}
     else if(b.t==='mun'||b.t==='arma'&&z.eq.includes(b.id)){this.llena(g,p.slot);p.cohetes=Math.max(p.cohetes,4);g.ui.toast('Munición llena');}
     else if(b.t==='arma')this.coge(g,b.id);
-    else if(b.t==='caja'){const k=z.caja;if(k.st==='lista'){this.vacia(g);if(g.net)net.manda({t:'zt'});sfx.buy();this.coge(g,k.id);}else{k.usos++;this.gira(g,k.usos>k.lim&&otroSitio(g).length?'calavera':saleArma(z),false);if(g.net)net.manda({t:'zq',id:k.id});}}
+    else if(b.t==='caja'){const k=z.caja;if(k.st==='lista'){this.vacia(g);if(g.net)net.manda({t:'zt'});sfx.buy();this.coge(g,k.id);}else{k.usos++;k.pag=c;this.gira(g,k.usos>k.lim&&otroSitio(g).length?'calavera':saleArma(z),false);if(g.net)net.manda({t:'zq',id:k.id});}}
     else if(b.t==='mej'){z.per[b.id]=1;if(b.id==='vida'){p.max+=75;p.hp=p.max;}if(b.id==='manos')g.equip();g.ui.toast(MEJ[b.id].n);}
     else{this.funde(g,p.id,false);if(g.net)net.manda({t:'zw',id:p.id});}
     g.ui.weapon(p);this.mira(g);},

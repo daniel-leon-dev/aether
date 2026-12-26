@@ -10,7 +10,7 @@ import {ARENAS,ARMAS,RONDAS,uno} from './duelobot.js';
 import {PRUEBAS,OP,ops,recs,C as CT} from './campo.js';
 import {MAPS,ZOM,TIRO} from './maps.js';
 import {sfx,setVol} from './audio.js';
-import {MEJ} from './zombis.js';
+import {MEJ,POT} from './zombis.js';
 import {Ra,RACHAS} from './rachas.js';
 import {net,FUERA,MODOS,mapasDe,EQ,tengo} from './duelo.js';
 import {atraviesa} from './materiales.js';
@@ -272,7 +272,7 @@ export class UI{
   zom(g,set){const z=g.z,p=g.p,n=z.por+(z.vivos?.length||0);set('a',z.ronda,v=>$('#s0').innerHTML=v+'<small>Ronda</small>');set('t',z.pausa>0?'·'+Math.ceil(z.pausa):n,v=>$('#tm b').textContent=String(v).replace('·',''));set('l',z.pausa>0,v=>$('#tm small').textContent=v?'Siguiente ronda en':'Zombis que quedan');set('b',p.k,v=>$('#s1').innerHTML=v+'<small>Bajas</small>');
     set('zp',z.txt&&g.state==='play'&&p.alive?z.txt[0]+'|'+z.txt[1]+'|'+(z.oro>=z.txt[1])+'|'+(z.txt[2]?1:''):'',v=>{const e=$('#zp');e.style.display=v?'block':'none';if(!v)return;const[a,b,c,li]=v.split('|');e.innerHTML=+b?`<kbd>F</kbd>${a}<b class="${c==='true'?'':'no'}">${$$(+b)}</b>`:li?`<kbd>F</kbd>${a}`:a;});
     set('zb',z.jefe?Math.max(0,z.jefe.hp/z.jefe.max).toFixed(3):'',v=>{$('#zb').style.display=v?'block':'none';if(v)$('#zb i').style.transform=`scaleX(${v})`;});
-    set('zx',Object.keys(z.per).join()+'/'+Object.entries(z.pot).map(([k,v])=>k+Math.ceil(v)).join(),()=>{$('#zx').innerHTML=Object.entries(z.pot).map(([k,v])=>`<div class="po">${k==='oro'?'Oro doble':'Un solo golpe'} ${Math.ceil(v)}</div>`).join('')+Object.keys(z.per).map(k=>`<div><i style="background:${MEJ[k].c}"></i>${MEJ[k].n}</div>`).join('');});}
+    set('zx',Object.keys(z.per).join()+'/'+Object.entries(z.pot).map(([k,v])=>k+Math.ceil(v)).join(),()=>{$('#zx').innerHTML=Object.entries(z.pot).map(([k,v])=>`<div class="po">${POT[k].n} ${Math.ceil(v)}</div>`).join('')+Object.keys(z.per).map(k=>`<div><i style="background:${MEJ[k].c}"></i>${MEJ[k].n}</div>`).join('');});}
   miniMap(){const g=this.g,w=g.w,s=5,c=document.createElement('canvas'),H=w.half;c.width=H.x*2*s;c.height=H.z*2*s;const x=c.getContext('2d');x.fillStyle='#111a2ecc';x.fillRect(0,0,c.width,c.height);for(const b of [...w.boxes].sort((a,b)=>a.y1-b.y1)){if(b.y1<.6||b.y0>4||b.y1>25)continue;x.fillStyle=b.y0>2?'#ffffff14':b.y1>2.5?'#7f8db0':'#4b5877';x.fillRect((b.x0+H.x)*s,(b.z0+H.z)*s,(b.x1-b.x0)*s,(b.z1-b.z0)*s);}if(g.z){x.fillStyle='#4a48c8a0';for(const[k,a,b]of[['no',0,0],['ne',1,0],['se',1,1],['so',0,1]])if(!g.z.abre.has(k))x.fillRect(a?(H.x+8)*s:0,b?(H.z+8)*s:0,(H.x-8)*s,(H.z-8)*s);}this.mm=c;this.ms=s;}
   replay(clip){
     const hud=$('#hud'),panel=$('#killcam');
