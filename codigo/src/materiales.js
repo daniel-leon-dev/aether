@@ -14,11 +14,11 @@ export const freno = (b, grosor) => {
 };
 
 const CLASE = {pistolas:.22,escopetas:.16,subfusiles:.36,asalto:.8,ligeras:1.15,'precisión':1.6};
-const PROPIA = {aether:.85,vectra:.3,cobra:.45,coyote:.45,ascua:.32,scar:1,caldera:.9,eclipse:4,coloso:2,pulsar:.45};
+const PROPIA = {aether:.85,vectra:.3,cobra:.45,scar:1,eclipse:5.2,pulsar:.45};
 export function potencia(s) {
   if(s.rocket || s.virote || s.llama)return 0;
-  // las piezas que atraviesan rivales tambien ayudan con las paredes
-  return (PROPIA[s.id] ?? CLASE[s.cls] ?? 0)*(s.perf ? 1.3 : 1);
+  // las piezas que atraviesan rivales tambien ayudan con las paredes. Los de precision ya lo llevan de serie
+  return (PROPIA[s.id] ?? CLASE[s.cls] ?? 0)*(s.perf && s.cls!=='precisión' ? 1.3 : 1);
 }
 // lo que conserva del daño: del 85 % si apenas la frena al 35 % si sale justa
 export const conserva = (gasto, tenia) => .35+.5*(1-gasto/tenia);

@@ -41,7 +41,7 @@ export const C={
   start(g){const W=g.w;g.campo={modo:'libre'};g.state='play';
     for(const[z,t]of[[10,'10 m'],[0,'20 m'],[-10,'30 m']]){letrero(W,t,-14.1,1.6,z,.7,PI/2);letrero(W,t,13.9,1.6,z,.7,-PI/2);}
     letrero(W,'Muro de la ráfaga',19.4,4.4,10.03,.5);letrero(W,'10 m',22.3,.6,19.9,.4);letrero(W,'20 m',22.3,.6,29.9,.4);letrero(W,'F  elegir prueba',0,3.2,17.5,.42);
-    for(let i=0;i<10;i++){const e={tiro:true,name:'Bot',bi:i,wid:'arc6',pos:V(0,-50,0),vel:V(),yaw:PI,pitch:0,r:.34,h:1.8,hp:150,max:150,team:-1,k:0,d:0,s:0,hs:0,gold:0,alive:false,prot:0,dmgBy:new Map(),st:stats('arc6'),ch:new Character('sol',i,-1),gy:-50,fin:0};e.ch.setGun(makeWeapon('arc6',{},true));e.ch.root.visible=false;W.scene.add(e.ch.root);g.ents.push(e);}
+    for(let i=0;i<10;i++){const e={tiro:true,name:'Bot',bi:i,wid:'m4a1',pos:V(0,-50,0),vel:V(),yaw:PI,pitch:0,r:.34,h:1.8,hp:150,max:150,team:-1,k:0,d:0,s:0,hs:0,gold:0,alive:false,prot:0,dmgBy:new Map(),st:stats('m4a1'),ch:new Character('sol',i,-1),gy:-50,fin:0};e.ch.setGun(makeWeapon('m4a1',{},true));e.ch.root.visible=false;W.scene.add(e.ch.root);g.ents.push(e);}
     this.modo(g,'libre');},
   nace:()=>({x:0,y:0,z:LINEA+1.5}),
   modo(g,m){const c=g.campo,P=PRUEBAS[m];Object.assign(c,{modo:m,P,fase:P?'cuenta':'va',cd:P?3:0,t:0,k:0,cab:0,tiros:0,dados:0,sale:0,hueco:0,sig:0,suma:0,sh:false});for(const e of g.ents)if(e.tiro)this.quita(e);

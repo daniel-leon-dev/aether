@@ -31,7 +31,7 @@ export const BOCAS=[[-29,-24.8,-5.9,-3.3],[12,16.2,-5.9,-3.3],[-16.2,-12,3.3,5.9
 export const PUESTOS=[
  {t:'arma',id:'vibora',p:600,x:-5,z:-13},{t:'arma',id:'trueno',p:900,x:5,z:13},
  {t:'arma',id:'ak47',p:1400,x:-12,z:-27},{t:'mej',id:'vida',p:2000,x:-30,z:-24},
- {t:'arma',id:'arc6',p:1600,x:12,z:-27},{t:'mej',id:'pies',p:1500,x:22,z:-21},
+ {t:'arma',id:'m4a1',p:1600,x:12,z:-27},{t:'mej',id:'pies',p:1500,x:22,z:-21},
  {t:'arma',id:'m250',p:2500,x:12,z:27},{t:'mej',id:'manos',p:2000,x:30,z:24},
  {t:'arma',id:'halcon',p:1800,x:-12,z:27},{t:'mej',id:'otra',p:2500,x:-22,z:21},
  {t:'arma',id:'rpg',p:4000,x:13,y:-4.6,z:4.4},
@@ -40,10 +40,10 @@ export const PUESTOS=[
  // sitios de la caja misteriosa: empieza en el primero y se va mudando por los barrios abiertos
  {t:'caja',id:'caja',p:950,x:-5.5,z:11},{t:'caja',id:'caja',p:950,x:-22,z:-28},{t:'caja',id:'caja',p:950,x:28,z:-22},{t:'caja',id:'caja',p:950,x:22,z:28},{t:'caja',id:'caja',p:950,x:-28,z:22}];
 // lo que puede salir de la caja y lo facil que es
-const SUERTE={cobra:1,vibora:.8,px90:1.3,trueno:1,ak47:1.2,arc6:1.2,halcon:1,boreal:.9,m250:.9,rpg:.7,aether:.45,vectra:.55,gemelas:.9,ballesta:.8,dragon:.8,eclipse:.22,ciclon:.2,mp5:.6,m4a1:.6,scar:.6,spas:.6,interv:.4,pulsar:.45,mandibula:.22,rompehielos:.5,
+const SUERTE={cobra:1,vibora:.8,px90:1.3,trueno:1,ak47:1.2,halcon:1,m250:.9,rpg:.7,aether:.45,vectra:.55,gemelas:.9,ballesta:.8,dragon:.8,eclipse:.22,ciclon:.2,m4a1:1.2,scar:.6,interv:.4,awp:.7,llanero:.6,pulsar:.45,mandibula:.22,
  centella:.3,vendaval:.35,escarcha:.35,abismo:.3,menguante:.35};
 // nombre de cada arma cuando pasa por La Forja
-const FORJADA={p19:'Última Palabra',cobra:'Basilisco',vibora:'Nido de Víboras',px90:'Avispero',trueno:'Tormenta 12',ak47:'Martillo Rojo',arc6:'Arcángel',halcon:'Ojo del Cielo',boreal:'Aurora .338',m250:'Cronos',rpg:'Fin del Mundo',aether:'AETHER Ω',vectra:'VECTRA Ω',gemelas:'Juicio Doble',ballesta:'Supernova',dragon:'Infierno',eclipse:'Eclipse Total',ciclon:'Ojo del Huracán',mp5:'Enjambre',m4a1:'Rompecráneos',scar:'Duna Roja',spas:'Portazo',interv:'Punto Final',pulsar:'Supernova Violeta',mandibula:'Quijada de Hierro',rompehielos:'Glaciar',centella:'Tormenta Perfecta',vendaval:'Huracán',escarcha:'Cero Absoluto',abismo:'Horizonte Final',menguante:'Liliput'};
+const FORJADA={p19:'Última Palabra',cobra:'Basilisco',vibora:'Nido de Víboras',px90:'Avispero',trueno:'Tormenta 12',ak47:'Martillo Rojo',halcon:'Ojo del Cielo',m250:'Cronos',rpg:'Fin del Mundo',aether:'AETHER Ω',vectra:'VECTRA Ω',gemelas:'Juicio Doble',ballesta:'Supernova',dragon:'Infierno',eclipse:'Eclipse Total',ciclon:'Ojo del Huracán',m4a1:'Rompecráneos',scar:'Duna Roja',interv:'Punto Final',awp:'Aurora',llanero:'Forajido',pulsar:'Supernova Violeta',mandibula:'Quijada de Hierro',centella:'Tormenta Perfecta',vendaval:'Huracán',escarcha:'Cero Absoluto',abismo:'Horizonte Final',menguante:'Liliput'};
 export const MEJ={vida:{n:'Vida extra',d:'+75 de vida',c:'#ff5a4a'},pies:{n:'Piernas ligeras',d:'corres un 14 % más',c:'#ffd24a'},manos:{n:'Manos rápidas',d:'recargas el doble de rápido',c:'#5ae08a'},otra:{n:'Segunda vida',d:'te levanta una vez',c:'#6db4ff'},doble:{n:'Doble impacto',d:'un 33 % más de daño',c:'#ff9a3a'},punteria:{n:'Puntería mortal',d:'la cabeza duele un 50 % más',c:'#ff6ad0'},chispa:{n:'Recarga eléctrica',d:'al recargar sueltas una descarga',c:'#7ff0ff'}};
 // municion de reserva: cargadores que llevas aparte del puesto. Las especiales traen la suya (res)
 const CARGAS={pistolas:9,subfusiles:7,escopetas:7,asalto:7,'precisión':8,ligeras:3,fuego:3,lanzadores:20,firma:7};
