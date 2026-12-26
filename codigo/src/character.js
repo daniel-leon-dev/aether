@@ -1,4 +1,4 @@
-import {THREE,clamp,lerp,rng} from './util.js';
+import {THREE,smooth,clamp,lerp,rng} from './util.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {canvasTex,glowTex} from './textures.js';
 import {acabar,ocluye,proyecta} from './acabados.js';
@@ -222,7 +222,7 @@ export class Character{
     this.root=new THREE.Group();this.bones={};const list=[];for(const n of BN){const o=new THREE.Bone(),[p,x,y,z]=J[n];o.name=n;this.bones[n]=o;list.push(o);if(p){const q=J[p];o.position.set(x-q[1],y-q[2],z-q[3]);this.bones[p].add(o);}else o.position.set(x,y,z);o.userData.r=o.position.clone();}
     const inv=BN.map(n=>new THREE.Matrix4().makeTranslation(-J[n][1],-J[n][2],-J[n][3])),sk=new THREE.Skeleton(list,inv);this.body=new THREE.Group();this.body.add(this.bones.hips);this.root.add(this.body);this.meshes=[];
     for(const{m,g}of parts){const s=new THREE.SkinnedMesh(g,gm(kind==='sol'&&MAT[m+'S']?m+'S':m));s.userData.keep=1;s.boundingSphere=g.boundingSphere;s.bind(sk,new THREE.Matrix4());s.castShadow=false;this.body.add(s);this.meshes.push(s);}
-    this.sk=sk;this.key=key;this.ph0=Math.random()*9;this.gun=null;this.gh=new THREE.Group();this.body.add(this.gh);this.ph=Math.random()*6;this.t=Math.random()*9;this.dead=0;this.kick=0;this.kind=kind;this.crouch=0;this.speed=0;this.hy=0;this.air=0;
+    this.sk=sk;this.key=key;this.ph0=Math.random()*9;this.gun=null;this.gh=new THREE.Group();this.body.add(this.gh);this.ph=Math.random()*6;this.t=Math.random()*9;this.dead=0;this.kick=0;this.tiro=0;this.kind=kind;this.crouch=0;this.speed=0;this.hy=0;this.air=0;
     if(kind==='nomad'){const o=this.orb=new THREE.Group(),G=new THREE.MeshStandardMaterial({color:'#b98440',metalness:1,roughness:.3});o.add(new THREE.Mesh(new THREE.SphereGeometry(.05,16,12),new THREE.MeshStandardMaterial({color:'#20222c',metalness:.9,roughness:.3})),new THREE.Mesh(new THREE.TorusGeometry(.05,.008,6,24),G),new THREE.Mesh(new THREE.TorusGeometry(.1,.0035,6,36),G),new THREE.Mesh(new THREE.TorusGeometry(.125,.0025,6,36),G));o.children[3].rotation.x=1.2;const c=new THREE.Mesh(new THREE.SphereGeometry(.024,12,10),new THREE.MeshBasicMaterial({color:'#6db4ff',toneMapped:false}));c.position.z=-.036;o.add(c);const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#2f7bff',blending:THREE.AdditiveBlending,depthWrite:false,opacity:.6}));h.scale.setScalar(.3);o.add(h);this.root.add(o);o.traverse(x=>x.userData.keep=1);}
   }
   // marca a este personaje como enemigo del jugador
@@ -319,12 +319,16 @@ export class Character{
     for(const[q,o]of[['R',0],['L',PI]]){const a=Math.sin(ph+o),c=Math.cos(ph+o);const st=q==='R'?-.05:.08;B['th'+q].rotation.set((a*.78*m+m*.1+st)*(1-air)+cr*1.25+air*(q==='R'?.7:.15),0,(q==='R'?1:-1)*.05*(1+cr*2));B['sh'+q].rotation.x=-(Math.max(0,c)*1.25*m+.1*m+.06)*(1-air)-cr*(1.75-Math.max(0,c)*.0)-air*.9;B['ft'+q].rotation.x=-(B['th'+q].rotation.x+B['sh'+q].rotation.x)*.75+B.hips.rotation.x*-.4;}
     const br=Math.sin(this.t*1.8)*.012,pi=clamp(s.pitch,-1.1,1.1);B.spine.rotation.set(-cr*.12+m*.02*dir,-this.hy*.55,0);B.chest.rotation.set(pi*.45+br-.05,-this.hy*.45-.22,-Math.sin(ph)*.03*m);B.neck.rotation.set(pi*.25,.12,0);B.head.rotation.set(pi*.2+.06,.1,-.06);
     const cl=.12+m*.62*(fw>0?1:.2)+Math.sin(this.t*2.3+this.ph)*.05;B.c0.rotation.set(-cl*.5-cr*.5,0,0);B.c1.rotation.set(-cl*.45+Math.sin(ph*2)*.09*m,0,Math.sin(this.t*2)*.05);B.c2.rotation.set(-cl*.4+Math.sin(ph*2-1)*.16*m,0,Math.sin(this.t*2-1)*.07);
-    this.kick=Math.max(0,this.kick-dt*9);R.updateMatrixWorld(true);
+    this.kick=Math.max(0,this.kick-dt*9);this.tiro=Math.max(0,this.tiro-dt*2);R.updateMatrixWorld(true);
     // arma y brazos
     const g=this.gun;if(g){const u=g.userData,pist=u.a.muzzle[0]<.26;B.chest.getWorldPosition(v0);this.body.worldToLocal(v0);const rl=s.reload?Math.sin(clamp(s.reload,0,1)*PI):0,run=s.sprint?1:0;this.run=lerp(this.run||0,run,1-Math.exp(-9*dt));const rr=this.run;
       this.gh.position.set(v0.x+.1-rr*.05,v0.y+(pist?.17:.1)-rr*.14-rl*.05,v0.z-(pist?.42:.27)+this.kick*.04+rr*.08);this.gh.position.y+=pi*.28;this.gh.position.z+=Math.abs(pi)*.06;this.gh.rotation.set(pi+rl*.35-rr*.35,rr*.75,rl*.25,'YXZ');
       if(s.menu){this.gh.position.set(.13,v0.y-.12,v0.z-.24);this.gh.rotation.set(.32,.95,-.12,'YXZ');}
-      this.gh.updateMatrix();const T=v=>v.clone().applyMatrix4(this.gh.matrix);const gr=T(u.grip),fo=T(u.fore);if(rl>0){fo.y-=rl*.14;fo.z+=rl*.12;}
+      // cuchillo en mano: el brazo se arma por detras de la cabeza, suelta y acompaña hacia abajo; la otra mano queda libre
+      const filo=u.id==='filo',mano1=filo||u.id==='cuchillo';
+      if(filo){const k=this.tiro>0?1-this.tiro:1,ar=smooth(k/.2)*(1-smooth((k-.22)/.12)),go=smooth((k-.22)/.14)*(1-smooth((k-.5)/.45));
+        this.gh.position.x+=ar*.12-go*.2;this.gh.position.y+=ar*.34-go*.12;this.gh.position.z+=ar*.42-go*.16;this.gh.rotation.x+=ar*.9-go*1.3;g.visible=k<.26||k>.72;}
+      this.gh.updateMatrix();const T=v=>v.clone().applyMatrix4(this.gh.matrix);const gr=T(u.grip),fo=T(u.fore);if(rl>0){fo.y-=rl*.14;fo.z+=rl*.12;}if(mano1&&!s.menu)fo.set(v0.x-.25,v0.y-.22,v0.z-.26);
       gr.z+=.02;this.ik('uaR','faR','haR',gr,v3.set(.75,-.65,.35).clone());fo.y-=.03;this.ik('uaL','faL','haL',fo,v3.set(-.6,-.8,.1).clone());}
     else for(const[q,o,x]of[['R',PI,1],['L',0,-1]]){B['ua'+q].rotation.set(Math.sin(ph+o)*.6*m,0,x*.12);B['fa'+q].rotation.set(.25+m*.7,0,0);}
     if(s.zom&&!s.dead&&!s.rastra)this.zombi(s,ph,m);

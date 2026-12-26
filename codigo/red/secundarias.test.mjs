@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {THREE} from '../src/util.js';
 import {stats,danoImpacto,canAttach} from '../src/weapons.js';
 globalThis.location={protocol:'file:'};
-const {Game}=await import('../src/game.js');
+const {Game,danoFilo}=await import('../src/game.js');
 const {D}=await import('../src/duelo.js');
 
 test('las tres secundarias tienen funciones distintas en ambos modos',()=>{
@@ -14,7 +14,7 @@ test('las tres secundarias tienen funciones distintas en ambos modos',()=>{
     assert.ok(filo.sup&&filo.hoja&&filo.mag===3&&filo.slot===2);
     assert.ok(!canAttach('filo','optic')&&!canAttach('posta','carg'));
     const vida=val?150:75;
-    assert.ok(danoImpacto(filo,8,'head')>=vida&&danoImpacto(filo,8,'body')<vida);
+    assert.ok(['head','body','leg'].every(z=>danoImpacto(filo,8,z)>=vida));
     assert.ok(posta.slot===2&&posta.mag===2&&posta.pel*danoImpacto(posta,3,'body')>=vida);
     assert.ok(posta.pel*danoImpacto(posta,12,'body')<vida);
   }
@@ -34,10 +34,19 @@ test('Filo cae, impacta una vez y desaparece sin explosión local o remota',()=>
     g.trace=()=>({hit:false});
     g.projectiles(.05);g.projectiles(.05);
     assert.ok(n.p.y<0&&n.p.z< -3);
-    g.trace=()=>({hit:true,e:{},part:'body',d:.1});
+    g.trace=()=>({hit:true,e:{hp:175,max:175},part:'leg',d:.1});
     g.projectiles(.05);
     assert.equal(g.nades.length,0);
     if(rem)D.x(g,by,{n:1,r:3,p:[0,0,0]});
   }
-  assert.deepEqual(impactos,[95]);
+  assert.equal(impactos.length,1);
+  assert.ok(impactos[0]>=175+100,'mata aunque el rival lleve chaleco y blindaje');
+});
+
+test('Filo mata de un golpe a cualquiera, tambien a zombis con coraza y jefes',()=>{
+  for(const val of [true,false])for(const parte of ['head','body','leg']){
+    const s=stats('filo',{},val);
+    for(const vida of [75,150,175])assert.ok(danoFilo(s,{hp:vida,max:vida},parte)*.8>=vida+50);
+    for(const vida of [100,2500,40000])assert.ok(danoFilo(s,{z:1,hp:vida,max:vida},parte)*.42>=vida);
+  }
 });

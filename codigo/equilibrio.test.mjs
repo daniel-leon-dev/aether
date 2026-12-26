@@ -103,7 +103,7 @@ test('armas especiales con límites de alcance, arranque y recarga',()=>{
 test('el daño por zona respeta el alcance y la clase',()=>{
   for(const id of ids)for(const val of [true,false]){
     const s=stats(id,{},val);
-    if(s.rocket||s.virote||s.llama)continue;
+    if(s.rocket||s.virote||s.llama||s.hoja)continue;
     for(const d of distancias){
       const golpe=parte=>danoImpacto(s,d,parte);
       assert.equal(golpe('body'),bala(s,d,'body'));
