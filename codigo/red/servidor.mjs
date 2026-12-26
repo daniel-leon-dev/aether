@@ -2,7 +2,7 @@
 // - Con el juego de este ordenador habla por 127.0.0.1 (nadie de fuera puede entrar por ahi).
 // - Al abrir una partida escucha ademas en la direccion del wifi: da el juego al rival y pasa los mensajes entre los dos.
 //   Al salir del 1 contra 1 deja de escuchar.
-import http from 'http';import fs from 'fs';import os from 'os';import path from 'path';import zlib from 'zlib';import {createHash} from 'crypto';import {createSocket} from 'dgram';import {fileURLToPath} from 'url';
+import http from 'http';import fs from 'fs';import os from 'os';import path from 'path';import zlib from 'zlib';import {randomUUID,createHash} from 'crypto';import {createSocket} from 'dgram';import {fileURLToPath} from 'url';
 const PUERTO=+process.env.AETHER_PUERTO||8777,RAIZ=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','..');
 let casa=null,rival=null,wifi=null,adios=null,abriendo=false;
 const seVa=ms=>{clearTimeout(adios);adios=setTimeout(()=>process.exit(),ms);};
@@ -13,7 +13,7 @@ function marco(op,b){const n=b.length,h=n<126?Buffer.from([128|op,n]):n<65536?Bu
 class Canal{
   constructor(so,al,fin){this.so=so;this.vivo=Date.now();let buf=Buffer.alloc(0),par=[],cerrado=false;so.setNoDelay(true);so.setTimeout(0);
     const ya=()=>{if(cerrado)return;cerrado=true;clearInterval(this.lat);so.destroy();fin(this);};this.cierra=()=>{try{so.write(marco(8,Buffer.alloc(0)));}catch{}ya();};
-    so.on('error',ya);so.on('close',ya);so.on('end',ya);this.lat=setInterval(()=>{if(Date.now()-this.vivo>12000)return ya();so.write(marco(9,Buffer.alloc(0)));},3000);
+    so.on('error',ya);so.on('close',ya);so.on('end',ya);this.lat=setInterval(()=>{if(Date.now()-this.vivo>(this.clave?5000:12000))return ya();so.write(marco(9,Buffer.alloc(0)));  if(this.clave)this.envia({s:"latido"});},1000);
     so.on('data',d=>{this.vivo=Date.now();buf=buf.length?Buffer.concat([buf,d]):d;
       for(;;){if(buf.length<2)return;const f=buf[0]&128,op=buf[0]&15;let n=buf[1]&127,p=2;if(!(buf[1]&128))return ya();if(n===126){if(buf.length<4)return;n=buf.readUInt16BE(2);p=4;}else if(n===127)return ya();if(buf.length<p+4+n)return;
         const k=buf.subarray(p,p+4),b=Buffer.from(buf.subarray(p+4,p+4+n));for(let i=0;i<n;i++)b[i]^=k[i&3];buf=buf.subarray(p+4+n);
@@ -27,13 +27,53 @@ local.on('upgrade',(rq,so)=>{so.on('error',()=>{});
   // solo el juego abierto desde el disco: una pagina web cualquiera no puede usarlo
   if(rq.url!=='/casa'||!rq.headers['sec-websocket-key']||!['file://','null'].includes(rq.headers.origin))return so.destroy();
   // con el juego abierto dos veces, manda el primero
-  if(casa)return so.destroy();clearTimeout(adios);saluda(rq,so);const c=casa=new Canal(so,m=>{if(casa!==c)return;if(m[0]===123){let o;try{o=JSON.parse(m);}catch{return;}if(o.s==='abre')abre();if(o.s==='cierra')cierra();}else rival?.envia(m);},()=>{if(casa!==c)return;casa=null;cierra();seVa(15000);});});
+  if(casa)return so.destroy();clearTimeout(adios);saluda(rq,so);const c=casa=new Canal(so,m=>{if(casa!==c)return;if(m[0]===123){let o;try{o=JSON.parse(m);}catch{return;}if(o.s==='abre')abre();if(o.s==='cierra')cierra();}else if(rival)rival.envia(m);else if(reserva&&reserva.cola.length<128)reserva.cola.push(m);},()=>{if(casa!==c)return;casa=null;cierra();seVa(15000);});});
 local.on('error',()=>process.exit());local.listen(PUERTO,'127.0.0.1');seVa(90000);
 // ---------- el rival, por el wifi ----------
+// La clave solo vive en la pestaña invitada. Otra pestaña no puede ocupar su plaza.
+let reserva=null;
+function libera(){
+  clearTimeout(reserva?.timer);
+  reserva=null;
+}
+function espera(c){
+  if(rival!==c)return;
+  rival=null;
+  casa?.envia({s:'pausa'});
+  reserva={clave:c.clave,cola:[],timer:setTimeout(()=>{
+    libera();
+    casa?.envia({s:'sale'});
+  },30000)};
+}
+function admite(so,clave){
+  const c=new Canal(so,m=>{
+    if(rival!==c)return;
+    if(m[0]===91)casa?.envia(m);
+    else if(m.toString()==='{"s":"salir"}'){
+      rival=null;
+      casa?.envia({s:'sale'});
+      c.cierra();
+    }
+  },()=>espera(c));
+  const anterior=rival||reserva;
+  if(!casa || (anterior ? clave!==anterior.clave : clave)){
+    c.envia({s:clave?'sale':'lleno'});
+    return setTimeout(()=>c.cierra(),300);
+  }
+  const viejo=rival;
+  rival=c;
+  viejo?.cierra();
+  c.clave=clave||randomUUID();
+  const s=clave?'reanuda':'entra';
+  c.envia({s,clave:c.clave});
+  for(const m of reserva?.cola||[])c.envia(m);
+  libera();
+  casa.envia({s});
+}
 async function abre(){if(abriendo)return;abriendo=true;try{if(!wifi){const ip=await direccion();if(!ip)return casa?.envia({s:'sinred'});let gz=null;
     const w=http.createServer((q,r)=>{if(q.method!=='GET'||!/^\/(\?|$)/.test(q.url)){r.writeHead(404);return r.end();}try{gz=gz||zlib.gzipSync(fs.readFileSync(path.join(RAIZ,'index.html')));}catch{r.writeHead(500);return r.end();}r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Encoding':'gzip','Cache-Control':'no-store'});r.end(gz);});
-    w.on('upgrade',(rq,so)=>{so.on('error',()=>{});if(rq.url!=='/rival'||!rq.headers['sec-websocket-key']||rq.headers.host!==ip+':'+PUERTO||rq.headers.origin!=='http://'+ip+':'+PUERTO)return so.destroy();saluda(rq,so);
-      const c=new Canal(so,m=>{if(rival===c&&m[0]===91)casa?.envia(m);},()=>{if(rival===c){rival=null;casa?.envia({s:'sale'});}});if(rival||!casa){c.envia({s:'lleno'});return setTimeout(()=>c.cierra(),300);}rival=c;c.envia({s:'entra'});casa.envia({s:'entra'});});
+    w.on('upgrade',(rq,so)=>{so.on('error',()=>{});const ruta=/^\/rival(?:\?clave=([a-f0-9-]{36}))?$/.exec(rq.url);if(!ruta||!rq.headers['sec-websocket-key']||rq.headers.host!==ip+':'+PUERTO||rq.headers.origin!=='http://'+ip+':'+PUERTO)return so.destroy();saluda(rq,so);
+      admite(so,ruta[1]);});
     await new Promise((ok,mal)=>{w.once('error',mal);w.listen(PUERTO,ip,ok);});wifi={w,ip};}
   casa?.envia({s:'dir',v:'http://'+wifi.ip+':'+PUERTO});if(rival){casa?.envia({s:'entra'});}if(!casa)cierra();}catch{casa?.envia({s:'sinred'});}finally{abriendo=false;}}
-function cierra(){if(rival){const r=rival;rival=null;r.envia({s:'sale'});setTimeout(()=>r.cierra(),300);}if(wifi){wifi.w.close();wifi.w.closeAllConnections?.();wifi=null;}}
+function cierra(){libera();if(rival){const r=rival;rival=null;r.envia({s:'sale'});setTimeout(()=>r.cierra(),300);}if(wifi){wifi.w.close();wifi.w.closeAllConnections?.();wifi=null;}}

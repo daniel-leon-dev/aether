@@ -1,3 +1,5 @@
 # los .bat necesitan saltos de linea de Windows, tambien al bajar el zip
 *.bat -text
 index.html -diff linguist-generated
+# el de Mac, al reves: con saltos de Windows no arranca
+*.command text eol=lf

@@ -1,3 +1,4 @@
+import {Killcam} from './killcam.js';
 import {THREE,clamp,lerp,damp,rand,pick,smooth,angDiff} from './util.js';
 import {WEAPONS,stats,danoVal,makeWeapon,fragModel,rocketModel,viroteModel,OPTICS} from './weapons.js';
 import {Character,fpArm} from './character.js';
@@ -8,12 +9,13 @@ import {S,save,cfg,mio} from './save.js';
 import {Z} from './zombis.js';
 import {U} from './duelobot.js';
 import {C} from './campo.js';
+import {Ra} from './rachas.js';
 import {D,net,eq1} from './duelo.js';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const NAMES=['Kaelith','Rook','Vórtice','Mara','Dante-7','Oxid','Brasa','Nyx','Tormenta','Hierro','Lince','Zafiro','Corvus','Ágata','Sable','Ónix'];
 export const DIFF=[{n:'Recluta',err:.07,react:.62,turn:4.5,dmg:.42,rof:.6},{n:'Regular',err:.043,react:.4,turn:7,dmg:.6,rof:.78},{n:'Veterano',err:.027,react:.25,turn:10,dmg:.82,rof:.92},
   // Elite: el daño es el de Valorant sin rebajar, y al perderte de vista se quedan a ratos apuntando a la esquina (espera = cada cuanto).
-  // fija: lo rapido que afinan al verte (los demas 1.6); oye: a cuantos metros oyen correr (andando con Mayus o agachado, no);
+  // fija: lo rapido que afinan al verte (los demas 1.6); oye: a cuantos metros oyen correr (agachado, no);
   // guia: cuanto corrigen el retraso al seguir a quien corre de lado (0 nada, 1 todo); ojo: cada cuanto miran;
   // mueve: pasos laterales rapidos entre rafagas, y si les das al cuerpo sin rematarlos se cubren y vuelven apuntando a la cabeza
   {n:'Élite',err:.017,react:.15,turn:15,dmg:1,rof:1,espera:.5,fija:2.8,oye:16,guia:.6,ojo:.5,mueve:1}];
@@ -33,7 +35,7 @@ export class Game{
     this.initPlayer();}
   initPlayer(){this.p={player:true,name:'Tú',pos:V(),vel:V(),yaw:0,pitch:0,r:.36,h:1.8,hp:100,max:100,k:0,d:0,s:0,hs:0,gold:0,team:-1,slot:0,am:[],eye:1.62,streak:0,charge:0,over:0,nades:2,sway:V(),bob:0,rec:V(),ads:0,kick:0,lastHit:-9,alive:true,cool:0,stepD:0,spread:0,view:V(),shake:0};this.p.ch=new Character('nomad');}
   // ---------- PARTIDA ----------
-  start(world,def,keep){this.w=world;this.def=def;this.net=net.on;this.esp=this.net;this.riv=null;this.mode=this.net?'duelo':def.mode;this.val=this.mode!=='zom'&&!!(this.net?net.op.val:S.set.tiro);this.t=0;this.nades=[];this.state='count';this.count=3.99;this.time=this.net?(net.op.lim?600:net.op.min*60):S.set.min*60;this.scores=[0,0];this.feed=[];this.slow=1;
+  start(world,def,keep){this.w=world;this.def=def;this.net=net.on;this.esp=this.net;this.riv=null;this.mode=this.net?'duelo':def.mode;this.val=this.mode!=='zom'&&!!(this.net?net.op.val:S.set.tiro);this.t=0;this.nades=[];this.state='count';this.count=3.99;this.time=this.net?(net.op.lim?600:net.op.min*60):S.set.min*60;this.scores=[0,0];this.feed=[];this.slow=1;this.killcam=new Killcam();
     // los rivales se mantienen de un mapa a otro, pero juegan solo los que caben segun el modo
     if(!keep||!this.plantilla){const nm=[...NAMES].sort(()=>Math.random()-.5);this.plantilla=[];for(let i=0;i<BOTW.length;i++)this.plantilla.push({name:nm[i],bi:i,wid:BOTW[i]});}
     const gente=this.gente||def.gente||(this.mode==='uno'?0:def.bots)||GENTE[this.mode]||GENTE.ffa;this.ents=this.net?[this.p,this.riv=D.rival(this)]:[this.p,...this.plantilla.slice(0,gente-1)];
@@ -41,7 +43,7 @@ export class Game{
     // sin limite de bajas se juega todo el tiempo y gana quien mas lleve
     this.limit=this.net?net.op.lim||Infinity:!S.set.gana?Infinity:def.tope?Math.round(S.set.min*def.tope/5):this.mode==='tdm'?Math.round(S.set.min*8):Math.round(S.set.min*3);
     for(const e of this.ents){Object.assign(e,{lastHit:-9,thr:0,fireT:-9,loud:-9,lastT:-99,alert:-99,k:0,d:0,s:0,hs:0,gold:0,streak:0,multi:0,lastK:-9});if(e.rem)this.w.scene.add(e.ch.root);else if(!e.player){if(e.ch)e.ch.root.removeFromParent();Object.assign(e,{pos:V(),vel:V(),yaw:0,pitch:0,r:.34,h:1.8,max:100,skill:rand(.8,1.25),ch:new Character('sol',e.bi,e.team),st:stats(e.wid,{},this.val),aim:V(),stT:0,std:0,cr:false,see:false,lastT:-99,ng:0,loud:-9,cool:0,burst:0,sk:0,nz:rand(99),next:rand(.3)});e.ch.setGun(makeWeapon(e.wid,{},true));this.w.scene.add(e.ch.root);}}
-    this.w.scene.add(this.p.ch.root,this.lzDot);this.z=this.campo=this.uno=null;if(this.mode==='zom')Z.start(this);if(this.mode==='campo')C.start(this);if(this.mode==='uno')U.start(this);this.blob();for(const e of this.ents)if(!e.player&&!e.z&&e.ch)e.ch.enemigo(this.enemies(this.p,e));for(const e of this.ents)if(e.rem||e.tiro)e.alive=false;else this.spawn(e,true);this.equip(true);this.setThird(false);this.ui.newMatch(this);}
+    this.w.scene.add(this.p.ch.root,this.lzDot);this.z=this.campo=this.uno=null;if(this.mode==='zom')Z.start(this);if(this.mode==='campo')C.start(this);if(this.mode==='uno')U.start(this);Ra.start(this);this.p.ven=null;this.blob();for(const e of this.ents)if(!e.player&&!e.z&&e.ch)e.ch.enemigo(this.enemies(this.p,e));for(const e of this.ents)if(e.rem||e.tiro)e.alive=false;else this.spawn(e,true);this.equip(true);this.setThird(false);this.ui.newMatch(this);}
   // armas que llevas: en zombis pueden ser las compradas durante la partida
   eq(){return this.z?this.z.eq:this.campo||this.net&&net.op.justo?eq1():S.eq;}
   // el equipamiento comprado no cuenta en un 1 contra 1 igualado
@@ -61,20 +63,23 @@ export class Game{
   // monta el arma equipada en las manos
   equip(refill){const p=this.p;if(p.slot===2&&this.z)p.slot=0;const id=this.en(p.slot);p.id=id;p.cu=null;p.st=this.est(id);if(refill||!p.am[p.slot])this.ammo();p.am.forEach((a,i)=>{const m=this.est(this.en(i)).mag;if(a.n>m)a.n=m;});
     if(this.gun)this.hold.remove(this.gun);this.gun=makeWeapon(id,this.cf(id));this.hold.add(this.gun);p.ch.setGun(makeWeapon(id,this.cf(id),true));p.reload=0;p.draw=1;p.cool=Math.max(p.cool,.05);p.gir=0;this.charmV=V();this.charmA=V();sfx.click(1900,.35);this.ui.weapon(p);if(this.net)net.arma();}
-  swap(i){const p=this.p;if(i===p.slot||!p.alive)return;if(i===2&&this.z){this.ui.toast('En zombis corres con Mayúsculas y golpeas con la V');return;}if(!this.en(i))return;if(p.slot<2)p.ant=p.slot;p.slot=i;this.equip();}
+  swap(i){if(this.killcam.clip)return;const p=this.p;if(i===p.slot||!p.alive)return;if(i===2&&this.z){this.ui.toast('En zombis corres con Mayúsculas y golpeas con la V');return;}if(!this.en(i))return;if(p.slot<2)p.ant=p.slot;p.slot=i;this.equip();}
   setThird(b){this.third=b;}
   // ---------- BUCLE ----------
   update(dt){
+    if(this.killcam.clip){this.killcam.update(this,dt);return;}
+    if(this.state==='play'&&(this.uno||this.z))this.killcam.record(this);
     if(this.state==='count'&&!this.esp){const c=this.count|0;this.count-=dt;if((this.count|0)!==c&&this.count>0)sfx.beep(false);if(this.count<=1){this.state='play';sfx.beep(true);this.ui.go();}this.ui.countdown(this.count);}
     if(this.uno)U.update(this,dt);else if(this.state==='play'&&!this.z&&!this.campo){const s0=Math.ceil(this.time);this.time-=dt;if(this.limit===Infinity&&Math.ceil(this.time)<s0){if(s0===61)this.ui.toast('Último minuto');if(s0<=11&&s0>1)sfx.beep(false);}if((!this.net||net.host)&&(this.time<=0||(this.mode==='tdm'?Math.max(...this.scores)>=this.limit:this.ents.some(e=>e.k>=this.limit))))this.finish();}
     const live=this.state==='play';this.t+=dt;
-    this.player(dt,live);if(live)for(const e of[...this.ents])if(e.qm>0&&e.alive){const a=Math.ceil(e.qm/.3);e.qm-=dt;if(!e.player)this.fx.spark.add(e.pos.x+rand(-.25,.25),e.pos.y+rand(.2,1.5),e.pos.z+rand(-.25,.25),0,rand(1,2.4),0,2.4,.9,.15,.8,rand(.12,.26),rand(.2,.4),0,-.3);if(Math.ceil(e.qm/.3)!==a)this.damage(e,e.qs.fuego*.3,e.qb,false,e.pos,e.qs);}if(this.z)Z.update(this,dt);if(this.campo)C.update(this,dt);for(const e of[...this.ents])if(e.z)Z.mueve(this,e,dt,live);else if(e.rem)D.mueve(this,e,dt);else if(e.tiro)C.mueve(this,e,dt);else if(!e.player)this.bot(e,dt,live);if(this.net)D.estado(this,dt);
-    this.projectiles(dt);this.fx.update(dt);
+    this.player(dt,live);if(this.killcam.clip)return;if(live)for(const e of[...this.ents])if(e.qm>0&&e.alive){const a=Math.ceil(e.qm/.3);e.qm-=dt;if(!e.player)this.fx.spark.add(e.pos.x+rand(-.25,.25),e.pos.y+rand(.2,1.5),e.pos.z+rand(-.25,.25),0,rand(1,2.4),0,2.4,.9,.15,.8,rand(.12,.26),rand(.2,.4),0,-.3);if(Math.ceil(e.qm/.3)!==a)this.damage(e,e.qs.fuego*.3,e.qb,false,e.pos,e.qs);}if(this.killcam.clip)return;if(this.z)Z.update(this,dt);if(this.killcam.clip)return;if(this.campo)C.update(this,dt);for(const e of[...this.ents])if(e.z)Z.mueve(this,e,dt,live);else if(e.rem)D.mueve(this,e,dt);else if(e.tiro)C.mueve(this,e,dt);else if(!e.player)this.bot(e,dt,live);if(this.net)D.estado(this,dt);
+    if(this.killcam.clip)return;
+    this.projectiles(dt);Ra.update(this);if(this.killcam.clip)return;this.fx.update(dt);
     let i=0;this.bl.count=Math.min(this.ents.length,this.bl.instanceMatrix.count);for(const e of this.ents){if(i>=this.bl.count)break;const vis=!(e.player&&!this.third&&e.alive);const k=e.alive?1:.6;v0.set(e.pos.x,(e.gy??e.pos.y)+.03,e.pos.z);M4.makeScale(k,1,k).setPosition(v0);if(!vis)M4.makeScale(.8,1,.8).setPosition(v0);this.bl.setMatrixAt(i++,M4);}this.bl.instanceMatrix.needsUpdate=true;
     for(const c of this.w.anim)c(this.t,dt);}
   finish(){this.state='end';const p=this.p;let win;if(this.net&&net.host)D.fin(this);const rank=[...this.ents].sort((a,b)=>b.k-a.k||a.d-b.d);if(this.mode==='tdm')win=this.scores[0]===this.scores[1]?0:this.scores[0]>this.scores[1]?1:-1;else if(this.uno)win=this.scores[0]>this.scores[1]?1:-1;else win=this.net&&p.k===this.riv.k?0:rank[0]===p?1:-1;if(win>0){S.st.win++;}const bonus=this.uno?U.fin(this):win>0?1000:rank.indexOf(p)<3?500:250;S.gold+=bonus;p.gold+=bonus;S.st.g++;save();sfx.horn(win>0);this.slow=.25;this.ui.end({win,rank,bonus,scores:this.scores,mode:this.mode,p});}
   // ---------- JUGADOR ----------
-  look(dx,dy){const p=this.p;if(!p.alive||this.state==='end')return;const z=lerp(1,1/(p.st.op.scope||p.st.v?p.st.op.zoom:1.25),p.ads),k=.07*PI/180*S.set.sv*z;p.yaw-=dx*k;p.pitch=clamp(p.pitch-dy*k,-1.5,1.5);p.sway.x=clamp(p.sway.x+dx*.00016,-.05,.05);p.sway.y=clamp(p.sway.y+dy*.00016,-.05,.05);}
+  look(dx,dy){if(this.killcam.clip)return;const p=this.p;if(!p.alive||this.state==='end')return;if(S.set.invx)dx=-dx;if(S.set.invy)dy=-dy;const z=lerp(1,1/(p.st.op.scope||p.st.v?p.st.op.zoom:1.25),p.ads),k=.07*PI/180*S.set.sv*z;p.yaw-=dx*k;p.pitch=clamp(p.pitch-dy*k,-1.5,1.5);p.sway.x=clamp(p.sway.x+dx*.00016,-.05,.05);p.sway.y=clamp(p.sway.y+dy*.00016,-.05,.05);}
   player(dt,live){
     const p=this.p,K=this.keys,g=this.R;
     if(!p.alive){p.resp-=dt;this.deathCam(dt);p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.dy,pitch:0,vel:v0.set(0,0,0),ground:true,dead:true,deadF:p.df});if(p.resp<=0&&live)this.spawn(p);return;}
@@ -83,10 +88,10 @@ export class Game{
     p.runT=p.sprint?1:Math.max(0,(p.runT||0)-dt*4.2);const wantAds=K.M2&&p.slot!==2&&p.runT<.35&&!p.reload&&p.draw<.4&&!(p.melee>0)&&!fz,ats=p.st.ads*(this.gear('manos')?.75:1);p.ads=clamp(p.ads+(wantAds?dt:-dt)/ats,0,1);
     let cr=K.ControlLeft||K.KeyC;if(cr&&!p.cr&&p.sprint&&p.ground&&!(p.slide>0)){p.slide=.75;p.sv=V(p.vel.x,0,p.vel.z).normalize().multiplyScalar(9.6);sfx.step(null,.5,this.def.snow);}p.cr=cr;if(p.slide>0){p.slide-=dt;if(!p.ground&&p.slide<.4)p.slide=0;}
     const low=cr||p.slide>0;if(low)p.h=1.25;else if(p.h<1.8&&this.w.free(p.pos.x,p.pos.y+.1,p.pos.z,p.r,1.7))p.h=1.8;p.crouch=p.h<1.5;
-    const anda=this.val&&!S.set.corre&&K.ShiftLeft;p.sprint=!!(!anda&&K.ShiftLeft&&iz>0&&!p.crouch&&!K.M2&&p.ads<.2&&!(K.M1&&p.cool>0&&!p.reload)&&(ix||iz));
-    // como en Valorant: Mayusculas anda sin hacer ruido y se corre mas con el cuchillo (en Ajustes, Mayusculas puede correr). Si te dan, te frenas un momento
-    const sig=this.val&&(p.crouch||anda);p.tag=Math.max(0,(p.tag||0)-dt/.6);
-    const base=(this.val?this.vmax()*(p.crouch?.5:anda?.56:p.sprint?(p.slot===2?1.1:1.3):1)*(1-.6*p.tag):(p.crouch?2.7:p.sprint?7.3:5)*p.st.mv)*(this.gear('botas')?1.08:1)*(this.z&&this.z.per.pies?1.14:1)*lerp(1,this.val?.95:.62,p.ads);
+    const shift=K.ShiftLeft||K.ShiftRight;
+    p.sprint=!!(shift&&iz>0&&!p.crouch&&!K.M2&&p.ads<.2&&!(K.M1&&p.cool>0&&!p.reload));
+    const sig=this.val&&p.crouch;p.tag=Math.max(0,(p.tag||0)-dt/.6);
+    const base=(this.val?this.vmax()*(p.crouch?.5:p.sprint?(p.slot===2?1.1:1.3):1)*(1-.6*p.tag):(p.crouch?2.7:p.sprint?7.3:5)*p.st.mv)*(this.gear('botas')?1.08:1)*(this.z&&this.z.per.pies?1.14:1)*lerp(1,this.val?.95:.62,p.ads);
     const sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),l=Math.hypot(ix,iz)||1;let tx=(ix*cy-iz*sy)/l*base,tz=(-ix*sy-iz*cy)/l*base;
     if(p.slide>0){const f=.35+p.slide*.9;tx=p.sv.x*Math.min(1,f);tz=p.sv.z*Math.min(1,f);}
     const ac=p.ground?(ix||iz?13:15):2.2;p.vel.x=damp(p.vel.x,tx,ac,dt);p.vel.z=damp(p.vel.z,tz,ac,dt);
@@ -116,12 +121,12 @@ export class Game{
     const op=p.st.op,z=op.scope?op.zoom:op.zoom,ad=smooth(p.ads);this.scoped=op.scope&&p.ads>.88&&!this.third;const fv=this.val?FOVV:S.set.fov,fz2=op.scope?(this.scoped?2*Math.atan(Math.tan(fv*PI/360)/z)*180/PI:fv*lerp(1,.86,ad)):2*Math.atan(Math.tan(fv*PI/360)/lerp(1,z,ad))*180/PI;c.fov=fz2+(p.sprint?3:0)*(1-ad);
     this.view={x:c.position.x,y:Math.min(techo-.21,p.pos.y+p.eye-p.stepUp),z:c.position.z};
     if(this.third){this.tpCam(c,2.7-ad*1.3);}
-    c.updateProjectionMatrix();c.updateMatrixWorld();listener(c.position,p.yaw);
+    c.updateProjectionMatrix();c.updateMatrixWorld();listener(c.position,p.yaw,this.w);
     p.ch.root.visible=this.third;if(this.third)p.ch.update(dt,{pos:v2.copy(p.pos).setY(p.pos.y-p.stepUp),yaw:p.yaw,pitch:p.pitch,vel:p.vel,ground:p.ground,crouch:p.crouch,reload:p.reload?1-p.reload:0,sprint:p.sprint});
     this.viewmodel(dt,ix);this.aimInfo();
   }
   tpCam(c,d){FW.set(0,0,-1).applyQuaternion(c.quaternion);RT.set(1,0,0).applyQuaternion(c.quaternion);const o=v0.copy(c.position).addScaledVector(UP,.12),t=v1.copy(o).addScaledVector(RT,.55).addScaledVector(FW,-d),D=v2.copy(t).sub(o),L=D.length();D.divideScalar(L);const h=this.w.ray(o.x,o.y,o.z,D.x,D.y,D.z,L+.2);c.position.copy(o).addScaledVector(D,Math.min(L,h-.2));}
-  deathCam(dt){const p=this.p,c=this.cam;p.dt+=dt;const a=p.dyc+p.dt*.25,k=p.killer;const o=v0.set(p.pos.x,p.pos.y+.9,p.pos.z),d=v1.set(Math.sin(a)*3,1.5,Math.cos(a)*3),L=d.length();d.divideScalar(L);const h=this.w.ray(o.x,o.y,o.z,d.x,d.y,d.z,L+.2);v2.copy(o).addScaledVector(d,Math.max(.4,Math.min(L,h-.2)));if(p.dt<dt*1.5)c.position.copy(v2);c.position.lerp(v2,1-Math.exp(-8*dt));if(k&&k!==p&&p.dt>1.6&&k.pos){p.lk=(p.lk||V().copy(o));p.lk.lerp(v2.set(k.pos.x,k.pos.y+1.2,k.pos.z),1-Math.exp(-4*dt));c.lookAt(p.lk);}else{p.lk=null;c.lookAt(o.x,o.y-.4,o.z);}c.fov=70;c.updateProjectionMatrix();c.updateMatrixWorld();listener(c.position,c.rotation.y);this.scoped=false;}
+  deathCam(dt){const p=this.p,c=this.cam;p.dt+=dt;const a=p.dyc+p.dt*.25,k=p.killer;const o=v0.set(p.pos.x,p.pos.y+.9,p.pos.z),d=v1.set(Math.sin(a)*3,1.5,Math.cos(a)*3),L=d.length();d.divideScalar(L);const h=this.w.ray(o.x,o.y,o.z,d.x,d.y,d.z,L+.2);v2.copy(o).addScaledVector(d,Math.max(.4,Math.min(L,h-.2)));if(p.dt<dt*1.5)c.position.copy(v2);c.position.lerp(v2,1-Math.exp(-8*dt));if(k&&k!==p&&p.dt>1.6&&k.pos){p.lk=(p.lk||V().copy(o));p.lk.lerp(v2.set(k.pos.x,k.pos.y+1.2,k.pos.z),1-Math.exp(-4*dt));c.lookAt(p.lk);}else{p.lk=null;c.lookAt(o.x,o.y-.4,o.z);}c.fov=70;c.updateProjectionMatrix();c.updateMatrixWorld();listener(c.position,c.rotation.y,this.w);this.scoped=false;}
   doReload(){const p=this.p,a=p.am[p.slot];if(p.reload||a.n>=p.st.mag||p.draw>.3)return;if(p.st.rocket&&p.cohetes<=0){if(this.t-(p.avC??-9)>1.5){p.avC=this.t;this.ui.toast(''+(this.z?'Sin cohetes · se reponen en cada ronda':'Sin cohetes · se reponen al reaparecer')+'');}return;}p.reload=1;p.rs=0;}
   dirFrom(yaw,pitch,sp,o){const a=rand(PI*2),r=Math.sqrt(Math.random())*sp;return o.set(0,0,-1).applyAxisAngle(v2.set(1,0,0),pitch+Math.sin(a)*r).applyAxisAngle(UP,yaw+Math.cos(a)*r);}
   // dispersion real del jugador ahora mismo (radianes). La mira en pantalla usa este mismo numero
@@ -167,9 +172,18 @@ export class Game{
   cubre(e,by){if(e.target===by)e.aimH=true;if(e.cub||this.t<(e.cuT||0))return;e.cuT=this.t+2.5;e.std=-(e.std||1);e.stT=this.t+.5;e.cr=false;if(Math.random()<.25)return;
     const W=this.w,o=V(by.pos.x,by.pos.y+by.h-.18,by.pos.z),N=[];for(const n of W.nodes){if(!n.ok||Math.abs(n.y-e.pos.y)>.6)continue;const d=Math.hypot(n.x-e.pos.x,n.z-e.pos.z);if(d>.6&&d<5.5)N.push([d,n]);}N.sort((a,b)=>a[0]-b[0]);
     for(const[d,n]of N){if(W.los(o,v0.set(n.x,n.y+1.6,n.z))||W.los(o,v0.setY(n.y+.9)))continue;const p=W.path(e.pos,n);if(!p||p.length>d*1.5+3)continue;e.target=by;e.aimH=true;e.cub={p,i:Math.min(1,p.length-1),t:this.t+2,de:by};return;}}
-  kill(e,by,head,from,s){if(this.val&&by&&by.player&&by!==e&&by.alive)by.hp=by.max;e.alive=false;e.hp=0;e.d++;e.qm=0;if(this.net&&e.player)D.muerto(this,by,head,from,s);e.resp=e.player?(this.net?3:4):rand(3,4.6);const dx=e.pos.x-from.x,dz=e.pos.z-from.z,fr=-Math.sin(e.yaw)*dx-Math.cos(e.yaw)*dz;e.df=fr>0?-1:1;e.dy=e.yaw;e.vel.set(0,0,0);if(this.w){const d=this.w.ray(e.pos.x,e.pos.y+.3,e.pos.z,0,-1,0,20);if(d<20)e.pos.y+=.3-d;}e.gy=e.pos.y;if(by&&by.player&&e!==by){if(s.id&&!this.campo)mio(s.id).k++;if(e.ch&&this.fx.baja(S.ef,e.pos,e.tam||1))e.ch.root.visible=false;}if(e.player&&by?.rem)this.fx.baja(by.ef,e.pos);if(this.uno)U.muere(this,e);if(e.tiro)return C.muere(this,e,head);if(e.z){Z.muere(this,e,by,head);if(by&&by.player){sfx.kill();sfx.coin();}return;}
-    if(by&&by!==e){by.k++;by.streak++;if(head)by.hs++;const g=head?500:200;by.gold+=g;by.multi=this.t-by.lastK<4?by.multi+1:1;by.lastK=this.t;if(this.mode==='tdm')this.scores[by.team]++;if(by.player){S.gold+=g;S.st.k++;if(head)S.st.h++;save();sfx.kill();sfx.coin();this.ui.killed(e,head,g,by);}}
-    if(e.player){S.st.d++;save();e.killer=by;e.dt=0;e.dyc=e.yaw;e.over=0;e.lk=null;this.ui.died(by,s,head);}this.ui.feed(by,e,s,head);}
+  kill(e,by,head,from,s){
+    const finalDuel=this.uno&&!this.uno.fin;
+    const finalZombie=e.z&&!this.z.por&&this.p.alive&&!this.ents.some(o=>o!==e&&o.z&&o.alive);
+    if(finalDuel||finalZombie){
+      const explosive=s.rocket||s.name==='Granada'||s.name==='Explosión';
+      const firearm=s.snd&&!s.virote&&!s.llama;
+      this.killcam.start(this,e,by,s.name,explosive?'boom':firearm?'shot':'');
+    }
+    if(this.val&&by&&by.player&&by!==e&&by.alive)by.hp=by.max;e.alive=false;e.hp=0;e.d++;e.qm=0;if(this.net&&e.player)D.muerto(this,by,head,from,s);e.resp=e.player?(this.net?3:4):rand(3,4.6);const dx=e.pos.x-from.x,dz=e.pos.z-from.z,fr=-Math.sin(e.yaw)*dx-Math.cos(e.yaw)*dz;e.df=fr>0?-1:1;e.dy=e.yaw;e.vel.set(0,0,0);if(this.w){const d=this.w.ray(e.pos.x,e.pos.y+.3,e.pos.z,0,-1,0,20);if(d<20)e.pos.y+=.3-d;}e.gy=e.pos.y;if(by&&by.player&&e!==by){if(s.id&&!this.campo)mio(s.id).k++;if(e.ch&&this.fx.baja(S.ef,e.pos,e.tam||1))e.ch.root.visible=false;}if(e.player&&by?.rem)this.fx.baja(by.ef,e.pos);if(this.uno)U.muere(this,e);if(e.tiro)return C.muere(this,e,head);if(e.z){Z.muere(this,e,by,head);if(by&&by.player){sfx.kill();sfx.coin();}return;}
+    if(by&&by!==e){by.k++;by.streak++;if(head)by.hs++;const g=head?500:200;by.gold+=g;by.multi=this.t-by.lastK<4?by.multi+1:1;by.lastK=this.t;if(this.mode==='tdm')this.scores[by.team]++;if(by.player){S.gold+=g;S.st.k++;if(head)S.st.h++;save();sfx.kill();sfx.coin();this.ui.killed(e,head,g,by,this.medallas(e,from,s));Ra.baja(this,by.streak);}}e.streak=0;
+    if(e.player){S.st.d++;save();e.killer=by;if(by&&by!==e)e.ven=by;e.dt=0;e.dyc=e.yaw;e.over=0;e.lk=null;this.ui.died(by,s,head);}this.ui.feed(by,e,s,head);}
+  medallas(e,from,s){const p=this.p,m=[];if(this.ents.reduce((n,x)=>n+x.k,0)===1)m.push('Primera baja');if(p.ven===e){m.push('Venganza');p.ven=null;}if(e.streak>=3)m.push('Racha cortada');if(s.snd&&e.pos.distanceTo(from)>28)m.push('Tiro lejano');return m;}
   // donde cae la mancha de una explosion: el suelo de debajo, encogida hasta que quepa entera
   mancha(p){const W=this.w,b=(x,z)=>p.y+.25-W.ray(x,p.y+.25,z,0,-1,0,2.2),y=b(p.x,p.z);if(!isFinite(y))return null;for(const s of[3.4,2.3,1.4,.8]){let ok=true;for(let i=0;i<8&&ok;i++){const a=i*PI/4,x=Math.cos(a)*s*.42,z=Math.sin(a)*s*.42;if(!(Math.abs(b(p.x+x,p.z+z)-y)<.05)||W.ray(p.x,y+.12,p.z,Math.cos(a),0,Math.sin(a),s*.42)<s*.42)ok=false;}if(ok)return{y,s};}return null;}
   explode(p,by,s,arc){this.fx.boom(p,arc,this.mancha(p));sfx.boom(p);const d0=this.cam.position.distanceTo(p);this.p.shake=Math.min(2.4,this.p.shake+Math.max(0,(16-d0)*.13));for(const e of[...this.ents]){if(!e.alive||(e!==by&&!this.enemies(by,e)))continue;v0.set(e.pos.x,e.pos.y+.9,e.pos.z);const d=v0.distanceTo(p),RR=s.rad||6.2;if(d>RR)continue;
@@ -179,7 +193,7 @@ export class Game{
   lanza(n){this.nades.push(n);if(this.net&&n.by.player)D.lanza(this,n);}
   virote(by,o,d){const m=viroteModel();m.position.copy(o);m.lookAt(v0.copy(o).sub(d));this.w.scene.add(m);this.lanza({m,p:o.clone(),v:d.clone().multiplyScalar(52*(by.st.vel||1)),by,t:5,r:2,s:by.st});}
   // la tecla de granada: si aun no se puede (acabas de tirar otra), se guarda la pulsacion un momento en vez de perderse
-  pideNade(){const p=this.p;if(!p.alive||this.state!=='play')return;if(p.nades<=0){sfx.dry();this.ui.toast(''+(this.z?'Sin granadas · se reponen en cada ronda':'Sin granadas · se reponen al reaparecer')+'');return;}p.nq=.9;this.throwNade();}
+  pideNade(){const p=this.p;if(this.killcam.clip||!p.alive||this.state!=='play')return;if(p.nades<=0){sfx.dry();this.ui.toast(''+(this.z?'Sin granadas · se reponen en cada ronda':'Sin granadas · se reponen al reaparecer')+'');return;}p.nq=.9;this.throwNade();}
   throwNade(by=this.p,dir){if(by.player){if(by.nades<=0||!by.alive||this.state!=='play'||by.thr>this.t)return;by.nades--;by.nq=0;by.thr=this.t+.7;by.toss=1;this.ui.ammo(by);}const o=V(by.pos.x,by.pos.y+(by.player?by.eye:1.5),by.pos.z),d=dir||this.dirFrom(by.yaw,by.pitch+.12,0,V());const m=fragModel();m.position.copy(o);this.w.scene.add(m);sfx.click(3600,.6,by.player?null:o);this.lanza({m,p:o.addScaledVector(d,.4),v:d.clone().multiplyScalar(16).add(v0.set(by.vel.x*.6,1.5,by.vel.z*.6)),by,t:2.4,s:{dmg:150,name:'Granada'}});}
   projectiles(dt){for(let i=this.nades.length;i--;){const n=this.nades[i];n.t-=dt;let boom=n.t<=0;const sp=n.v.length(),st=sp*dt;if(sp>.05){const d=v0.copy(n.v).divideScalar(sp);if(n.r){const t=this.trace(n.p,d,n.by,st+.2);if(t.d<st+.15&&t.hit){n.p.addScaledVector(d,Math.max(0,t.d-.15));boom=true;if(t.e){this.fx.hitBody(n.p,d,false);this.damage(t.e,n.r===2?n.s.dmg*(t.part==='head'?1.8:1):t.e.jefe?450:t.e.hp+400,n.by,n.r===2&&t.part==='head',n.p.clone(),n.s);}}else n.p.addScaledVector(d,st);if(n.r===2){n.v.y-=7*dt;n.m.lookAt(v1.copy(n.p).sub(n.v));this.fx.spark.add(n.p.x,n.p.y,n.p.z,0,0,0,.5,1.4,2.6,.8,.12,.18);}else this.fx.smoke.add(n.p.x,n.p.y,n.p.z,rand(-.3,.3),.3,rand(-.3,.3),.7,.68,.66,.5,.25,.9,0,.9);if(n.r!==2)this.fx.spark.add(n.p.x,n.p.y,n.p.z,0,0,0,2.4,1.1,.3,1,.4,.06);}
         else{const h=this.w.ray(n.p.x,n.p.y,n.p.z,d.x,d.y,d.z,st+.07);if(h<st+.07){n.p.addScaledVector(d,Math.max(0,h-.07));const q=this.w.hn,k=n.v.x*q[0]+n.v.y*q[1]+n.v.z*q[2];n.v.x-=q[0]*k*1.42;n.v.y-=q[1]*k*1.42;n.v.z-=q[2]*k*1.42;n.v.multiplyScalar(q[1]?.68:.8);if(Math.abs(k)>1.2)sfx.click(1300,.5,n.p);}else n.p.addScaledVector(d,st);n.v.y-=15*dt;n.m.rotation.x+=sp*dt*1.4;n.m.rotation.z+=sp*dt*.7;}}
@@ -187,15 +201,15 @@ export class Game{
       // las del rival estallan cuando y donde diga su juego
       if(boom&&n.by.rem){n.v.set(0,0,0);if(n.t<-1||n.r&&(n.q=(n.q||0)+dt)>1){n.m.removeFromParent();this.nades.splice(i,1);}continue;}
       if(boom){if(this.net&&n.by.player)D.estalla(this,n);n.m.removeFromParent();this.nades.splice(i,1);this.explode(n.p,n.by,n.s,n.r===2);}}}
-  melee(){const p=this.p;if(!p.alive||p.melee>0||this.state!=='play'||p.reload>0&&p.reload<.2)return;p.melee=1;p.reload=0;sfx.whiz(null);setTimeout(()=>{if(!p.alive||this.state!=='play')return;let b=null,bd=2.7;FW.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw));for(const e of this.ents){if(!e.alive||!this.enemies(p,e))continue;v0.set(e.pos.x-p.pos.x,0,e.pos.z-p.pos.z);const d=v0.length();if(d<bd&&Math.abs(e.pos.y-p.pos.y)<1.6&&v0.normalize().dot(FW)>.55){b=e;bd=d;}}if(b){v1.set(b.pos.x,b.pos.y+1.2,b.pos.z);this.fx.hitBody(v1,FW,true);this.fx.bolt(this.cam.position.clone().addScaledVector(FW,.4),v1);sfx.arc(null);this.damage(b,this.val?(-Math.sin(b.yaw)*FW.x-Math.cos(b.yaw)*FW.z>.4?150:75):120,p,false,p.pos.clone(),{name:'Guantelete',dmg:120});}},130);}
+  melee(){const p=this.p;if(this.killcam.clip||!p.alive||p.melee>0||this.state!=='play'||p.reload>0&&p.reload<.2)return;p.melee=1;p.reload=0;sfx.whiz(null);setTimeout(()=>{if(this.killcam.clip||!p.alive||this.state!=='play')return;let b=null,bd=2.7;FW.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw));for(const e of this.ents){if(!e.alive||!this.enemies(p,e))continue;v0.set(e.pos.x-p.pos.x,0,e.pos.z-p.pos.z);const d=v0.length();if(d<bd&&Math.abs(e.pos.y-p.pos.y)<1.6&&v0.normalize().dot(FW)>.55){b=e;bd=d;}}if(b){v1.set(b.pos.x,b.pos.y+1.2,b.pos.z);this.fx.hitBody(v1,FW,true);this.fx.bolt(this.cam.position.clone().addScaledVector(FW,.4),v1);sfx.arc(null);this.damage(b,this.val?(-Math.sin(b.yaw)*FW.x-Math.cos(b.yaw)*FW.z>.4?150:75):120,p,false,p.pos.clone(),{name:'Guantelete',dmg:120});}},130);}
   // cuchillo: izquierdo rapido (dos o tres golpes), derecho fuerte; por la espalda, el doble. f = fuerte
   cuchillo(dt,K,live){const p=this.p,c=p.cu;if(c){const a=c.t;c.t+=dt;if(a<c.da&&c.t>=c.da&&live)this.corta(c.f);if(c.t>=c.fin)p.cu=null;}
     if(live&&!p.cu&&p.draw<=.15&&!(p.melee>0)&&(K.M1||K.M2)){const f=!K.M1;p.lado=!p.lado;p.cu=f?{f,t:0,da:.26,fin:.95}:{f,t:0,da:.12,fin:.5,l:p.lado?1:-1};sfx.whiz(null);p.ch.kick=1;}}
   corta(f){const p=this.p;let b=null,bd=2.4;FW.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw));const o=V(this.view.x,this.view.y,this.view.z);for(const e of this.ents){if(!e.alive||!this.enemies(p,e))continue;v0.set(e.pos.x-p.pos.x,0,e.pos.z-p.pos.z);const d=v0.length();if(d<bd&&Math.abs(e.pos.y-p.pos.y)<1.6&&(d<.5||v0.normalize().dot(FW)>.6)&&this.w.los(o,v1.set(e.pos.x,e.pos.y+e.h*.65,e.pos.z))){b=e;bd=d;}}
     if(!b)return;const at=-Math.sin(b.yaw)*FW.x-Math.cos(b.yaw)*FW.z>.4;v1.set(b.pos.x-FW.x*.2,b.pos.y+b.h*.65,b.pos.z-FW.z*.2);this.parte='body';if(!(b.prot>0))this.fx.hitBody(v1,FW,false);p.shake=Math.min(1,p.shake+.25);
     this.damage(b,(f?75:50)*(at?2:1),p,false,p.pos.clone(),{name:'Cuchillo',id:'cuchillo',dmg:50,v:this.val?1:0});}
-  usa(){if(this.campo)this.ui.app.campo();if(this.z)Z.usa(this);}
-  overload(){const p=this.p;if(!p.alive||p.charge<100||p.over>0||this.state!=='play')return;if(!p.st.arc){this.ui.toast('La sobrecarga necesita la Aether o la Vectra');return;}p.over=6;p.am[p.slot].n=p.st.mag;p.reload=0;sfx.charge();this.fx.lamp(this.cam.position,'#3f86ff',30);this.ui.toast('¡SOBRECARGA!');this.ui.ammo(p);}
+  usa(){if(this.killcam.clip)return;if(this.campo)this.ui.app.campo();if(this.z)Z.usa(this);}
+  overload(){const p=this.p;if(this.killcam.clip||!p.alive||p.charge<100||p.over>0||this.state!=='play')return;if(!p.st.arc){this.ui.toast('La sobrecarga necesita la Aether o la Vectra');return;}p.over=6;p.am[p.slot].n=p.st.mag;p.reload=0;sfx.charge();this.fx.lamp(this.cam.position,'#3f86ff',30);this.ui.toast('¡SOBRECARGA!');this.ui.ammo(p);}
   aimInfo(){this.aimT=(this.aimT||0)+1;if(this.aimT%4)return;const c=this.cam;FW.set(0,0,-1).applyQuaternion(c.quaternion);const t=this.trace(c.position,FW,null,90);this.aimE=t.e&&t.e!==this.p?t.e:null;}
   // ---------- ARMA EN PANTALLA ----------
   viewmodel(dt,ix){
@@ -254,7 +268,7 @@ export class Game{
     if(e.tag>0){e.tag-=dt/.6;spd*=1-.6*Math.max(0,e.tag);}const fr=D.mueve&&see?14:9;e.vel.x=damp(e.vel.x,mx*spd,fr,dt);e.vel.z=damp(e.vel.z,mz*spd,fr,dt);W.move(e,dt);e.stepUp=damp(e.stepUp||0,0,12,dt);e.gy=e.pos.y;
     const tn=D.turn*(see?1:.8);const dy=angDiff(wantY,e.yaw);e.yaw+=clamp(dy*(1-Math.exp(-tn*dt*1.5)),-tn*dt,tn*dt);e.pitch=damp(e.pitch,wantP,tn*1.4,dt);
     e.cool=(e.cool||0)-dt;if(see&&!e.cub&&!e.reload&&e.seenT>D.react*e.skill&&Math.abs(dy)<.12&&e.cool<=0&&e.ammo>0&&!(T.prot>0)){const d=e.pos.distanceTo(T.pos);if(e.burst===undefined||e.burst<=0){e.burst=e.st.auto?(d<8?14:d<18?rand(4,8):rand(2,5))|0:1;}
-      e.burst--;e.ammo--;if(D.mueve&&e.burst<=0){e.std=Math.random()<.65?-(e.std||1):e.std||1;e.stT=this.t+rand(.45,.8);e.cr=false;}e.cool=60/(e.st.rof*(e.st.auto?1:D.rof))+(e.burst<=0?(e.st.auto?D.mueve?rand(.3,.55):rand(.16,.42)/D.rof:rand(.1,.3)):0);const m=this.muzW(e);for(let i=0;i<(e.st.pel||1);i++)this.shoot(e,eye.clone(),this.dirFrom(e.yaw,e.pitch,e.st.pel?.055:.011+.012*e.skill,V()),e.st,m,i<3);sfx.shot(e.st.snd,m,false);this.fx.flash(m,false,1);e.ch.kick=1;e.loud=this.t;}
+      e.burst--;e.ammo--;if(D.mueve&&e.burst<=0){e.std=Math.random()<.65?-(e.std||1):e.std||1;e.stT=this.t+rand(.45,.8);e.cr=false;}e.cool=60/(e.st.rof*(e.st.auto?1:D.rof))+(e.burst<=0?(e.st.auto?D.mueve?rand(.3,.55):rand(.16,.42)/D.rof:rand(.1,.3)):0);const m=this.muzW(e);for(let i=0;i<(e.st.pel||1);i++)this.shoot(e,eye.clone(),this.dirFrom(e.yaw,e.pitch,e.st.pel?.055:.011+.012*e.skill,V()),e.st,m,i<3);sfx.shot(e.st.snd,m,e.st.sup);this.fx.flash(m,false,1);e.ch.kick=1;e.loud=this.t;}
     if(see&&e.seenT>2.5&&(e.ng||0)<this.t&&live){e.ng=this.t+rand(14,40);const d=e.pos.distanceTo(T.pos);if(d>9&&d<24&&Math.random()<.35)this.throwNade(e,v0.set(T.pos.x-e.pos.x,d*.36,T.pos.z-e.pos.z).normalize().clone());}
     const hs=Math.hypot(e.vel.x,e.vel.z);e.sd=(e.sd||0)+hs*dt;if(e.sd>2.2&&e.ground){e.sd=0;const d=this.cam.position.distanceTo(e.pos);if(d<20)sfx.step(e.pos,(this.enemies(e,this.p)?.6:.22),this.def.snow);}
     const cd=this.cam.position.distanceTo(e.pos);e.lod=(e.lod||0)+dt;e.fr=(e.fr||0)+1;if(cd<30||e.fr%2===0){e.ch.update(e.lod,{pos:v2.copy(e.pos).setY(e.pos.y-e.stepUp).clone(),yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground,crouch:e.crouch,reload:e.reload?1-e.reload:0,sprint:!see&&hs>5.2});e.lod=0;}

@@ -34,7 +34,7 @@ export const U={
   ronda(g){const u=g.uno,b=u.b;u.n++;u.lado*=-1;u.t=u.fin=u.sig=0;for(const n of g.nades)n.m.removeFromParent();g.nades.length=0;for(const e of g.ents)e.alive=false;
     this.arma(g);for(const e of g.ents)g.spawn(e,true);Object.assign(b,{see:false,espera:0,burst:0,cool:0,lastT:-99,alert:-99,loud:-9,visto:-9,ng:g.t+6});const p=g.p;p.reload=0;p.cool=0;g.ui.weapon(p);g.state='count';g.count=2.99;},
   // la primera muerte decide la ronda; si luego cae el otro, ya no cuenta
-  muere(g,e){const u=g.uno;e.resp=99;if(u.fin)return;const i=e.player?1:0;g.scores[i]++;u.fin=g.scores[i]>=u.meta?1:2.2;if(g.scores[i]<u.meta)g.ui.toast(i?`Ronda para ${u.b.name}`:'Ronda para ti');},
+  muere(g,e){const u=g.uno;e.resp=99;if(u.fin)return;const i=e.player?1:0;g.scores[i]++;u.fin=.12;if(g.scores[i]<u.meta)g.ui.toast(i?`Ronda para ${u.b.name}`:'Ronda para ti');},
   update(g,dt){const u=g.uno,b=u.b;if(g.state!=='play')return;if(u.fin){u.fin-=dt;if(u.fin<=0){if(Math.max(...g.scores)>=u.meta){u.fin=9;g.finish();}else this.ronda(g);}return;}
     u.t+=dt;if(u.t>BUSCA&&g.t>u.sig){if(!u.sig)g.ui.toast(`${b.name} viene a por ti`);u.sig=g.t+1.2;b.visto=g.t;b.espera=0;if(!b.see){b.path=g.w.path(b.pos,g.p.pos)||[];b.pi=1;}}},
   // apunta el resultado de cada dificultad y dice cuanto oro toca
