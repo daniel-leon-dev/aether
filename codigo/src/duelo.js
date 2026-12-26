@@ -129,7 +129,7 @@ export const D={
   nace(g){const a=net.sm%628/100,s=net.host?1:-1,dx=Math.cos(a)*s,dz=Math.sin(a)*s;let b=null,m=-1e9;for(const n of g.w.nodes){if(Math.abs(n.y)>.6)continue;const v=n.x*dx+n.z*dz-Math.abs(n.x*dz-n.z*dx)*.15;if(v>m){m=v;b=n;}}return b;},
   // ---------- enviar ----------
   estado(g,dt){net.ac=(net.ac||0)+dt;net.pt=(net.pt||0)-dt;if(net.pt<0){net.pt=1;net.manda({t:'p',a:performance.now()});}if(net.ac<.0125)return;net.ac=0;const p=g.p,r=x=>+x.toFixed(3);
-    net.manda({t:'e',a:r(performance.now()),p:A3(p.pos),v:A3(p.vel),y:r(p.yaw),i:r(p.pitch),f:(p.alive?1:0)|(p.ground?2:0)|(p.crouch?4:0)|(p.sprint?8:0)|(p.prot>0?16:0)|(p.over>0?32:0)|(p.qm>0?64:0),r:p.reload?r(1-p.reload):0,h:r(p.h),l:Math.ceil(p.hp),m:p.max,...(net.host?{tm:r(g.time)}:{})});},
+    net.manda({t:'e',a:r(performance.now()),p:A3(p.pos),v:A3(p.vel),y:r(p.yaw),i:r(p.pitch),f:(p.alive?1:0)|(p.ground?2:0)|(p.crouch?4:0)|(p.sprint?8:0)|(p.prot>0?16:0)|(p.over>0?32:0)|(p.qm>0?64:0)|(p.caido?128:0)|(g.z?.rev>0?256:0),r:p.reload?r(1-p.reload):0,h:r(p.h),l:Math.ceil(p.hp),m:p.max,...(net.host?{tm:r(g.time)}:{})});},
   disparo(g,o,ds,over,by=g.p){net.manda({t:'f',i:by.ni,o:A3(o),d:ds.map(d=>[+d.x.toFixed(4),+d.y.toFixed(4),+d.z.toFixed(4)]),v:over?1:0});},
   lanza(g,n){n.id=net.nid=(net.nid||0)+1;net.manda({t:'g',i:n.by.ni,n:n.id,r:n.r||0,p:A3(n.p),v:A3(n.v)});},
   estalla(g,n){net.manda({t:'x',i:(n.by||g.p).ni,n:n.id,r:n.r,p:A3(n.p)});},
@@ -141,7 +141,7 @@ export const D={
   e(g,R,m){const p=F3(m.p),v=F3(m.v);if(!p||!v||!Number.isFinite(m.a))return;const t=performance.now()/1000,a=m.a/1000,d=t-a;R.off=d<R.off?d:lerp(R.off,d,.004);
     const viv=!!(m.f&1);if(viv&&!R.alive&&(g.esp||g.state==='count'||t-(R.tm||0)>.5)){R.alive=true;R.sn.length=0;R.pos.copy(p);R.qm=0;R.ch.root.visible=true;}
     const u=R.sn[R.sn.length-1];if(u&&u.p.distanceTo(p)>4)R.sn.length=0;R.sn.push({a,p,v,y:num(m.y),i:clamp(num(m.i),-1.5,1.5),h:clamp(num(m.h,1.8),1,1.9),f:m.f|0,r:clamp(num(m.r),0,1)});if(R.sn.length>40)R.sn.shift();
-    if(R.alive){R.hp=clamp(num(m.l,100),1,200);R.max=clamp(num(m.m,100),1,200);}R.prot=m.f&16?1:0;R.over=m.f&32?1:0;if(!net.host&&Number.isFinite(m.tm)&&Math.abs(m.tm-g.time)>.15)g.time=m.tm;},
+    if(R.alive){R.hp=clamp(num(m.l,100),1,200);R.max=clamp(num(m.m,100),1,200);}R.prot=m.f&16?1:0;R.over=m.f&32?1:0;R.caido=!!(m.f&128);R.salva=!!(m.f&256);if(!net.host&&Number.isFinite(m.tm)&&Math.abs(m.tm-g.time)>.15)g.time=m.tm;},
   f(g,R,m){R=de(g,m.i)||R;const o=F3(m.o);if(!o||!Array.isArray(m.d)||!R.alive)return;const s=R.st,mz=g.muzW(R);m.d.slice(0,16).forEach((q,i)=>{const d=F3(q);if(d&&d.lengthSq()>.5)g.shoot(R,o,d.normalize(),s,mz,i<4,!!m.v);});
     if(s.llama)sfx.llama(mz);else if(s.virote)sfx.cuerda(mz);else sfx.shot(s.snd,mz,s.sup);if(!s.virote&&!s.llama)g.fx.flash(mz,s.arc,s.sup?.4:1);R.ch.kick=1;if(!s.sup)R.loud=g.t;},
   g(g,R,m){R=de(g,m.i)||R;const p=F3(m.p),v=F3(m.v);if(!p||!v)return;const r=m.r===1||m.r===2||m.r===3?m.r:0,o=r===3?filoModel():r===1?rocketModel():r===2?viroteModel():fragModel();o.position.copy(p);if(r)o.lookAt(V().copy(p).sub(v));else sfx.click(3600,.6,p);g.w.scene.add(o);g.nades.push({m:o,p,v,by:R,t:r===3?3:r?5:2.4,r:r||undefined,id:m.n,s:r?R.st:{dmg:150,name:'Granada'}});},
@@ -161,7 +161,7 @@ export const D={
     e.ground=!!(a.f&2);e.crouch=!!(a.f&4);e.gy=e.ground?e.pos.y:e.pos.y+.1-Math.min(12,g.w.ray(e.pos.x,e.pos.y+.1,e.pos.z,0,-1,0,12));
     if(a.f&64)g.fx.spark.add(e.pos.x+rand(-.25,.25),e.pos.y+rand(.2,1.5),e.pos.z+rand(-.25,.25),0,rand(1,2.4),0,2.4,.9,.15,.8,rand(.12,.26),rand(.2,.4),0,-.3);
     const hs=Math.hypot(e.vel.x,e.vel.z);if(e.ground&&hs>1){e.sd+=hs*dt;if(e.sd>2.2){e.sd=0;if(!e.crouch&&(!g.val||hs>4)&&g.cam.position.distanceTo(e.pos)<20)sfx.step(e.pos,.6,g.def.snow);}}
-    e.ch.update(dt,{pos:e.pos,yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground,crouch:e.crouch,reload:a.r,sprint:!!(a.f&8)});}
+    e.ch.update(dt,{pos:e.caido?e.pos.clone().setY(e.pos.y-.32):e.pos,yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground,crouch:e.crouch,reload:a.r,sprint:!!(a.f&8)});}
 };
 const CERO=V();
 export const eq1=()=>S.eq1||(S.eq1=[...S.eq]);

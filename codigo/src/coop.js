@@ -8,6 +8,9 @@ import {Z} from './zombis.js';
 import {Mu} from './mutila.js';
 import {Rar,VALE} from './raras.js';
 import {Tr} from './trampas.js';
+import {Ca} from './caido.js';
+import {Se} from './senuelo.js';
+import {Ba} from './barricadas.js';
 import {WEAPONS} from './weapons.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),CERO=V(),fin=Number.isFinite,r2=x=>+x.toFixed(2);
 const TZ=['normal','corredor','bomba','jefe'],FOTO=.045,ATRAS=.11;
@@ -18,7 +21,7 @@ export const baraja=(L,az)=>{L=[...L];for(let i=L.length;i-->1;){const j=az()*(i
 
 export const Co={
   // jugadores de verdad que siguen en pie
-  gente:g=>g.ents.filter(e=>(e.player||e.rem)&&e.alive),
+  gente:g=>g.ents.filter(e=>(e.player||e.rem)&&e.alive&&!e.caido),
   // ---------- el anfitrion manda ----------
   foto(g,dt){
     net.fo=(net.fo||0)+dt;
@@ -79,7 +82,7 @@ export const Co={
   },
   // ---------- zombis entre dos: levantar al compañero ----------
   ayuda(g,dt){
-    const z=g.z,p=g.p,R=g.riv,cerca=p.alive&&!R.alive&&R.d>0&&Math.hypot(p.pos.x-R.pos.x,p.pos.z-R.pos.z)<2.2&&Math.abs(p.pos.y-R.pos.y)<2;
+    const z=g.z,p=g.p,R=g.riv,cerca=p.alive&&!p.caido&&R.alive&&R.caido&&Math.hypot(p.pos.x-R.pos.x,p.pos.z-R.pos.z)<2.2&&Math.abs(p.pos.y-R.pos.y)<2;
     if(!cerca){z.rev=0;return;}
     z.cerca=null;
     if(g.keys.KeyF&&!(z.revT>g.t)){z.rev=(z.rev||0)+dt/3;if(z.rev>=1){z.rev=0;z.revT=g.t+2;net.manda({t:'zl'});sfx.charge();}}else z.rev=0;
@@ -122,7 +125,9 @@ export const Co={
       z.pausa=u;
       if((k.r|0)>z.ronda){z.ronda=k.r|0;z.jefeR=z.ronda%5===0;sfx.ronda(z.jefeR);g.ui.ronda(z.ronda,z.jefeR);}
     },
-    zl(g){if(g.z&&!g.p.alive&&g.state==='play')Z.levanta(g);},
+    zl(g){if(!g.z||g.state!=='play')return;if(!g.p.alive)Z.levanta(g);else Ca.sube(g);},
+    zk(g,R,m){if(g.z&&[m.p,m.v].every(v=>Array.isArray(v)&&v.length===3&&v.every(fin)))Se.pon(g,V(...m.p),V(...m.v),R);},
+    zx(g,R,m){if(g.z)Ba.pon(g,m.i|0,m.n,false);},
     za(g,R,m){if(g.z&&!g.z.abre.has(m.k))Z.abre(g,m.k);},
     zc(g,R,m){const q=g.w.puestos[m.i|0];if(g.z&&q?.t==='caja')g.z.caja.sig=q;},
     // el compañero abre la caja: aqui sale lo mismo. Si la habeis abierto a la vez, vale la del anfitrion y al otro se le devuelve
