@@ -211,7 +211,7 @@ const gable=(w,d,h)=>{const s=new THREE.Shape();s.moveTo(-d/2,0);s.lineTo(d/2,0)
 export const GEO={
   barrel:lathe([[0,-.5],[.28,-.5],[.3,-.47],[.29,-.18],[.315,-.16],[.29,-.14],[.29,.14],[.315,.16],[.29,.18],[.3,.47],[.28,.5],[.26,.47],[0,.47]]),
   bag:new THREE.SphereGeometry(.34,8,6).scale(1,.42,.72),pole:new THREE.CylinderGeometry(.05,.07,1,8),
-  cyl:new THREE.CylinderGeometry(1,1,1,16),cone:new THREE.ConeGeometry(1,1,9),sph:new THREE.SphereGeometry(1,14,10),rock:(()=>{const g=new THREE.IcosahedronGeometry(1,2).toNonIndexed(),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.8+.22*Math.sin(x*3.1+z*2)+.16*Math.cos(y*4+x*2);p.setXYZ(i,x*k,y*k,z*k);}g.computeVertexNormals();return g;})(),
+  cyl:new THREE.CylinderGeometry(1,1,1,16),cone:new THREE.ConeGeometry(1,1,9),sph:new THREE.SphereGeometry(1,14,10),rock:(()=>{const g=new THREE.IcosahedronGeometry(1,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.8+.22*Math.sin(x*3.1+z*2)+.16*Math.cos(y*4+x*2);p.setXYZ(i,x*k,y*k,z*k);}g.computeVertexNormals();return g;})(),
   box:new THREE.BoxGeometry(1,1,1),torus:new THREE.TorusGeometry(1,.08,8,28),
   pot:lathe([[0,0],[.22,0],[.36,.3],[.34,.55],[.18,.75],[.24,.85],[.2,.86],[.14,.75],[0,.7]]),
   gear:(()=>{const s=new THREE.Shape(),n=14;for(let i=0;i<n*4;i++){const a=i/(n*4)*Math.PI*2,r=(i%4<2)?1:.84;i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(r,0);}const h=new THREE.Path();h.absarc(0,0,.62,0,Math.PI*2,true);s.holes.push(h);return new THREE.ExtrudeGeometry(s,{depth:.16,bevelEnabled:false,curveSegments:16});})(),

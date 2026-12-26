@@ -85,7 +85,38 @@ app.despausa=()=>{paused=false;};
 // el rival se ha ido a mitad de partida, o el anfitrion vuelve a la sala
 app.aSala=()=>{if(game.z)Z.cobra(game);app.running=false;paused=false;ui.g=null;game.net=null;net.estado='sala';net.rival&&(net.listo=net.elListo=false);document.exitPointerLock?.();menuGun();ui.duelo();};
 app.cortado=()=>{net.motivo='ido';app.aSala();};
-async function begin(i,keep,duelo){app.running=false;await loadMap(i);game.start(world,app.def,keep);scale=Math.min(scale,1);size();R.shadowMap.needsUpdate=true;game.update(.001);R.compile(world.scene,game.cam);R.compile(game.vm,game.vmCam);drawGame();setLoad('Listo',1);await wait();R.shadowMap.needsUpdate=true;drawGame();app.running=true;paused=false;skip=150;acc=fr=0;if(!duelo)ui.show(null);loading(false);if(!duelo)lock();}
+let cargando=false;
+async function begin(i,keep,duelo){
+  if(cargando)return;
+  cargando=true;
+  app.running=false;
+  try{
+    await loadMap(i);
+    if(duelo&&!net.on)return;
+    game.start(world,app.def,keep);
+    scale=Math.min(scale,1);size();R.shadowMap.needsUpdate=true;
+    game.update(.001);
+    setLoad('Preparando los gráficos',.92);await wait();
+    await Promise.all([R.compileAsync(world.scene,game.cam),R.compileAsync(game.vm,game.vmCam)]);
+    if(duelo&&!net.on)return;
+    setLoad('Dibujando el mapa',.97);await wait();
+    drawGame();setLoad('Listo',1);await wait();
+    if(duelo&&!net.on)return;
+    R.shadowMap.needsUpdate=true;drawGame();
+    app.running=true;paused=false;skip=150;acc=fr=0;
+    if(!duelo)ui.show(null);
+  }catch(error){
+    console.error('Error al cargar la partida',error);
+    app.running=false;paused=false;ui.g=null;
+    if(duelo)net.sal();
+    ui.menu();
+    ui.toast('No se pudo cargar la partida. '+String(error.message||error).slice(0,120));
+    return;
+  }finally{
+    cargando=false;loading(false);
+  }
+  if(!duelo)lock();
+}
 function drawGame(){
   const clip=game.killcam.clip;
   R.toneMappingExposure=app.def.exp*Ra.luz();

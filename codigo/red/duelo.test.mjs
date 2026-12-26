@@ -25,7 +25,10 @@ test('un corte reserva la plaza y conserva la partida', {timeout:15000}, async t
       if(m.s!=='latido')cola.push(m);
     });
     ws.recibe=async s=>{
-      while(!cola.length)await delay(10);
+      while(!cola.length){
+        assert.ok(ws.readyState<2,'Conexión cerrada antes de recibir el mensaje');
+        await delay(10);
+      }
       const m=cola.shift();
       assert.equal(m.s,s);
       return m;
@@ -42,6 +45,10 @@ test('un corte reserva la plaza y conserva la partida', {timeout:15000}, async t
   const rival=conecta(false);
   const {clave}=await rival.recibe('entra');
   await casa.recibe('entra');
+  // Un lote grande debe llegar sin cerrar la sala.
+  const lote=[{t:'prueba',datos:'a'.repeat(70000)}];
+  casa.send(JSON.stringify(lote));
+  assert.deepEqual(await rival.recibe(),lote);
   rival.terminate();
   await casa.recibe('pausa');
   casa.send('[{"t":"listo"}]');
