@@ -51,6 +51,8 @@ Doble clic en `Jugar.bat` (en Mac, `Jugar.command`). Abre el juego en su propia 
 - Vida: 75 para ti y para los bots (el chaleco suma 25). En zombis sigues teniendo 100.
 - Repetición final: al acabar la partida (todos contra todos, equipos, 1 contra 1 y Duelo) se repite la última baja a cámara lenta, con la cámara detrás de quien la hizo y luego alrededor de quien cae. Con F se salta. Está en `codigo\src\killcam.js`.
 - Balas que atraviesan: cada bala tiene una potencia según el arma y pierde fuerza con el grosor y la dureza de lo que cruza. Una pistola pasa tablas finas; un subfusil, cajas de madera; un fusil, además chapa y adobe finos; una ametralladora, ladrillo; un fusil de precisión, hormigón. Al otro lado llegan con menos daño. La roca, el suelo y los límites del mapa no se atraviesan. La Armería dice qué cruza cada arma. Se ajusta en `codigo\src\materiales.js`.
+- Sensibilidad al apuntar: en Ajustes > Control hay un ajuste para las miras normales y otro para las telescópicas (Óptica Aether, 4x y 8x). 100 % es lo normal.
+- Al acabar una partida puedes pasar al siguiente mapa o repetir el mismo.
 - Ratón al revés: en Ajustes se invierte por separado arriba y abajo o a los lados.
 - Pantalla de inicio: se maneja con el ratón o con las flechas, Intro y Esc. «Jugar ya» repite lo último que preparaste.
 - Música en los menús: un tema propio que se calla al empezar la partida. En Ajustes > Imagen y sonido tiene su volumen; a cero se quita.
