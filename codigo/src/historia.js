@@ -158,7 +158,7 @@ function comunica(g,h,anterior){
   if(g.net)net.manda({t:'zi',f:h.f,b:h.bits,c:h.carga,v:h.votos});
 }
 function disponible(g,h,p,q){
-  return p.alive&&activo(h,q)&&(!q.zn||g.z.abre.has(q.zn))&&p.pos.distanceTo(q.p)<2.42&&
+  return p.alive&&!p.caido&&activo(h,q)&&(!q.zn||g.z.abre.has(q.zn))&&p.pos.distanceTo(q.p)<2.42&&
     g.w.los(V(p.pos.x,p.pos.y+1.15,p.pos.z),V(q.p.x,q.p.y+1,q.p.z));
 }
 function usa(g,h,p,i){
@@ -171,7 +171,7 @@ function usa(g,h,p,i){
     if(q.n!==(h.orden^h.bits)){h.bits=0;sfx.ui(2);}
     else if(h.bits===0)h.bits=1;else h.f++;
   }else if(f===6){
-    if(g.z.noche?.ex>0||g.z.jefe?.alive||g.z.falta||!g.p.alive||g.net&&!g.riv.alive)return;
+    if(g.z.noche?.ex>0||g.z.jefe?.alive||g.z.falta||!g.p.alive||g.p.caido||g.net&&(!g.riv.alive||g.riv.caido))return;
     h.votos|=1<<(p.ni-1);
     if(!g.net||h.votos===3)h.f++;
   }else if(f!==5)h.f++;
@@ -186,7 +186,7 @@ function ayuda(g,h,q){
   if(f===3)return 'Sintoniza '+frecuencias[h.radio]+' MHz en el andén';
   if(f===4)return 'Campanas · '+(h.bits?'Última ':'Primera ')+((h.orden^h.bits)?'sur':'norte');
   if(f===5)return 'Elimina zombis a menos de 7 m · '+h.carga[q.n]+'/5';
-  if(f===6)return g.z.noche?.ex>0?'Extracción en curso':g.z.jefe?.alive||g.z.falta?'Derrota al jefe de ronda':g.net&&!g.riv.alive?'Reanima a tu compañero':h.votos?'Entrada confirmada · falta un jugador':'Puerta de La Forja · viaje sin retorno';
+  if(f===6)return g.z.noche?.ex>0?'Extracción en curso':g.z.jefe?.alive||g.z.falta?'Derrota al jefe de ronda':g.net&&(!g.riv.alive||g.riv.caido)?'Reanima a tu compañero':h.votos?'Entrada confirmada · falta un jugador':'Puerta de La Forja · viaje sin retorno';
   if(f===7)return 'El Custodio · esquiva los círculos rojos';
   return f===8?'Sella el núcleo':'Cruza el umbral';
 }

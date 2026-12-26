@@ -101,7 +101,7 @@ export const Astral={
     }
     if(key===4){
       if(a.carga<15)return aviso('Faltan '+(15-a.carga)+' bajas');
-      if(a.poder===5&&(!g.riv||g.riv.alive))return aviso('Tu compañero sigue en pie');
+      if(a.poder===5&&(!g.riv||g.riv.alive&&!g.riv.caido))return aviso('Tu compañero sigue en pie');
       if(a.poder===5)net.manda({t:'zl'});
       else{efecto(g,a.poder,p);red(g,{p:a.poder});}
       a.carga=0;sfx.charge();return aviso(poderes[a.poder]);

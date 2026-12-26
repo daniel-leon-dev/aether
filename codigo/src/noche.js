@@ -159,7 +159,9 @@ function clima(g,n,dt,tick){
   n.eclipse.visible=r>20;
   if(n.eclipse.visible){n.eclipse.position.copy(p).add(V(50,55,-45));n.eclipse.lookAt(p);}
   n.luz.position.copy(p);n.luz.target.position.copy(p).add(g.cam.getWorldDirection(V()));
-  n.luz.intensity=n.lin&&g.p.alive?70:0;
+  // de cerca alumbra menos: si no, con el resplandor deja la pared en blanco
+  const c=g.cam.position,m=g.cam.matrixWorld.elements,lejos=Math.min(9,g.w.ray(c.x,c.y,c.z,-m[8],-m[9],-m[10],9)),meta=n.lin&&g.p.alive?7*Math.max(.25,lejos/9):0;n.luz.decay=1;
+  n.luz.intensity+=(meta-n.luz.intensity)*Math.min(1,dt*12);
   if(n.luz.castShadow&&n.lin&&g.R?.shadowMap&&t>=(n.proximaSombra||0)){
     n.proximaSombra=t+.08;
     for(const e of g.zvivos)for(const m of e.ch.meshes)m.castShadow=e.alive&&e.pos.distanceToSquared(p)<400;
@@ -414,7 +416,7 @@ function misiones(g,n,dt){
   return false;
 }
 function controles(g,n,dt){
-  const pulso=k=>{const h=!!g.keys[k],b=h&&!n.ant[k];n.ant[k]=h;return b&&g.p.alive;};
+  const pulso=k=>{const h=!!g.keys[k],b=h&&!n.ant[k];n.ant[k]=h;return b&&g.p.alive&&!g.p.caido;};
   if(pulso('KeyL')){n.lin=!n.lin;sfx.click();}
   if(pulso('KeyJ')){n.elige=(n.elige+1)%MOVILES.length;n.detalle=g.t+5;}
   if(pulso('KeyX')&&n.oferta){

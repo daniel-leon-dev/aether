@@ -10,7 +10,7 @@ const nombres=['','El Aullador','El Acorazado','La Acechadora','El Corruptor','E
 const colores=['','#ffbb49','#80c8ee','#ff5586','#97ff46','#ff7149','#ff5625','#53f5c2','#ffd456','#c176ff'];
 const avisos=['','¡Interrumpe el aullido!','Apunta a las piernas o la espalda','¡Esquiva el salto!','¡Ácido! Sal del círculo','¡Rompe el agarre disparando al brazo!','¡Embestida! Apártate','¡Dispara a La Madre para destruir el nido!','Salta ante el temblor','¡Sal del portal!'];
 const humano=g=>!g.net||net.host;
-const gente=g=>g.ents.filter(e=>(e.player||e.rem)&&e.alive);
+const gente=g=>g.ents.filter(e=>(e.player||e.rem)&&e.alive&&!e.caido);
 const estado=z=>z.director??={reloj:0,ritmo:1,quietos:new Map(),altas:new Map(),zonas:[],especial:0};
 const fuera=(g,e)=>g.z.historia?.arena||e?.historia||e?.ni>=1000000;
 const fase=e=>e.hp/e.max>.7?1:e.hp/e.max>.3?2:3;
@@ -238,7 +238,7 @@ export const Horda={
     }
     if(h.atrapado){
       const a=h.atrapado,e=a.e,p=g.p;a.t-=dt;
-      if(!p.alive||!e.alive||e.falta&3||e.hp<a.hp-e.max*.18||a.t<=0||e.pos.distanceTo(p.pos)>3)h.atrapado=null;
+      if(!p.alive||p.caido||!e.alive||e.falta&3||e.hp<a.hp-e.max*.18||a.t<=0||e.pos.distanceTo(p.pos)>3)h.atrapado=null;
       else {p.vel.x=p.vel.z=0;p.slide=0;}
     }
   },
