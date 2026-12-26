@@ -135,3 +135,12 @@ test('Buscar y destruir: desactivar, eliminar y agotar el tiempo dan la ronda a 
   p=partida('sd');p.g.time=.02;p.pasa(.1);assert.deepEqual(p.g.scores,[0,1]);
   p=partida('sd');p.g.limit=1;p.g.time=.02;p.pasa(3);assert.equal(p.g.state,'end');
 });
+
+test('los objetivos del jugador suman para su racha',()=>{
+  const con=(mode,f)=>{const p=partida(mode),e=p.g.ents[0];e.player=true;p.g.p=e;p.g.racha={puntos:0,tengo:{}};f({...p,e});return p.g.racha.puntos;};
+  // hasta 2 puntos no se gana ninguna racha, asi que no hace falta pantalla
+  assert.equal(con('dom',({o,e,pasa})=>{e.pos.copy(o.P[1].p);pasa(10.5);}),1);
+  assert.equal(con('dom',({o,e,pasa})=>{o.P[1].due=1;e.pos.copy(o.P[1].p);pasa(10.5);}),2);
+  assert.equal(con('ctf',({o,e,pasa})=>{e.pos.copy(o.B[1].base);pasa(.1);}),1);
+  assert.equal(con('sd',({g,o,e,pasa})=>{o.t=6;e.pos.copy(o.b.p);pasa(.1);e.pos.copy(o.Z[0].p);g.keys.KeyF=true;pasa(5.5);assert.equal(o.b.est,PUESTA);}),2);
+});

@@ -6,8 +6,8 @@ import {Vector3,Quaternion} from 'three';
 // Sustituimos el audio y la conexión para jugar sin navegador.
 const bundle=await build({entryPoints:['src/rachas.js'],bundle:true,write:false,format:'cjs',
   plugins:[{name:'sin-navegador',setup(b){
-    b.onResolve({filter:/^\.\/(audio|duelo)\.js$/},args=>({path:args.path,namespace:'dobles'}));
-    b.onLoad({filter:/.*/,namespace:'dobles'},()=>({contents:'export const sfx=new Proxy({},{get:()=>()=>{}}),D={racha(){}};'}));
+    b.onResolve({filter:/^\.\/(audio|duelo|rachas-fx)\.js$/},args=>({path:args.path,namespace:'dobles'}));
+    b.onLoad({filter:/.*/,namespace:'dobles'},()=>({contents:'export const sfx=new Proxy({},{get:()=>()=>{}}),D={racha(){}},Fx=new Proxy({},{get:()=>()=>{}});'}));
   }}]});
 const mod={};
 new Function('module',bundle.outputFiles[0].text)(mod);
@@ -21,7 +21,7 @@ function partida(){
 test('cada vida permite ganar otra carga y el blindaje solo absorbe 50',()=>{
   const g=partida();
   for(let vida=0;vida<2;vida++){
-    for(let i=1;i<=13;i++)Ra.baja(g,i);
+    for(let i=1;i<=13;i++)Ra.suma(g);
     Ra.muerte(g);
   }
   assert.deepEqual(g.racha.tengo,{radar:2,paquete:2,mortero:2,torreta:2,dron:2,supernova:2});
@@ -99,7 +99,7 @@ test('la supernova mata a los enemigos a los 5 segundos y la del rival no hace d
 test('el paquete se recoge una vez, cuando ya ha caído',()=>{
   const g=campo();
   Ra.pon(g,'paquete',g.p,new Vector3(0,0,0));
-  g.pasa(2);
+  g.pasa(3);
   assert.equal(g.racha.obj.length,1);
   g.pasa(.5);
   assert.equal(g.racha.obj.length,0);
@@ -138,4 +138,18 @@ test('no hay rachas en zombis, campo de tiro o duelo por rondas',()=>{
     assert.equal(g.racha,null);
     assert.equal(Ra.absorbe(g,20),20);
   }
+});
+
+test('los objetivos suman varios puntos, dan todas las rachas que cruzan y se pierden al morir',()=>{
+  const g=partida();
+  Ra.suma(g,2);
+  assert.equal(g.racha.tengo.radar,0);
+  Ra.suma(g,3);
+  assert.deepEqual([g.racha.tengo.radar,g.racha.tengo.paquete,g.racha.tengo.mortero,g.racha.tengo.torreta],[1,1,1,0]);
+  assert.equal(Ra.estado(g,'torreta'),'5 / 7');
+  Ra.muerte(g);
+  assert.equal(Ra.estado(g,'torreta'),'0 / 7');
+  g.p.alive=false;
+  Ra.suma(g,3);
+  assert.equal(g.racha.puntos,0);
 });

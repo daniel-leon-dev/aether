@@ -99,6 +99,15 @@ export const sfx={
   ui(k=0){const o=out(null,1,.18,0);if(!o)return;tn(o,ac.currentTime,.05,'triangle',[900,620,300,1300][k],[1100,820,220,1700][k],.8);},
   buy(){const o=out(null,1,.4,.2);if(!o)return;const t=ac.currentTime;[784,1047,1319].forEach((f,i)=>tn(o,t+i*.07,.25,'triangle',f,f,.45));nz(o,t,.06,'bandpass',5000,3000,.5,4);},
   horn(win){const o=out(null,1,.45,.8);if(!o)return;const t=ac.currentTime;(win?[196,294,392,587]:[220,208,165,110]).forEach((f,i)=>{tn(o,t+i*.16,.7,'sawtooth',f,f,.16);tn(o,t+i*.16,.8,'triangle',f,f,.4);});},
+  // rachas: al ganarla (n de 0 a 5, cada vez mas grande) y al usarla
+  racha(n=0){const o=out(null,1,.34+n*.05,.7);if(!o)return;const t=ac.currentTime;tn(o,t,.5,'sine',150,38,1.2);nz(o,t,.3,'lowpass',1800,120,.7);[294,370,440,587,740,880].slice(0,3+(n>>1)).forEach((f,i)=>{tn(o,t+.05+i*.085,.55,'sawtooth',f,f,.13);tn(o,t+.05+i*.085,.7,'triangle',f,f,.36);});if(n>2)nz(o,t+.1,.9,'highpass',2500,7000,.22);if(n>4)[147,220,294].forEach(f=>tn(o,t+.55,1.8,'sawtooth',f,f,.16));},
+  sonar(){const o=out(null,1,.5,.9);if(!o)return;const t=ac.currentTime;for(let i=0;i<3;i++){tn(o,t+i*.3,.9,'sine',1245,1180,.5/(i+1));tn(o,t+i*.3,.12,'triangle',2490,2300,.2/(i+1));}},
+  avion(){const o=out(null,1,.5,.5);if(!o)return;const t=ac.currentTime;for(let i=0;i<9;i++){const g=1-Math.abs(i-3)/6.5;nz(o,t+i*.32,.6,'lowpass',900-i*70,320,.8*g);tn(o,t+i*.32,.6,'sawtooth',118-i*5,112-i*5,.22*g);}},
+  silbido(pos){const o=out(pos,18,.6,.3);if(!o)return;const t=ac.currentTime;tn(o,t,.75,'sine',2300,480,.45);nz(o,t,.75,'bandpass',3200,700,.4,5);},
+  monta(pos){const o=out(pos,10,.8,.2);if(!o)return;const t=ac.currentTime;for(let i=0;i<4;i++)nz(o,t+i*.09,.06,'bandpass',2200+i*500,1500,.9,4);tn(o,t,.45,'sawtooth',90,420,.2);tn(o,t+.38,.2,'sine',880,880,.4);},
+  // 0 se carga durante cinco segundos, 1 estalla
+  nova(k){const o=out(null,1,k?1.25:.5,.9);if(!o)return;const t=ac.currentTime;if(!k){for(let i=0;i<20;i++){const f=55*2**(i/9);tn(o,t+i*.25,.42,'sawtooth',f,f*1.08,.05+i*.012);tn(o,t+i*.25,.3,'sine',f*4,f*4.3,.06+i*.014);}nz(o,t+3.2,1.8,'bandpass',300,6000,.5,2);return;}
+    nz(o,t,.12,'highpass',1500,500,1);nz(o,t,2.6,'lowpass',3400,40,1.6);tn(o,t,1.8,'sine',130,20,1.8);tn(o,t+.12,2.2,'sine',70,22,1);[523,784,1047,1568].forEach((f,i)=>tn(o,t+.2+i*.05,2.4,'sine',f*1.01,f*.97,.12));},
   // 0 grunido, 1 zarpazo, 2 rugido del jefe, 3 muerte
   zombi(pos,k=0){const o=out(pos,k===2?26:8,[.5,.7,1.1,.55][k],.35);if(!o)return;const t=ac.currentTime,f=rand(70,115)*(k===2?.55:1),d=[rand(.5,.9),.22,1.5,.45][k];tn(o,t,d,'sawtooth',f*(k===3?1.7:1),f*(k===3?.6:.8),.32);tn(o,t+.02,d*.9,'square',f*1.51,f*.9,.1);nz(o,t,d,'bandpass',k===1?1500:620,k===1?500:260,.8,3);if(k===2)nz(o,t+.1,1.3,'lowpass',420,70,1.1);},
   ronda(j){const o=out(null,1,.5,.9);if(!o)return;const t=ac.currentTime;(j?[98,92,87,65]:[131,156,147,98]).forEach((f,i)=>{tn(o,t+i*.32,.9,'triangle',f,f*.99,.5);tn(o,t+i*.32,.7,'sawtooth',f*2,f*1.98,.08);});nz(o,t,1.6,'lowpass',300,60,.5);},
