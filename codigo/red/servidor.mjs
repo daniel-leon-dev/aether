@@ -4,7 +4,9 @@
 //   Al salir del 1 contra 1 deja de escuchar.
 import http from 'http';import fs from 'fs';import os from 'os';import path from 'path';import zlib from 'zlib';import {randomUUID,createHash} from 'crypto';import {createSocket} from 'dgram';import {fileURLToPath} from 'url';
 const PUERTO=+process.env.AETHER_PUERTO||8777,RAIZ=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','..');
-let casa=null,rival=null,wifi=null,adios=null,abriendo=false;
+let casa=null,rival=null,wifi=null,adios=null,abriendo=false,juego=null;
+// el rival recibe el mismo juego que ha abierto el anfitrion, aunque index.html se actualice despues
+const lee=()=>{try{return zlib.gzipSync(fs.readFileSync(path.join(RAIZ,'index.html')));}catch{return null;}};
 const seVa=ms=>{clearTimeout(adios);adios=setTimeout(()=>process.exit(),ms);};
 // direccion de este ordenador en la red de casa (no se envia nada: solo se pregunta por que red se saldria)
 const direccion=()=>new Promise(r=>{if(process.env.AETHER_IP)return r(process.env.AETHER_IP);const s=createSocket('udp4'),fin=ip=>{try{s.close();}catch{}if(ip&&ip!=='0.0.0.0')return r(ip);for(const[n,l]of Object.entries(os.networkInterfaces()))for(const a of l)if(a.family==='IPv4'&&!a.internal&&/^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\./.test(a.address)&&!/virtual|vmware|vethernet/i.test(n)&&!a.address.startsWith('192.168.56.'))return r(a.address);r(null);};s.on('error',()=>fin());try{s.connect(53,'192.0.2.1',()=>fin(s.address().address));}catch{fin();}});
@@ -27,7 +29,7 @@ local.on('upgrade',(rq,so)=>{so.on('error',()=>{});
   // solo el juego abierto desde el disco: una pagina web cualquiera no puede usarlo
   if(rq.url!=='/casa'||!rq.headers['sec-websocket-key']||!['file://','null'].includes(rq.headers.origin))return so.destroy();
   // con el juego abierto dos veces, manda el primero
-  if(casa)return so.destroy();clearTimeout(adios);saluda(rq,so);const c=casa=new Canal(so,m=>{if(casa!==c)return;if(m[0]===123){let o;try{o=JSON.parse(m);}catch{return;}if(o.s==='abre')abre();if(o.s==='cierra')cierra();}else if(rival)rival.envia(m);else if(reserva&&reserva.cola.length<128)reserva.cola.push(m);},()=>{if(casa!==c)return;casa=null;cierra();seVa(15000);});});
+  if(casa)return so.destroy();clearTimeout(adios);juego=lee();saluda(rq,so);const c=casa=new Canal(so,m=>{if(casa!==c)return;if(m[0]===123){let o;try{o=JSON.parse(m);}catch{return;}if(o.s==='abre')abre();if(o.s==='cierra')cierra();}else if(rival)rival.envia(m);else if(reserva&&reserva.cola.length<128)reserva.cola.push(m);},()=>{if(casa!==c)return;casa=null;cierra();seVa(15000);});});
 local.on('error',()=>process.exit());local.listen(PUERTO,'127.0.0.1');seVa(90000);
 // ---------- el rival, por el wifi ----------
 // La clave solo vive en la pestaña invitada. Otra pestaña no puede ocupar su plaza.
@@ -70,8 +72,8 @@ function admite(so,clave){
   libera();
   casa.envia({s});
 }
-async function abre(){if(abriendo)return;abriendo=true;try{if(!wifi){const ip=await direccion();if(!ip)return casa?.envia({s:'sinred'});let gz=null;
-    const w=http.createServer((q,r)=>{if(q.method!=='GET'||!/^\/(\?|$)/.test(q.url)){r.writeHead(404);return r.end();}try{gz=gz||zlib.gzipSync(fs.readFileSync(path.join(RAIZ,'index.html')));}catch{r.writeHead(500);return r.end();}r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Encoding':'gzip','Cache-Control':'no-store'});r.end(gz);});
+async function abre(){if(abriendo)return;abriendo=true;try{if(!wifi){const ip=await direccion();if(!ip)return casa?.envia({s:'sinred'});
+    const w=http.createServer((q,r)=>{if(q.method!=='GET'||!/^\/(\?|$)/.test(q.url)){r.writeHead(404);return r.end();}juego=juego||lee();if(!juego){r.writeHead(500);return r.end();}r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Encoding':'gzip','Cache-Control':'no-store'});r.end(juego);});
     w.on('upgrade',(rq,so)=>{so.on('error',()=>{});const ruta=/^\/rival(?:\?clave=([a-f0-9-]{36}))?$/.exec(rq.url);if(!ruta||!rq.headers['sec-websocket-key']||rq.headers.host!==ip+':'+PUERTO||rq.headers.origin!=='http://'+ip+':'+PUERTO)return so.destroy();saluda(rq,so);
       admite(so,ruta[1]);});
     await new Promise((ok,mal)=>{w.once('error',mal);w.listen(PUERTO,ip,ok);});wifi={w,ip};}

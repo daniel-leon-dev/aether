@@ -75,7 +75,8 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{map:0,lim:0,min
       return;
     }
     if(m.s==='dir'){this.dir=String(m.v);this.motivo='';}if(m.s==='sinred')this.motivo='sinred';if(m.s==='lleno')this.motivo='lleno';
-    if(m.s==='entra'){if(FUERA){this.clave=m.clave;this.vigila(this.ws);}this.rival={nom:'Rival'};this.motivo='';this.manda({t:'hola',n:this.nombre(),op:this.host?this.op:undefined});}
+    // un servidor abierto antes de actualizar no da clave ni latidos: vigilarlo cortaria la partida a los 5 segundos
+    if(m.s==='entra'){if(FUERA&&m.clave){this.clave=m.clave;this.vigila(this.ws);}this.rival={nom:'Rival'};this.motivo='';this.manda({t:'hola',n:this.nombre(),op:this.host?this.op:undefined});}
     if(m.s==='sale'){this.motivo=FUERA?'cerrada':'';if(FUERA){const w=this.ws;this.ws=null;w?.close();}return this.pierde(true);}if(m.s==='lleno'&&FUERA){const w=this.ws;this.ws=null;w?.close();}this.pinta();},
   nombre(){return(S.nom||(this.host?'Anfitrión':'Invitado')).slice(0,14);},
   opciones(){this.manda({t:'op',op:this.op});},
@@ -125,7 +126,7 @@ export const D={
   g(g,R,m){const p=F3(m.p),v=F3(m.v);if(!p||!v)return;const r=m.r===1||m.r===2?m.r:0,o=r===1?rocketModel():r===2?viroteModel():fragModel();o.position.copy(p);if(r)o.lookAt(V().copy(p).sub(v));else sfx.click(3600,.6,p);g.w.scene.add(o);g.nades.push({m:o,p,v,by:R,t:r?5:2.4,r:r||undefined,id:m.n,s:r?R.st:{dmg:150,name:'Granada'}});},
   x(g,R,m){const i=g.nades.findIndex(n=>n.by===R&&n.id===m.n),p=F3(m.p);if(!p)return;const n=i<0?null:g.nades[i];if(n){n.m.removeFromParent();g.nades.splice(i,1);}g.explode(p,R,n?n.s:{dmg:150,name:'Granada'},n?.r===2);},
   d(g,R,m){const o=F3(m.o);if(o)g.damage(g.p,clamp(num(m.q),0,999),R,!!m.h,o,{name:String(m.n||'').slice(0,40),id:m.w,dmg:0},true);},
-  m(g,R,m){const o=F3(m.o);if(!o||!R.alive)return;R.tm=performance.now()/1000;const s=m.w&&Object.hasOwn(WEAPONS,m.w)?m.w:undefined;if(!m.u){g.ui.hit(!!m.h,true);sfx.hit(!!m.h);}g.kill(R,m.u?R:g.p,!!m.h,o,{name:String(m.n||'').slice(0,40),id:s});},
+  m(g,R,m){const o=F3(m.o);if(!o||!R.alive)return;R.tm=performance.now()/1000;const s=m.w&&Object.hasOwn(WEAPONS,m.w)?m.w:undefined;if(!m.u){g.ui.hit(!!m.h,true);sfx.hit(!!m.h);}g.kill(R,m.u?R:g.p,!!m.h,o,{name:String(m.n||'').slice(0,40),id:s,snd:s&&WEAPONS[s].snd,muro:!m.u&&performance.now()-(R.muro||0)<1500});},
   k(g,R,m){sfx.beep(false);g.ui.toast(m.k==='mortero'?'¡Mortero enemigo! Muévete':'El rival tiene el radar activo');},
   z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.k))return;R.k=m.k[0]|0;g.p.k=m.k[1]|0;if(Array.isArray(m.d)){R.d=m.d[0]|0;g.p.d=m.d[1]|0;}g.finish();},
   // ---------- mover al rival en pantalla: se le pinta unas centesimas atras para que vaya suave ----------

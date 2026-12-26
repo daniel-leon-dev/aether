@@ -19,20 +19,20 @@ export const WEAPONS={
  arc6:{name:'ARC-6',cls:'asalto',slot:1,type:'Fusil de asalto automático',price:2600,dmg:30,rof:720,mag:30,rel:1.9,sp:.027,rec:.85,rng:60,auto:1,mv:.97,ads:.19,snd:{pitch:1.08,body:1}},
  halcon:{name:'Halcón SPR',cls:'precisión',slot:1,type:'Tirador semiautomático',price:3600,dmg:66,rof:260,mag:12,rel:2.3,sp:.05,rec:2.1,rng:120,mv:.93,ads:.27,snd:{pitch:.88,body:1.4},optic:'x4'},
  boreal:{name:'Boreal .338',cls:'precisión',slot:1,type:'Francotirador de cerrojo',price:4800,dmg:125,rof:46,mag:5,rel:2.9,sp:.09,rec:4.2,rng:200,mv:.9,ads:.33,snd:{pitch:.68,body:2},optic:'x8',bolt:1},
- m250:{name:'M250 Titán',cls:'ligeras',slot:1,type:'Ametralladora ligera',price:4200,dmg:33,rof:690,mag:100,rel:4.2,sp:.042,rec:1.05,rng:64,auto:1,mv:.86,ads:.32,snd:{pitch:.85,body:1.3}},
+ m250:{name:'M250 Titán',cls:'ligeras',slot:1,type:'Ametralladora ligera',price:4200,dmg:32,rof:690,mag:100,rel:4.2,sp:.042,rec:1.05,rng:64,auto:1,mv:.86,ads:.32,snd:{pitch:.85,body:1.3}},
  rpg:{name:'RPG-7',cls:'lanzadores',slot:1,type:'Lanzacohetes',price:7500,dmg:160,rof:40,mag:1,rel:2.8,sp:.02,rec:4,rng:80,mv:.88,ads:.3,rocket:1,snd:{pitch:.6,body:1.6}},
  gemelas:{name:'Gemelas P-19',cls:'pistolas',slot:2,type:'Dos pistolas a la vez',price:12000,dmg:26,rof:700,mag:34,rel:2.1,sp:.034,rec:.75,rng:30,mv:1.03,ads:.14,snd:{pitch:1.4,body:.65},sin:['optic','boca','bajo']},
  eclipse:{name:'Eclipse',cls:'precisión',slot:1,type:'Cañón de riel · atraviesa a todos los que pille',price:45000,dmg:118,rof:58,mag:4,rel:2.7,sp:.06,rec:3.6,rng:220,mv:.9,ads:.32,perf:9,haz:'#b06aff',snd:{pitch:1.9,body:1.7,arc:1},optic:'x4',sin:['boca']},
  ciclon:{name:'Ciclón M134',cls:'ligeras',slot:1,type:'Ametralladora giratoria · tarda en arrancar',price:60000,dmg:21,rof:1350,mag:200,rel:5,sp:.05,rec:.42,rng:55,auto:1,giro:1,mv:.76,ads:.36,snd:{pitch:1.15,body:.8},sin:['optic','boca','bajo']},
  ballesta:{name:'Ballesta Nébula',cls:'lanzadores',slot:1,type:'Virotes que explotan al clavarse',price:20000,dmg:78,rof:60,mag:1,rel:1.35,sp:.012,rec:1.6,rng:90,mv:.98,ads:.2,virote:1,rad:3.8,snd:{pitch:1,body:1},optic:'punto',sin:['boca','bajo','carg']},
- dragon:{name:'Dragón',cls:'fuego',slot:1,type:'Lanzallamas de corto alcance · deja ardiendo',price:30000,dmg:8,rof:900,mag:110,rel:3,sp:.09,rec:.12,rng:9,auto:1,llama:1,fuego:24,mv:.92,ads:.25,snd:{pitch:1,body:1},sin:['optic','boca','bajo']},
+ dragon:{name:'Dragón',cls:'fuego',slot:1,type:'Lanzallamas de corto alcance · deja ardiendo',price:30000,dmg:12,rof:900,mag:90,rel:3,sp:.09,rec:.12,rng:9,auto:1,llama:1,fuego:24,mv:.92,ads:.25,snd:{pitch:1,body:1},sin:['optic','boca','bajo']},
 };
 Object.assign(WEAPONS,ARMAS2);
 // el cuchillo lo lleva todo el mundo en el 3: no se compra ni sale en listas (por eso no es enumerable)
 Object.defineProperty(WEAPONS,'cuchillo',{value:{name:'Cuchillo',cls:'cuerpo',slot:3,type:'Cuchillo',price:0,dmg:50,rof:120,mag:1,rel:1,sp:.01,rec:1,rng:3,mv:1.12,ads:.2,snd:{pitch:1,body:1},sin:['optic','boca','bajo','carg']}});
 export const CLASSES=[['firma','Insignia'],['pistolas','Pistolas'],['subfusiles','Subfusiles'],['escopetas','Escopetas'],['asalto','Asalto'],['precisión','Precisión'],['ligeras','Ligeras'],['lanzadores','Lanzadores'],['fuego','Fuego']];
 export const SKINS={fabrica:{name:'Fábrica',price:0,css:'linear-gradient(135deg,#3a3f47,#1a1c20)'},oliva:{name:'Verde oliva',price:150,css:'linear-gradient(135deg,#5b6538,#333b20)'},artico:{name:'Ártico',price:400,css:'linear-gradient(135deg,#fff,#aeb9c4)'},cobalto:{name:'Cobalto',price:600,css:'linear-gradient(135deg,#1f6bd8,#0b2f77)'},carmesi:{name:'Telaraña',price:600,css:'repeating-conic-gradient(#8e1220 0 9%,#3a060c 10% 11%)'},desierto:{name:'Digital',price:800,css:'conic-gradient(#b99a68 25%,#7d6440 0 50%,#d8c092 0 75%,#584529 0) 0 0/14px 14px'},tigre:{name:'Tigre',price:1200,css:'repeating-linear-gradient(115deg,#d9781f 0 9px,#17110d 10px 15px)'},oro:{name:'Baño de oro',price:3000,css:'linear-gradient(135deg,#fff0a8,#c8932b 50%,#7c5310)'},astral:{name:'Astral',price:5000,css:'linear-gradient(135deg,#c79bff,#5a3fd0 40%,#1a1440)'}};
-export const OPTICS={hierro:{name:'Miras de hierro',price:0,zoom:1.25},punto:{name:'Punto rojo',price:300,zoom:1.35,note:'Mira limpia'},holo:{name:'Holográfica',price:500,zoom:1.5,note:'Zoom 1,5x'},x4:{name:'Telescópica 4x',price:900,zoom:4,scope:1,note:'Zoom 4x'},x8:{name:'Telescópica 8x',price:1500,zoom:7,scope:1,note:'Zoom 8x',only:['precisión']},nucleo:{name:'Óptica Aether',price:0,zoom:2.6,scope:2,note:'Zoom 2,6x · tuya',only:['firma']}};
+export const OPTICS={hierro:{name:'Miras de hierro',price:0,zoom:1.25},punto:{name:'Punto rojo',price:300,zoom:1.35,note:'Mira limpia'},holo:{name:'Holográfica',price:500,zoom:1.5,note:'Zoom 1,5x'},x4:{name:'Telescópica 4x',price:900,zoom:4,scope:1,note:'Zoom 4x'},x8:{name:'Telescópica 8x',price:1500,zoom:8,scope:1,note:'Zoom 8x',only:['precisión']},nucleo:{name:'Óptica Aether',price:0,zoom:2.6,scope:2,note:'Zoom 2,6x · tuya',only:['firma']}};
 export const PARTS={
  boca:{silenciador:{name:'Silenciador',price:700,note:'No te delata · −10 % alcance'},compensador:{name:'Compensador',price:500,note:'−25 % retroceso'}},
  bajo:{empunadura:{name:'Empuñadura',price:450,note:'−20 % dispersión'},laser:{name:'Puntero láser',price:600,note:'−35 % dispersión sin apuntar'}},
@@ -74,22 +74,23 @@ export const VAL={
  p19:{como:'Ghost',rof:405,mag:13,rel:1.5,run:.85,eq:.75,fb:[.3,.2],e:PIS,up:4,n:5,sd:.7,gr:1.2,az:1.15,ar:1,d:[[30,105,30,25.5],[1e9,87.5,25,21]]},
  cobra:{como:'Sheriff',rof:240,mag:6,rel:2.25,run:.8,eq:1,fb:[.25,.17],e:[1,.6,3.5,9],up:6.5,n:3,sd:.9,gr:2,az:1.15,ar:1,d:[[30,159.5,55,46.75],[1e9,145,50,42.5]]},
  gemelas:{como:'Frenzy',auto:1,rof:600,mag:30,rel:1.9,run:.85,eq:1,fb:[.65,.5],e:PIS,up:5.5,n:9,sd:1.8,gr:2,az:1.15,ar:1,d:[[20,78,26,22],[1e9,63,21,18]]},
- vibora:{como:'Stinger',rof:960,mag:20,rel:2.25,run:.85,eq:.75,fb:[.65,.35],e:SMG,up:6,n:9,sd:1.8,gr:1.5,az:1.15,ar:.9,d:[[15,67.5,27,23],[1e9,57,23,19]]},
- px90:{como:'Spectre',rof:800,mag:30,rel:2.25,run:.85,eq:.75,fb:[.4,.25],e:SMG,up:5,n:10,sd:1.6,gr:1.1,az:1.15,ar:.9,d:[[15,78,26,22],[30,66,22,19],[1e9,60,20,17]]},
+ vibora:{como:'Stinger',rof:960,mag:20,rel:2.25,run:.85,eq:.75,fb:[.65,.35],e:SMG,up:6,n:9,sd:1.8,gr:1.5,az:1.15,ar:.9,d:[[12,68,30,24],[1e9,57,23,19]]},
+ px90:{como:'Spectre',rof:800,mag:40,rel:2.55,run:.85,eq:.75,fb:[.4,.25],e:SMG,up:5,n:10,sd:1.6,gr:1.1,az:1.15,ar:.9,d:[[15,78,26,22],[30,66,22,19],[1e9,60,20,17]]},
  trueno:{como:'Bucky',rof:66,mag:5,rel:2.5,run:.75,eq:1,pel:15,fb:[3,2.6],e:ESC,up:4,n:1,sd:.3,gr:0,az:1.15,ar:1,d:[[8,34,17,14],[12,26,13,11],[1e9,18,9,7.7]]},
  ak47:{como:'Vandal',rof:585,mag:25,rel:2.5,run:.8,eq:1,fb:[.25,.157],e:RIF,up:7,n:9,sd:2.1,gr:1.2,az:1.25,ar:.9,d:[[1e9,160,40,34]]},
- arc6:{como:'Bulldog',rof:600,mag:24,rel:2.5,run:.8,eq:1,fb:[.3,.3],e:RIF,up:6,n:9,sd:1.7,gr:1.2,az:1.25,ar:.9,d:[[1e9,115.5,35,29.75]]},
+ arc6:{como:'Bulldog',rof:640,mag:24,rel:2.5,run:.8,eq:1,fb:[.24,.12],e:RIF,up:6,n:9,sd:1.7,gr:1.2,az:1.25,ar:.9,d:[[1e9,128,38,31]]},
  halcon:{como:'Guardian',rof:315,mag:12,rel:2.5,run:.8,eq:1,fb:[.1,0],e:RIF,up:5,n:4,sd:.8,gr:1.2,az:1.5,ar:1,d:[[1e9,195,65,48.75]]},
  boreal:{como:'Operator',rof:36,mag:5,rel:3.7,run:.76,eq:1.5,fb:[5,0],e:PRE,up:3,n:1,sd:.2,gr:0,az:2.5,ar:1,d:[[1e9,255,150,120]]},
  eclipse:{como:'Outlaw',rof:58,mag:4,rel:3.8,run:.8,eq:1.25,fb:[3.5,0],e:PRE,up:3,n:1,sd:.2,gr:0,az:1.5,ar:1,d:[[1e9,238,140,119]]},
- m250:{como:'Odin',rof:720,mag:100,rel:5,run:.76,eq:1.25,fb:[.8,.79],e:PES,up:6,n:12,sd:1.9,gr:.8,az:1.15,ar:1.3,d:[[30,95,38,32],[1e9,77.5,31,26]]},
+ m250:{como:'Odin',rof:720,mag:100,rel:5,run:.76,eq:1.25,fb:[.8,.79],e:PES,up:6,n:12,sd:1.9,gr:.8,az:1.15,ar:1.05,d:[[30,95,36,30],[1e9,77.5,31,26]]},
  ciclon:{rof:1350,mag:200,rel:5,run:.7,eq:1.25,fb:[1,.9],e:PES,up:5,n:16,sd:2,gr:1,az:1.15,ar:1,d:[[30,52,21,18],[1e9,42,17,14]]}};
 Object.assign(VAL,disparo(VAL));
 // con el cuchillo en la mano se va a toda velocidad (6,75 m/s)
 Object.defineProperty(VAL,'cuchillo',{value:{rof:120,mag:1,rel:1,run:1,eq:.75,fb:[0,0],e:[0,0,0,0],up:0,n:1,sd:0,gr:0,az:1,ar:1,d:[[1e9,50,50,50]]}});
 // val: con el disparo de Valorant. Las piezas multiplican igual en los dos casos (k = cuanto cambia cada cosa respecto al arma pelada)
-export function stats(id,c={},val){const v=val&&VAL[id],w=v?{...WEAPONS[id],rof:v.rof,mag:v.mag,rel:v.rel,pel:v.pel||WEAPONS[id].pel}:WEAPONS[id],s={...w,id},x=ESP[id]?.[c.esp];if(c.boca==='silenciador'){s.sup=1;s.rng*=.9;}if(c.boca==='compensador')s.rec*=.75;if(c.bajo==='empunadura')s.sp*=.8;if(c.bajo==='laser')s.sp*=.65;if(c.carg==='ampliado')s.mag=Math.ceil(s.mag*1.4);if(c.carg==='rapido')s.rel*=.7;if(x){for(const k in x.m||{})s[k]*=x.m[k];s.mag=Math.round(s.mag);if(x.pel)s.pel+=x.pel;for(const k of['perf','auto','carga','fuego','giro','vel'])if(x[k])s[k]=k==='fuego'?(s.fuego||0)+x[k]:x[k];}s.op=OPTICS[c.optic||w.optic||'hierro'];if(v){s.v=v;if(v.auto)s.auto=1;s.k={d:s.dmg/w.dmg,sp:s.sp/w.sp,rec:s.rec/w.rec,rng:s.rng/w.rng,mv:s.mv/w.mv};if(!s.op.scope||w.bolt)s.op={...s.op,zoom:v.az};}return s;}
+export function stats(id,c={},val){const v=val&&VAL[id],w=v?{...WEAPONS[id],rof:v.rof,mag:v.mag,rel:v.rel,pel:v.pel||WEAPONS[id].pel}:WEAPONS[id],s={...w,id},x=ESP[id]?.[c.esp];if(c.boca==='silenciador'){s.sup=1;s.rng*=.9;}if(c.boca==='compensador')s.rec*=.75;if(c.bajo==='empunadura')s.sp*=.8;if(c.bajo==='laser')s.sp*=.65;if(c.carg==='ampliado')s.mag=Math.ceil(s.mag*1.4);if(c.carg==='rapido')s.rel*=.7;if(x){for(const k in x.m||{})s[k]*=x.m[k];s.mag=Math.round(s.mag);if(x.pel)s.pel+=x.pel;for(const k of['perf','auto','carga','fuego','giro','vel'])if(x[k])s[k]=k==='fuego'?(s.fuego||0)+x[k]:x[k];}s.op=OPTICS[c.optic||w.optic||'hierro'];if(v){s.v=v;if(v.auto)s.auto=1;s.k={d:s.dmg/w.dmg,sp:s.sp/w.sp,rec:s.rec/w.rec,rng:s.rng/w.rng,mv:s.mv/w.mv};if(!s.op.scope)s.op={...s.op,zoom:v.az};}return s;}
 // dano de una bala segun la distancia y donde da
+export const danoClasico=(s,dist)=>s.dmg*(dist<s.rng?1:Math.max(.45,1-(dist-s.rng)/s.rng*.6));
 export const danoVal=(s,dist,part)=>{const d=s.v.d.find(x=>dist<=x[0]*s.k.rng)||s.v.d[s.v.d.length-1];return d[part==='head'?1:part==='leg'?3:2]*s.k.d;};
 export const canAttach=(id,k)=>{const w=WEAPONS[id];if(w.sin?.includes(k))return false;if(k==='optic')return !w.rocket;if(w.rocket)return false;if(w.cls==='firma'&&k==='boca')return true;return k==='bajo'?w.cls!=='pistolas'&&id!=='vectra':true;};
 
@@ -280,8 +281,33 @@ function especial(g,a,v){const[mf,my]=a.muzzle,D=a.par?[0,a.par]:[0];for(const x
 // accesorios
 function attach(g,a,id,c){
   const op=c.optic||WEAPONS[id].optic||'hierro',[rf,ry]=a.rail;a.sightY=a.sight;a.op=op;if(ESP[id]?.[c.esp])especial(g,a,ESP[id][c.esp].v);
-  if(op==='punto'){const y=ry+.034;g.box(rf-.03,rf+.03,ry-.004,ry+.012,.03,'dark');g.ex([[rf+.012,ry+.01],[rf+.03,ry+.01],[rf+.024,ry+.056],[rf+.014,ry+.056]],.004,'dark',{x:-.0185});g.ex([[rf+.012,ry+.01],[rf+.03,ry+.01],[rf+.024,ry+.056],[rf+.014,ry+.056]],.004,'dark',{x:.0185});g.box(rf+.013,rf+.026,ry+.054,ry+.059,.041,'dark');g.box(rf+.017,rf+.019,ry+.012,ry+.055,.034,'glass',{b:0});a.sightY=y;a.dot=[rf+.02,y];}
-  if(op==='holo'){const y=ry+.038;g.box(rf-.045,rf+.045,ry-.004,ry+.014,.036,'dark');for(const s of[-1,1])g.ex([[rf-.03,ry+.01],[rf+.042,ry+.01],[rf+.042,ry+.056],[rf+.03,ry+.066],[rf-.022,ry+.066]],.005,'dark',{x:s*.0235});g.box(rf-.02,rf+.032,ry+.062,ry+.068,.05,'dark');g.box(rf+.02,rf+.022,ry+.014,ry+.064,.042,'glass',{b:0});g.disc(rf-.03,ry+.024,.006,.05,'metal');a.sightY=y;a.dot=[rf+.021,y];a.holo=1;}
+  if(op==='punto'||op==='holo'){
+    const holo=op==='holo',y=ry+(holo?.043:.036),r=holo?.027:.021,f=rf+.018;
+    g.box(rf-.041,rf+.042,ry-.004,ry+.012,r*2,'dark',{b:.002});
+    g.box(rf-.039,rf+.04,ry+.011,ry+.014,r*1.85,'metal',{b:.001});
+    if(holo){
+      for(const side of [-1,1]){
+        const x=side*(r+.002);
+        g.ex([[rf-.022,ry+.01],[rf+.04,ry+.01],[rf+.035,y+r],[rf+.01,y+r],[rf-.022,y+.016]],.005,'dark',{x});
+        g.box(rf-.019,rf+.031,y-.014,y+.013,.0015,'metal',{x:side*(r+.005),b:.0005});
+        for(const z of [-.012,.024])g.disc(rf+z,y-.006,.003,.002,'dark',{s:6,x:side*(r+.006)});
+      }
+      g.box(rf+.008,rf+.036,y+r-.002,y+r+.003,2*r+.009,'dark',{b:.0015});
+      g.box(f,f+.001,y-r,y+r-.002,r*2,'glass',{b:0});
+    }else{
+      g.tube(f-.01,f+.012,y,r+.002,'dark',{op:true,s:40});
+      for(const z of [-.01,.012])g.ring(f+z,y,r+.001,.002,'dark',{s:40});
+      g.ring(f-.011,y,r+.001,.00065,'metal',{s:40});
+      g.tube(f,f+.001,y,r,'glass',{s:40});
+      g.box(rf-.012,rf+.03,ry+.01,y-r+.002,.028,'dark',{b:.001});
+    }
+    for(const side of [-1,1]){
+      const x=side*(r-.006);
+      g.tube(rf-.043,rf-.04,ry+.004,.003,'metal',{x,s:12});
+      g.tube(rf-.044,rf-.043,ry+.004,.0016,'dark',{x,s:6});
+    }
+    a.sightY=y;a.dot=[f,y];a.holo=holo;
+  }
   if(op==='x4'||op==='x8'||op==='nucleo'){const L=op==='x8'?1.35:1,y=ry+.036,nu=op==='nucleo',m=nu?'base':'dark',t=nu?'gold':'metal';g.tube(rf-.07*L,rf+.07*L,y,.015,m);g.tube(rf+.055*L,rf+.12*L,y,.026,m,{r2:.02,s:nu?8:16});g.tube(rf-.11*L,rf-.06*L,y,.017,m,{r2:.022});g.ring(rf+.12*L,y,.0235,.0035,t);g.ring(rf-.11*L,y,.02,.003,t);g.tube(rf+.117*L,rf+.119*L,y,.022,nu?'glow':'lens');g.tube(rf-.109*L,rf-.107*L,y,.019,'lens');for(const f of[-.035,.035]){g.ring(rf+f,y,.017,.0045,t);g.box(rf+f-.008,rf+f+.008,ry-.004,y-.008,.02,'dark');}const k=new THREE.CylinderGeometry(.009,.009,.014,12);k.translate(0,y+.021,-rf);g.add(k,t);const h=k.clone();h.translate(0,-y-.021,rf);h.rotateZ(Math.PI/2);h.translate(.021,y,-rf);g.add(h,t);if(nu){for(const s of[-1,1]){g.box(rf-.05,rf+.05,y-.002,y+.002,.004,'glow',{x:s*.015,b:0});g.ex([[rf+.05,y-.012],[rf+.09,y-.018],[rf+.1,y+.006],[rf+.06,y+.01]],.004,'gold',{x:s*.0225});}}a.sightY=y;}
   const[mf,my]=a.muzzle;if(c.boca==='silenciador'){g.tube(mf-.01,mf+.15,my,.0185,'dark');for(let i=0;i<3;i++)g.ring(mf+.02+i*.045,my,.0185,.0015,'metal');a.muzzle=[mf+.15,my];}
   if(c.boca==='compensador'){g.tube(mf-.008,mf+.06,my,.017,'metal',{s:8});for(let i=0;i<3;i++)g.box(mf+.006+i*.017,mf+.014+i*.017,my+.006,my+.02,.022,'dark',{b:.001});a.muzzle=[mf+.06,my];}
@@ -302,15 +328,15 @@ const cache={};
 const BASTO={poly:'dark',goma:'dark',negro:'dark',steel:'dark',alu:'base',laton:'gold',cobre:'gold',miel:'dark',red2:'dark',verdeg:'green',lona:'green',nylon:'dark'},NOB=new Set(['rpg','ciclon','dragon','ballesta','cuchillo','eclipse','pulsar','aether','vectra','mandibula']);
 const build=(g,skin,parent,grps)=>{for(const k in g.p){const[gr,m]=k.split('|');const geo=mergeGeometries(g.p[k]);geo.userData.keep=1;const me=new THREE.Mesh(geo,part(skin,m));me.userData.keep=1;me.userData.m=m;(grps[gr]||(grps[gr]=new THREE.Group(),parent.add(grps[gr]),grps[gr])).add(me);}};
 export function makeWeapon(id,c={},low=false){
-  const key=id+[c.optic,c.boca,c.bajo,c.esp].join();if(low){let q=cache[key+'|b'];if(!q){const g=new Gun(true),a=B[id](g);attach(g,a,id,c);ocluye(Object.values(g.p).flat(),.01,1);const by={};for(const k in g.p){let m=k.split('|')[1];if(m==='glass'||m==='white')continue;m=BASTO[m]||m;(by[m]||(by[m]=[])).push(...g.p[k]);}q=cache[key+'|b']={a,low:Object.entries(by).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;return{m,g};})};}}
-  let r=low?cache[key+'|b']:cache[key];if(!r){const g=new Gun(),a=B[id](g);attach(g,a,id,c);if(!NOB.has(id)&&!g.p['body|negro']){const[f,y]=a.muzzle;for(const x of a.par?[0,a.par]:[0])g.disc2(f,y,.0052,x);}ocluye(Object.values(g.p).flat());r=cache[key]={g,a};}
+  const key=id+[c.optic,c.boca,c.bajo,c.esp].join(),ab=(c.optic||WEAPONS[id].optic||'hierro')!=='hierro';if(low){let q=cache[key+'|b'];if(!q){const g=new Gun(true);g.abatida=ab;const a=B[id](g);attach(g,a,id,c);ocluye(Object.values(g.p).flat(),.01,1);const by={};for(const k in g.p){let m=k.split('|')[1];if(m==='glass'||m==='white')continue;m=BASTO[m]||m;(by[m]||(by[m]=[])).push(...g.p[k]);}q=cache[key+'|b']={a,low:Object.entries(by).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;return{m,g};})};}}
+  let r=low?cache[key+'|b']:cache[key];if(!r){const g=new Gun();g.abatida=ab;const a=B[id](g);attach(g,a,id,c);if(!NOB.has(id)&&!g.p['body|negro']){const[f,y]=a.muzzle;for(const x of a.par?[0,a.par]:[0])g.disc2(f,y,.0052,x);}ocluye(Object.values(g.p).flat());r=cache[key]={g,a};}
   const o=new THREE.Group(),grps={};let skin=c.skin||'fabrica';if(skin==='fabrica'&&(id==='aether'||id==='vectra'))skin='firma';if(skin==='fabrica'&&TH['f_'+id])skin='f_'+id;
   if(low)for(const m of r.low){const me=new THREE.Mesh(m.g,part(skin,m.m));me.userData.keep=1;o.add(me);}
   else build(r.g,skin,o,grps);
   if(!low)for(const[t,f,y,h,x,l]of r.g.txt||[]){const q=letrero(t),me=new THREE.Mesh(q.g,q.m);me.userData.keep=1;me.scale.set(h*q.k,h,1);me.position.set(l*x,y,-f);me.rotation.y=l*Math.PI/2;o.add(me);}
   const v=([f,y])=>new THREE.Vector3(0,y,-f);const a=r.a;o.userData={a,mag:grps.mag,slide:grps.slide,muzzle:v(a.muzzle),grip:v(a.grip),fore:v(a.fore).setX(a.par||0),sightY:a.sightY,id};
   if(!low){
-    if(a.dot){const s=new THREE.Mesh(new THREE.PlaneGeometry(.011,.011),new THREE.MeshBasicMaterial({map:a.holo?holoTex():glowTex(),color:a.holo?'#ff4a30':'#ff2a1a',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));if(a.holo)s.scale.setScalar(1.9);else s.scale.setScalar(.7);s.position.copy(v(a.dot));s.position.z+=.004;o.add(s);}
+    if(a.dot){const s=new THREE.Mesh(new THREE.PlaneGeometry(.011,.011),new THREE.MeshBasicMaterial({map:a.holo?holoTex():glowTex(),color:a.holo?'#ff4a30':'#ff2a1a',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));if(a.holo)s.scale.setScalar(1.9);else s.scale.setScalar(.7);s.position.copy(v(a.dot));s.position.z+=.004;o.add(s);o.userData.reticulo=s;}
     if(a.core)for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.PlaneGeometry(a.core[2]*3,a.core[2]*3),new THREE.MeshBasicMaterial({map:glowTex(),color:TH[skin]?.g||'#2f7bff',transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));h.rotation.y=s*Math.PI/2;h.position.set(s*(a.core[3]+.006),a.core[1],-a.core[0]);o.add(h);(o.userData.halos||(o.userData.halos=[])).push(h);}
     if(c.charm&&CHARMS[c.charm]){const cg=new THREE.Group();build(charm(c.charm),'fabrica',cg,{});cg.position.set(-.012,a.charm[1],-a.charm[0]);cg.scale.setScalar(1.15);o.add(cg);o.userData.charm=cg;}
   }
