@@ -1,6 +1,8 @@
 import {THREE,clamp,rng} from './util.js';
 import {pbr,tileOf,glowTex} from './textures.js';
+import {freno} from './materiales.js';
 export const STEP=.55;
+const CRZ=[];
 const C4=4; // celda de la rejilla de colisiones
 export class World{
   constructor(def,quality){
@@ -13,7 +15,7 @@ export class World{
   // caja: centro x,z y base y. o: tint, nc (sin colision), nv (invisible)
   B(x,y,z,w,h,d,mat='adobe',o={}){
     const t=this.T[this.T.length-1],[X,Z]=this.tp(x,z);if(t.r&1)[w,d]=[d,w];y+=t.y;
-    const b={x0:X-w/2,y0:y,z0:Z-d/2,x1:X+w/2,y1:y+h,z1:Z+d/2};
+    const b={x0:X-w/2,y0:y,z0:Z-d/2,x1:X+w/2,y1:y+h,z1:Z+d/2,m:o.fijo?'':mat,hueco:o.hueco};
     if(!o.nc)this.boxes.push(b);if(!o.nv){const k=mat+(o.tint||'')+(o.nc?1:0),q=this.eps||(this.eps=new Map());if(!q.has(k))q.set(k,q.size);const e=(o.nc?.004:0)+(q.get(k)%9)*.0014,c={x0:b.x0-e,y0:b.y0-(y>.03?e:0),z0:b.z0-e,x1:b.x1+e,y1:b.y1+(h>.1?e:0),z1:b.z1+e};this.faces(c,mat,o);this.vis.push([c,mat,o.tint]);}return b;}
   grp(m){return this.groups[m]||(this.groups[m]={p:[],n:[],u:[],c:[],i:[],far:[]});}
   faces(b,mat,o){
@@ -34,7 +36,7 @@ export class World{
       if(o.uv&&U)g.u.push(U.getX(i)*o.uv[0],U.getY(i)*o.uv[1]);else if(Math.abs(ny)>.7)g.u.push(px*k,-pz*k);else if(Math.abs(nx)>Math.abs(nz))g.u.push(pz*k,py*k);else g.u.push(px*k,py*k);
       g.c.push(c[0],c[1],c[2]);}
     if(geo.index)for(let i=0;i<geo.index.count;i++)g.i.push(base+geo.index.getX(i));else for(let i=0;i<P.count;i++)g.i.push(base+i);
-    if(o.box){const bb=new THREE.Box3().setFromBufferAttribute(P);this.boxes.push({x0:bb.min.x,y0:bb.min.y,z0:bb.min.z,x1:bb.max.x,y1:bb.max.y,z1:bb.max.z});}}
+    if(o.box){const bb=new THREE.Box3().setFromBufferAttribute(P);this.boxes.push({x0:bb.min.x,y0:bb.min.y,z0:bb.min.z,x1:bb.max.x,y1:bb.max.y,z1:bb.max.z,m:mat});}}
   light(x,y,z,col,int=1,range=9,glow=1){const[X,Z]=this.tp(x,z);y+=this.T[this.T.length-1].y;const c=new THREE.Color(col);int*=this.def.lamp||1;this.lights.push({x:X,y,z:Z,r:c.r*int,g:c.g*int,b:c.b*int,range});if(glow)this.glows.push({x:X,y,z:Z,c,s:glow});}
   // muro con huecos. eje x: va de x a x+len en z ; eje z: idem. op: [centro,ancho,base,alto]
   wall(ax,x,z,len,h,t,op=[],mat,y=0,o={}){
@@ -83,7 +85,7 @@ export class World{
   // cilindro solido: cuatro cajas que siguen el circulo
   round(x,z,r,h,y=0){for(const a of[.26,.65,1.0,1.36])this.B(x,y,z,2*r*Math.cos(a),h,2*r*Math.sin(a),'piedra',{nv:1});}
   crate(x,z,s=1.1,y=0,o={}){this.B(x,y,z,s,s,s,'madera',{tint:o.tint||[1,.93,.85],seg:.6});const e=.07;for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])this.B(x+a*(s/2-e/2),y,z+b*(s/2-e/2),e*1.7,s+.02,e*1.7,'madera',{nc:1,tint:[.6,.5,.42]});for(const yy of[0,s-.1])for(const a of[-1,1]){this.B(x,y+yy,z+a*s/2,s,.11,.06,'madera',{nc:1,tint:[.6,.5,.42]});this.B(x+a*s/2,y+yy,z,.06,.11,s,'madera',{nc:1,tint:[.6,.5,.42]});}}
-  barrel(x,z,tint=[.7,.3,.2],y=0){this.G(GEO.barrel,x,y+.5,z,'metal',{tint});this.B(x,y,z,.62,1,.62,'metal',{nv:1});}
+  barrel(x,z,tint=[.7,.3,.2],y=0){this.G(GEO.barrel,x,y+.5,z,'metal',{tint});this.B(x,y,z,.62,1,.62,'metal',{nv:1,hueco:.08});}
   sandbags(x,z,len,rot=0,rows=4){this.push(x,z,rot);this.B(0,0,0,len,rows*.26,.5,'arena',{nv:1});for(let r=0;r<rows;r++){const n=Math.round(len/.62);for(let i=0;i<n-(r&1);i++)this.G(GEO.bag,-len/2+.31+i*len/n+(r&1?.31:0),r*.26+.14,0,'arena',{tint:[.78,.76,.66],ry:(this.rnd()-.5)*.2});}this.pop();}
   container(x,z,rot,tint,y=0,open=false){this.push(x,z,rot);const L=6.2,Wd=2.6,H=2.7;const o={tint};
     if(open){this.B(0,y,-Wd/2+.08,L,H,.16,'chapa',o);this.B(0,y,Wd/2-.08,L,H,.16,'chapa',o);this.B(0,y+H-.14,0,L,.14,Wd,'chapa',o);this.B(0,y,0,L,.06,Wd,'madera',{nc:1});this.light(0,y+H-.4,0,'#ffd9a0',.7,5,.3);}
@@ -92,8 +94,8 @@ export class World{
     for(const b of[-1,1])for(const yy of[0,H-.16])this.B(0,y+yy,b*(Wd/2-.03),L,.18,.12,'metal',{nc:1,tint:f});
     if(!open)for(const b of[-.6,-.25,.25,.6])this.B(L/2+.03,y+.15,b,.05,H-.3,.05,'metal',{nc:1,tint:[.8,.8,.8]});this.pop();}
   lamp(x,z,col='#ffc27a',h=3.8,int=1.3){this.G(GEO.pole,x,h/2,z,'metal',{s:[1,h,1],tint:[.35,.35,.38]});this.B(x,0,z,.2,h,.2,'metal',{nv:1});this.B(x,h,z,.42,.12,.42,'metal',{nc:1,tint:[.3,.3,.32]});this.B(x,h-.26,z,.26,.26,.26,'luz',{nc:1,tint:hex(col)});this.light(x,h-.4,z,col,int,11,1);}
-  ground(mat,y=0,tint){const h=this.half;this.B(0,y-1,0,h.x*2+2,1,h.z*2+2,mat,{seg:1.3,tint});}
-  border(h=30){const a=this.half;for(const[x,z,w,d]of[[a.x+.5,0,1,a.z*2+2],[-a.x-.5,0,1,a.z*2+2],[0,a.z+.5,a.x*2+2,1],[0,-a.z-.5,a.x*2+2,1]])this.B(x,-1,z,w,h,d,'blanco',{nv:1});}
+  ground(mat,y=0,tint){const h=this.half;this.B(0,y-1,0,h.x*2+2,1,h.z*2+2,mat,{seg:1.3,tint,fijo:1});}
+  border(h=30){const a=this.half;for(const[x,z,w,d]of[[a.x+.5,0,1,a.z*2+2],[-a.x-.5,0,1,a.z*2+2],[0,a.z+.5,a.x*2+2,1],[0,-a.z-.5,a.x*2+2,1]])this.B(x,-1,z,w,h,d,'blanco',{nv:1,fijo:1});}
 
   build(){this.def.build(this);this.index();return this;}
   index(){const h=this.half;this.ox=-h.x-4;this.oz=-h.z-4;this.gw=Math.ceil((h.x*2+8)/C4);this.gd=Math.ceil((h.z*2+8)/C4);this.cells=Array.from({length:this.gw*this.gd},()=>[]);
@@ -117,6 +119,15 @@ export class World{
       t=Math.min(tx,tz);if(t>best)break;if(tx<tz){tx+=ddx;cx+=sx;}else{tz+=ddz;cz+=sz;}
       if((cx<0&&sx<0)||(cz<0&&sz<0)||(cx>=this.gw&&sx>0)||(cz>=this.gd&&sz>0))break;}
     return hit?best:Infinity;}
+  // una bala que ha dado en algo a la distancia t: por donde sale y cuanta potencia le cuesta. null si se queda dentro.
+  // Sigue mientras haya otra caja pegada (un muro con su zocalo cuenta como uno solo)
+  cruza(o,d,t,fuerza){let gasto=0,eje=0;const t0=t;
+    for(let k=0;k<8;k++){const e=t+.004,x=o.x+d.x*e,y=o.y+d.y*e,z=o.z+d.z*e;let sale=0,coste=0;
+      for(const b of this.near(x,z,.01,CRZ)){if(x<b.x0||x>b.x1||y<b.y0||y>b.y1||z<b.z0||z>b.z1)continue;
+        const ax=d.x?((d.x>0?b.x1:b.x0)-o.x)/d.x:Infinity,ay=d.y?((d.y>0?b.y1:b.y0)-o.y)/d.y:Infinity,az=d.z?((d.z>0?b.z1:b.z0)-o.z)/d.z:Infinity,s=Math.min(ax,ay,az);
+        const c=freno(b,s-t);if(c===Infinity)return null;if(s>sale){sale=s;eje=s===ax?0:s===ay?1:2;}coste=Math.max(coste,c);}
+      if(!sale)break;gasto+=coste;t=sale;if(gasto>=fuerza||t-t0>4)return null;}
+    if(t===t0)return null;const n=[0,0,0];n[eje]=Math.sign([d.x,d.y,d.z][eje]);return{t:t+.01,gasto,n};}
   los(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=Math.hypot(dx,dy,dz);return l<.01||this.ray(a.x,a.y,a.z,dx/l,dy/l,dz/l,l)===Infinity;}
   free(x,y,z,r,h){for(const b of this.near(x,z,r,TMP))if(b.x1>x-r&&b.x0<x+r&&b.z1>z-r&&b.z0<z+r&&b.y1>y+.001&&b.y0<y+h)return false;return true;}
   // mueve un cuerpo (p = pies) con escalones

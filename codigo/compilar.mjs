@@ -2,5 +2,5 @@
 import {buildSync} from 'esbuild';import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';
 const D=path.dirname(fileURLToPath(import.meta.url));
 const r=buildSync({entryPoints:[path.join(D,'src/main.js')],bundle:true,minify:true,write:false,format:'iife',target:'chrome110',loader:{'.webp':'dataurl'}});
-const js=r.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'),css=fs.readFileSync(path.join(D,'src/estilo.css'),'utf8'),h=fs.readFileSync(path.join(D,'src/pagina.html'),'utf8');
+const js=r.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'),css=fs.readFileSync(path.join(D,'src/estilo.css'),'utf8').replace(/url\((\.\.\/recursos\/[^)]+\.woff2)\)/g,(_,f)=>`url(data:font/woff2;base64,${fs.readFileSync(path.join(D,'src',f)).toString('base64')})`),h=fs.readFileSync(path.join(D,'src/pagina.html'),'utf8');
 fs.writeFileSync(path.join(D,'..','index.html'),h.replace('/*CSS*/',()=>css).replace('/*JS*/',()=>js));console.log('index.html',(js.length/1e6).toFixed(2)+' MB');
