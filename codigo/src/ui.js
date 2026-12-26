@@ -35,7 +35,7 @@ function rendimiento(s){
   ].map(([n,v,max,u='',indice])=>({n,v:indice?clamp(Math.round(v),0,100):+v.toFixed(u===' s'?2:0),max,u}));
 }
 // clases de la armeria, en dos huecos
-const CLASES={fusiles:{n:'Fusiles',slot:1,cls:['firma','asalto']},subfusiles:{n:'Subfusiles',slot:1,cls:['subfusiles']},escopetas:{n:'Escopetas',slot:1,cls:['escopetas']},precision:{n:'Precisión',slot:1,cls:['precisión']},pesadas:{n:'Pesadas',slot:1,cls:['ligeras','lanzadores','fuego']},pistolas:{n:'Pistolas',slot:2,cls:['firma','pistolas']}};
+const CLASES={fusiles:{n:'Fusiles',slot:1,cls:['firma','asalto']},subfusiles:{n:'Subfusiles',slot:1,cls:['subfusiles']},escopetas:{n:'Escopetas',slot:1,cls:['escopetas']},precision:{n:'Precisión',slot:1,cls:['precisión']},pesadas:{n:'Pesadas',slot:1,cls:['ligeras','lanzadores','fuego']},pistolas:{n:'Secundarias',slot:2,cls:['firma','pistolas']}};
 // un grupo de botones de los que solo hay uno elegido
 const grupo=(a,n,k,L,v,c='')=>`<div class="op"><span id="o-${k}">${n}</span><div class="sg ${c}" role="group" aria-labelledby="o-${k}">${L.map(([x,t])=>{const on=String(+v)===String(+x)&&!isNaN(+x)||String(v)===String(x);return`<button data-a="${a}" data-k="${k}" data-v="${x}" class="${on?'on':''}" aria-pressed="${on}">${t}</button>`;}).join('')}</div></div>`;
 const ficha=(m,n=m.name)=>`<img src="${foto(m)}" alt=""><b>${n}</b>`;

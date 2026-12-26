@@ -11,7 +11,7 @@ const tiempo=(s,d,val,ads)=>{
   return (impactos-1)*60/(s.rof*(ads&&s.v?s.v.ar:1))+Math.floor((impactos-1)/s.mag)*s.rel;
 };
 test('todas las armas, ópticas y piezas especiales en ambos modos',()=>{
-  assert.equal(ids.length,43);
+  assert.equal(ids.length,45);
   for(const id of ids)for(const val of [true,false]){
     for(const esp of [undefined,...Object.keys(ESP[id]||{})]){
       const s=stats(id,{esp},val);
@@ -43,7 +43,7 @@ for(const val of [true,false])test('ventajas y costes por clase con '+(val?150:1
   const filas=[];
   for(const id of ids){
     const s=stats(id,{},val);
-    if(s.pel||s.rocket||s.virote||s.llama||s.giro)continue;
+    if(s.hoja||s.pel||s.rocket||s.virote||s.llama||s.giro)continue;
     const tiempos=[false,true].flatMap(ads=>distancias.map(d=>tiempo(s,d,val,ads)));
     const clase=s.cls==='firma'?(s.slot===1?'asalto':'pistolas'):s.cls;
     const v=s.v;
@@ -77,8 +77,9 @@ test('escopetas a corta distancia y fuera del alcance eficaz',()=>{
       assert.ok(total(4)>=(val?150:100),id);
       // Un torso circular de 24 cm de radio ocupa solo una fracción del cono.
       const cono=s.v?s.v.fb[0]*Math.PI/180:s.sp;
-      const radioCerca=Math.tan(cono)*6;
-      assert.ok(total(6)*Math.min(1,(.24/radioCerca)**2)>=(val?150:100),id);
+      const cerca=s.slot===2?3:6;
+      const radioCerca=Math.tan(cono)*cerca;
+      assert.ok(total(cerca)*Math.min(1,(.24/radioCerca)**2)>=(val?150:100),id);
       const radio=Math.tan(s.v?s.v.fb[1]*Math.PI/180:s.sp*.65)*25;
       assert.ok(total(25)*Math.min(1,(.24/radio)**2)<(val?150:100),id);
     }

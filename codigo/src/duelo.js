@@ -1,6 +1,6 @@
 // 1 contra 1 por wifi. Cada uno mueve a su jugador; el que dispara decide si ha dado y el que recibe lleva su propia vida.
 import {THREE,clamp,lerp,angDiff,rand} from './util.js';
-import {WEAPONS,stats,makeWeapon,SKINS,OPTICS,PARTS,CHARMS,ESP,fragModel,rocketModel,viroteModel} from './weapons.js';
+import {WEAPONS,stats,makeWeapon,SKINS,OPTICS,PARTS,CHARMS,ESP,fragModel,rocketModel,viroteModel,filoModel} from './weapons.js';
 import {CAMOS} from './camos.js';
 import {EFECTOS} from './fx.js';
 import {Character} from './character.js';
@@ -110,7 +110,7 @@ export const D={
     net.manda({t:'e',a:r(performance.now()),p:A3(p.pos),v:A3(p.vel),y:r(p.yaw),i:r(p.pitch),f:(p.alive?1:0)|(p.ground?2:0)|(p.crouch?4:0)|(p.sprint?8:0)|(p.prot>0?16:0)|(p.over>0?32:0)|(p.qm>0?64:0),r:p.reload?r(1-p.reload):0,h:r(p.h),l:Math.ceil(p.hp),m:p.max,...(net.host?{tm:r(g.time)}:{})});},
   disparo(g,o,ds,over){net.manda({t:'f',o:A3(o),d:ds.map(d=>[+d.x.toFixed(4),+d.y.toFixed(4),+d.z.toFixed(4)]),v:over?1:0});},
   lanza(g,n){n.id=net.nid=(net.nid||0)+1;net.manda({t:'g',n:n.id,r:n.r||0,p:A3(n.p),v:A3(n.v)});},
-  estalla(g,n){net.manda({t:'x',n:n.id,p:A3(n.p)});},
+  estalla(g,n){net.manda({t:'x',n:n.id,r:n.r,p:A3(n.p)});},
   dano(g,q,head,from,s){net.manda({t:'d',q:+q.toFixed(1),h:head?1:0,o:A3(from),n:s.name,w:s.id});},
   muerto(g,by,head,from,s){net.manda({t:'m',u:by&&by.rem?0:1,h:head?1:0,o:A3(from),n:s.name,w:s.id});},
   racha(k){net.manda({t:'k',k});},
@@ -122,8 +122,8 @@ export const D={
     if(R.alive){R.hp=clamp(num(m.l,100),1,200);R.max=clamp(num(m.m,100),1,200);}R.prot=m.f&16?1:0;R.over=m.f&32?1:0;if(!net.host&&Number.isFinite(m.tm)&&Math.abs(m.tm-g.time)>.15)g.time=m.tm;},
   f(g,R,m){const o=F3(m.o);if(!o||!Array.isArray(m.d)||!R.alive)return;const s=R.st,mz=g.muzW(R);m.d.slice(0,16).forEach((q,i)=>{const d=F3(q);if(d&&d.lengthSq()>.5)g.shoot(R,o,d.normalize(),s,mz,i<4,!!m.v);});
     if(s.llama)sfx.llama(mz);else if(s.virote)sfx.cuerda(mz);else sfx.shot(s.snd,mz,s.sup);if(!s.virote&&!s.llama)g.fx.flash(mz,s.arc,s.sup?.4:1);R.ch.kick=1;if(!s.sup)R.loud=g.t;},
-  g(g,R,m){const p=F3(m.p),v=F3(m.v);if(!p||!v)return;const r=m.r===1||m.r===2?m.r:0,o=r===1?rocketModel():r===2?viroteModel():fragModel();o.position.copy(p);if(r)o.lookAt(V().copy(p).sub(v));else sfx.click(3600,.6,p);g.w.scene.add(o);g.nades.push({m:o,p,v,by:R,t:r?5:2.4,r:r||undefined,id:m.n,s:r?R.st:{dmg:150,name:'Granada'}});},
-  x(g,R,m){const i=g.nades.findIndex(n=>n.by===R&&n.id===m.n),p=F3(m.p);if(!p)return;const n=i<0?null:g.nades[i];if(n){n.m.removeFromParent();g.nades.splice(i,1);}g.explode(p,R,n?n.s:{dmg:150,name:'Granada'},n?.r===2);},
+  g(g,R,m){const p=F3(m.p),v=F3(m.v);if(!p||!v)return;const r=m.r===1||m.r===2||m.r===3?m.r:0,o=r===3?filoModel():r===1?rocketModel():r===2?viroteModel():fragModel();o.position.copy(p);if(r)o.lookAt(V().copy(p).sub(v));else sfx.click(3600,.6,p);g.w.scene.add(o);g.nades.push({m:o,p,v,by:R,t:r===3?3:r?5:2.4,r:r||undefined,id:m.n,s:r?R.st:{dmg:150,name:'Granada'}});},
+  x(g,R,m){const i=g.nades.findIndex(n=>n.by===R&&n.id===m.n),p=F3(m.p);if(!p)return;const n=i<0?null:g.nades[i];if(n){n.m.removeFromParent();g.nades.splice(i,1);}if(m.r===3||n?.r===3)return;g.explode(p,R,n?n.s:{dmg:150,name:'Granada'},n?.r===2);},
   d(g,R,m){const o=F3(m.o);if(o)g.damage(g.p,clamp(num(m.q),0,999),R,!!m.h,o,{name:String(m.n||'').slice(0,40),id:m.w,dmg:0},true);},
   m(g,R,m){const o=F3(m.o);if(!o||!R.alive)return;R.tm=performance.now()/1000;const s=m.w&&Object.hasOwn(WEAPONS,m.w)?m.w:undefined;if(!m.u){g.ui.hit(!!m.h,true);sfx.hit(!!m.h);}g.kill(R,m.u?R:g.p,!!m.h,o,{name:String(m.n||'').slice(0,40),id:s,snd:s&&WEAPONS[s].snd,muro:!m.u&&performance.now()-(R.muro||0)<1500});},
   k(g,R,m){sfx.beep(false);g.ui.toast(m.k==='blindaje'?'El rival ha activado el blindaje':m.k==='mortero'?'¡Mortero enemigo! Muévete':'El rival tiene el radar activo');},

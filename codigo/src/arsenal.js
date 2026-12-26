@@ -4,7 +4,9 @@ export const JUEGOS=[['aether','Aether'],['val','Tipo Valorant'],['cod','Tipo Ca
 const P=(pitch,body,o)=>({pitch,body,...o});
 export const ARMAS2={
  // ---------- Valorant ----------
- brisa:{jg:'val',name:'Brisa',cls:'pistolas',slot:2,type:'Pistola de serie',price:300,dmg:27,rof:510,mag:12,rel:1.15,sp:.018,rec:.8,rng:25,mv:1.05,ads:.12,snd:P(1.5,.6)},
+ brisa:{jg:'val',name:'Brisa Auto',cls:'pistolas',slot:2,type:'Automática compacta · mantén pulsado',price:300,dmg:17,rof:855,mag:18,rel:1.55,sp:.032,rec:1.1,rng:11,mv:1.05,ads:.12,auto:1,snd:P(1.5,.6)},
+ filo:{jg:'otros',name:'Filo',cls:'pistolas',slot:2,type:'Tres cuchillos arrojadizos · silenciosos y con caída',price:600,dmg:64,rof:115,mag:3,rel:1.4,sp:.004,rec:.1,rng:30,mv:1.1,ads:.12,hoja:1,sup:1,snd:P(1,.3),sin:['optic','boca','bajo','carg']},
+ posta:{jg:'otros',name:'Posta',cls:'pistolas',slot:2,type:'Recortada · dos tiros a quemarropa',price:900,dmg:14,pel:9,rof:180,mag:2,rel:2,sp:.081,rec:3,rng:6,mv:1.02,ads:.15,snd:P(.82,1.4),sin:['optic','boca','bajo','carg']},
  coyote:{jg:'val',name:'Coyote',cls:'pistolas',slot:2,type:'Revólver pesado',price:1800,dmg:56,rof:220,mag:6,rel:1.9,sp:.022,rec:2.5,rng:35,mv:1.02,ads:.16,snd:P(.9,1.35)},
  susurro:{jg:'val',name:'Susurro',cls:'subfusiles',slot:1,type:'Subfusil silencioso',price:2600,dmg:25,rof:845,mag:30,rel:1.9,sp:.028,rec:.6,rng:21,auto:1,mv:1.04,ads:.15,snd:P(1.3,.55)},
  trituradora:{jg:'val',name:'Trituradora',cls:'escopetas',slot:1,type:'Escopeta automática',price:3200,dmg:15,pel:9,rof:210,mag:7,rel:2.2,sp:.044,rec:2.2,rng:13,auto:1,mv:1,ads:.19,snd:P(.8,1.4)},
@@ -36,7 +38,9 @@ export const ARMAS2={
 // Las de Valorant copian los datos del juego. Las demas mantienen su caracter: las de Call of Duty pierden menos punteria al moverte, pero la cabeza
 // premia menos; las de Killzone pesan mas; todas matan en tiempos parecidos para que elegir una u otra sea cuestion de gusto
 export function disparo(V){const c=id=>({...V[id]}),PIS=V.p19.e,PRE=V.boreal.e,ESC=V.trueno.e,CR=[.5,.4,2.2,7],CS=[.3,.2,1.3,5],KR=[1.4,.9,6,12],KS=[.9,.6,3.6,9],OR=[.9,.6,3.6,8];return{
- brisa:{como:'Classic',rof:510,mag:15,rel:1.25,run:.9,eq:.55,fb:[.4,.3],e:PIS,up:4,n:5,sd:.8,gr:1.2,az:1.15,ar:1,d:[[30,78,26,22],[1e9,66,22,18]]},
+ brisa:{auto:1,rof:855,mag:18,rel:1.55,run:.88,eq:.5,fb:[.65,.45],e:PIS,up:5,n:6,sd:1,gr:1.65,az:1.1,ar:1,d:[[11,48,22,18],[22,38,18,15],[1e9,30,15,12]]},
+ filo:{rof:115,mag:3,rel:1.4,run:.96,eq:.4,fb:[.24,.06],e:[.1,.08,.42,2],up:.25,n:1,sd:.05,gr:0,az:1.12,ar:1,d:[[1e9,175,95,78]]},
+ posta:{rof:180,mag:2,rel:2,run:.84,eq:.6,pel:9,fb:[4.3,3.8],e:ESC,up:6,n:1,sd:.6,gr:0,az:1.1,ar:1,d:[[5,26,20,16],[9,17,12,10],[1e9,8,6,5]]},
  coyote:{...c('cobra'),rof:225,mag:7,rel:1.85,fb:[.32,.22]},
  susurro:{...c('px90'),rof:835,mag:28,rel:1.95,fb:[.35,.2],gr:1.25},
  cuervo:{...c('ak47'),rof:555,mag:28,fb:[.19,.1],rel:2.7},
@@ -72,7 +76,9 @@ const e=(k,name,note,v,o)=>[k,{name,note,v,...o}],D=(...L)=>Object.fromEntries(L
  pluma:()=>e('pluma','Armazón ligero','Apuntas un 25 % antes · +6 % movilidad','gatillo',{m:{ads:.75,mv:1.06}}),
  suave:()=>e('suave','Muelle suave','−35 % retroceso','canon',{m:{rec:.65}})};
 export const ESP2={
- brisa:D(e('rafaga','Selector automático','Dispara en ráfaga continua · más retroceso','gatillo',{auto:1,m:{rof:1.7,rec:1.3,sp:1.2}}),pct.balas(.5)),coyote:D(pct.dura(),e('tambor','Cargador de tambor','Recarga casi en la mitad','gatillo',{m:{rel:.55}})),susurro:D(pct.balas(.5),pct.lejos()),
+ filo:D(e('funda','Funda rápida','−25 % tiempo de recarga','nada',{m:{rel:.75}}),e('ligero','Hoja ligera','+25 % velocidad de lanzamiento','nada',{vel:1.25})),
+ posta:D(e('choque','Choque cerrado','−18 % dispersión · apuntas más despacio','nada',{m:{sp:.82,ads:1.2}}),e('extractor','Extractor doble','−20 % tiempo de recarga','nada',{m:{rel:.8}})),
+ brisa:D(e('rafaga','Selector turbo','+12 % cadencia · más retroceso','gatillo',{m:{rof:1.12,rec:1.3,sp:1.2}}),pct.balas(.5)),coyote:D(pct.dura(),e('tambor','Cargador de tambor','Recarga casi en la mitad','gatillo',{m:{rel:.55}})),susurro:D(pct.balas(.5),pct.lejos()),
  trituradora:D(pct.balas(.6),e('dragon','Aliento de dragón','Prende fuego · −15 % daño','bala',{fuego:12,m:{dmg:.85}})),cuervo:D(pct.suave(),pct.balas(.4)),niebla:D(pct.lejos(),pct.rapido(.12)),llanero:D(pct.cerrojo(),pct.perfora()),coloso:D(pct.pluma(),pct.cerrojo()),
  m1911:D(pct.balas(.75),pct.dura()),mp5:D(pct.rapido(.18),pct.balas(.5)),m4a1:D(pct.suave(),pct.balas(.5)),scar:D(pct.balas(.5),pct.perfora()),spas:D(e('mas','Postas dobles','+3 perdigones · se abre más','bala',{pel:3,m:{sp:1.25}}),e('dragon','Aliento de dragón','Prende fuego · −15 % daño','canon',{fuego:14,m:{dmg:.85}})),
  interv:D(e('quick','Mira rápida','Apuntas un 35 % antes','gatillo',{m:{ads:.65}}),pct.cerrojo()),pulsar:D(e('pila','Pila doble','El doble de rayos · recarga más lenta','bobina',{m:{mag:2,rel:1.2}}),e('perfora','Rayo pasante','Atraviesa a un rival','bobina',{perf:1})),
@@ -80,7 +86,7 @@ export const ESP2={
  orion:D(pct.lejos(),pct.rapido(.12)),meteoro:D(pct.dura(),pct.rapido(.35)),mandibula:D(e('gancho','Bisagra suelta','Recargas un 40 % antes','gatillo',{m:{rel:.6}}),e('fuego','Postas incendiarias','Prenden fuego · −15 % daño','bala',{fuego:16,m:{dmg:.85}})),rompehielos:D(pct.suave(),pct.dura()),awp:D(pct.pluma(),pct.cerrojo())};
 // color de fabrica: b cuerpo, o adornos, g brillo
 const VA={b:'#3f4c56',o:'#c9b48a',g:'#37d6c0'},KZ={b:'#3b4148',o:'#8a5a34',g:'#ffc23a'};
-export const TINTE={brisa:VA,coyote:{...VA,b:'#5c5f66'},susurro:VA,trituradora:VA,cuervo:{...VA,o:'#d98a3a'},niebla:{...VA,o:'#8f9aa8'},llanero:VA,coloso:{...VA,b:'#566050'},
+export const TINTE={filo:{...VA,g:"#50fcd1"},posta:{...VA,b:"#632d22"},brisa:VA,coyote:{...VA,b:'#5c5f66'},susurro:VA,trituradora:VA,cuervo:{...VA,o:'#d98a3a'},niebla:{...VA,o:'#8f9aa8'},llanero:VA,coloso:{...VA,b:'#566050'},
  m1911:{b:'#5a5e66'},m4a1:{b:'#2b2e33'},scar:{b:'#a08660',o:'#8a7350'},spas:{b:'#26282c'},interv:{b:'#4f563f'},mp5:{b:'#24262a'},pulsar:{b:'#dfe3e8',o:'#3a4654',g:'#b06bff'},
  ascua:KZ,avispon:KZ,caldera:KZ,buitre:KZ,centinela:{b:'#6b705c',o:'#39424a',g:'#9dff6a'},orion:{b:'#d6d2c6',o:'#27405e',g:'#ff9a3a'},meteoro:{b:'#27405e',o:'#d6d2c6',g:'#ff9a3a'},mandibula:{b:'#5a5450',o:'#9a7a44',g:'#ffb13a'},rompehielos:{b:'#8fa3b0',o:'#2c4a63',g:'#8fe8ff'},awp:{b:'#4f6338',o:'#33402a'}};
 // ---------- MODELOS ----------
@@ -89,7 +95,27 @@ export const modelos=(B,grip,THREE)=>{
   const bolt=(g,f,y)=>{g.tube(f-.02,f,y,.012,'metal',{g:'slide'});const b=new THREE.CylinderGeometry(.005,.005,.05,8);b.rotateZ(-1.1);b.translate(.04,y-.012,-(f-.025));g.add(b,'metal','slide');const s=new THREE.SphereGeometry(.011,10,8);s.translate(.063,y-.024,-(f-.025));g.add(s,'dark','slide');};
   const miras=(g,a,b,y,h=.026)=>{for(const x of[-.012,.012])g.box(a,a+.01,y,y+h,.005,'dark',{b:0,x});g.box(b,b+.006,y,y+h-.002,.004,'dark',{b:0});};
   const lados=(fn)=>{for(const s of[-1,1])fn(s);};
-  B.brisa=g=>{g.ex([[-.085,.054],[.128,.054],[.134,.062],[.122,.09],[-.075,.092],[-.09,.078]],.031,'base',{g:'slide',b:.005});for(let i=0;i<5;i++)g.ex([[-.07+i*.009,.058],[-.066+i*.009,.058],[-.06+i*.009,.088],[-.064+i*.009,.088]],.033,'dark',{g:'slide',b:.0008});lados(s=>g.ex([[.0,.068],[.1,.068],[.106,.075],[.0,.075]],.003,'gold',{g:'slide',x:s*.0155,b:0}));
+  B.filo=g=>{
+    const a=B.cuchillo(g);
+    // Anilla de equilibrio y lomo dentado de la hoja de lanzamiento.
+    g.ring(0,-.116,.019,.004,'gold',{side:1});
+    for(let i=0;i<5;i++)g.ex([[-.012,.076+i*.014],[-.023,.085+i*.014],[-.01,.089+i*.014]],.004,'metal',{b:0});
+    return a;
+  };
+  B.posta=g=>{
+    grip(g,-.04,.035,'base',1.2);
+    g.box(-.09,.075,.026,.097,.06,'dark',{b:.008});
+    for(const x of [-.016,.016]){
+      g.tube(.055,.29,.075,.015,'metal',{x,s:14});
+      g.ring(.29,.075,.014,.002,'gold',{x});
+      g.tube(.29,.291,.075,.012,'dark',{x});
+    }
+    g.box(.07,.22,.036,.065,.058,'base',{b:.007});
+    g.box(.27,.28,.09,.099,.005,'gold');
+    g.guard(-.012,.055,.028,.04);
+    return{muzzle:[.29,.075],rail:[0,.098],sight:.098,under:[.12,.036],fore:[.14,.04],grip:[-.052,-.015],mag:[.05,.05],charm:[-.08,.03],eject:[.06,.08]};
+  };
+  B.brisa=g=>{g.box(-.09,-.045,-.126,-.08,.031,'dark',{g:'mag'});g.box(-.092,-.043,-.131,-.122,.034,'gold',{g:'mag'});g.ex([[-.085,.054],[.128,.054],[.134,.062],[.122,.09],[-.075,.092],[-.09,.078]],.031,'base',{g:'slide',b:.005});for(let i=0;i<5;i++)g.ex([[-.07+i*.009,.058],[-.066+i*.009,.058],[-.06+i*.009,.088],[-.064+i*.009,.088]],.033,'dark',{g:'slide',b:.0008});lados(s=>g.ex([[.0,.068],[.1,.068],[.106,.075],[.0,.075]],.003,'gold',{g:'slide',x:s*.0155,b:0}));
     g.ex([[-.075,.026],[.11,.03],[.12,.054],[-.08,.054]],.028,'dark');g.guard(-.004,.056,.03,.042);grip(g,-.032,.034,'dark',1.02);g.ex([[-.055,.0],[-.03,.0],[-.045,-.06],[-.068,-.06]],.035,'gold',{b:.002});g.tube(.12,.142,.074,.0085,'metal');g.box(.112,.118,.09,.099,.004,'white',{g:'slide',b:0});lados(s=>g.box(-.074,-.066,.09,.1,.005,'dark',{g:'slide',b:0,x:s*.006}));g.box(-.09,-.042,-.082,-.072,.032,'dark',{g:'mag'});g.box(-.08,-.046,-.074,-.01,.018,'metal',{g:'mag'});
     return{muzzle:[.142,.074],rail:[-.02,.092],sight:.099,under:[.085,.026],fore:[-.03,-.03],grip:[-.045,-.012],mag:[-.06,-.03],charm:[-.078,.0],eject:[.02,.08]};};
   B.coyote=g=>{g.ex([[-.07,.03],[.062,.028],[.066,.108],[-.03,.112],[-.075,.09]],.03,'base',{b:.005,h:[[[.0,.044],[.054,.044],[.054,.094],[.0,.094]]]});g.ex([[.062,.056],[.25,.06],[.256,.07],[.25,.104],[.062,.108]],.026,'base',{b:.006});g.ex([[.062,.034],[.17,.044],[.2,.058],[.062,.058]],.02,'dark');for(let i=0;i<4;i++)lados(s=>g.box(.09+i*.034,.112+i*.034,.078,.088,.003,'dark',{x:s*.013,b:0}));g.tube(.245,.262,.082,.0125,'metal');

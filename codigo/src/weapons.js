@@ -28,7 +28,7 @@ export const WEAPONS={
 Object.assign(WEAPONS,ARMAS2);
 // el cuchillo lo lleva todo el mundo en el 3: no se compra ni sale en listas (por eso no es enumerable)
 Object.defineProperty(WEAPONS,'cuchillo',{value:{name:'Cuchillo',cls:'cuerpo',slot:3,type:'Cuchillo',price:0,dmg:50,rof:120,mag:1,rel:1,sp:.01,rec:1,rng:3,mv:1.12,ads:.2,snd:{pitch:1,body:1},sin:['optic','boca','bajo','carg']}});
-export const CLASSES=[['firma','Insignia'],['pistolas','Pistolas'],['subfusiles','Subfusiles'],['escopetas','Escopetas'],['asalto','Asalto'],['precisión','Precisión'],['ligeras','Ligeras'],['lanzadores','Lanzadores'],['fuego','Fuego']];
+export const CLASSES=[['firma','Insignia'],['pistolas','Secundarias'],['subfusiles','Subfusiles'],['escopetas','Escopetas'],['asalto','Asalto'],['precisión','Precisión'],['ligeras','Ligeras'],['lanzadores','Lanzadores'],['fuego','Fuego']];
 export const SKINS={fabrica:{name:'Fábrica',price:0,css:'linear-gradient(135deg,#3a3f47,#1a1c20)'},oliva:{name:'Verde oliva',price:150,css:'linear-gradient(135deg,#5b6538,#333b20)'},artico:{name:'Ártico',price:400,css:'linear-gradient(135deg,#fff,#aeb9c4)'},cobalto:{name:'Cobalto',price:600,css:'linear-gradient(135deg,#1f6bd8,#0b2f77)'},carmesi:{name:'Telaraña',price:600,css:'repeating-conic-gradient(#8e1220 0 9%,#3a060c 10% 11%)'},desierto:{name:'Digital',price:800,css:'conic-gradient(#b99a68 25%,#7d6440 0 50%,#d8c092 0 75%,#584529 0) 0 0/14px 14px'},tigre:{name:'Tigre',price:1200,css:'repeating-linear-gradient(115deg,#d9781f 0 9px,#17110d 10px 15px)'},oro:{name:'Baño de oro',price:3000,css:'linear-gradient(135deg,#fff0a8,#c8932b 50%,#7c5310)'},astral:{name:'Astral',price:5000,css:'linear-gradient(135deg,#c79bff,#5a3fd0 40%,#1a1440)'}};
 export const OPTICS={hierro:{name:'Miras de hierro',price:0,zoom:1.25},punto:{name:'Punto rojo',price:300,zoom:1.35,note:'Mira limpia'},holo:{name:'Holográfica',price:500,zoom:1.5,note:'Zoom 1,5x'},x4:{name:'Telescópica 4x',price:900,zoom:4,scope:1,note:'Zoom 4x'},x8:{name:'Telescópica 8x',price:1500,zoom:8,scope:1,note:'Zoom 8x',only:['precisión']},nucleo:{name:'Óptica Aether',price:0,zoom:2.6,scope:2,note:'Zoom 2,6x · tuya',only:['firma']}};
 export const PARTS={
@@ -372,3 +372,18 @@ export function rocketModel(){
   const o=new THREE.Group();build(g,'fabrica',o,{});return o;}
 
 export function viroteModel(){const g=new Gun();g.tube(-.3,.1,0,.007,'dark',{s:8});g.tube(.1,.17,0,.016,'glow',{r2:.003,s:8});g.ring(.1,0,.013,.003,'gold');for(const r of[0,1,2]){const q=new THREE.BoxGeometry(.003,.05,.08);q.rotateZ(r*2.094);q.translate(0,0,.25);g.add(q,'glow');}const o=new THREE.Group();build(g,'fabrica',o,{});return o;}
+
+// La punta se orienta hacia -Z, igual que los otros proyectiles.
+let plantillaFilo;
+export function filoModel(){
+  if(!plantillaFilo){
+    const g=new Gun();
+    B.filo(g);
+    const hoja=new THREE.Group();
+    build(g,'fabrica',hoja,{});
+    hoja.rotation.x=-Math.PI/2;
+    plantillaFilo=new THREE.Group();
+    plantillaFilo.add(hoja);
+  }
+  return plantillaFilo.clone();
+}
