@@ -1,0 +1,151 @@
+import {THREE} from './util.js';
+import {GEO} from './world.js';
+
+const azul=[.06,.24,.42], naranja=[.95,.32,.06], tinta=[.05,.08,.12], blanco=[.92,.94,.96];
+const dia={
+  sky:{sun:[.52,.68,.45],top:[54,118,184],hor:[248,219,182],gnd:[154,134,110],sunCol:[255,232,198],cloudCol:[255,248,238],clouds:.7,cover:.48,glow:1},
+  sunI:3.3,sunC:'#ffe4bf',envI:.75,luz:['#deedff','#bda78d',.9],fog:['#e4d3bb',.006],exp:1,amb:.42
+};
+
+export const CUPULA={...dia,id:'cupula',name:'Cúpula',mode:'ffa',desc:'Radar del desierto · búnkeres, azoteas y sala de control',half:{x:21,z:19},seed:72,thumb:['#eaa458','#594335'],part:['polvo','#ffe2ad'],
+ build(W){
+  W.ground('arena');W.border();
+  for(let r=0;r<4;r++){
+    W.push(0,0,r);
+    const d=r%2?21:19;
+    W.B(0,0,-d,2*(40-d),3,.4,'hormigon');
+    W.B(0,2.7,-d,2*(40-d),.19,.44,'blanco',{tint:naranja,nc:1});
+    for(let i=-2;i<=2;i++)W.G(GEO.rock,i*25,1,-57-W.rnd()*18,'roca',{s:[21,9+W.rnd()*14,15],tint:[1.3,1,.75]});
+    W.wall('x',-5,-4.8,10,3.6,.4,[[4,2.5,0,2.6],[8,1.6,1.1,1.2]],'hormigon',0,{frame:'metal',ftint:naranja});
+    W.B(0,3.6,-5,10.4,.36,.45,'metal',{tint:naranja});
+    W.pop();
+  }
+  W.B(0,3.6,0,10,.35,10,'hormigon',{techo:1});
+  const radar=new THREE.SphereGeometry(4.85,18,8,0,Math.PI*2,0,Math.PI/2).toNonIndexed();radar.computeVertexNormals();
+  W.G(radar,0,4,0,'blanco',{tint:blanco,s:[1,.8,1]});
+  // Nervios sobre los paneles de la cúpula.
+  for(let i=0;i<8;i++){
+    const arco=new THREE.TorusGeometry(4.88,.055,5,24,Math.PI).scale(1,.8,1);
+    W.G(arco,0,4,0,'metal',{ry:i*Math.PI/8,tint:tinta});
+  }
+  W.B(0,0,0,2.4,3.6,2.4,'metal',{tint:tinta});
+  for(const r of [0,2]){
+    W.push(0,0,r);
+    W.B(0,0,-1.55,3,.92,.72,'metal',{tint:azul});
+    for(const x of [-.9,0,.9]){
+      W.B(x,.92,-1.32,.78,.62,.13,'metal',{tint:tinta});
+      W.B(x,1,-1.4,.64,.44,.03,'luz',{tint:r?azul:naranja,nc:1});
+    }
+    W.light(2,3,2,'#ffdea2',1.5,8,.5);
+    W.container(-13,-10,0,r?azul:naranja,0,true);
+    W.container(-16,3,1,azul);
+    W.sandbags(-10,1,4,1);
+    W.crate(-12,6,1.3);W.crate(-12,6,1,1.3);
+    // Dos accesos a cubierto y una azotea con parapeto discontinuo.
+    W.push(-8,13);
+    W.wall('x',-3.5,-2,7,2.75,.28,[[2,2,0,2.4],[5.3,1.8,1,1.2]],'hormigon');
+    W.wall('x',-3.5,2,7,2.75,.28,[[5.2,2,0,2.4]],'hormigon');
+    for(const x of [-3.35,3.35])W.B(x,0,0,.3,2.75,4,'hormigon');
+    W.B(0,2.75,0,7,.25,4,'hormigon',{techo:1});
+    W.B(1.7,3,-1.85,3.5,.87,.3,'metal',{tint:r?azul:naranja});
+    W.B(-2.2,3,1.85,2.6,.87,.3,'hormigon');
+    W.B(0,2.62,0,3,.1,.2,'luz',{nc:1});
+    W.light(0,2.35,0,'#ffd7a1',1.6,6,.45);
+    W.pop();
+    W.stairs(-.5,13,2,2,3,8,.5,'metal');
+    W.sandbags(4,-11,5,0);
+    W.crate(1,-15,1.3);W.barrel(2.2,-15,naranja);
+    W.lamp(17,15,'#ffcf89',6,1.3);
+    W.pop();
+  }
+ }
+};
+
+export const TERMINAL={...dia,id:'terminal',name:'Terminal 7',mode:'tdm',desc:'Aeropuerto · embarque, cabina y pista',half:{x:30,z:21},seed:73,part:['polvo','#ffffff'],thumb:['#6fb9d8','#17365c'],
+ build(W){
+  W.ground('hormigon');W.border();
+  W.bases=[{x:-26,z:-9},{x:26,z:-9}];
+  W.B(0,0,-7,60,.04,28,'blanco',{nc:1,tint:[.65,.7,.75]});
+  W.B(0,0,-21,60,7,.4,'metal',{tint:azul});
+  W.B(0,0,21,60,2,.4,'hormigon');
+  for(const z of [-16,-2])W.B(0,7,z,60,.35,z===-16?10:12,'metal',{techo:1,tint:blanco});
+  for(let x=-30;x<=30;x+=6){
+    W.B(x,6.6,-7,.35,.4,28,'metal');
+    W.B(x,6.52,-8,.2,.08,12,'luz',{nc:1});
+    W.B(x,0,5,.65,6.6,.65,'metal',{tint:azul});
+    W.B(x,0,16,3,.05,.22,'blanco',{nc:1,tint:naranja});
+  }
+  for(const s of [-1,1]){
+    W.B(30*s,0,-7,.4,7,28,'hormigon');
+    W.B(30*s,0,14,.4,2,14,'hormigon');
+    W.B(22*s,0,0,1.4,3,7,'metal',{tint:azul});
+    W.B(22*s,2.5,0,1.44,.22,7.04,'luz',{tint:naranja,nc:1});
+    for(const z of [-15,-7]){
+      W.B(13*s,0,z,6,1.2,1.6,'madera');
+      W.B(13*s,1.2,z,6.2,.12,1.8,'metal');
+      for(const i of [-2,0,2])W.B(13*s+i,1.32,z,.8,.55,.16,'blanco',{tint:tinta});
+      W.light(13*s,5,z,'#dffaff',1.6,12,.5);
+    }
+    W.B(6*s,0,-11,.7,4,7,'metal',{tint:azul});
+    W.B(15*s,0,5,6,3.8,.4,'hormigon');
+    for(let i=0;i<5;i++){
+      const x=s*(7+i);
+      W.B(x,0,1,.86,.55,.75,'metal',{tint:tinta});
+      W.B(x,.55,1.3,.86,.62,.15,'blanco',{tint:azul});
+    }
+    W.container(19*s,13,1,azul);
+    W.crate(13*s,9,1.2);W.crate(13*s,9,1,1.2);
+    W.B(7*s,0,18.7,4,1.3,1.3,'metal',{tint:naranja});
+    // Control de seguridad con arco y cinta de equipajes.
+    W.B(3.5*s,0,-17,2.8,.85,1.15,'metal',{tint:tinta});
+    W.B(3.5*s,.85,-17,1.5,.53,.85,'metal',{tint:azul});
+    for(const z of [-19.8,-17.8])W.B(3.5*s,0,z,.8,2.6,.2,'metal',{tint:azul});
+    W.B(3.5*s,2.6,-18.8,.8,.24,2.2,'luz',{tint:azul});
+  }
+  // Panel de salidas sobre la isla de información
+  W.B(0,0,-4,5,1.2,3,'metal',{tint:azul});
+  W.B(0,1.2,-4,1,4,1,'metal');
+  W.B(0,3,-4,7,2,.4,'blanco',{tint:tinta});
+  for(let i=0;i<5;i++)for(const x of [-2,0,2])W.B(x,3.25+i*.33,-4,1.5,.1,.42,'luz',{tint:x?naranja:blanco,nc:1});
+  W.B(0,0,6,5,2.5,1,'metal',{tint:azul});
+  avion(W);
+  // Avión estacionado tras el muro de pista
+  W.G(GEO.sph,0,4,32,'blanco',{s:[21,2.6,2.6]});
+  W.G(GEO.box,15,7,32,'blanco',{s:[4,8,.5],rz:-.4,tint:azul});
+  W.G(GEO.box,1,3,32,'metal',{s:[5,.4,21],ry:-.25});
+  for(let x=-15;x<14;x++)W.G(GEO.sph,x,4.6,32-2.6*Math.sqrt(.95-(x/21)**2),'blanco',{s:[.21,.31,.14],tint:tinta});
+ }
+};
+// Cabina de embarque. Los dos extremos dan al vestíbulo y la salida
+// central conecta el pasillo con el carril de equipajes.
+function avion(W){
+  W.push(0,14);
+  W.B(0,0,0,24,.42,5,'metal',{tint:tinta});
+  W.B(0,3.32,0,24,.22,5,'blanco',{techo:1});
+  for(const s of [-1,1]){
+    const puertas=s<0?[[3,2.4,0,2.55],[21,2.4,0,2.55]]:[[12,2.4,0,2.55]];
+    const ventanas=[5.5,7,8.5,15.5,17,18.5].map(x=>[x,.62,1.18,.74]);
+    W.wall('x',-12,s*2.4,24,2.9,.2,[...puertas,...ventanas],'blanco',.42,{frame:'metal',ftint:azul});
+    W.B(0,3.05,s*2.4,24,.23,.25,'metal',{tint:azul,nc:1});
+    W.B(11.9*s,.42,0,.2,2.9,5,'metal',{tint:azul});
+    W.B(0,3.26,s*.75,21,.06,.12,'luz',{nc:1});
+    for(const x of [-6.5,-5,-3.5,3.5,5,6.5]){
+      W.B(x,.42,1.65*s,.8,.46,1.12,'metal',{tint:tinta});
+      W.B(x+.35,.88,1.65*s,.15,.78,1.12,'blanco',{tint:azul});
+    }
+    W.light(6*s,2.95,0,'#e3f6ff',1.8,8,.6);
+    W.B(9*s,0,-2.85,2.4,.21,.7,'metal',{tint:naranja});
+    W.B(9*s,.42,1.63,1.7,1.95,1.25,'metal',{tint:azul});
+  }
+  W.B(0,0,2.85,2.4,.21,.7,'metal',{tint:naranja});
+  // Morro y cola carenados con volúmenes de colisión escalonados.
+  for(const s of [-1,1]){
+    W.G(GEO.sph,12*s,1.77,0,'blanco',{s:[4,1.77,2.5]});
+    W.B(13.2*s,.12,0,2.4,3.15,4.2,'metal',{nv:1});
+    W.B(15*s,.55,0,1.25,2.38,2.6,'metal',{nv:1});
+  }
+  W.G(GEO.sph,-14.5,2.43,0,'metal',{s:[1.34,.46,1.8],tint:tinta});
+  W.G(GEO.box,14,4.35,0,'blanco',{s:[2.5,5.6,.32],rz:-.4,tint:azul});
+  W.G(GEO.box,14.7,5.9,0,'blanco',{s:[2.6,.42,.36],rz:-.4,tint:naranja});
+  W.pop();
+}
