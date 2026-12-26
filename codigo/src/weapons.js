@@ -1,3 +1,4 @@
+import {DOMINIO} from './dominio.js';
 import {THREE,clamp} from './util.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {canvasTex,pbr,glowTex} from './textures.js';
@@ -66,6 +67,9 @@ Object.assign(ESP,ESP2);
 // precio de una pieza segun lo que vale el arma
 export const precio=(id,x)=>Math.round((x.price||0)*clamp(.6+(WEAPONS[id].own?5000:WEAPONS[id].price)/4000,.6,3)/50)*50;
 for(const id in ESP)for(const k in ESP[id])ESP[id][k].price=2500;
+for(const [id,{extras}] of Object.entries(DOMINIO)){
+  [ESP[id].serie,ESP[id].elite]=extras;
+}
 // ---------- DISPARO COMO EN VALORANT ----------
 // Datos del juego (version 13.11): cadencia, cargador, recarga, dano por distancia [hasta, cabeza, cuerpo, pierna], velocidad (run), tiempo en sacar (eq) y
 // error de la primera bala en grados sin apuntar y apuntando (fb). Riot no publica todo lo demas; esto es aproximado:
@@ -349,7 +353,78 @@ function especial(g,a,v){const[mf,my]=a.muzzle,D=a.par?[0,a.par]:[0];for(const x
   if(v==='canon')a.muzzle=[mf+.085,my];}
 
 // accesorios
+// La placa se apoya en el lateral del cuerpo, por debajo de la línea de mira.
+// Se calcula una sola vez por modelo antes de colocar las piezas opcionales.
+function placa(g,a,id,c){
+  if(!DOMINIO[id])return;
+  const w=WEAPONS[id],nivel=ESP[id][c.esp]?.baj||0;
+  const corto=w.slot===2,hoja=w.hoja;
+  const f=({filo:0,ciclon:-.04,aether:.156,vectra:.121,trueno:.112,eclipse:-.064,m250:-.045})[id]??a.rail[0];
+  const y=hoja?.027:id==='ballesta'?.046:id==='ciclon'?.036:a.muzzle[1]-.008;
+  const l=hoja?.014:corto?.032:.049,h=hoja?.005:corto?.008:.011;
+  // Intersección lateral en el centro y en ambos extremos de la placa.
+  const A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3(),q=new THREE.Vector3();
+  const ray=new THREE.Ray(new THREE.Vector3(),new THREE.Vector3(1,0,0));
+  let ancho=.006;
+  for(const [k,partes] of Object.entries(g.p)){
+    if(!k.startsWith('body|')&&!k.startsWith('slide|'))continue;
+    for(const pieza of partes){
+      const p=pieza.attributes.position;
+      for(let i=0;i<p.count;i+=3){
+        A.fromBufferAttribute(p,i);B.fromBufferAttribute(p,i+1);C.fromBufferAttribute(p,i+2);
+        if(Math.max(A.y,B.y,C.y)<y||Math.min(A.y,B.y,C.y)>y)continue;
+        for(const z of [-f-l*.7,-f,-f+l*.7]){
+          ray.origin.set(-.14,y,z);
+          if(ray.intersectTriangle(A,B,C,false,q)&&Math.abs(q.x)<.115)ancho=Math.max(ancho,Math.abs(q.x));
+        }
+      }
+    }
+  }
+  const metal=nivel===20?'gold':nivel?'cobre':'steel';
+  const x=ancho+.002;
+  for(const lado of [-1,1]){
+    const pos=lado*x;
+    g.ex([[f-l,y-h],[f+l*.78,y-h],[f+l,y],[f+l*.78,y+h],[f-l,y+h]],.006,metal,{x:pos,b:.0008});
+    if(g.basto)continue;
+    g.box(f-l*.9,f+l*.77,y-h*.78,y+h*.78,.002,'negro',{x:pos+lado*.003,b:.0003});
+    for(let i=0;i<(nivel===20?3:nivel?2:1);i++){
+      const t=f+l*(.44-i*.17);
+      g.ex([[t,y-h*.6],[t+l*.09,y-h*.6],[t+l*.22,y+h*.6],[t+l*.13,y+h*.6]],.001,metal,{x:pos+lado*.0045,b:0,r:0});
+    }
+    // Reborde inferior específico del arma. Deja libre la ventana de expulsión.
+    if(!hoja){
+      const borde=pos+lado*.001;
+      if(w.pel||w.cls==='ligeras'){
+        for(let i=0;i<4;i++){
+          const t=f-l*.82+i*l*.36;
+          g.box(t,t+l*.24,y-h*1.5,y-h*.85,.005,metal,{x:borde,b:.0004});
+        }
+      }else if(w.cls==='precisión'||w.slot===2){
+        g.ex([[f-l,y-h],[f+l*.78,y-h],[f+l*.45,y-h*1.36],[f-l*.65,y-h*1.36]],.003,metal,{x:borde,b:.0004});
+      }else{
+        for(let i=0;i<3;i++){
+          const t=f-l*.85+i*l*.45;
+          g.ex([[t,y-h*1.55],[t+l*.24,y-h*1.55],[t+l*.39,y-h*.85],[t+l*.15,y-h*.85]],.004,metal,{x:borde,b:.0003});
+        }
+      }
+    }
+    if(!hoja)g.marca(id.toUpperCase(),f-l*.4,y+h*.24,h*.65,x+.0047,lado);
+  }
+  a.panel={x:-(x+.0048),y:hoja?y:y-h*.36,z:-(f-l*.8),l:l*(hoja?.8:1),h:h*.29};
+}
+const barraGeo=new THREE.BoxGeometry(1,1,1).translate(0,0,-.5);
+barraGeo.userData.keep=1;
+const luces=[0xff503e,0xffbc48,0x68ecff].map(color=>new THREE.MeshBasicMaterial({color,toneMapped:false}));
+export function indicador(o,carga){
+  const u=o.userData,b=u.panel;
+  if(!b)return;
+  const f=clamp(carga,0,1);
+  b.scale.z=u.a.panel.l*Math.max(.055,f);
+  b.material=luces[f<=.15?0:f<=.35?1:2];
+}
+
 function attach(g,a,id,c){
+  placa(g,a,id,c);
   const op=c.optic||WEAPONS[id].optic||'hierro',[rf,ry]=a.rail;a.sightY=a.sight;a.op=op;if(ESP[id]?.[c.esp])especial(g,a,ESP[id][c.esp].v);
   if(op==='punto'||op==='holo'){
     const holo=op==='holo',y=ry+(holo?.043:.036),r=holo?.027:.021,f=rf+.018;
@@ -395,7 +470,7 @@ function charm(k){const g=new Gun(),c=(y)=>{for(let i=0;i<4;i++)g.ring(0,y-i*.00
   return g;}
 const cache={};
 // en la version ligera se juntan materiales parecidos: menos llamadas de dibujo por enemigo
-const BASTO={poly:'dark',goma:'dark',negro:'dark',steel:'dark',alu:'base',laton:'gold',cobre:'gold',miel:'dark',red2:'dark',verdeg:'green',lona:'green',nylon:'dark'},NOB=new Set(['rpg','ciclon','dragon','ballesta','cuchillo','eclipse','pulsar','aether','vectra','mandibula']);
+const BASTO={poly:'dark',goma:'dark',negro:'dark',steel:'dark',alu:'base',laton:'gold',cobre:'gold',miel:'dark',red2:'dark',verdeg:'green',lona:'green',nylon:'dark'},NOB=new Set(['rpg','ciclon','dragon','ballesta','cuchillo','filo','eclipse','pulsar','aether','vectra','mandibula']);
 const build=(g,skin,parent,grps)=>{for(const k in g.p){const[gr,m]=k.split('|');const geo=mergeGeometries(g.p[k]);geo.userData.keep=1;const me=new THREE.Mesh(geo,part(skin,m));me.userData.keep=1;me.userData.m=m;(grps[gr]||(grps[gr]=new THREE.Group(),parent.add(grps[gr]),grps[gr])).add(me);}};
 export function makeWeapon(id,c={},low=false){
   const key=id+[c.optic,c.boca,c.bajo,c.esp].join(),ab=(c.optic||WEAPONS[id].optic||'hierro')!=='hierro';if(low){let q=cache[key+'|b'];if(!q){const g=new Gun(true);g.abatida=ab;const a=B[id](g);attach(g,a,id,c);ocluye(Object.values(g.p).flat(),.01,1);const by={};for(const k in g.p){let m=k.split('|')[1];if(m==='glass'||m==='white')continue;m=BASTO[m]||m;(by[m]||(by[m]=[])).push(...g.p[k]);}q=cache[key+'|b']={a,low:Object.entries(by).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;return{m,g};})};}}
@@ -406,6 +481,11 @@ export function makeWeapon(id,c={},low=false){
   if(!low)for(const[t,f,y,h,x,l]of r.g.txt||[]){const q=letrero(t),me=new THREE.Mesh(q.g,q.m);me.userData.keep=1;me.scale.set(h*q.k,h,1);me.position.set(l*x,y,-f);me.rotation.y=l*Math.PI/2;o.add(me);}
   const v=([f,y])=>new THREE.Vector3(0,y,-f);const a=r.a;o.userData={a,mag:grps.mag,slide:grps.slide,muzzle:v(a.muzzle),grip:v(a.grip),fore:v(a.fore).setX(a.par||0),sightY:a.sightY,id};
   if(!low){
+    if(a.panel){
+      const b=new THREE.Mesh(barraGeo,luces[2]),q=a.panel;
+      b.userData.keep=1;b.position.set(q.x,q.y,q.z);b.scale.set(.001,q.h,q.l);
+      o.add(b);o.userData.panel=b;
+    }
     if(a.dot){const s=new THREE.Mesh(new THREE.PlaneGeometry(.011,.011),new THREE.MeshBasicMaterial({map:a.holo?holoTex():glowTex(),color:a.holo?'#ff4a30':'#ff2a1a',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));if(a.holo)s.scale.setScalar(1.9);else s.scale.setScalar(.7);s.position.copy(v(a.dot));s.position.z+=.004;o.add(s);o.userData.reticulo=s;}
     if(a.core)for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.PlaneGeometry(a.core[2]*3,a.core[2]*3),new THREE.MeshBasicMaterial({map:glowTex(),color:TH[skin]?.g||'#2f7bff',transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));h.rotation.y=s*Math.PI/2;h.position.set(s*(a.core[3]+.006),a.core[1],-a.core[0]);o.add(h);(o.userData.halos||(o.userData.halos=[])).push(h);}
     if(c.charm&&CHARMS[c.charm]){const cg=new THREE.Group();build(charm(c.charm),'fabrica',cg,{});cg.position.set(-.012,a.charm[1],-a.charm[0]);cg.scale.setScalar(1.15);o.add(cg);o.userData.charm=cg;}
