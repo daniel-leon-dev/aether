@@ -102,6 +102,8 @@ export const sfx={
   // 0 grunido, 1 zarpazo, 2 rugido del jefe, 3 muerte
   zombi(pos,k=0){const o=out(pos,k===2?26:8,[.5,.7,1.1,.55][k],.35);if(!o)return;const t=ac.currentTime,f=rand(70,115)*(k===2?.55:1),d=[rand(.5,.9),.22,1.5,.45][k];tn(o,t,d,'sawtooth',f*(k===3?1.7:1),f*(k===3?.6:.8),.32);tn(o,t+.02,d*.9,'square',f*1.51,f*.9,.1);nz(o,t,d,'bandpass',k===1?1500:620,k===1?500:260,.8,3);if(k===2)nz(o,t+.1,1.3,'lowpass',420,70,1.1);},
   ronda(j){const o=out(null,1,.5,.9);if(!o)return;const t=ac.currentTime;(j?[98,92,87,65]:[131,156,147,98]).forEach((f,i)=>{tn(o,t+i*.32,.9,'triangle',f,f*.99,.5);tn(o,t+i*.32,.7,'sawtooth',f*2,f*1.98,.08);});nz(o,t,1.6,'lowpass',300,60,.5);},
+  // carne que se rompe; con cabeza, revienta
+  carne(pos,c){const o=out(pos,9,c?1:.75,.15);if(!o)return;const t=ac.currentTime;nz(o,t,.09,'lowpass',c?2400:1500,300,1.5);nz(o,t+.03,.16,'bandpass',900,240,.9,2);tn(o,t,.09,'sine',c?170:120,45,.9);if(c)nz(o,t+.08,.3,'bandpass',500,160,.5,3);},
   // caja misteriosa: musiquilla que se va frenando; 1 = se va riendo
   caja(k=0){const o=out(null,1,.42,.5);if(!o)return;const t=ac.currentTime;if(k){[440,392,349,311,262,196].forEach((f,i)=>{tn(o,t+i*.17,.2,'square',f,f*.86,.16);tn(o,t+i*.17,.2,'triangle',f/2,f*.4,.4);});return;}const N=[659,784,988,880,784,1047,988,1175,1047,1319,1175,1568];let x=0;for(let i=0;i<N.length;i++){tn(o,t+x,.4,'triangle',N[i],N[i],.34);tn(o,t+x,.16,'sine',N[i]*2,N[i]*2,.14);x+=.13+i*.021;}},
   llama(pos=null){const o=out(pos,pos?5:1,.34,.1);if(!o)return;const t=ac.currentTime;nz(o,t,.2,'lowpass',rand(900,1500),260,1);nz(o,t,.16,'bandpass',rand(300,480),160,.7,1);},
