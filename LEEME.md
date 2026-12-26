@@ -1,0 +1,41 @@
+# Aether
+
+Shooter en primera persona contra bots, estilo Call of Duty, con mi personaje (el Nómada Astral) y sus dos armas: el rifle **Aether** y la pistola **Vectra**.
+
+## Cómo se juega
+
+Doble clic en `Jugar.bat`. Abre el juego en su propia ventana y pide a Windows que use la gráfica NVIDIA. El oro y las compras se guardan en esa ventana, así que ábrelo siempre desde ahí. No necesita internet.
+
+- Partidas: todos contra todos y duelo por equipos, alternándose en 5 mapas (Zoco Dorado, Puerto Óxido, Ciudadela Astral, Frontera Helada y la Ciudad en Ruinas, que es la grande y sale en los dos modos).
+- Mapas nuevos, de diseño propio (`codigo\src\mapas2.js`): El Faro (pequeño, alrededor de la torre), El Acuario (interior de dos plantas) y La Estación (vestíbulo, andenes, tren abierto y pasarela). También salen en el 1 contra 1 y en el Duelo contra un bot. En El Acuario juegan 10 a la vez.
+- Zombis (botón propio en el menú): la Ciudad en Ruinas de noche, por rondas. Con el oro de la partida se abren barrios, se cogen armas y mejoras en los puestos (tecla F). Se empieza solo con la P-19 y se llevan dos armas como mucho. La caja misteriosa (950) da un arma al azar y se muda de sitio; La Forja, la sala del metro, mejora el arma hasta tres veces. Jefe cada 5 rondas. A tu cuenta pasa la décima parte de lo ganado.
+- Disparo como en Valorant (se cambia a clásico en Ajustes): 150 de vida, cada arma copia los datos de una de Valorant (tabla `VAL` en `weapons.js`), quieto disparas recto y en movimiento no, con el cuchillo (tecla 3) se corre más, Mayúsculas es andar sin ruido (en Ajustes se puede poner para correr), y la sensibilidad es la misma que la de Valorant. No te curas solo: cada baja te llena la vida. Los zombis siguen con el disparo clásico.
+- Campo de tiro (botón propio en el menú): bots que no disparan, a 10, 20 y 30 metros. Con F se elige práctica libre o una prueba (Fácil, Media, Difícil, Contrarreloj, Asomadas); guarda el récord de cada una. Todas las armas están prestadas y no da oro. A la derecha hay un muro para ver la ráfaga.
+- Duelo (botón propio en el menú): tú contra un bot, por rondas, en tres arenas pequeñas (El Patio, Los Pasillos y La Larga). Se elige dificultad, a cuántas rondas (5, 10 o 13) y el arma del bot, y apunta los duelos ganados y perdidos en cada dificultad. Llevas tus armas, pero el equipamiento comprado (chaleco y demás) no cuenta. Si una ronda pasa de 25 segundos, el bot va a por ti y sale en el radar.
+- Dificultad (en el menú y en Ajustes): Recluta, Regular, Veterano y Élite. En Élite reaccionan antes, apuntan mejor, hacen el daño completo de Valorant a veces te esperan apuntando a la esquina, siguen mejor a quien corre de lado y oyen correr a menos de 16 metros (andando con Mayúsculas o agachado, no). Se mueven de lado entre ráfagas y, si les das al cuerpo sin rematarlos, se cubren y vuelven apuntando a la cabeza. En zombis, aguantan más.
+- Borde de los enemigos (en Ajustes): rojo, amarillo, morado o sin borde. No se ve a través de las paredes. En zombis no hay borde.
+- Quién gana (en Ajustes): quien más bajas haga cuando acabe el tiempo (3, 5, 8, 10 o 15 minutos) o el primero en llegar a un número de bajas. En el 1 contra 1 se elige en su pantalla.
+- 1 contra 1 (botón propio en el menú): contra otra persona en el mismo wifi. El juego enseña una dirección; el rival la escribe en Chrome o Edge en su ordenador, sin instalar nada. La primera vez Windows pregunta si se permite Node.js: hay que permitirlo. Reglas a elegir: mapa, tiempo o bajas, y armas igualadas o las de cada uno. El progreso del rival se guarda en su navegador.
+- 43 armas repartidas en apartados: Aether, Tipo Valorant, Tipo Call of Duty, Tipo Killzone y Otros shooters. Las armas reales llevan su nombre; las demás son diseños propios con nombre propio. Las 25 nuevas están en `codigo\src\arsenal.js`.
+- Armería: cada arma tiene sus propios camuflajes, piezas y amuletos; lo comprado para una no sirve para otra. Al pulsar algo se ve puesto en el arma, y solo se gasta oro con el botón Comprar. Los camuflajes animados se desbloquean con bajas de esa arma. Cada arma tiene dos piezas especiales, y se lleva una. Los efectos de baja valen para todas.
+- Oro: 200 por baja, 500 si es en la cabeza (mata de un tiro; la escopeta, solo de cerca) y un premio al acabar.
+- Teclas: menú principal > Controles.
+
+## Cómo modificarlo
+
+1. Baja el proyecto: `git clone https://github.com/daniel-leon-dev/aether.git` (o, solo para jugar, botón verde Code > Download ZIP).
+2. Instala [Node.js](https://nodejs.org).
+3. Cambia lo que quieras en `codigo\src` (abajo pone qué hay en cada archivo).
+4. Doble clic en `Compilar.bat` y luego en `Jugar.bat` para probarlo.
+5. Súbelo: `git pull`, `git add -A`, `git commit -m "qué has cambiado"` y `git push`. Para subir hay que ser colaborador del repo.
+
+No cambies los nombres internos (`id`) de las armas que ya existen: las partidas guardadas los usan.
+
+## Carpetas
+
+- `index.html`: el juego ya montado (se genera, no se edita a mano).
+- `codigo\src`: el código. `maps.js` mapas, `ciudad.js` la Ciudad en Ruinas, `zombis.js` el modo zombis, `weapons.js` armas, piezas y precios, `camos.js` camuflajes animados, `fx.js` efectos de baja, `character.js` personajes, `game.js` partidas y bots, `duelo.js` el 1 contra 1, `campo.js` el campo de tiro, `duelobot.js` el duelo contra un bot y sus arenas, `ui.js` menús.
+- `codigo\red\servidor.mjs`: conecta a los dos jugadores del 1 contra 1. Lo arranca `Jugar.bat` sin ventana (necesita Node) y se cierra solo. Solo se abre al wifi mientras se está en el 1 contra 1.
+- `codigo\compilar.mjs`: vuelve a crear `index.html`. En la carpeta `codigo`: `npm install` (solo la primera vez) y `node compilar.mjs`.
+- (no está en GitHub) `versiones\v1\` a `v20\`: copias de versiones anteriores, por si hay que volver atrás.
+- (no está en GitHub) `extras\`: imágenes de referencia y capturas de prueba.

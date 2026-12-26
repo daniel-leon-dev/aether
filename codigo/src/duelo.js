@@ -1,0 +1,97 @@
+// 1 contra 1 por wifi. Cada uno mueve a su jugador; el que dispara decide si ha dado y el que recibe lleva su propia vida.
+import {THREE,clamp,lerp,angDiff,rand} from './util.js';
+import {WEAPONS,stats,makeWeapon,SKINS,OPTICS,PARTS,CHARMS,ESP,fragModel,rocketModel,viroteModel} from './weapons.js';
+import {CAMOS} from './camos.js';
+import {EFECTOS} from './fx.js';
+import {Character} from './character.js';
+import {S,save} from './save.js';
+import {MAPS,ZOM} from './maps.js';
+import {sfx} from './audio.js';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),A3=v=>[+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)],F3=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)?V(...a):null,num=(x,d=0)=>Number.isFinite(x)?x:d;
+export const PUERTO=8777;
+// tu juego se abre desde el disco; el del rival, desde la direccion del wifi
+export const FUERA=location.protocol.startsWith('http');
+export const CAMPOS=MAPS.slice(0,ZOM).map((m,i)=>[i,m]).filter(([,m])=>!m.gente);
+export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{map:0,lim:0,min:5,justo:true,val:true},ws:null,ms:0,app:null,
+  get sala(){return this.estado==='sala'||this.estado==='juego';},get on(){return this.estado==='juego';},get justo(){return this.sala&&!!this.op.justo;},
+  ctl(o){if(this.ws?.readyState===1)this.ws.send(JSON.stringify(o));},
+  // lo que pasa en un mismo instante sale junto en un solo mensaje
+  manda(o){if(this.ws?.readyState!==1||!this.rival)return;if(!this.cola){this.cola=[];queueMicrotask(()=>{const c=this.cola;this.cola=null;if(this.ws?.readyState===1)this.ws.send(JSON.stringify(c));});}this.cola.push(o);},
+  conecta(){if(this.ws&&this.ws.readyState<2)return;const ws=this.ws=new WebSocket(FUERA?`ws://${location.host}/rival`:`ws://127.0.0.1:${PUERTO}/casa`);
+    ws.onopen=()=>{if(this.ws!==ws)return;this.ok=true;if(this.quiere)this.abre();};
+    ws.onclose=()=>{if(this.ws!==ws)return;this.ws=null;const v=this.sala;this.ok=false;if(this.motivo!=='lleno')this.motivo=FUERA?'corte':'sinservidor';this.pierde(v);
+      // el servidor tarda un momento en arrancar: se insiste un rato
+      if(!FUERA&&(this.int=(this.int||0)+1)<40)setTimeout(()=>this.conecta(),1500);};
+    ws.onmessage=e=>{if(this.ws!==ws)return;let m;try{m=JSON.parse(e.data);}catch{return;}if(Array.isArray(m)){for(const o of m)if(o&&typeof o==='object')try{this.recibe(o);}catch(x){console.error(x);}}else this.control(m);};},
+  abre(){this.quiere=true;this.motivo='';if(this.estado==='off')this.estado='sala';if(!this.ws||this.ws.readyState>1){this.int=0;this.conecta();}else if(this.ws.readyState===1&&!FUERA)this.ctl({s:'abre'});this.pinta();},
+  sal(){this.quiere=false;this.estado='off';this.rival=null;this.listo=this.elListo=false;if(FUERA){const w=this.ws;this.ws=null;w?.close();}else this.ctl({s:'cierra'});if(this.app.game)this.app.game.net=null;},
+  pierde(v){const j=this.estado==='juego',r=this.rival;this.rival=null;if(j){this.estado='sala';this.app.cortado(r?.nom);}else if(v)this.pinta();},
+  pinta(){this.app?.ui().cur==='duelo'&&this.app.ui().duelo();},
+  control(m){if(m.s==='dir'){this.dir=String(m.v);this.motivo='';}if(m.s==='sinred')this.motivo='sinred';if(m.s==='lleno')this.motivo='lleno';
+    if(m.s==='entra'){this.rival={nom:'Rival'};this.motivo='';this.manda({t:'hola',n:this.nombre(),op:this.host?this.op:undefined});}
+    if(m.s==='sale'){this.motivo=FUERA?'cerrada':'';if(FUERA){const w=this.ws;this.ws=null;w?.close();}return this.pierde(true);}if(m.s==='lleno'&&FUERA){const w=this.ws;this.ws=null;w?.close();}this.pinta();},
+  nombre(){return(S.nom||(this.host?'Anfitrión':'Invitado')).slice(0,14);},
+  opciones(){this.manda({t:'op',op:this.op});},
+  pon(o){if(!o)return;this.op={map:CAMPOS.some(([i])=>i===o.map)?o.map:0,lim:clamp(o.lim|0,0,50),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:!!o.val};},
+  // ---------- partida ----------
+  empieza(map){if(!this.host||!this.rival)return;this.op.map=map??this.op.map;const sm=Math.random()*1e6|0;this.manda({t:'mapa',op:this.op,sm});this.carga(sm);},
+  async carga(sm){this.sm=sm;this.estado='juego';this.listo=this.elListo=false;await this.app.duelo(this.op.map);if(this.on&&this.rival)this.app.ui().espera();},
+  yoListo(){this.listo=true;this.manda({t:'listo'});this.arranca();},
+  arranca(){if(this.host&&this.listo&&this.elListo){this.manda({t:'ya'});this.ya();}},
+  ya(){const g=this.app.game;g.esp=false;this.ms=0;this.app.ui().show(null);this.app.despausa();},
+  recibe(m){const g=this.app.game,R=g?.net&&g.riv;
+    if(m.t==='hola'){if(this.rival)this.rival.nom=String(m.n||'Rival').slice(0,14);if(!this.host&&m.op)this.pon(m.op);return this.pinta();}
+    if(!this.host){if(m.t==='op'){this.pon(m.op);return this.pinta();}if(m.t==='mapa'){this.pon(m.op);return void this.carga(m.sm|0);}if(m.t==='sala'){this.app.aSala();return;}}
+    if(m.t==='listo'){this.elListo=true;this.arma();return this.arranca();}
+    if(m.t==='p')return this.manda({t:'P',a:m.a});if(m.t==='P'){this.ms=Math.round(lerp(this.ms||performance.now()-m.a,performance.now()-m.a,.3));return;}
+    if(m.t==='w'){this.w=m;if(R)viste(R,m);return;}
+    if(!R||!this.on)return;
+    if(m.t==='ya')this.ya();else if(['e','f','g','x','d','m','z'].includes(m.t))D[m.t](g,R,m);},
+  // mi arma, para que el rival la vea
+  arma(){const g=this.app.game;if(g?.net&&g.p.id)this.manda({t:'w',id:g.p.id,c:g.cf(g.p.id),ef:S.ef});}
+};
+// lo que llega de fuera se comprueba contra las tablas del juego
+function limpia(id,c){const o={},x=c&&typeof c==='object'?c:{},si=(k,T)=>{if(typeof x[k]==='string'&&Object.hasOwn(T,x[k]))o[k]=x[k];};si('skin',{...SKINS,...CAMOS});si('optic',OPTICS);si('charm',CHARMS);for(const k in PARTS)si(k,PARTS[k]);si('esp',ESP[id]||{});return o;}
+function viste(R,m){if(!Object.hasOwn(WEAPONS,m.id))return;const c=limpia(m.id,m.c);R.wid=m.id;R.st=stats(m.id,c,net.op.val);R.ch.setGun(makeWeapon(m.id,c,true));R.ef=Object.hasOwn(EFECTOS,m.ef)?m.ef:'nada';}
+const RET=.045;
+export const D={
+  rival(g){const R={rem:true,name:net.rival?.nom||'Rival',bi:0,wid:'aether',pos:V(0,-30,0),vel:V(),yaw:0,pitch:0,r:.36,h:1.8,hp:100,max:100,team:-1,st:stats('aether',{},net.op.val),ch:new Character('nomad'),sn:[],off:Infinity,ret:RET,ef:'nada',dmgBy:new Map(),hist:[],sd:0};R.ch.setGun(makeWeapon('aether',{},true));if(net.w)viste(R,net.w);return R;},
+  // los dos nacen en puntas opuestas del mapa, sorteadas con el mismo numero
+  nace(g){const a=net.sm%628/100,s=net.host?1:-1,dx=Math.cos(a)*s,dz=Math.sin(a)*s;let b=null,m=-1e9;for(const n of g.w.nodes){if(Math.abs(n.y)>.6)continue;const v=n.x*dx+n.z*dz-Math.abs(n.x*dz-n.z*dx)*.15;if(v>m){m=v;b=n;}}return b;},
+  // ---------- enviar ----------
+  estado(g,dt){net.ac=(net.ac||0)+dt;net.pt=(net.pt||0)-dt;if(net.pt<0){net.pt=1;net.manda({t:'p',a:performance.now()});}if(net.ac<.0125)return;net.ac=0;const p=g.p,r=x=>+x.toFixed(3);
+    net.manda({t:'e',a:r(performance.now()),p:A3(p.pos),v:A3(p.vel),y:r(p.yaw),i:r(p.pitch),f:(p.alive?1:0)|(p.ground?2:0)|(p.crouch?4:0)|(p.sprint?8:0)|(p.prot>0?16:0)|(p.over>0?32:0)|(p.qm>0?64:0),r:p.reload?r(1-p.reload):0,h:r(p.h),l:Math.ceil(p.hp),m:p.max,...(net.host?{tm:r(g.time)}:{})});},
+  disparo(g,o,ds,over){net.manda({t:'f',o:A3(o),d:ds.map(d=>[+d.x.toFixed(4),+d.y.toFixed(4),+d.z.toFixed(4)]),v:over?1:0});},
+  lanza(g,n){n.id=net.nid=(net.nid||0)+1;net.manda({t:'g',n:n.id,r:n.r||0,p:A3(n.p),v:A3(n.v)});},
+  estalla(g,n){net.manda({t:'x',n:n.id,p:A3(n.p)});},
+  dano(g,q,head,from,s){net.manda({t:'d',q:+q.toFixed(1),h:head?1:0,o:A3(from),n:s.name,w:s.id});},
+  muerto(g,by,head,from,s){net.manda({t:'m',u:by&&by.rem?0:1,h:head?1:0,o:A3(from),n:s.name,w:s.id});},
+  fin(g){net.manda({t:'z',k:[g.p.k,g.riv.k],d:[g.p.d,g.riv.d]});},
+  // ---------- recibir ----------
+  e(g,R,m){const p=F3(m.p),v=F3(m.v);if(!p||!v||!Number.isFinite(m.a))return;const t=performance.now()/1000,a=m.a/1000,d=t-a;R.off=d<R.off?d:lerp(R.off,d,.004);
+    const viv=!!(m.f&1);if(viv&&!R.alive&&(g.esp||g.state==='count'||t-(R.tm||0)>.5)){R.alive=true;R.sn.length=0;R.pos.copy(p);R.qm=0;R.ch.root.visible=true;}
+    const u=R.sn[R.sn.length-1];if(u&&u.p.distanceTo(p)>4)R.sn.length=0;R.sn.push({a,p,v,y:num(m.y),i:clamp(num(m.i),-1.5,1.5),h:clamp(num(m.h,1.8),1,1.9),f:m.f|0,r:clamp(num(m.r),0,1)});if(R.sn.length>40)R.sn.shift();
+    if(R.alive){R.hp=clamp(num(m.l,100),1,200);R.max=clamp(num(m.m,100),1,200);}R.prot=m.f&16?1:0;R.over=m.f&32?1:0;if(!net.host&&Number.isFinite(m.tm)&&Math.abs(m.tm-g.time)>.15)g.time=m.tm;},
+  f(g,R,m){const o=F3(m.o);if(!o||!Array.isArray(m.d)||!R.alive)return;const s=R.st,mz=g.muzW(R);m.d.slice(0,16).forEach((q,i)=>{const d=F3(q);if(d&&d.lengthSq()>.5)g.shoot(R,o,d.normalize(),s,mz,i<4,!!m.v);});
+    if(s.llama)sfx.llama(mz);else if(s.virote)sfx.cuerda(mz);else sfx.shot(s.snd,mz,s.sup);if(!s.virote&&!s.llama)g.fx.flash(mz,s.arc,s.sup?.4:1);R.ch.kick=1;if(!s.sup)R.loud=g.t;},
+  g(g,R,m){const p=F3(m.p),v=F3(m.v);if(!p||!v)return;const r=m.r===1||m.r===2?m.r:0,o=r===1?rocketModel():r===2?viroteModel():fragModel();o.position.copy(p);if(r)o.lookAt(V().copy(p).sub(v));else sfx.click(3600,.6,p);g.w.scene.add(o);g.nades.push({m:o,p,v,by:R,t:r?5:2.4,r:r||undefined,id:m.n,s:r?R.st:{dmg:150,name:'Granada'}});},
+  x(g,R,m){const i=g.nades.findIndex(n=>n.by===R&&n.id===m.n),p=F3(m.p);if(!p)return;const n=i<0?null:g.nades[i];if(n){n.m.removeFromParent();g.nades.splice(i,1);}g.explode(p,R,n?n.s:{dmg:150,name:'Granada'},n?.r===2);},
+  d(g,R,m){const o=F3(m.o);if(o)g.damage(g.p,clamp(num(m.q),0,999),R,!!m.h,o,{name:String(m.n||'').slice(0,40),id:m.w,dmg:0},true);},
+  m(g,R,m){const o=F3(m.o);if(!o||!R.alive)return;R.tm=performance.now()/1000;const s=m.w&&Object.hasOwn(WEAPONS,m.w)?m.w:undefined;if(!m.u){g.ui.hit(!!m.h,true);sfx.hit(!!m.h);}g.kill(R,m.u?R:g.p,!!m.h,o,{name:String(m.n||'').slice(0,40),id:s});},
+  z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.k))return;R.k=m.k[0]|0;g.p.k=m.k[1]|0;if(Array.isArray(m.d)){R.d=m.d[0]|0;g.p.d=m.d[1]|0;}g.finish();},
+  // ---------- mover al rival en pantalla: se le pinta unas centesimas atras para que vaya suave ----------
+  mueve(g,e,dt){if(!e.alive){e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});return;}
+    const L=e.sn;if(!L.length)return;const u=L[L.length-1],now=performance.now()/1000-e.off;if(now-e.ret>u.a)e.ret=Math.min(.14,e.ret+dt*.35);else e.ret=Math.max(RET,e.ret-dt*.004);const t=now-e.ret;let i=L.length-1;while(i>0&&L[i].a>t)i--;const a=L[i],b=L[i+1];
+    if(b){const k=clamp((t-a.a)/Math.max(.001,b.a-a.a),0,1);e.pos.lerpVectors(a.p,b.p,k);e.vel.lerpVectors(a.v,b.v,k);e.yaw=a.y+angDiff(b.y,a.y)*k;e.pitch=lerp(a.i,b.i,k);e.h=lerp(a.h,b.h,k);}else{const k=clamp(t-a.a,0,.1);e.pos.copy(a.p).addScaledVector(a.v,k);if(a.f&2)e.pos.y=a.p.y;e.vel.copy(a.v);e.yaw=a.y;e.pitch=a.i;e.h=a.h;}
+    e.ground=!!(a.f&2);e.crouch=!!(a.f&4);e.gy=e.ground?e.pos.y:e.pos.y+.1-Math.min(12,g.w.ray(e.pos.x,e.pos.y+.1,e.pos.z,0,-1,0,12));
+    if(a.f&64)g.fx.spark.add(e.pos.x+rand(-.25,.25),e.pos.y+rand(.2,1.5),e.pos.z+rand(-.25,.25),0,rand(1,2.4),0,2.4,.9,.15,.8,rand(.12,.26),rand(.2,.4),0,-.3);
+    const hs=Math.hypot(e.vel.x,e.vel.z);if(e.ground&&hs>1){e.sd+=hs*dt;if(e.sd>2.2){e.sd=0;if(!e.crouch&&(!g.val||hs>4)&&g.cam.position.distanceTo(e.pos)<20)sfx.step(e.pos,.6,g.def.snow);}}
+    e.ch.update(dt,{pos:e.pos,yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground,crouch:e.crouch,reload:a.r,sprint:!!(a.f&8)});}
+};
+const CERO=V();
+export const eq1=()=>S.eq1||(S.eq1=[...S.eq]);
+// que armas llevas y cuales puedes equipar segun donde estes
+// en el campo de tiro tambien se prestan todas
+const enCampo=()=>!!(net.app?.running&&net.app.game?.campo);
+export const EQ=()=>net.justo||enCampo()?eq1():S.eq;
+export const tengo=id=>S.w.includes(id)||net.justo||enCampo();
