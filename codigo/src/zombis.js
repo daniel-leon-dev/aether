@@ -10,11 +10,12 @@ import {net} from './duelo.js';
 import {Co} from './coop.js';
 import {Mu} from './mutila.js';
 import {Rar} from './raras.js';
+import {Fa} from './faros.js';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V(),v2=V(),CERO=V();
 export const L=8; // las cortinas de niebla van a 8 m del centro de cada avenida
 // ---------- DATOS ----------
 export const ZONAS={no:{n:'Oficinas norte',p:1000,x:-1,z:-1},ne:{n:'Iglesia norte',p:1000,x:1,z:-1},se:{n:'Oficinas sur',p:1500,x:1,z:1},so:{n:'Iglesia sur',p:1500,x:-1,z:1},metro:{n:'Metro',p:2000}};
-const BOCAS=[[-29,-24.8,-5.9,-3.3],[12,16.2,-5.9,-3.3],[-16.2,-12,3.3,5.9],[24.8,29,3.3,5.9]];
+export const BOCAS=[[-29,-24.8,-5.9,-3.3],[12,16.2,-5.9,-3.3],[-16.2,-12,3.3,5.9],[24.8,29,3.3,5.9]];
 // puestos: sitio aproximado; al construir el mapa se busca el hueco libre mas cercano
 export const PUESTOS=[
  {t:'arma',id:'vibora',p:600,x:-5,z:-13},{t:'arma',id:'trueno',p:900,x:5,z:13},
@@ -58,7 +59,6 @@ function cortinas(g){const W=g.w,z=g.z;z.cort={};const N=52,box=(b,l)=>{l.push(W
       const f=(s,a,b)=>s>0?[a,b]:[-b,-a],X=f(q.x,L-.1,N),Zz=f(q.z,L-.1,L+.1),X2=f(q.x,L-.1,L+.1),Z2=f(q.z,L-.1,N);box({x0:X[0],x1:X[1],z0:Zz[0],z1:Zz[1],y0:0,y1:40},bs);box({x0:X2[0],x1:X2[1],z0:Z2[0],z1:Z2[1],y0:0,y1:40},bs);}
     for(const m of ms){m.renderOrder=2;W.scene.add(m);}z.cort[k]={ms,bs,mt};}}
 function letrero(a,b,c){const t=canvasTex(512,150,(x,w,h)=>{x.clearRect(0,0,w,h);x.textAlign='center';x.shadowColor='#000';x.shadowBlur=10;x.font='700 60px "Saira Condensed",sans-serif';x.fillStyle='#fff';x.fillText(a,256,62);x.font='600 44px "Saira Condensed",sans-serif';x.fillStyle=c;x.fillText(b,256,122);});const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false}));s.scale.set(2.3,.674,1);s.renderOrder=5;return s;}
-const haz=(c,h,y)=>new THREE.Mesh(new THREE.CylinderGeometry(.36,.46,h,16,1,true).translate(0,y,0),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{c:{value:new THREE.Color(c)}},vertexShader:'varying float y;void main(){y=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 c;varying float y;void main(){gl_FragColor=vec4(c,.2*pow(1.-y,1.6));}'}));
 const brillo=(c,s,o=.8)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:c,blending:THREE.AdditiveBlending,depthWrite:false,opacity:o}));m.scale.setScalar(s);return m;};
 function muestra(id,k=1.6){const m=makeWeapon(id,{},true),ce=new THREE.Box3().setFromObject(m).getCenter(V());m.position.sub(ce);const h=new THREE.Group();h.add(m);h.scale.setScalar(k);return h;}
 // ---------- CAJA MISTERIOSA Y FORJA ----------
@@ -67,7 +67,7 @@ function cajaNueva(g){const z=g.z,o=new THREE.Group(),A=new THREE.MeshStandardMa
     Q=new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:'#ffffff',emissiveIntensity:.75,roughness:.6}),caja=(w,h,d,m,x,y,zz)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,zz);return q;};
   o.add(caja(1.8,.44,.86,Q,0,.22,0));for(const s of[-1,1])o.add(caja(.09,.47,.9,A,s*.6,.225,0));
   const tapa=new THREE.Group();tapa.position.set(0,.45,-.43);tapa.add(caja(1.84,.13,.9,Q,0,.065,.43));for(const s of[-1,1])tapa.add(caja(.1,.16,.94,A,s*.6,.07,.43));o.add(tapa);
-  const luz=brillo('#5aa8ff',2.6,0);luz.position.y=.7;const s=letrero('Caja misteriosa','950 ◈','#8fc4ff');s.position.y=1.65;const arm=new THREE.Group();arm.visible=false;arm.position.y=.4;o.add(luz,s,arm,haz('#4a9dff',34,17));
+  const luz=brillo('#5aa8ff',2.6,0);luz.position.y=.7;const s=letrero('Caja misteriosa','950 ◈','#8fc4ff');s.position.y=1.65;const arm=new THREE.Group();arm.visible=false;arm.position.y=.4;o.add(luz,s,arm);
   const ar={};for(const id in SUERTE){const m=ar[id]=muestra(id,1.5);m.rotation.y=PI/2;m.visible=false;arm.add(m);}
   const cr=new THREE.Group(),hu=new THREE.MeshStandardMaterial({color:'#e8dcc0',roughness:.6}),ne=new THREE.MeshBasicMaterial({color:'#ff3a2a',toneMapped:false}),ca=new THREE.Mesh(new THREE.SphereGeometry(.24,18,14),hu);cr.add(ca,caja(.26,.15,.24,hu,0,-.2,.05));for(const k of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.06,10,8),ne);e.position.set(k*.09,0,.2);cr.add(e);}cr.visible=false;arm.add(cr);ar.calavera=cr;
   z.caja={o,tapa,luz,arm,ar,s,st:'quieta',t:0,usos:0,lim:4+Math.random()*4|0,ab:0};g.w.scene.add(o);cajaVa(g,g.w.puestos.find(q=>q.t==='caja'));}
@@ -111,7 +111,7 @@ export const Z={
   // ---------- PARTIDA ----------
   start(g){g.trozos=[];Rar.empieza(g);for(const e of g.zvivos||[])if(e.ch)guarda(g,e.ch);g.zvivos=[];
     const z=g.z={ronda:0,por:0,total:0,pausa:1.2,cad:0,oro:500,tot:0,pag:0,abre:new Set(['centro']),per:{},niv:{},pot:{},suelta:[],eq:['p19'],t:0,cabeza:0,desde:0,campoT:0,id:0};
-    g.w.nodes.forEach(n=>{n.zn=zona(n.x,n.y,n.z);n.fq=0;});this.principal(g);cortinas(g);puestos(g);cajaNueva(g);
+    g.w.nodes.forEach(n=>{n.zn=zona(n.x,n.y,n.z);n.fq=0;});this.principal(g);cortinas(g);puestos(g);cajaNueva(g);Fa.empieza(g);
     z.sue=g.w.nodes.filter(n=>Math.abs(n.y)<.5||n.y<-4.3);
     const cs=[];for(const[t,k]of[['normal',14],['corredor',5],['bomba',3],['jefe',1]])for(let i=0;i<k;i++)cs.push(saca(g,t));for(const c of cs)guarda(g,c);
     g.p.team=0;if(g.riv)g.riv.team=0;g.p.slot=0;g.p.pot=null;},
@@ -126,7 +126,7 @@ export const Z={
   // ---------- BUCLE ----------
   update(g,dt){const z=g.z,W=g.w,p=g.p,live=g.state==='play';z.t+=live?dt:0;
     for(const k in z.cort){const c=z.cort[k],u=c.mt.uniforms;u.T.value=g.t;if(c.fin){u.K.value-=dt*1.1;if(u.K.value<=0){for(const m of c.ms)m.removeFromParent();c.mt.dispose();delete z.cort[k];}}}
-    for(const q of W.puestos){if(q.t==='caja')continue;q.m.rotation.y+=dt*(q.t==='forja'&&z.forja?5:.9);q.m.position.y=1.35+Math.sin(g.t*1.7+q.x)*.05;if(q.t==='forja')forjaPaso(g,q,dt);}cajaPaso(g,dt);
+    for(const q of W.puestos){if(q.t==='caja')continue;q.m.rotation.y+=dt*(q.t==='forja'&&z.forja?5:.9);q.m.position.y=1.35+Math.sin(g.t*1.7+q.x)*.05;if(q.t==='forja')forjaPaso(g,q,dt);}cajaPaso(g,dt);Fa.paso(g,dt);
     // cadaveres: se hunden y vuelven a la reserva
     for(let i=g.ents.length;i--;){const e=g.ents[i];if(e.z&&!e.alive&&e.mt>3.4){guarda(g,e.ch);g.ents.splice(i,1);}}
     Mu.paso(g,dt);Rar.paso(g,dt);g.zvivos=g.ents.filter(e=>e.z);const viv=z.vivos=g.zvivos.filter(e=>e.alive);z.jefe=viv.find(e=>e.jefe)||null;
