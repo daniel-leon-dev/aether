@@ -51,6 +51,12 @@ Doble clic en `Jugar.bat` (en Mac, `Jugar.command`). Abre el juego en su propia 
 - Tecla Y: mirar el arma de cerca.
 - Teclas: menú principal > Controles.
 
+## Zombis · Parkour
+
+Desde el monumento de la plaza busca las flechas de luz al norte (andamio azul), al sur (grúa ámbar) y al este (pasarela violeta, después del puente). Cada ruta tiene seis saltos y termina en un mirador a 5,1 metros. No hay que comprar acceso.
+
+Avanza con W y pulsa Espacio antes del borde. Suelta Espacio entre saltos y frena en cada plataforma para alinear la flecha siguiente. Se pueden completar con la P-19 inicial, sin esprintar ni comprar ventajas. La franja roja del mirador señala el lado por el que los zombis pueden subir de uno en uno. Para volver a la calle, salta por un lateral.
+
 ## Zombis · Proyecto Aether
 
 Puedes seguir jugando por rondas sin iniciar la historia. Para investigar la señal, busca el primer fusible de color ámbar cerca del monumento de la plaza. Pulsa **H** junto a las pistas. El panel indica la dirección y la distancia al siguiente objetivo. Al entrar en el portal se cierra el camino de vuelta. Si sois dos, tenéis que confirmar los dos.

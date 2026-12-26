@@ -1,3 +1,4 @@
+import {refugio,asalto,rutas} from './parkour.js';
 import {cristales} from './cristales.js';
 import {Astral} from './astral.js';
 import {Historia} from './historia.js';
@@ -145,6 +146,11 @@ export const Z={
     for(let i=z.suelta.length;i--;)this.potencia(g,z.suelta[i],i,dt);for(const k in z.pot){z.pot[k]-=dt;if(z.pot[k]<=0){delete z.pot[k];if(k==='rapido')p.st=g.est(p.id);}}
     if(!live)return;
     if(Historia.update(g,dt)||Noche.update(g,dt))return;
+    const ruta=rutas.find(r=>r.puntos.some(q=>Math.abs(p.pos.y-q.y)<.15&&Math.hypot(p.pos.x-q.x,p.pos.z-q.z)<1.3));
+    if(ruta&&p.ground&&p.alive){
+      const texto=ruta.nombre+(refugio(W,p.pos)?' · Vigila la franja roja, pueden subir': ' · Sigue las flechas y salta con Espacio');
+      if(z.avisoRuta!==texto){g.ui.toast(texto);z.avisoRuta=texto;}
+    }else if(p.ground&&p.pos.y<.2)z.avisoRuta=null;
     Horda.paso(g,dt);Astral.paso(g,dt);
     if(g.net){
       if(!net.host){if(!z.historia?.arena)this.mira(g);Co.ayuda(g,dt);return;}
@@ -182,7 +188,7 @@ export const Z={
   principal(g){const z=g.z,W=g.w,s=W.nodeAt(V(0,0,9)),id=z.mz=(z.mz||0)+1,Q=[s];for(const n of W.nodes)n.mz=0;s.mz=id;for(let i=0;i<Q.length;i++)for(const b of Q[i].r)if(b.ok&&b.mz!==id&&z.abre.has(b.zn)){b.mz=id;Q.push(b);}},
   cerca(g,p,R=7){const W=g.w,h=W.half,id=g.z.mz,i=Math.floor(p.x+h.x),j=Math.floor(p.z+h.z);let b=null,bd=1e9;for(let r=0;r<=R&&!(b&&r>bd);r++)for(let y=j-r;y<=j+r;y++)for(let x=i-r;x<=i+r;x++){if(Math.max(Math.abs(x-i),Math.abs(y-j))!==r||x<0||y<0||x>=W.W||y>=W.D)continue;for(const n of W.cols[y*W.W+x]){if(n.mz!==id)continue;const d=Math.hypot(n.x-p.x,n.z-p.z)+Math.abs(n.y-p.y)*3;if(d<bd){bd=d;b=n;}}}return b;},
   // entre dos sale a la vez de los pies de ambos: cada zombi va a por el que tenga mas a mano (ob)
-  campo(g){const z=g.z,cb=Se.cebo(g),H=cb&&this.cerca(g,cb.pos)?[cb]:Co.gente(g),Q=[];for(const o of H.length?H:[g.p]){const n=this.cerca(g,o.pos);if(n)o.meta=n;}const id=++z.id;for(const o of H.length?H:[g.p]){const s=o.meta;if(!s||s.fq===id)continue;s.fq=id;s.fd=0;s.nx=null;s.ob=o;Q.push(s);}if(!Q.length)return;for(let i=0;i<Q.length;i++){const a=Q[i];a.en=0;for(const b of a.r){if(!b.ok||!z.abre.has(b.zn))continue;const d=a.fd+Math.hypot(a.x-b.x,a.z-b.z)+Math.abs(a.y-b.y);if(b.fq!==id){b.fq=id;b.fd=d;b.nx=a;b.ob=a.ob;b.en=1;Q.push(b);}else if(d<b.fd-1e-4){b.fd=d;b.nx=a;b.ob=a.ob;if(!b.en){b.en=1;Q.push(b);}}}}},
+  campo(g){const z=g.z,cb=Se.cebo(g),H=cb&&this.cerca(g,cb.pos)?[cb]:Co.gente(g),Q=[];for(const o of H.length?H:[g.p]){const n=this.cerca(g,refugio(g.w,o.pos)?.entrada||o.pos);if(n)o.meta=n;}const id=++z.id;for(const o of H.length?H:[g.p]){const s=o.meta;if(!s||s.fq===id)continue;s.fq=id;s.fd=0;s.nx=null;s.ob=o;Q.push(s);}if(!Q.length)return;for(let i=0;i<Q.length;i++){const a=Q[i];a.en=0;for(const b of a.r){if(!b.ok||!z.abre.has(b.zn))continue;const d=a.fd+Math.hypot(a.x-b.x,a.z-b.z)+Math.abs(a.y-b.y);if(b.fq!==id){b.fq=id;b.fd=d;b.nx=a;b.ob=a.ob;b.en=1;Q.push(b);}else if(d<b.fd-1e-4){b.fd=d;b.nx=a;b.ob=a.ob;if(!b.en){b.en=1;Q.push(b);}}}}},
   // ---------- UN ZOMBI ----------
   presa(g,e){const cb=Se.cebo(g);if(cb)return cb;if(!g.net)return g.p;const H=Co.gente(g).filter(p=>!(p.espectro>g.t));if(H.length<2)return H[0]||g.p;const o=e.nd?.fq===g.z.id&&e.nd.ob;if(o&&H.includes(o))return o;return H.sort((a,b)=>a.pos.distanceTo(e.pos)-b.pos.distanceTo(e.pos))[0];},
   empuje(p,e,golpe){const dx=p.pos.x-e.pos.x,dz=p.pos.z-e.pos.z,d=Math.hypot(dx,dz)||1;if(golpe==='Zarpazo'){p.vel.x+=dx/d*9;p.vel.z+=dz/d*9;}else{p.vel.y=5;p.ground=false;p.jumped=true;}},
@@ -201,15 +207,16 @@ export const Z={
       else if(d<al&&Math.abs(dy)<1.7&&e.ac<=0){if(e.z==='bomba'){g.damage(e,e.hp+1,e,false,e.pos,{name:'Explosivo'});return;}e.at=1;e.dio=0;e.ac=e.jefe?1.5:rand(.75,1.1);}
       if(e.jefe&&e.horda===8)this.jefe(g,e,dt,d,dy);
       // si estas subido a algo sin camino, saltan a por ti
-      e.sa=(e.sa||0)-dt;if(e.ground&&!e.rastra&&e.sa<=0&&dy<7&&d<4.6&&(dy>.75?(!e.nd||e.nd.fd<5||!e.nd.nx):(Math.abs(dy)<1&&d>al&&e.stN>0&&e.nd&&e.nd.fd<2))){e.sa=2;const h=Math.max(dy,.95)+.55,vy=Math.sqrt(40*h),t=vy/20+Math.sqrt(Math.max(0,.55*2/20));e.vel.set(dx/t,vy,dz/t);e.ground=false;e.jumped=true;e.vuela=1;}
+      const mirador=refugio(W,p.pos);const espera=mirador&&asalto(g,e,mirador);
+      e.sa=(e.sa||0)-dt;if(!espera&&e.ground&&!e.rastra&&e.sa<=0&&dy<7&&d<4.6&&(dy>.75?(!e.nd||e.nd.fd<5||!e.nd.nx):(Math.abs(dy)<1&&d>al&&e.stN>0&&e.nd&&e.nd.fd<2))){e.sa=2;const h=Math.max(dy,.95)+.55,vy=Math.sqrt(40*h),t=vy/20+Math.sqrt(Math.max(0,.55*2/20));e.vel.set(dx/t,vy,dz/t);e.ground=false;e.jumped=true;e.vuela=1;}
       e.gr-=dt;if(e.gr<=0){e.gr=rand(3.5,9);if(d<26)sfx.zombi(e.pos,e.jefe?2:0);}
       // atascado: un salto; si sigue igual y no lo ves, vuelve a salir en otro lado
-      if(sp>0){e.stT=(e.stT||0)+dt;if(e.stT>.9){if(e.stP&&Math.hypot(e.pos.x-e.stP.x,e.pos.z-e.stP.z)<.3){e.stN=(e.stN||0)+1;if(e.stN>2&&e.ground){e.vel.y=6.2;e.jumped=true;}e.nx=0;}else e.stN=0;(e.stP=e.stP||V()).copy(e.pos);e.stT=0;}}
+      if(espera&&mirador&&Math.hypot(e.pos.x-mirador.entrada.x,e.pos.z-mirador.entrada.z)<1){e.stT=e.stN=0;}else if(sp>0){e.stT=(e.stT||0)+dt;if(e.stT>.9){if(e.stP&&Math.hypot(e.pos.x-e.stP.x,e.pos.z-e.stP.z)<.3){e.stN=(e.stN||0)+1;if(e.stN>2&&e.ground){e.vel.y=6.2;e.jumped=true;}e.nx=0;}else e.stN=0;(e.stP=e.stP||V()).copy(e.pos);e.stT=0;}}
       e.lej=(e.stN>4||d>58||!e.nd||e.nd.fq!==z.id)?(e.lej||0)+dt:0;if(e.lej>2.5&&!e.jefe||e.lej>5){z.fuera=(z.fuera||0)+1;this.muda(g,e);return;}}
     for(const o of z.vivos||[])if(o!==e&&o.alive&&!(o.sube>0)){const a=e.pos.x-o.pos.x,b=e.pos.z-o.pos.z,q=a*a+b*b,m=o.jefe||e.jefe?1.3:.62;if(q<m&&q>1e-4&&Math.abs(e.pos.y-o.pos.y)<1.4){const l=Math.sqrt(q),f=(1-q/m)*1.1;mx+=a/l*f;mz+=b/l*f;if(!sp)sp=1;}}
     {const m=e.jefe?1.15:.8;if(d<m&&Math.abs(dy)<1.6&&p.alive){const f=(1-d/m)*5+1;mx=-dx/d;mz=-dz/d;sp=f;e.vel.x=mx*f;e.vel.z=mz*f;}}
     if(g.t-e.lastHit<.18&&!e.jefe)sp*=.45;
-    if(e.vuela&&live&&p.alive&&d>.7&&!(e.impulso>g.t)){const q=Math.min(5.5,d*2.2+1.5);e.vel.x=dx/d*q;e.vel.z=dz/d*q;}
+    if(!e.trepa&&e.vuela&&live&&p.alive&&d>.7&&!(e.impulso>g.t)){const q=Math.min(5.5,d*2.2+1.5);e.vel.x=dx/d*q;e.vel.z=dz/d*q;}
     if(live&&p.alive&&!(p.espectro>g.t)&&!(e.congelado>g.t)&&!p.cebo)sp=Horda.mueve(g,e,p,dt,sp);
     if(e.hielo>g.t||z.estasis>g.t)sp*=e.jefe?.65:.18;
     if(e.tropiezo>g.t)sp*=.2;if(!e.vuela&&!e.hCarga){e.vel.x=damp(e.vel.x,mx*sp,8,dt);e.vel.z=damp(e.vel.z,mz*sp,8,dt);}W.move(e,dt);Ba.sujeta(g,e);if(e.ground){e.vuela=0;e.jumped=false;}e.stepUp=damp(e.stepUp||0,0,12,dt);e.gy=e.pos.y;e.yaw+=angDiff(want,e.yaw)*(1-Math.exp(-7*dt));
@@ -221,7 +228,11 @@ export const Z={
     if(e.stN>0){let b=null,bd=1e9;for(const q of W.nodes){if(q.fq!==g.z.id||Math.abs(q.y-e.pos.y)>.6)continue;const l=Math.hypot(q.x-e.pos.x,q.z-e.pos.z);if(l<.5||l>3.2)continue;const c=q.fd+l*.6;if(c<bd&&this.recto(W,v0,q,l)){bd=c;b=q;}}if(b){e.go={x:b.x,z:b.z};e.dir=false;return;}}
     if(!n||n.fq!==g.z.id){if(!n||!n.nx)return;}
     let q=n.nx||n,b=q;for(let i=0;i<5&&q.nx;i++){q=q.nx;if(Math.abs(q.y-e.pos.y)>.12)break;const l=Math.hypot(q.x-e.pos.x,q.z-e.pos.z);if(!this.recto(W,v0,q,l))break;b=q;}
-    e.go={x:b.x+Math.sin(e.nz+g.t*.4)*.16,z:b.z+Math.cos(e.nz*2+g.t*.3)*.16};if(!n.nx&&d<4)e.go={x:p.pos.x,z:p.pos.z};},
+    e.go={x:b.x+Math.sin(e.nz+g.t*.4)*.16,z:b.z+Math.cos(e.nz*2+g.t*.3)*.16};if(!n.nx){
+      const m=refugio(W,p.pos);
+      if(m&&dy>1)e.go=m.entrada;
+      else if(d<4)e.go={x:p.pos.x,z:p.pos.z};
+    }},
   recto(W,o,b,l){if(l<.1)return true;const x=(b.x-o.x)/l,z=(b.z-o.z)/l;for(const s of[-.32,.32])if(W.ray(o.x-z*s,o.y,o.z+x*s,x,0,z,l)<l)return false;return true;},
   muda(g,e){const z=g.z;guarda(g,e.ch);g.ents.splice(g.ents.indexOf(e),1);if(e.jefe)z.falta=true;z.por++;z.cad=Math.min(z.cad,.2);},
   // el jefe golpea el suelo: hay que alejarse o saltar
