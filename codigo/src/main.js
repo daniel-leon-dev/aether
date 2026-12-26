@@ -7,6 +7,7 @@ import {MAPS,ZOM,TIRO,ARENA} from './maps.js';
 import {Game} from './game.js';
 import {FX,weather} from './fx.js';
 import {UI} from './ui.js';
+import {Portada} from './portada.js';
 import {Character,ponBorde} from './character.js';
 import {makeWeapon,WEAPONS} from './weapons.js';
 import {S,save,cfg} from './save.js';
@@ -43,12 +44,9 @@ function makeStudio(){
   const plato=canvasTex(512,256,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#565b63');q.addColorStop(.48,'#2b2e33');q.addColorStop(.55,'#17181a');q.addColorStop(1,'#0c0c0d');g.fillStyle=q;g.fillRect(0,0,w,h);const b=(x,y,W,H,c)=>{g.shadowColor=c;g.shadowBlur=18;g.fillStyle=c;g.fillRect(x,y,W,H);};b(20,24,120,46,'#ffffff');b(200,16,150,30,'#fff8ee');b(400,30,90,60,'#eef4ff');b(158,86,20,70,'#ffe7c8');b(300,92,30,50,'#dfeaff');});plato.mapping=THREE.EquirectangularReflectionMapping;const envM=sc.environment,envA=pm.fromEquirectangular(plato).texture;
   const modo=arm=>{sc.environment=arm?envA:envM;sc.environmentIntensity=arm?1.15:1.5;k.color.set(arm?'#fff3e2':'#ffe6c8');r1.color.set(arm?'#dfe9ff':'#4a86ff');r1.intensity=arm?1.6:5;r2.color.set(arm?'#e8eeff':'#3f6dff');r2.intensity=arm?1.1:2;fr.intensity=arm?2.6:0;};
   const fr=new THREE.DirectionalLight('#fff4e6',0);fr.position.set(1.5,2.5,4);sc.add(fr);
-  // tarima con brujula
-  const st=new THREE.Group();const fl=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.6,.16,48),new THREE.MeshStandardMaterial({color:'#15151c',metalness:.7,roughness:.4}));fl.position.y=-.08;st.add(fl);const au=new THREE.MeshStandardMaterial({color:'#c08a42',metalness:1,roughness:.28});
-  const ring=(r,t,y)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,t,8,64),au);m.rotation.x=Math.PI/2;m.position.y=y;st.add(m);};ring(1.5,.022,0);ring(1.12,.01,.002);const back=new THREE.Group();const t1=new THREE.Mesh(new THREE.TorusGeometry(1.35,.03,8,72),au),t2=new THREE.Mesh(new THREE.TorusGeometry(1.0,.012,8,72),au);back.add(t1,t2);const bm=new THREE.MeshBasicMaterial({color:new THREE.Color(.16,.5,1.7)});for(let i=0;i<16;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(i%2?.028:.05,i%2?.3:.62,4),i%4?au:bm);const a=i*Math.PI/8;c.position.set(Math.cos(a)*(i%2?1.5:1.62),Math.sin(a)*(i%2?1.5:1.62),0);c.rotation.z=a-Math.PI/2;back.add(c);}back.position.set(0,1.25,1.5);st.add(back);
-  const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#1d4fd8',blending:THREE.AdditiveBlending,opacity:.55,depthWrite:false}));h.scale.setScalar(5.4);h.position.set(0,1.3,1.9);st.add(h);sc.add(st);
+  const st=new THREE.Group(),po=new Portada();st.add(po.g);sc.add(st);
   const ch=new Character('nomad');st.add(ch.root);const pv=new THREE.Group();sc.add(pv);const cam=new THREE.PerspectiveCamera(30,1,.02,30);
-  return{modo,sc,st,back,ch,pv,cam,fr,yaw:.35,pit:.08,vy:0,drag:false,idle:0};}
+  return{modo,sc,st,po,luces:[r1,r2],ch,pv,cam,fr,yaw:.35,pit:.08,vy:0,drag:false,idle:0};}
 app.profile=()=>{studio.yaw=.12;studio.pit=.09;studio.vy=0;};
 app.preview=(id,c)=>{const P=studio.pv;
   if(P.userData.id!==id)app.profile();
@@ -60,12 +58,12 @@ function thumbs(){const sc=studio.sc,T=studio.pv,cam=new THREE.OrthographicCamer
   T.clear();R.toneMappingExposure=1;studio.st.visible=true;size();}
 function drawStudio(dt){const s=studio,arm=ui.cur==='arm';s.st.visible=!arm;s.pv.visible=arm;R.setClearColor('#0b101e',1);R.clear();const w=innerWidth,h=innerHeight;s.modo(arm);R.toneMappingExposure=arm?1.55:1.05;
   if(!s.drag){s.yaw+=s.vy;s.vy*=.94;}
-  if(arm){if(ui.tab!=='armas')return;const e=$('#arm .visor');if(!e)return;const r=e.getBoundingClientRect();if(!r.width||!r.height)return;R.setViewport(r.left,h-r.bottom,r.width,r.height);R.setScissor(r.left,h-r.bottom,r.width,r.height);R.setScissorTest(true);R.setClearColor('#0b101e',1);R.clear();s.cam.aspect=r.width/r.height;s.cam.fov=28;const {x,y,z}=s.pv.userData.size;
+  if(arm){if(ui.tab!=='armas')return;const e=$('#arm .visor');if(!e)return;const r=e.getBoundingClientRect();if(!r.width||!r.height)return;R.setViewport(r.left,h-r.bottom,r.width,r.height);R.setScissor(r.left,h-r.bottom,r.width,r.height);R.setScissorTest(true);R.setClearColor('#0b101e',1);R.clear();s.cam.aspect=r.width/r.height;s.cam.clearViewOffset();s.cam.near=.02;s.cam.far=30;s.cam.fov=28;const {x,y,z}=s.pv.userData.size;
     const depth=x+z*Math.abs(Math.sin(s.yaw));
     const height=y+depth*Math.abs(Math.sin(s.pit));
     s.cam.position.set(0,0,Math.max(z/s.cam.aspect,height)*2.36+depth*.45);
     s.cam.lookAt(0,0,0);s.cam.updateProjectionMatrix();s.pv.rotation.set(s.pit,s.yaw+Math.PI/2,0,'XYZ');const c=s.pv.userData.g?.userData.charm;if(c)c.rotation.z=Math.sin(performance.now()*.002)*.12-s.vy*6;R.render(s.sc,s.cam);R.setScissorTest(false);R.setViewport(0,0,w,h);}
-  else{s.back.rotation.z+=dt*.05;s.ch.root.rotation.y=0;s.ch.update(dt,{pos:ZV,yaw:s.yaw-.1,pitch:0,vel:ZV,ground:true,menu:true});s.cam.aspect=w/h;s.cam.fov=30;s.cam.position.set(0,1.2,-4.5);s.cam.lookAt(.0,.98,0);s.cam.updateProjectionMatrix();R.render(s.sc,s.cam);}}
+  else{s.ch.root.rotation.y=0;s.ch.update(dt,{pos:ZV,yaw:s.yaw-.1,pitch:0,vel:ZV,ground:true,menu:true});s.po.update(dt,s.cam,w,h,ui.vista,ui.tono,s.luces);R.render(s.sc,s.cam);}}
 const ZV=new THREE.Vector3();
 canvas.addEventListener('pointerdown',e=>{if(!app.running||paused)startDrag(e);});addEventListener('pointerdown',e=>{if(ui?.cur&&!e.target.closest('button,input,.li,.cu,.box'))startDrag(e);});
 function startDrag(e){if(!studio)return;studio.drag=true;studio.lx=e.clientX;studio.ly=e.clientY;}addEventListener('pointermove',e=>{if(studio?.drag){const d=(e.clientX-studio.lx)*.008;studio.yaw+=d;studio.vy=d*.6;studio.pit=clamp(studio.pit+(e.clientY-studio.ly)*.005,-.9,.9);studio.lx=e.clientX;studio.ly=e.clientY;}});addEventListener('pointerup',()=>{if(studio)studio.drag=false;});
@@ -118,7 +116,7 @@ addEventListener('mousemove',e=>{if(document.pointerLockElement&&app.running&&!p
 addEventListener('mousedown',e=>{if(!app.running||paused||!document.pointerLockElement)return;if(e.button===0)game.keys.M1=true;if(e.button===2)game.keys.M2=true;});addEventListener('mouseup',e=>{if(!game)return;if(e.button===0)game.keys.M1=false;if(e.button===2)game.keys.M2=false;});addEventListener('contextmenu',e=>e.preventDefault());
 // un gesto en el panel tactil manda decenas de avisos seguidos: cuenta como un solo cambio de arma
 let rueda=-1e9;addEventListener('wheel',e=>{const seguido=e.timeStamp-rueda<150;rueda=e.timeStamp;if(!seguido&&e.deltaY&&app.running&&!paused)game.swap(game.p.slot>1?game.p.ant||0:1-game.p.slot);},{passive:true});
-addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code)&&app.running)e.preventDefault();if(app.running&&e.ctrlKey&&e.code!=='ControlLeft')e.preventDefault();if(e.repeat)return;
+addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code)&&app.running)e.preventDefault();if(app.running&&e.ctrlKey&&e.code!=='ControlLeft')e.preventDefault();if(!app.running&&ui&&ui.cur!=='arm')return ui.tecla(e);if(e.repeat)return;
   if(ui?.cur==='arm'){if(e.code==='KeyB'||e.code==='Escape')app.closeArmory();return;}if(!app.running||paused)return;game.keys[e.code]=true;
   if(game.z&&/^Digit[4567]$/.test(e.code)){if(!game.p.caido)Astral.tecla(game,+e.code[5]);return;}
   const racha=Object.keys(RACHAS).find(k=>e.code==='Digit'+RACHAS[k].tecla);if(racha)return Ra.usa(game,racha);
