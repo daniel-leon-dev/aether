@@ -53,6 +53,7 @@ Doble clic en `Jugar.bat` (en Mac, `Jugar.command`). Abre el juego en su propia 
 - Balas que atraviesan: cada bala tiene una potencia según el arma y pierde fuerza con el grosor y la dureza de lo que cruza. Una pistola pasa tablas finas; un subfusil, cajas de madera; un fusil, además chapa y adobe finos; una ametralladora, ladrillo; un fusil de precisión, hormigón. Al otro lado llegan con menos daño. La roca, el suelo y los límites del mapa no se atraviesan. La Armería dice qué cruza cada arma. Se ajusta en `codigo\src\materiales.js`.
 - Ratón al revés: en Ajustes se invierte por separado arriba y abajo o a los lados.
 - Pantalla de inicio: se maneja con el ratón o con las flechas, Intro y Esc. «Jugar ya» repite lo último que preparaste.
+- Música en los menús: un tema propio que se calla al empezar la partida. En Ajustes > Imagen y sonido tiene su volumen; a cero se quita.
 - Tecla Y: mirar el arma de cerca.
 - Teclas: menú principal > Controles.
 
@@ -97,6 +98,7 @@ No cambies los nombres internos (`id`) de las armas que ya existen: las partidas
 - `index.html`: el juego ya montado (se genera, no se edita a mano).
 - `codigo\src`: el código. `maps.js` mapas, `ciudad.js` la Ciudad en Ruinas, `zombis.js` el modo zombis, `weapons.js` armas, piezas y precios, `modelos.js` las armas con proporciones reales, `acabados.js` los materiales (metal, polímero, madera, tela, piel) y el desgaste, `tacto.js` el retroceso y el humo del cañón, `brazos.js` los brazos en primera persona, `soldados.js` los cinco soldados, `camos.js` camuflajes animados, `fx.js` efectos de baja, `character.js` personajes, `game.js` partidas y bots, `modos.js` los modos de Partida, `objetivos.js` Dominio, Buscar y destruir y Capturar la bandera, `nacer.js` dónde nace cada uno y dónde van los objetivos, `duelo.js` la conexión y el 1 contra 1, `coop.js` los demás modos entre dos, `rachas.js` las rachas de bajas (radar, paquete, mortero, torreta, dron y supernova), `campo.js` el campo de tiro, `duelobot.js` el duelo contra un bot y sus arenas, `ui.js` menús.
 - `codigo\src\portada.js`: el decorado de la pantalla de inicio (azotea, ciudad, sol y título). `TONOS` son los colores del cielo de cada modo y `PLANOS`, la cámara de cada vista.
+- `codigo\src\musica.js`: la música de los menús. `TEMA` son los acordes y la melodía, y `OSCURO`, los de Zombis.
 - `codigo\src\ui.js` y `estilo.css`: menús y marcador. Los colores están al principio de `estilo.css`.
 - `codigo\recursos`: la letra (Saira, licencia OFL incluida) y las fotos de los mapas, sacadas del propio juego. `compilar.mjs` lo mete todo dentro de `index.html`. Un mapa nuevo necesita su foto en `recursos\mapas` y su línea en `src\mapas.js`.
 - `codigo\red\servidor.mjs`: conecta a los dos jugadores del 1 contra 1. Lo arranca `Jugar.bat` (o `Jugar.command`) sin ventana (necesita Node) y se cierra solo. Solo se abre al wifi mientras se está en el 1 contra 1.
