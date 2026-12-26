@@ -22,6 +22,7 @@ Doble clic en `Jugar.bat` (en Mac, `Jugar.command`). Abre el juego en su propia 
 - Rachas (todos contra todos, equipos y 1 contra 1): con 3 bajas sin morir, un radar que enseña a los enemigos 20 segundos (tecla 4); con 5, un ataque de mortero donde apuntes (tecla 5). Se guardan hasta usarlas.
 - Balas que atraviesan: cada bala tiene una potencia según el arma y pierde fuerza con el grosor y la dureza de lo que cruza. Una pistola pasa tablas finas; un subfusil, cajas de madera; un fusil, además chapa y adobe finos; una ametralladora, ladrillo; un fusil de precisión, hormigón. Al otro lado llegan con menos daño. La roca, el suelo y los límites del mapa no se atraviesan. La Armería dice qué cruza cada arma. Se ajusta en `codigo\src\materiales.js`.
 - Ratón al revés: en Ajustes se invierte por separado arriba y abajo o a los lados.
+- Tecla Y: mirar el arma de cerca.
 - Teclas: menú principal > Controles.
 
 ## Cómo modificarlo
@@ -37,7 +38,7 @@ No cambies los nombres internos (`id`) de las armas que ya existen: las partidas
 ## Carpetas
 
 - `index.html`: el juego ya montado (se genera, no se edita a mano).
-- `codigo\src`: el código. `maps.js` mapas, `ciudad.js` la Ciudad en Ruinas, `zombis.js` el modo zombis, `weapons.js` armas, piezas y precios, `camos.js` camuflajes animados, `fx.js` efectos de baja, `character.js` personajes, `game.js` partidas y bots, `duelo.js` el 1 contra 1, `rachas.js` el radar y el mortero, `campo.js` el campo de tiro, `duelobot.js` el duelo contra un bot y sus arenas, `ui.js` menús.
+- `codigo\src`: el código. `maps.js` mapas, `ciudad.js` la Ciudad en Ruinas, `zombis.js` el modo zombis, `weapons.js` armas, piezas y precios, `modelos.js` las armas con proporciones reales, `acabados.js` los materiales (metal, polímero, madera, tela, piel) y el desgaste, `tacto.js` el retroceso y el humo del cañón, `brazos.js` los brazos en primera persona, `soldados.js` los cinco soldados, `camos.js` camuflajes animados, `fx.js` efectos de baja, `character.js` personajes, `game.js` partidas y bots, `duelo.js` el 1 contra 1, `rachas.js` el radar y el mortero, `campo.js` el campo de tiro, `duelobot.js` el duelo contra un bot y sus arenas, `ui.js` menús.
 - `codigo\src\ui.js` y `estilo.css`: menús y marcador. Los colores están al principio de `estilo.css`.
 - `codigo\recursos`: la letra (Saira, licencia OFL incluida) y las fotos de los mapas, sacadas del propio juego. `compilar.mjs` lo mete todo dentro de `index.html`. Un mapa nuevo necesita su foto en `recursos\mapas` y su línea en `src\mapas.js`.
 - `codigo\red\servidor.mjs`: conecta a los dos jugadores del 1 contra 1. Lo arranca `Jugar.bat` (o `Jugar.command`) sin ventana (necesita Node) y se cierra solo. Solo se abre al wifi mientras se está en el 1 contra 1.
