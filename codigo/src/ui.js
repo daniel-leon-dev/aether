@@ -51,11 +51,11 @@ export class UI{
     const f=document.activeElement,foc=f?.id==='nom'?{val:f.value,sel:[f.selectionStart,f.selectionEnd]}:null,vuelve=foco('#pau'),top=$('#pau .sala')?.scrollTop||0;
     this.show('duelo');
     const o=net.op,r=net.rival,host=net.host,en=net.estado!=='off',win=/Windows/.test(navigator.userAgent);
-    const AV={ido:'La partida se ha cortado: el otro jugador se ha ido.',lleno:'Ya hay alguien jugando con el anfitrión.',cerrada:'El anfitrión ha cerrado la partida.',corte:'No hay conexión con el anfitrión.',sinred:'Este ordenador no está conectado a ninguna red.'}[net.motivo]||'';
+    const AV={ido:'La partida se ha cortado: el otro jugador se ha ido.',lleno:'Ya hay alguien jugando con el anfitrión.',cerrada:'El anfitrión ha cerrado la partida.',corte:'No hay conexión con el anfitrión.',vieja:'La otra persona tiene abierto el juego de antes de actualizar. Dile que recargue la página (F5, o Cmd+R en Mac) y vuelva a entrar.',distinta:host?'Tenéis versiones distintas del juego. Ciérralo del todo, ábrelo otra vez y que la otra persona recargue la página.':'Tenéis versiones distintas del juego. Dile al anfitrión que lo cierre del todo y lo vuelva a abrir. Después, recarga esta página.',sinred:'Este ordenador no está conectado a ninguna red.'}[net.motivo]||'';
     const falla=host&&!net.ok&&net.int>8,lista=host&&net.dir&&!r&&net.ok&&net.motivo!=='sinred';
     const est=host
-      ?falla?`No se ha podido preparar la conexión. Cierra el juego y ábrelo con <b>${win?'Jugar.bat':'Jugar.command'}</b>.`:r?'Ya estáis los dos. Elige las reglas y empieza.':lista||AV?'':'Preparando la conexión…'
-      :!en?'Escribe tu nombre y pulsa Entrar.':r?`Estás dentro. Esperando a que <b>${esc(r.nom)}</b> empiece la partida…`:AV?'':'Conectando…';
+      ?falla?`No se ha podido preparar la conexión. Cierra el juego y ábrelo con <b>${win?'Jugar.bat':'Jugar.command'}</b>.`:r&&net.vieja?'':r?'Ya estáis los dos. Elige las reglas y empieza.':lista||AV?'':'Preparando la conexión…'
+      :!en?'Escribe tu nombre y pulsa Entrar.':r&&net.vieja?'':r?`Estás dentro. Esperando a que <b>${esc(r.nom)}</b> empiece la partida…`:AV?'':'Conectando…';
     const hueco=r?esc(r.nom):host?lista?'Esperando…':'Nadie todavía':en&&!AV?'Conectando…':'Sin conexión';
 
     const M=mapasDe(o.modo),duo=o.modo==='duelo',zom=o.modo==='zom',mapas=M.map(([i,m])=>[i,ficha(m,m.id==='ruinas2'?'Ruinas (equipos)':m.name)]),
@@ -73,7 +73,7 @@ export class UI{
       ${lista?`<section class="invita"><p>Pásale esta dirección a quien vaya a jugar contigo. Se abre con Chrome o Edge en un ordenador conectado a <b>tu mismo wifi</b>.</p><div class="dir"><output>${esc(net.dir)}</output><button data-a="dcopia">Copiar</button></div>${win?'<p class="note">Si Windows pregunta por <b>Node.js</b>, pulsa Permitir. Si no, la otra persona no podrá entrar.</p>':''}</section>`:''}
       ${AV?`<p class="avi" role="alert">${AV}</p>`:''}${est?`<p class="est ${falla?'avi':''}" role="status">${est}</p>`:''}
       ${reglas}
-      <div class="acts">${host?`<button class="p" data-a="dgo" ${r?'':'disabled'}>${r?'Empezar partida':'Falta la otra persona'}</button>`:r?'':`<button class="p" data-a="dentra">${net.motivo?'Volver a intentarlo':'Entrar'}</button>`}${en&&(host||r)?'<button data-a="arm">Armería</button>':''}<button class="sal" data-a="dsal">${host?'Cerrar sala':'Jugar por mi cuenta'}</button></div></div>`;
+      <div class="acts">${host?`<button class="p" data-a="dgo" ${r&&!net.vieja?'':'disabled'}>${r?'Empezar partida':'Falta la otra persona'}</button>`:r?'':`<button class="p" data-a="dentra">${net.motivo?'Volver a intentarlo':'Entrar'}</button>`}${en&&(host||r)?'<button data-a="arm">Armería</button>':''}<button class="sal" data-a="dsal">${host?'Cerrar sala':'Jugar por mi cuenta'}</button></div></div>`;
 
     $('#pau .sala').scrollTop=top;
     if(foc){const n=$('#nom');n.value=foc.val;n.focus({preventScroll:true});n.setSelectionRange(...foc.sel);}else vuelve();
@@ -229,7 +229,7 @@ export class UI{
     if(a==='charm'){if(c.charm===v){delete c.charm;this.ch();}else if(this.buyThen(M.c,v,CHARMS[v].price)){c.charm=v;this.ch();}}}
   ch(){save();this.armory();this.app.dirty=true;}
   equip(id){EQ()[WEAPONS[id].slot-1]=id;save();this.pr=null;this.app.dirty=true;sfx.click(1800,.7);this.app.closeArmory();}
-  input(e){if(e.target.id==='nom'){S.nom=e.target.value.trim().slice(0,14);save();net.manda({t:'hola',n:net.nombre()});return;}const k=e.target.dataset.k;if(!k)return;if(k==='sv'){const n=parseFloat(e.target.value.replace(',','.'));if(n>=.01&&n<=20){S.set.sv=n;save();}return;}S.set[k]=+e.target.value;e.target.nextElementSibling.textContent=F[k](S.set[k]);if(k==='vol')setVol(S.set.vol);save();}
+  input(e){if(e.target.id==='nom'){S.nom=e.target.value.trim().slice(0,14);save();net.saluda();return;}const k=e.target.dataset.k;if(!k)return;if(k==='sv'){const n=parseFloat(e.target.value.replace(',','.'));if(n>=.01&&n<=20){S.set.sv=n;save();}return;}S.set[k]=+e.target.value;e.target.nextElementSibling.textContent=F[k](S.set[k]);if(k==='vol')setVol(S.set.vol);save();}
   // ---------- HUD ----------
   newMatch(g){this.g=g;this.show(null);$('#kf').innerHTML='';$('#pop').innerHTML='';$('#dead').style.display='none';$('#tags').innerHTML='';this.tg=[];for(const e of g.ents)if(!e.player&&e.team===0){const b=document.createElement('b');b.textContent=e.name;$('#tags').append(b);this.tg.push([e,b]);}this.c={};for(const k of['zp','zb'])$('#'+k).style.display='none';$('#zx').innerHTML='';this.miniMap();this.weapon(g.p);}
   countdown(c){$('#cd').innerHTML=c>1&&!this.g.esp?`${this.g.def.name}<small>${this.g.z?'Aguanta todas las rondas que puedas':this.g.uno?`Ronda ${this.g.uno.n} · ${this.g.scores.join(' a ')}`:modeN[this.g.mode]+(this.g.limit===Infinity?' · gana quien más bajas haga':' · primero en llegar a '+this.g.limit)}</small><b>${Math.ceil(c-1)}</b>`:'';}

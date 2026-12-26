@@ -11,6 +11,8 @@ import {sfx} from './audio.js';
 import {Co,de} from './coop.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),A3=v=>[+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)],F3=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)?V(...a):null,num=(x,d=0)=>Number.isFinite(x)?x:d;
 export const PUERTO=8777;
+// version del juego, la pone compilar.mjs: los dos tienen que llevar la misma
+export const VERSION=typeof __VERSION__==='undefined'?'dev':__VERSION__;
 // tu juego se abre desde el disco; el del rival, desde la direccion del wifi
 export const FUERA=location.protocol.startsWith('http');
 export const CAMPOS=MAPS.slice(0,ZOM).map((m,i)=>[i,m]).filter(([,m])=>!m.gente);
@@ -81,19 +83,32 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff
     }
     if(m.s==='dir'){this.dir=String(m.v);this.motivo='';}if(m.s==='sinred')this.motivo='sinred';if(m.s==='lleno')this.motivo='lleno';
     // un servidor abierto antes de actualizar no da clave ni latidos: vigilarlo cortaria la partida a los 5 segundos
-    if(m.s==='entra'){if(FUERA&&m.clave){this.clave=m.clave;this.vigila(this.ws);}this.rival={nom:'Rival'};this.motivo='';this.manda({t:'hola',n:this.nombre(),op:this.host?this.op:undefined});}
-    if(m.s==='sale'){this.motivo=FUERA?'cerrada':'';if(FUERA){const w=this.ws;this.ws=null;w?.close();}return this.pierde(true);}if(m.s==='lleno'&&FUERA){const w=this.ws;this.ws=null;w?.close();}this.pinta();},
+    if(m.s==='entra'){if(FUERA&&m.clave){this.clave=m.clave;this.vigila(this.ws);}this.rival={nom:'Rival'};this.motivo='';this.vieja=false;this.saluda();}
+    if(m.s==='sale'){this.motivo=FUERA?'cerrada':this.motivo==='vieja'?'vieja':'';if(FUERA){const w=this.ws;this.ws=null;w?.close();}return this.pierde(true);}if(m.s==='lleno'&&FUERA){const w=this.ws;this.ws=null;w?.close();}this.pinta();},
   nombre(){return(S.nom||(this.host?'Anfitrión':'Invitado')).slice(0,14);},
+  saluda(){this.manda({t:'hola',v:VERSION,n:this.nombre(),op:this.host?this.op:undefined});},
+  // Quien se quedo con la pagina abierta de antes de actualizar no conoce los modos nuevos: jugaria a otra cosa.
+  // El invitado recarga solo, una vez por version. Al que es tan antiguo que no sabe hacerlo, se le saca y se avisa al anfitrion.
+  otraVersion(v){
+    if(v===VERSION)return false;
+    if(!this.host&&v&&sessionStorage.getItem('version')!==v){
+      sessionStorage.setItem('version',v);sessionStorage.setItem('entra','1');
+      this.sal();setTimeout(()=>location.reload(),300);return true;
+    }
+    this.vieja=true;this.motivo=this.host&&!v?'vieja':'distinta';
+    if(this.host&&!v)this.ctl({s:'suelta'});
+    this.pinta();return true;
+  },
   opciones(){this.manda({t:'op',op:this.op});},
   pon(o){if(!o)return;const modo=Object.hasOwn(MODOS,o.modo)?o.modo:'duelo',M=mapasDe(modo);this.op={modo,diff:clamp(o.diff|0,0,3),map:M.some(([i])=>i===o.map)?o.map:M[0][0],lim:clamp(o.lim|0,0,100),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:false};},
   // ---------- partida ----------
-  empieza(map){if(!this.host||!this.rival)return;this.op.map=map??this.op.map;const sm=Math.random()*1e6|0;this.manda({t:'mapa',op:this.op,sm});this.carga(sm);},
+  empieza(map){if(!this.host||!this.rival||this.vieja)return;this.op.map=map??this.op.map;const sm=Math.random()*1e6|0;this.manda({t:'mapa',op:this.op,sm});this.carga(sm);},
   async carga(sm){this.sm=sm;this.estado='juego';this.listo=this.elListo=false;await this.app.duelo(this.op.map);if(this.on&&this.rival)this.app.ui().espera();},
   yoListo(){this.listo=true;this.manda({t:'listo'});this.arranca();},
   arranca(){if(this.host&&this.listo&&this.elListo){this.manda({t:'ya'});this.ya();}},
   ya(){const g=this.app.game;g.esp=false;this.ms=0;this.app.ui().show(null);this.app.despausa();},
   recibe(m){const g=this.app.game,R=g?.net&&g.riv;
-    if(m.t==='hola'){if(this.rival)this.rival.nom=String(m.n||'Rival').slice(0,14);if(!this.host&&m.op)this.pon(m.op);return this.pinta();}
+    if(m.t==='hola'){if(this.otraVersion(m.v))return;if(this.rival)this.rival.nom=String(m.n||'Rival').slice(0,14);if(!this.host&&m.op)this.pon(m.op);return this.pinta();}
     if(!this.host){if(m.t==='op'){this.pon(m.op);return this.pinta();}if(m.t==='mapa'){this.pon(m.op);return void this.carga(m.sm|0);}if(m.t==='sala'){this.app.aSala();return;}}
     if(m.t==='listo'){if(this.elListo)return;this.elListo=true;this.arma();return this.arranca();}
     if(m.t==='p')return this.manda({t:'P',a:m.a});if(m.t==='P'){this.ms=Math.round(lerp(this.ms||performance.now()-m.a,performance.now()-m.a,.3));return;}
