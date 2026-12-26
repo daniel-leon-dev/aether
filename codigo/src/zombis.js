@@ -69,16 +69,16 @@ const otroSitio=g=>g.w.puestos.filter(q=>q.t==='caja'&&q!==g.z.caja.q&&g.z.abre.
 const saleArma=(z)=>{const L=Object.entries(SUERTE).filter(([k])=>!z.eq.includes(k));let a=Math.random()*L.reduce((s,[,v])=>s+v,0);for(const[k,v]of L)if((a-=v)<=0)return k;return L[0][0];};
 function cajaPaso(g,dt){const c=g.z.caja;if(c.sig&&c.st==='quieta'){if(c.sig!==c.q)cajaVa(g,c.sig);c.sig=null;}const ve=k=>{for(const i in c.ar)c.ar[i].visible=i===k;};c.ab=damp(c.ab,c.st==='quieta'?0:1,9,dt);c.tapa.rotation.x=-c.ab*1.75;c.luz.material.opacity=c.ab*.9;c.s.visible=c.st==='quieta';
   if(c.st==='gira'){c.t-=dt;const k=1-c.t/3.3;c.arm.visible=true;c.arm.position.y=.35+.75*Math.min(1,k*1.3);c.cam-=dt;if(c.cam<=0){c.cam=.05+k*k*.34;const L=Object.keys(SUERTE);let i;do i=pick(L);while(i===c.ve);ve(c.ve=i);}
-    if(c.t<=0){if(c.id==='calavera'){ve('calavera');c.st='huye';c.t=2.6;g.z.oro+=c.q.p;sfx.caja(1);g.ui.toast('La caja se muda · te devuelve los '+c.q.p+' de oro');}else{ve(c.id);c.st='lista';c.t=10;sfx.buy();}}}
+    if(c.t<=0){if(c.id==='calavera'){ve('calavera');c.st='huye';c.t=2.6;sfx.caja(1);if(c.aj)g.ui.toast('La caja se muda');else{g.z.oro+=c.q.p;g.ui.toast('La caja se muda · te devuelve los '+c.q.p+' de oro');}}else{ve(c.id);c.st='lista';c.t=10;sfx.buy();if(c.aj)g.ui.toast('A '+g.riv.name+' le ha salido: '+WEAPONS[c.id].name);}}}
   else if(c.st==='lista'){c.t-=dt;c.arm.position.y=.35+.75*clamp(c.t/6,0,1);if(c.t<=0){c.st='quieta';c.arm.visible=false;}}
-  else if(c.st==='huye'){c.t-=dt;const k=1-c.t/2.6;c.arm.rotation.y+=dt*7;c.o.position.y=c.q.y+.62+k*k*k*22;if(c.t<=0){c.arm.visible=false;c.arm.rotation.y=0;const L=otroSitio(g);cajaVa(g,L.length?pick(L):c.q);if(g.net)net.manda({t:'zc',i:g.w.puestos.indexOf(c.q)});}}}
+  else if(c.st==='huye'){c.t-=dt;const k=1-c.t/2.6;c.arm.rotation.y+=dt*7;c.o.position.y=c.q.y+.62+k*k*k*22;if(c.t<=0){c.arm.visible=false;c.arm.rotation.y=0;if(c.aj){cajaVa(g,c.sig||c.q);c.sig=null;return;}const L=otroSitio(g);cajaVa(g,L.length?pick(L):c.q);if(g.net)net.manda({t:'zc',i:g.w.puestos.indexOf(c.q)});}}}
 function forjaNueva(g,q){const o=q.o=new THREE.Group();o.position.set(q.x,q.y,q.z);const A=new THREE.MeshStandardMaterial({color:'#c08a42',metalness:1,roughness:.3}),m=q.m=new THREE.Group();q.orbe=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:'#a98bff',toneMapped:false}));m.add(q.orbe);m.position.y=1.4;q.br=brillo('#a98bff',2);q.br.position.y=1.4;const s=letrero('La Forja','mejora tu arma','#c4adff');s.position.y=2.98;o.add(m,q.br,s);
   q.ru=[];for(const k of[-1,1]){const r=new THREE.Group();r.add(new THREE.Mesh(new THREE.TorusGeometry(.42,.07,8,28),A));for(let i=0;i<10;i++){const d=new THREE.Mesh(new THREE.BoxGeometry(.13,.16,.12),A),a=i*PI/5;d.position.set(Math.cos(a)*.52,Math.sin(a)*.52,0);d.rotation.z=a+PI/2;r.add(d);}for(let i=0;i<3;i++){const d=new THREE.Mesh(new THREE.BoxGeometry(.8,.06,.05),A);d.rotation.z=i*PI/3;r.add(d);}r.position.set(k*1.32,2.05,-.34);o.add(r);q.ru.push(r);}g.w.scene.add(o);
   // carteles: encima de las dos entradas del anden y en las cuatro bocas de metro
   const tx=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#120c26';x.fillRect(0,0,w,h);x.strokeStyle='#c08a42';x.lineWidth=8;x.strokeRect(6,6,w-12,h-12);x.font='74px Palatino Linotype,serif';x.textAlign='center';x.shadowColor='#8f6bff';x.shadowBlur=24;x.fillStyle='#e2d6ff';x.fillText('LA FORJA',w/2,90);}),M=new THREE.MeshBasicMaterial({map:tx});for(const x of[-4.9,1.9]){const p=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.65),M);p.position.set(x,-1.2,-6.44);g.w.scene.add(p);}
   for(const[a,b,c,d]of BOCAS){const p=letrero('La Forja','baja al metro','#c4adff');p.position.set((a+b)/2,3.5,(c+d)/2);g.w.scene.add(p);}}
 function forjaPaso(g,q,dt){const f=g.z.forja;for(const[i,r]of q.ru.entries())r.rotation.z+=dt*(i?-1:1)*(f?7:.5);q.orbe.visible=!f;q.br.scale.setScalar(f?2.6+Math.sin(g.t*26)*.5:2);if(!f)return;const a=Math.ceil(f.t/.55);f.t-=dt;if(Math.ceil(f.t/.55)!==a&&f.t>0){sfx.martillo(v0.set(q.x,q.y+1.2,q.z));for(let i=0;i<16;i++)g.fx.spark.add(q.x,q.y+1.35,q.z,rand(-3,3),rand(1,4.5),rand(.5,4),1.6,1,2.4,1,.1,.5,2);}
-  if(f.t<=0){f.m.removeFromParent();g.z.forja=null;Z.forjada(g,f.id);}}
+  if(f.t<=0){f.m.removeFromParent();g.z.forja=null;if(!f.aj)Z.forjada(g,f.id);}}
 
 function puestos(g){for(const q of g.w.puestos){if(q.t==='caja')continue;if(q.t==='forja'){forjaNueva(g,q);continue;}const o=q.o=new THREE.Group();o.position.set(q.x,q.y,q.z);let c='#ffcf6b',m;
     if(q.t==='arma'){m=makeWeapon(q.id,{},true);const b=new THREE.Box3().setFromObject(m),ce=b.getCenter(V());m.position.sub(ce);const h=new THREE.Group();h.add(m);h.scale.setScalar(1.6);h.rotation.z=.12;m=new THREE.Group();m.add(h);}
@@ -227,15 +227,20 @@ export const Z={
     z.cerca=b;z.txt=b?this.texto(g,b):null;},
   precio(g,b){return b.t==='forja'?b.p*(1+(g.z.niv[g.p.id]||0)):b.p;},
   texto(g,b){const z=g.z,p=g.p;if(b.t==='zona')return['Abrir '+ZONAS[b.id].n,b.p];const coger=id=>`Coger ${WEAPONS[id].name}`+(z.eq.length<2?'':` (cambia tu ${WEAPONS[p.id].name})`);if(b.t==='arma')return z.eq.includes(b.id)?['Ya llevas '+WEAPONS[b.id].name,0]:[coger(b.id),b.p];
-    if(b.t==='caja'){const c=z.caja;return c.st==='quieta'?['Abrir la caja misteriosa',b.p]:c.st==='lista'?[coger(c.id),0,1]:[c.st==='gira'?'A ver qué te toca…':'¡Se la lleva la calavera!',0];}
+    if(b.t==='caja'){const c=z.caja;return c.st==='quieta'?['Abrir la caja misteriosa',b.p]:c.st==='lista'?c.aj&&c.t>5?[`Le ha tocado ${WEAPONS[c.id].name} a ${g.riv.name}. Si no la coge, es tuya`,0]:z.eq.includes(c.id)?['Ya llevas '+WEAPONS[c.id].name,0]:[coger(c.id),0,1]:[c.st==='gira'?'A ver qué te toca…':'¡Se la lleva la calavera!',0];}
     if(b.t==='mej')return z.per[b.id]?['Ya tienes '+MEJ[b.id].n,0]:[MEJ[b.id].n+': '+MEJ[b.id].d,b.p];if(z.forja)return['La Forja está trabajando…',0];const n=z.niv[p.id]||0;return n>=3?['Tu arma ya está al máximo',0]:[`Mejorar ${WEAPONS[p.id].name} a nivel ${n+1}: más daño y cargador`,this.precio(g,b)];},
   usa(g){const z=g.z,p=g.p,b=z.cerca;if(!b||!p.alive||g.state!=='play')return;const[,c,li]=this.texto(g,b);if(!c&&!li)return;if(z.oro<c){sfx.ui(2);g.ui.toast(`Te faltan ${c-z.oro} de oro`);return;}z.oro-=c;if(b.t!=='caja')sfx.buy();
     if(b.t==='zona'){this.abre(g,b.id);if(g.net)net.manda({t:'za',k:b.id});}
     else if(b.t==='arma')this.coge(g,b.id);
-    else if(b.t==='caja'){const k=z.caja;if(k.st==='lista'){k.st='quieta';k.arm.visible=false;sfx.buy();this.coge(g,k.id);}else{k.usos++;k.id=k.usos>k.lim&&otroSitio(g).length?'calavera':saleArma(z);k.st='gira';k.t=3.3;k.cam=0;sfx.caja();}}
+    else if(b.t==='caja'){const k=z.caja;if(k.st==='lista'){this.vacia(g);if(g.net)net.manda({t:'zt'});sfx.buy();this.coge(g,k.id);}else{k.usos++;this.gira(g,k.usos>k.lim&&otroSitio(g).length?'calavera':saleArma(z),false);if(g.net)net.manda({t:'zq',id:k.id});}}
     else if(b.t==='mej'){z.per[b.id]=1;if(b.id==='vida'){p.max+=75;p.hp=p.max;}if(b.id==='manos')g.equip();g.ui.toast(MEJ[b.id].n);}
-    else{const m=muestra(p.id,2.1);m.rotation.y=PI/2;b.m.add(m);z.forja={id:p.id,m,t:3.3};}
+    else{this.funde(g,p.id,false);if(g.net)net.manda({t:'zw',id:p.id});}
     g.ui.weapon(p);this.mira(g);},
+  // la caja y la forja son las mismas para los dos: aj, si las ha usado el compañero
+  gira(g,id,aj){const c=g.z.caja;c.id=id;c.aj=aj;c.st='gira';c.t=3.3;c.cam=0;sfx.caja();},
+  vacia(g){const c=g.z.caja;c.st='quieta';c.arm.visible=false;},
+  funde(g,id,aj){const m=muestra(id,2.1);m.rotation.y=PI/2;g.w.puestos.find(q=>q.t==='forja').m.add(m);g.z.forja={id,m,t:3.3,aj};},
+  deCaja(id){return id==='calavera'||Object.hasOwn(SUERTE,id);},
   // llevas dos armas como mucho: con una, la nueva se suma; con dos, cambia la que tienes en la mano
   coge(g,id){const z=g.z,p=g.p,s=z.eq.length<2?z.eq.length:p.slot;z.eq[s]=id;p.slot=s;p.am[s]={n:g.est(id).mag};if(id==='rpg')p.cohetes=3;g.equip();g.ui.toast(p.st.name);},
   forjada(g,id){const z=g.z,p=g.p;z.niv[id]=(z.niv[id]||0)+1;const i=z.eq.indexOf(id);if(i>=0)p.am[i].n=g.est(id).mag;if(p.id===id)g.equip();sfx.charge();g.fx.lamp(g.cam.position,'#8f6bff',50);g.ui.toast('Lista: '+g.est(id).name);g.ui.weapon(p);},
