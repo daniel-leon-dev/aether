@@ -30,7 +30,15 @@ Doble clic en `Jugar.bat` (en Mac, `Jugar.command`). Abre el juego en su propia 
 - 45 armas repartidas en apartados: Aether, Tipo Valorant, Tipo Call of Duty, Tipo Killzone y Otros shooters. Las armas reales llevan su nombre; las demás son diseños propios con nombre propio. Las 25 nuevas están en `codigo\src\arsenal.js`.
 - Armería: cada arma tiene sus propios camuflajes, piezas y amuletos; lo comprado para una no sirve para otra. Al pulsar algo se ve puesto en el arma, y solo se gasta oro con el botón Comprar. Los camuflajes animados se desbloquean con bajas de esa arma. Cada arma tiene cuatro piezas especiales y se lleva una. Dos se compran con oro y dos se desbloquean gratis con 5 y 20 bajas de esa arma. Las bajas del campo de tiro no cuentan. Los efectos de baja valen para todas.
 - Oro: 200 por baja, 500 si es en la cabeza (el daño depende del arma y la distancia) y un premio al acabar.
-- Rachas (todos contra todos, equipos y 1 contra 1): con 3 bajas sin morir, un radar que enseña a los enemigos 20 segundos (tecla 4); con 5, un ataque de mortero donde apuntes (tecla 5). Con 7, pulsa 6 para absorber 50 puntos de daño. Al morir pierdes el blindaje activo y el progreso, pero conservas las cargas sin usar hasta el final de la partida.
+- Rachas (todos contra todos, equipos y 1 contra 1), por bajas sin morir:
+  - 3, tecla 4: radar. Enseña a los enemigos 20 segundos.
+  - 4, tecla 5: paquete de ayuda. Cae donde apuntas y, al recogerlo, da blindaje (absorbe 50 de daño) u otra racha al azar.
+  - 5, tecla 6: mortero donde apuntes.
+  - 7, tecla 7: torreta que dispara sola 25 segundos.
+  - 9, tecla 8: dron que te sigue y dispara 20 segundos.
+  - 12, tecla 9: supernova. A los 5 segundos elimina a todos los enemigos.
+  - Las bajas de la torreta, el dron y la supernova puntúan, pero no alargan la racha. Al morir pierdes el blindaje y el progreso, pero conservas las cargas sin usar hasta el final de la partida.
+- Vida: 75 para ti y para los bots (el chaleco suma 25). En zombis sigues teniendo 100.
 - Repetición final: al acabar la partida (todos contra todos, equipos, 1 contra 1 y Duelo) se repite la última baja a cámara lenta, con la cámara detrás de quien la hizo y luego alrededor de quien cae. Con F se salta. Está en `codigo\src\killcam.js`.
 - Balas que atraviesan: cada bala tiene una potencia según el arma y pierde fuerza con el grosor y la dureza de lo que cruza. Una pistola pasa tablas finas; un subfusil, cajas de madera; un fusil, además chapa y adobe finos; una ametralladora, ladrillo; un fusil de precisión, hormigón. Al otro lado llegan con menos daño. La roca, el suelo y los límites del mapa no se atraviesan. La Armería dice qué cruza cada arma. Se ajusta en `codigo\src\materiales.js`.
 - Ratón al revés: en Ajustes se invierte por separado arriba y abajo o a los lados.
@@ -70,7 +78,7 @@ No cambies los nombres internos (`id`) de las armas que ya existen: las partidas
 ## Carpetas
 
 - `index.html`: el juego ya montado (se genera, no se edita a mano).
-- `codigo\src`: el código. `maps.js` mapas, `ciudad.js` la Ciudad en Ruinas, `zombis.js` el modo zombis, `weapons.js` armas, piezas y precios, `modelos.js` las armas con proporciones reales, `acabados.js` los materiales (metal, polímero, madera, tela, piel) y el desgaste, `tacto.js` el retroceso y el humo del cañón, `brazos.js` los brazos en primera persona, `soldados.js` los cinco soldados, `camos.js` camuflajes animados, `fx.js` efectos de baja, `character.js` personajes, `game.js` partidas y bots, `duelo.js` la conexión y el 1 contra 1, `coop.js` los demás modos entre dos, `rachas.js` el radar, el mortero y el blindaje, `campo.js` el campo de tiro, `duelobot.js` el duelo contra un bot y sus arenas, `ui.js` menús.
+- `codigo\src`: el código. `maps.js` mapas, `ciudad.js` la Ciudad en Ruinas, `zombis.js` el modo zombis, `weapons.js` armas, piezas y precios, `modelos.js` las armas con proporciones reales, `acabados.js` los materiales (metal, polímero, madera, tela, piel) y el desgaste, `tacto.js` el retroceso y el humo del cañón, `brazos.js` los brazos en primera persona, `soldados.js` los cinco soldados, `camos.js` camuflajes animados, `fx.js` efectos de baja, `character.js` personajes, `game.js` partidas y bots, `duelo.js` la conexión y el 1 contra 1, `coop.js` los demás modos entre dos, `rachas.js` las rachas de bajas (radar, paquete, mortero, torreta, dron y supernova), `campo.js` el campo de tiro, `duelobot.js` el duelo contra un bot y sus arenas, `ui.js` menús.
 - `codigo\src\ui.js` y `estilo.css`: menús y marcador. Los colores están al principio de `estilo.css`.
 - `codigo\recursos`: la letra (Saira, licencia OFL incluida) y las fotos de los mapas, sacadas del propio juego. `compilar.mjs` lo mete todo dentro de `index.html`. Un mapa nuevo necesita su foto en `recursos\mapas` y su línea en `src\mapas.js`.
 - `codigo\red\servidor.mjs`: conecta a los dos jugadores del 1 contra 1. Lo arranca `Jugar.bat` (o `Jugar.command`) sin ventana (necesita Node) y se cierra solo. Solo se abre al wifi mientras se está en el 1 contra 1.

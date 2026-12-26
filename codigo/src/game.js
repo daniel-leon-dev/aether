@@ -7,7 +7,7 @@ import {DOMINIO,manejo,cargaTubular,tiempoRecarga,tiempoDesenfunde} from './domi
 import {Killcam} from './killcam.js';
 import {Ca} from './caido.js';
 import {THREE,clamp,lerp,damp,rand,pick,smooth,angDiff} from './util.js';
-import {WEAPONS,stats,danoImpacto,danoExplosion,indicador,makeWeapon,fragModel,rocketModel,viroteModel,filoModel,OPTICS} from './weapons.js';
+import {WEAPONS,stats,vidaBase,danoImpacto,danoExplosion,indicador,makeWeapon,fragModel,rocketModel,viroteModel,filoModel,OPTICS} from './weapons.js';
 import {Character} from './character.js';
 import {fpArm} from './brazos.js';
 import {Tacto} from './tacto.js';
@@ -71,7 +71,7 @@ export class Game{
   spawn(e,first){if(this.z&&!first)return;const N=this.w.nodes,ME=!e.player&&this.def.gente&&!this.z&&!this.w.bases&&this.ents.filter(o=>o.alive&&o.pos.y<-2).length<2&&Math.random()<.45&&N.filter(n=>n.y<-2);let best=null,bs=-1e9;for(let i=0;i<34;i++){const n=pick(ME||N);if(n.y>.6&&Math.random()<.75)continue;let s=rand(4);if(this.w.bases&&e.team>=0){const b=this.w.bases[e.team];const db=Math.hypot(n.x-b.x,n.z-b.z);s-=first?db*3:Math.max(0,db-9)*.8;}
       for(const o of this.ents){if(o===e||!o.alive||!o.pos)continue;const d=Math.hypot(o.pos.x-n.x,o.pos.z-n.z);if(first&&o.pos.lengthSq()===0)continue;if(this.enemies(e,o)){s+=Math.min(d,26)*.32;if(d<14)s-=(14-d)*2.4;if(d<34&&!first&&this.w.los(v0.set(n.x,n.y+1.6,n.z),v1.set(o.pos.x,o.pos.y+1.5,o.pos.z)))s-=13;}else if(d<1.6)s-=12;}
       if(s>bs){bs=s;best=n;}}
-    best=(first&&this.mode==='duelo'&&D.nace(this))||(this.campo&&C.nace())||(this.uno&&U.nace(this,e))||best||pick(N);e.pos.set(best.x,best.y+.02,best.z);e.vel.set(0,0,0);e.alive=true;e.tag=0;e.caza=e.meta=null;e.hp=e.max=(this.val?150:100)+(e.player&&this.gear('chaleco')?25:0);e.prot=first?0:e.player||e.rem||!this.val?1.4:.6;e.qm=0;if(!e.player)e.ch.root.visible=true;e.yaw=this.w.bases&&e.team>=0?(e.team?PI/2:-PI/2):Math.atan2(best.x,best.z);e.pitch=0;e.path=null;e.target=null;e.seenT=0;e.reload=0;e.crouch=false;e.h=1.8;e.last=null;e.hist=[];e.dmgBy=new Map();e.streak=0;
+    best=(first&&this.mode==='duelo'&&D.nace(this))||(this.campo&&C.nace())||(this.uno&&U.nace(this,e))||best||pick(N);e.pos.set(best.x,best.y+.02,best.z);e.vel.set(0,0,0);e.alive=true;e.tag=0;e.caza=e.meta=null;e.hp=e.max=vidaBase(this.val)+(e.player&&this.gear('chaleco')?25:0);e.prot=first?0:e.player||e.rem||!this.val?1.4:.6;e.qm=0;if(!e.player)e.ch.root.visible=true;e.yaw=this.w.bases&&e.team>=0?(e.team?PI/2:-PI/2):Math.atan2(best.x,best.z);e.pitch=0;e.path=null;e.target=null;e.seenT=0;e.reload=0;e.crouch=false;e.h=1.8;e.last=null;e.hist=[];e.dmgBy=new Map();e.streak=0;
     if(e.player){if(this.z)Z.nace(this);e.eye=1.62;e.stepUp=0;e.nades=this.gear('granadas4')?4:2;e.ads=0;e.melee=0;e.toss=0;e.thr=0;e.nq=0;e.cohetes=COHETES;e.runT=0;e.slide=0;e.rec.set(0,0,0);e.si=e.rv=e.rh=e.rhT=0;this.ammo(true);if(e.slot===2&&!first){e.slot=e.ant||0;this.equip();}this.setThird(this.third);this.ui.spawned();}else{e.cub=null;e.cuT=0;e.ammo=e.st.mag;e.next=this.t+rand(.2);}}
   // lo que hay en cada hueco: 0 y 1 las armas, 2 el cuchillo
   en(i){return i===2?'cuchillo':this.eq()[i];}
@@ -90,7 +90,7 @@ export class Game{
     const live=this.state==='play';this.t+=dt;
     this.player(dt,live);if(this.killcam.clip)return;if(live)for(const e of[...this.ents])if(e.qm>0&&e.alive){const a=Math.ceil(e.qm/.3);e.qm-=dt;if(!e.player)this.fx.spark.add(e.pos.x+rand(-.25,.25),e.pos.y+rand(.2,1.5),e.pos.z+rand(-.25,.25),0,rand(1,2.4),0,2.4,.9,.15,.8,rand(.12,.26),rand(.2,.4),0,-.3);if(Math.ceil(e.qm/.3)!==a)this.damage(e,e.qs.fuego*.3,e.qb,false,e.pos,e.qs);}if(this.killcam.clip)return;if(this.z)Z.update(this,dt);if(this.killcam.clip)return;if(this.campo)C.update(this,dt);for(const e of[...this.ents])if(e.z)Z.mueve(this,e,dt,live);else if(e.rem)D.mueve(this,e,dt);else if(e.aj)Co.mueve(this,e,dt);else if(e.tiro)C.mueve(this,e,dt);else if(!e.player)this.bot(e,dt,live);if(this.net){D.estado(this,dt);if(net.host&&this.mode!=='duelo')Co.foto(this,dt);}
     if(this.killcam.clip)return;
-    this.projectiles(dt);Ra.update(this);if(this.killcam.clip)return;this.fx.update(dt);
+    this.projectiles(dt);Ra.update(this,dt);if(this.killcam.clip)return;this.fx.update(dt);
     let i=0;this.bl.count=Math.min(this.ents.length,this.bl.instanceMatrix.count);for(const e of this.ents){if(i>=this.bl.count)break;const vis=!(e.player&&!this.third&&e.alive);const k=e.alive?1:.6;v0.set(e.pos.x,(e.gy??e.pos.y)+.03,e.pos.z);M4.makeScale(k,1,k).setPosition(v0);if(!vis)M4.makeScale(.8,1,.8).setPosition(v0);this.bl.setMatrixAt(i++,M4);}this.bl.instanceMatrix.needsUpdate=true;
     for(const c of this.w.anim)c(this.t,dt);}
   finish(){this.state='end';const p=this.p;let win;if(this.net&&net.host)D.fin(this);const rank=[...this.ents].sort((a,b)=>b.k-a.k||a.d-b.d);if(this.mode==='tdm')win=this.scores[0]===this.scores[1]?0:this.scores[0]>this.scores[1]?1:-1;else if(this.uno)win=this.scores[0]>this.scores[1]?1:-1;else win=this.mode==='duelo'&&p.k===this.riv.k?0:rank[0]===p?1:-1;if(win>0){S.st.win++;}const bonus=this.uno?U.fin(this):win>0?1000:rank.indexOf(p)<3?500:250;S.gold+=bonus;p.gold+=bonus;S.st.g++;save();
@@ -239,7 +239,7 @@ export class Game{
       const pieza=DOMINIO[s.id]?.extras.find(x=>x.baj===bajas);
       if(pieza){save();this.ui.toast(WEAPONS[s.id].name+' · Desbloqueado '+pieza.name);}
     }if(e.ch&&this.fx.baja(S.ef,e.pos,e.tam||1))e.ch.root.visible=false;}if(e.player&&by?.rem)this.fx.baja(by.ef,e.pos);if(this.uno)U.muere(this,e);if(e.tiro)return C.muere(this,e,head);if(e.z){Z.muere(this,e,by,head,s);if(by&&by.player){sfx.kill();sfx.coin();}return;}
-    if(by&&by!==e){by.k++;if(by.alive)by.streak++;if(head)by.hs++;const g=head?500:200;by.gold+=g;by.multi=this.t-by.lastK<4?by.multi+1:1;by.lastK=this.t;if(this.mode==='tdm')this.scores[by.team]++;if(by.player){S.gold+=g;S.st.k++;if(head)S.st.h++;save();sfx.kill();sfx.coin();this.ui.killed(e,head,g,by,this.medallas(e,from,s));if(by.alive)Ra.baja(this,by.streak);}}e.streak=0;
+    if(by&&by!==e){const suma=by.alive&&Ra.cuenta(s);by.k++;if(suma)by.streak++;if(head)by.hs++;const g=head?500:200;by.gold+=g;by.multi=this.t-by.lastK<4?by.multi+1:1;by.lastK=this.t;if(this.mode==='tdm')this.scores[by.team]++;if(by.player){S.gold+=g;S.st.k++;if(head)S.st.h++;save();sfx.kill();sfx.coin();this.ui.killed(e,head,g,suma?by:{multi:by.multi,streak:0},this.medallas(e,from,s));if(suma)Ra.baja(this,by.streak);}}e.streak=0;
     if(e.player){Ra.muerte(this);S.st.d++;save();e.killer=by;if(by&&by!==e)e.ven=by;e.dt=0;e.dyc=e.yaw;e.over=0;e.lk=null;this.ui.died(by,s,head);}this.ui.feed(by,e,s,head);}
   medallas(e,from,s){const p=this.p,m=[];if(this.ents.reduce((n,x)=>n+x.k,0)===1)m.push('Primera baja');if(p.ven===e){m.push('Venganza');p.ven=null;}if(e.streak>=3)m.push('Racha cortada');if(s.muro)m.push('A través de la pared');if(s.snd&&e.pos.distanceTo(from)>28)m.push('Tiro lejano');return m;}
   // donde cae la mancha de una explosion: el suelo de debajo, encogida hasta que quepa entera
@@ -352,7 +352,7 @@ export class Game{
     const W=this.w,D=DIFF[S.set.diff];if(!e.alive){e.espera=0;e.resp-=dt;if(e.resp<=0&&live)this.spawn(e);e.ch.update(dt,{pos:e.pos,yaw:e.dy,pitch:0,vel:ZERO,ground:true,dead:true,deadF:e.df});return;}
     if(e.prot>0)e.prot-=dt;const eye=e.eyeV||(e.eyeV=V());eye.set(e.pos.x,e.pos.y+e.h-.18,e.pos.z);
     if(live&&this.t>=e.next){e.next=this.t+rand(.14,.24)*(D.ojo||1);this.think(e,eye,D);}
-    if(!this.val&&this.t-e.lastHit>5&&e.hp<100)e.hp=Math.min(100,e.hp+dt*20);
+    if(!this.val&&this.t-e.lastHit>5&&e.hp<e.max)e.hp=Math.min(e.max,e.hp+dt*20);
     const T=e.target,see=T&&T.alive&&e.see;let mx=0,mz=0,spd=0,wantY=e.yaw,wantP=0;e.crouch=false;
     if(live){
       if(see){e.seenT+=dt;const dx=T.pos.x-e.pos.x,dz=T.pos.z-e.pos.z,d=Math.hypot(dx,dz);e.nz+=dt;const er=D.err*e.skill*(1+2.2*Math.exp(-e.seenT*(D.fija||1.6))+(T.vel?Math.hypot(T.vel.x,T.vel.z)*.09:0));const ty=T.pos.y+T.h*(e.aimH?.92:.66),nx=Math.sin(e.nz*2.3)+Math.sin(e.nz*5.1+2)*.6,ny=Math.sin(e.nz*2.9+1)+Math.sin(e.nz*4.3)*.5;

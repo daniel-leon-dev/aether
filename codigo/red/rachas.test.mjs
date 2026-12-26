@@ -7,7 +7,7 @@ import {Vector3,Quaternion} from 'three';
 const bundle=await build({entryPoints:['src/rachas.js'],bundle:true,write:false,format:'cjs',
   plugins:[{name:'sin-navegador',setup(b){
     b.onResolve({filter:/^\.\/(audio|duelo)\.js$/},args=>({path:args.path,namespace:'dobles'}));
-    b.onLoad({filter:/.*/,namespace:'dobles'},()=>({contents:'export const sfx={ui(){},beep(){}},D={racha(){}};'}));
+    b.onLoad({filter:/.*/,namespace:'dobles'},()=>({contents:'export const sfx=new Proxy({},{get:()=>()=>{}}),D={racha(){}};'}));
   }}]});
 const mod={};
 new Function('module',bundle.outputFiles[0].text)(mod);
@@ -21,22 +21,88 @@ function partida(){
 test('cada vida permite ganar otra carga y el blindaje solo absorbe 50',()=>{
   const g=partida();
   for(let vida=0;vida<2;vida++){
-    for(let i=1;i<=8;i++)Ra.baja(g,i);
+    for(let i=1;i<=13;i++)Ra.baja(g,i);
     Ra.muerte(g);
   }
-  assert.deepEqual(g.racha.tengo,{radar:2,mortero:2,blindaje:2});
-  Ra.usa(g,'blindaje');
+  assert.deepEqual(g.racha.tengo,{radar:2,paquete:2,mortero:2,torreta:2,dron:2,supernova:2});
+  assert.equal(Ra.premio(g,0),'blindaje');
   assert.equal(Ra.absorbe(g,35),0);
-  Ra.usa(g,'blindaje');
-  assert.equal(g.racha.tengo.blindaje,1);
   assert.equal(Ra.absorbe(g,25),10);
   assert.equal(Ra.absorbe(g,8),8);
-  Ra.usa(g,'blindaje');
+  Ra.premio(g,0);
   Ra.muerte(g);
   assert.equal(g.racha.blindaje,0);
   assert.equal(g.racha.tengo.radar,2);
   Ra.start(g);
   assert.equal(g.racha.tengo.radar,0);
+});
+
+test('el paquete siempre trae algo y las rachas automáticas no alargan la racha',()=>{
+  const g=partida();
+  assert.equal(Ra.premio(g,.9999),'supernova');
+  assert.equal(g.racha.tengo.supernova,1);
+  for(let i=0;i<1;i+=.05)assert.ok(Ra.premio(g,i));
+  for(const name of ['Torreta','Dron','Supernova'])assert.equal(Ra.cuenta({name}),false);
+  for(const name of ['Mortero','Granada','AK-47'])assert.equal(Ra.cuenta({name}),true);
+});
+
+// un campo llano sin paredes, con un rival delante y un compañero al lado
+function campo(){
+  const g=partida(),V=(x,y,z)=>new Vector3(x,y,z);
+  const ente=(x,z,mas)=>({pos:V(x,0,z),h:1.8,yaw:0,hp:75,alive:true,prot:0,...mas});
+  Object.assign(g.p,ente(0,0));
+  g.rival=ente(0,-10);g.amigo=ente(3,-3,{amigo:true});
+  g.ents=[g.p,g.rival,g.amigo];
+  g.enemies=(a,b)=>a!==b&&!!a.amigo===!!b.amigo&&!(a===g.p&&b.amigo);
+  g.w={scene:{add(){}},los:()=>g.ve!==false,free:()=>true,ray:(x,y,z,dx,dy,dz)=>dy<0?y:Infinity};
+  g.fx=new Proxy({},{get:()=>()=>{}});
+  g.ui.destello=()=>{};
+  g.damage=(e,q,by,h,f,s)=>{e.hp-=q;g.con=s.name;if(e.hp<=0)e.alive=false;};
+  g.pasa=t=>{for(let i=0;i<t*60;i++){g.t+=1/60;Ra.update(g,1/60);}};
+  return g;
+}
+
+test('la torreta y el dron matan a quien ven, respetan paredes y se acaban',()=>{
+  for(const [k,n] of [['torreta','Torreta'],['dron','Dron']]){
+    const g=campo();
+    g.racha.tengo[k]=2;
+    g.ve=false;
+    Ra.usa(g,k);
+    Ra.usa(g,k);
+    assert.equal(g.racha.tengo[k],1);
+    g.pasa(3);
+    assert.equal(g.rival.hp,75);
+    g.ve=true;
+    g.pasa(6);
+    assert.equal(g.rival.alive,false);
+    assert.equal(g.con,n);
+    assert.equal(g.amigo.hp,75);
+    g.pasa(20);
+    assert.equal(g.racha.obj.length,0);
+  }
+});
+
+test('la supernova mata a los enemigos a los 5 segundos y la del rival no hace daño por su cuenta',()=>{
+  const g=campo();
+  Ra.ajena(g,g.rival,'supernova');
+  g.pasa(5.1);
+  assert.equal(g.p.hp,75);
+  assert.equal(g.racha.obj.length,0);
+  g.racha.tengo.supernova=1;
+  Ra.usa(g,'supernova');
+  g.pasa(4.8);
+  assert.ok(g.rival.alive);
+  g.pasa(.3);
+  assert.ok(!g.rival.alive&&g.amigo.alive&&g.p.alive);
+});
+
+test('el paquete se recoge una vez, cuando ya ha caído',()=>{
+  const g=campo();
+  Ra.pon(g,'paquete',g.p,new Vector3(0,0,0));
+  g.pasa(2);
+  assert.equal(g.racha.obj.length,1);
+  g.pasa(.5);
+  assert.equal(g.racha.obj.length,0);
 });
 
 test('el radar conserva la reserva durante 20 segundos',()=>{

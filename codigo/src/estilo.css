@@ -375,6 +375,8 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #ra {position:absolute;right:20px;bottom:158px;display:grid;gap:4px}
 #ra div {display:grid;grid-template-columns:auto 1fr auto;gap:4px;align-items:center;min-width:170px;padding:4px 10px 4px 5px;background:#0b101ec4;border-radius:3px;color:var(--mu)}
 #ra span {font-variant-numeric:tabular-nums}
+.destello {position:absolute;inset:0;background:#fff6dc;animation:destello 1.6s ease-out forwards}
+@keyframes destello {15%{opacity:1}100%{opacity:0}}
 #ra .si {background:var(--laton);color:var(--sobre);font-weight:600;text-shadow:none}
 #ra .si kbd {background:var(--sobre);color:var(--laton2);border-color:var(--sobre)}
 #rec {position:absolute;left:50%;top:calc(50% + 72px);transform:translateX(-50%);font-weight:600;white-space:nowrap}

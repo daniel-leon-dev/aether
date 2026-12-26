@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {WEAPONS,stats,danoVal,danoClasico,danoImpacto,danoExplosion,ESP,OPTICS,canAttach} from './src/weapons.js';
+import {WEAPONS,VIDA,stats,danoVal,danoClasico,danoImpacto,danoExplosion,ESP,OPTICS,canAttach} from './src/weapons.js';
 import {visor} from './src/miras.js';
 
 const ids=Object.keys(WEAPONS);
 const distancias=[5,10,15,20,30,40,60,90];
 const bala=(s,d,parte)=>s.v?danoVal(s,d,parte):danoClasico(s,d);
 const tiempo=(s,d,val,ads)=>{
-  const impactos=Math.ceil((val?150:100)/bala(s,d,'body'));
+  const impactos=Math.ceil((val?150:VIDA)/bala(s,d,'body'));
   return (impactos-1)*60/(s.rof*(ads&&s.v?s.v.ar:1))+Math.floor((impactos-1)/s.mag)*s.rel;
 };
 test('todas las armas, ópticas y piezas especiales en ambos modos',()=>{
@@ -39,7 +39,7 @@ test('todas las armas, ópticas y piezas especiales en ambos modos',()=>{
 
 // Tiempos ideales al torso sin fallos. Las armas de área, perdigones, fuego y
 // giro necesitan una simulación distinta. No se equiparan a un solo proyectil.
-for(const val of [true,false])test('ventajas y costes por clase con '+(val?150:100)+' de vida',()=>{
+for(const val of [true,false])test('ventajas y costes por clase con '+(val?150:VIDA)+' de vida',()=>{
   const filas=[];
   for(const id of ids){
     const s=stats(id,{},val);
@@ -74,14 +74,14 @@ test('escopetas a corta distancia y fuera del alcance eficaz',()=>{
     for(const id of ids.filter(id=>WEAPONS[id].pel)){
       const s=stats(id,{},val);
       const total=d=>s.pel*bala(s,d,'body');
-      assert.ok(total(4)>=(val?150:100),id);
+      assert.ok(total(4)>=(val?150:VIDA),id);
       // Un torso circular de 24 cm de radio ocupa solo una fracción del cono.
       const cono=s.v?s.v.fb[0]*Math.PI/180:s.sp;
       const cerca=s.slot===2?3:6;
       const radioCerca=Math.tan(cono)*cerca;
-      assert.ok(total(cerca)*Math.min(1,(.24/radioCerca)**2)>=(val?150:100),id);
+      assert.ok(total(cerca)*Math.min(1,(.24/radioCerca)**2)>=(val?150:VIDA),id);
       const radio=Math.tan(s.v?s.v.fb[1]*Math.PI/180:s.sp*.65)*25;
-      assert.ok(total(25)*Math.min(1,(.24/radio)**2)<(val?150:100),id);
+      assert.ok(total(25)*Math.min(1,(.24/radio)**2)<(val?150:VIDA),id);
     }
   }
   const auto=stats('trituradora',{},true);
@@ -108,7 +108,7 @@ test('el daño por zona respeta el alcance y la clase',()=>{
       const golpe=parte=>danoImpacto(s,d,parte);
       assert.equal(golpe('body'),bala(s,d,'body'));
       assert.ok(golpe('leg')<=golpe('body')&&golpe('body')<golpe('head'),id);
-      if(!val&&s.cls==='subfusiles')assert.ok(golpe('head')<100,id);
+      if(!val&&s.cls==='subfusiles')assert.ok(golpe('head')<VIDA,id);
     }
   }
 });
@@ -126,7 +126,7 @@ test('los subfusiles ganan al AK de cerca y pierden a 40 metros',()=>{
 
 test('la explosión del RPG es letal de cerca, escala con el arma y perdona a quien lo dispara',()=>{
   for(const val of [true,false]){
-    const s=stats('rpg',{},val),k=val?1.5:1,vida=val?150:100;
+    const s=stats('rpg',{},val),k=val?1.5:1,vida=val?150:VIDA;
     const q=(d,propia)=>danoExplosion(s,d,propia)*k;
     // Mata a 3,5 m del pecho incluso con chaleco, pero no a cualquier distancia.
     assert.ok(q(3.5)>=vida+25);

@@ -10,6 +10,7 @@ import {Z} from './zombis.js';
 import {sfx} from './audio.js';
 import {Co,de} from './coop.js';
 import {Mu} from './mutila.js';
+import {Ra} from './rachas.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),A3=v=>[+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)],F3=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)?V(...a):null,num=(x,d=0)=>Number.isFinite(x)?x:d;
 export const PUERTO=8777;
 // version del juego, la pone compilar.mjs: los dos tienen que llevar la misma
@@ -123,6 +124,15 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff
 function limpia(id,c){const o={},x=c&&typeof c==='object'?c:{},si=(k,T)=>{if(typeof x[k]==='string'&&Object.hasOwn(T,x[k]))o[k]=x[k];};si('skin',{...SKINS,...CAMOS});si('optic',OPTICS);si('charm',CHARMS);for(const k in PARTS)si(k,PARTS[k]);si('esp',ESP[id]||{});return o;}
 function viste(R,m){if(!Object.hasOwn(WEAPONS,m.id))return;const c=limpia(m.id,m.c);R.wid=m.id;R.st=stats(m.id,c,net.val);R.ch.setGun(makeWeapon(m.id,c,true));R.ef=Object.hasOwn(EFECTOS,m.ef)?m.ef:'nada';}
 const RET=.045;
+// racha del otro jugador: lo que se lee si es tu compañero y si es tu rival
+const AVISOS={
+  radar:['tiene el radar activo','El rival tiene el radar activo'],
+  mortero:['ha pedido un mortero','¡Mortero enemigo! Muévete'],
+  blindaje:['tiene blindaje','El rival tiene blindaje'],
+  torreta:['ha puesto una torreta','¡Torreta enemiga!'],
+  dron:['tiene un dron','¡Dron enemigo!'],
+  supernova:['ha lanzado una supernova','¡SUPERNOVA ENEMIGA en 5 segundos!']
+};
 export const D={
   rival(g){const R={rem:true,name:net.rival?.nom||'Rival',bi:0,wid:'aether',pos:V(0,-30,0),vel:V(),yaw:0,pitch:0,r:.36,h:1.8,hp:100,max:100,team:-1,st:stats('aether',{},net.val),ch:new Character('nomad'),sn:[],off:Infinity,ret:RET,ef:'nada',dmgBy:new Map(),hist:[],sd:0};R.ch.setGun(makeWeapon('aether',{},true));if(net.w)viste(R,net.w);return R;},
   // los dos nacen en puntas opuestas del mapa, sorteadas con el mismo numero
@@ -135,7 +145,7 @@ export const D={
   estalla(g,n){net.manda({t:'x',i:(n.by||g.p).ni,n:n.id,r:n.r,p:A3(n.p)});},
   dano(g,e,q,by,head,from,s,b){net.manda({t:'d',i:e.ni,u:by.ni,q:+q.toFixed(1),h:head?1:0,o:A3(from),n:s.name,w:s.id,b:b||undefined});},
   muerto(g,e,by,head,from,s){net.manda({t:'m',i:e.ni,u:(by||e).ni,h:head?1:0,o:A3(from),n:s.name,w:s.id,b:e.falta||undefined});},
-  racha(k){net.manda({t:'k',k});},
+  racha(k,p){net.manda({t:'k',k,p:p?A3(p):undefined});},
   fin(g){net.manda({t:'z',l:g.ents.map(e=>[e.ni,e.k,e.d,e.hs]),sc:g.scores});},
   // ---------- recibir ----------
   e(g,R,m){const p=F3(m.p),v=F3(m.v);if(!p||!v||!Number.isFinite(m.a))return;const t=performance.now()/1000,a=m.a/1000,d=t-a;R.off=d<R.off?d:lerp(R.off,d,.004);
@@ -152,7 +162,13 @@ export const D={
     if(e.player&&g.z&&by.jefe&&!(e.prot>0))Z.empuje(e,by,s.name);
     g.miem=[1,2,4,8].includes(m.b)?m.b:0;g.damage(e,clamp(num(m.q),0,e.player?999:1e6),by,!!m.h,o,s,true);},
   m(g,R,m){const o=F3(m.o),e=de(g,m.i),by=de(g,m.u)||e;if(!o||!e?.alive||!(e.rem||e.aj))return;e.tm=performance.now()/1000;if(e.z&&m.b)Mu.corta(g,e,m.b|0);const s=m.w&&Object.hasOwn(WEAPONS,m.w)?m.w:undefined;if(by===g.p){g.ui.hit(!!m.h,true);sfx.hit(!!m.h);}g.kill(e,by,!!m.h,o,{name:String(m.n||'').slice(0,40),id:s,snd:s&&WEAPONS[s].snd,muro:by===g.p&&performance.now()-(e.muro||0)<1500});},
-  k(g,R,m){sfx.beep(false);if(net.juntos)return g.ui.toast(R.name+(m.k==='mortero'?' ha pedido un mortero':m.k==='blindaje'?' ha activado el blindaje':' tiene el radar activo'));g.ui.toast(m.k==='blindaje'?'El rival ha activado el blindaje':m.k==='mortero'?'¡Mortero enemigo! Muévete':'El rival tiene el radar activo');},
+  k(g,R,m){
+    if(!Object.hasOwn(AVISOS,m.k))return;
+    const [yo,el]=AVISOS[m.k];
+    sfx.beep(false);
+    g.ui.toast(net.juntos?R.name+' '+yo:el);
+    Ra.ajena(g,R,m.k,F3(m.p));
+  },
   z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.l))return;for(const q of m.l){const e=Array.isArray(q)&&de(g,q[0]);if(e){e.k=q[1]|0;e.d=q[2]|0;e.hs=q[3]|0;}}if(Array.isArray(m.sc))g.scores=m.sc.slice(0,2).map(x=>x|0);g.finish();},
   // ---------- mover al rival en pantalla: se le pinta unas centesimas atras para que vaya suave ----------
   mueve(g,e,dt){if(!e.alive){e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});return;}
