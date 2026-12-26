@@ -6,6 +6,7 @@ import {EFECTOS} from './fx.js';
 import {Character} from './character.js';
 import {S,save} from './save.js';
 import {MAPS,ZOM} from './maps.js';
+import {TIPOS,mapasPara} from './modos.js';
 import {Z} from './zombis.js';
 import {sfx} from './audio.js';
 import {Co,de} from './coop.js';
@@ -19,10 +20,10 @@ export const VERSION=typeof __VERSION__==='undefined'?'dev':__VERSION__;
 export const FUERA=location.protocol.startsWith('http');
 export const CAMPOS=MAPS.slice(0,ZOM).map((m,i)=>[i,m]).filter(([,m])=>!m.gente);
 // que se puede jugar entre dos, y en que mapas
-export const MODOS={zom:'Zombis',tdm:'Equipos contra bots',ffa:'Todos contra todos',duelo:'1 contra 1'};
-export const mapasDe=k=>k==='duelo'?CAMPOS:MAPS.slice(0,ZOM+1).map((m,i)=>[i,m]).filter(([,m])=>m.mode===k);
+export const MODOS={zom:'Zombis',tdm:'Equipos contra bots',dom:TIPOS.dom.n,sd:TIPOS.sd.n,ctf:TIPOS.ctf.n,ffa:'Todos contra todos',duelo:'1 contra 1'};
+export const mapasDe=k=>k==='duelo'?CAMPOS:k==='zom'?[[ZOM,MAPS[ZOM]]]:mapasPara(k);
 export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff:1,map:ZOM,lim:0,min:5,justo:true,val:false},ws:null,ms:0,app:null,
-  get sala(){return this.estado==='sala'||this.estado==='juego';},get on(){return this.estado==='juego';},get justo(){return this.sala&&!!this.op.justo&&this.op.modo!=='zom';},get val(){return!!this.op.val&&this.op.modo!=='zom';},get juntos(){return this.op.modo==='zom'||this.op.modo==='tdm';},
+  get sala(){return this.estado==='sala'||this.estado==='juego';},get on(){return this.estado==='juego';},get justo(){return this.sala&&!!this.op.justo&&this.op.modo!=='zom';},get val(){return!!this.op.val&&this.op.modo!=='zom';},get juntos(){return!['ffa','duelo'].includes(this.op.modo);},
   ctl(o){if(this.ws?.readyState===1)this.ws.send(JSON.stringify(o));},
   // lo que pasa en un mismo instante sale junto en un solo mensaje
   manda(o){if(this.ws?.readyState!==1||!this.rival)return;if(!this.cola){this.cola=[];queueMicrotask(()=>{const c=this.cola;this.cola=null;if(this.ws?.readyState===1)this.ws.send(JSON.stringify(c));});}this.cola.push(o);},
@@ -139,19 +140,19 @@ export const D={
   nace(g){const a=net.sm%628/100,s=net.host?1:-1,dx=Math.cos(a)*s,dz=Math.sin(a)*s;let b=null,m=-1e9;for(const n of g.w.nodes){if(Math.abs(n.y)>.6)continue;const v=n.x*dx+n.z*dz-Math.abs(n.x*dz-n.z*dx)*.15;if(v>m){m=v;b=n;}}return b;},
   // ---------- enviar ----------
   estado(g,dt){net.ac=(net.ac||0)+dt;net.pt=(net.pt||0)-dt;if(net.pt<0){net.pt=1;net.manda({t:'p',a:performance.now()});}if(net.ac<.0125)return;net.ac=0;const p=g.p,r=x=>+x.toFixed(3);
-    net.manda({t:'e',a:r(performance.now()),p:A3(p.pos),v:A3(p.vel),y:r(p.yaw),i:r(p.pitch),f:(p.alive?1:0)|(p.ground?2:0)|(p.crouch?4:0)|(p.sprint?8:0)|(p.prot>0?16:0)|(p.over>0?32:0)|(p.qm>0?64:0)|(p.caido?128:0)|(g.z?.rev>0?256:0),r:p.reload?r(1-p.reload):0,h:r(p.h),l:Math.ceil(p.hp),m:p.max,...(net.host?{tm:r(g.time)}:{})});},
+    net.manda({t:'e',a:r(performance.now()),p:A3(p.pos),v:A3(p.vel),y:r(p.yaw),i:r(p.pitch),f:(p.alive?1:0)|(p.ground?2:0)|(p.crouch?4:0)|(p.sprint?8:0)|(p.prot>0?16:0)|(p.over>0?32:0)|(p.qm>0?64:0)|(p.caido?128:0)|(g.z?.rev>0?256:0)|(g.o&&g.keys.KeyF?512:0),r:p.reload?r(1-p.reload):0,h:r(p.h),l:Math.ceil(p.hp),m:p.max,...(net.host?{tm:r(g.time)}:{})});},
   disparo(g,o,ds,over,by=g.p){net.manda({t:'f',i:by.ni,o:A3(o),d:ds.map(d=>[+d.x.toFixed(4),+d.y.toFixed(4),+d.z.toFixed(4)]),v:over?1:0});},
   lanza(g,n){n.id=net.nid=(net.nid||0)+1;net.manda({t:'g',i:n.by.ni,n:n.id,r:n.r||0,p:A3(n.p),v:A3(n.v)});},
   estalla(g,n){net.manda({t:'x',i:(n.by||g.p).ni,n:n.id,r:n.r,p:A3(n.p)});},
   dano(g,e,q,by,head,from,s,b){net.manda({t:'d',i:e.ni,u:by.ni,q:+q.toFixed(1),h:head?1:0,o:A3(from),n:s.name,w:s.id,b:b||undefined});},
   muerto(g,e,by,head,from,s){net.manda({t:'m',i:e.ni,u:(by||e).ni,h:head?1:0,o:A3(from),n:s.name,w:s.id,b:e.falta||undefined});},
   racha(k,p){net.manda({t:'k',k,p:p?A3(p):undefined});},
-  fin(g){net.manda({t:'z',l:g.ents.map(e=>[e.ni,e.k,e.d,e.hs]),sc:g.scores});},
+  fin(g){net.manda({t:'z',l:g.ents.map(e=>[e.ni,e.k,e.d,e.hs,e.ob|0]),sc:g.scores});},
   // ---------- recibir ----------
   e(g,R,m){const p=F3(m.p),v=F3(m.v);if(!p||!v||!Number.isFinite(m.a))return;const t=performance.now()/1000,a=m.a/1000,d=t-a;R.off=d<R.off?d:lerp(R.off,d,.004);
     const viv=!!(m.f&1);if(viv&&!R.alive&&(g.esp||g.state==='count'||t-(R.tm||0)>.5)){R.alive=true;R.sn.length=0;R.pos.copy(p);R.qm=0;R.ch.root.visible=true;}
     const u=R.sn[R.sn.length-1];if(u&&u.p.distanceTo(p)>4)R.sn.length=0;R.sn.push({a,p,v,y:num(m.y),i:clamp(num(m.i),-1.5,1.5),h:clamp(num(m.h,1.8),1,1.9),f:m.f|0,r:clamp(num(m.r),0,1)});if(R.sn.length>40)R.sn.shift();
-    if(R.alive){R.hp=clamp(num(m.l,100),1,200);R.max=clamp(num(m.m,100),1,200);}R.prot=m.f&16?1:0;R.over=m.f&32?1:0;R.caido=!!(m.f&128);R.salva=!!(m.f&256);if(!net.host&&Number.isFinite(m.tm)&&Math.abs(m.tm-g.time)>.15)g.time=m.tm;},
+    if(R.alive){R.hp=clamp(num(m.l,100),1,200);R.max=clamp(num(m.m,100),1,200);}R.prot=m.f&16?1:0;R.over=m.f&32?1:0;R.caido=!!(m.f&128);R.salva=!!(m.f&256);R.usaF=!!(m.f&512);if(!net.host&&Number.isFinite(m.tm)&&Math.abs(m.tm-g.time)>.15)g.time=m.tm;},
   f(g,R,m){R=de(g,m.i)||R;const o=F3(m.o);if(!o||!Array.isArray(m.d)||!R.alive)return;const s=R.st,mz=g.muzW(R);m.d.slice(0,16).forEach((q,i)=>{const d=F3(q);if(d&&d.lengthSq()>.5)g.shoot(R,o,d.normalize(),s,mz,i<4,!!m.v);});
     if(s.llama)sfx.llama(mz);else if(s.virote)sfx.cuerda(mz);else sfx.shot(s.snd,mz,s.sup);if(!s.virote&&!s.llama)g.fx.flash(mz,s.arc,s.sup?.4:1);R.ch.kick=1;if(!s.sup)R.loud=g.t;},
   g(g,R,m){R=de(g,m.i)||R;const p=F3(m.p),v=F3(m.v);if(!p||!v)return;const r=m.r===1||m.r===2||m.r===3?m.r:0,o=r===3?filoModel():r===1?rocketModel():r===2?viroteModel():fragModel();o.position.copy(p);if(r)o.lookAt(V().copy(p).sub(v));else sfx.click(3600,.6,p);g.w.scene.add(o);const mano=r===3&&R.ch?.gun?g.muzW(R).sub(p):null;if(mano)R.ch.tiro=.74;g.nades.push({m:o,p,v,by:R,mano:mano&&mano.length()<1.5?mano:null,t:r===3?3:r?5:2.4,r:r||undefined,id:m.n,s:r?R.st:{dmg:150,name:'Granada'}});},
@@ -169,7 +170,7 @@ export const D={
     g.ui.toast(net.juntos?R.name+' '+yo:el);
     Ra.ajena(g,R,m.k,F3(m.p));
   },
-  z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.l))return;for(const q of m.l){const e=Array.isArray(q)&&de(g,q[0]);if(e){e.k=q[1]|0;e.d=q[2]|0;e.hs=q[3]|0;}}if(Array.isArray(m.sc))g.scores=m.sc.slice(0,2).map(x=>x|0);g.finish();},
+  z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.l))return;for(const q of m.l){const e=Array.isArray(q)&&de(g,q[0]);if(e){e.k=q[1]|0;e.d=q[2]|0;e.hs=q[3]|0;e.ob=q[4]|0;}}if(Array.isArray(m.sc))g.scores=m.sc.slice(0,2).map(x=>x|0);g.finish();},
   // ---------- mover al rival en pantalla: se le pinta unas centesimas atras para que vaya suave ----------
   mueve(g,e,dt){if(!e.alive){e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});return;}
     const L=e.sn;if(!L.length)return;const u=L[L.length-1],now=performance.now()/1000-e.off;if(now-e.ret>u.a)e.ret=Math.min(.14,e.ret+dt*.35);else e.ret=Math.max(RET,e.ret-dt*.004);const t=now-e.ret;let i=L.length-1;while(i>0&&L[i].a>t)i--;const a=L[i],b=L[i+1];
