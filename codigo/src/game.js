@@ -9,7 +9,7 @@ import {flashTex} from './fx.js';
 import {glowTex} from './textures.js';
 import {sfx,listener} from './audio.js';
 import {S,save,cfg,mio} from './save.js';
-import {Z} from './zombis.js';
+import {Z,reserva} from './zombis.js';
 import {U} from './duelobot.js';
 import {C} from './campo.js';
 import {Ra} from './rachas.js';
@@ -67,9 +67,9 @@ export class Game{
     if(e.player){if(this.z)Z.nace(this);e.eye=1.62;e.stepUp=0;e.nades=this.gear('granadas4')?4:2;e.ads=0;e.melee=0;e.toss=0;e.thr=0;e.nq=0;e.cohetes=COHETES;e.runT=0;e.slide=0;e.rec.set(0,0,0);e.si=e.rv=e.rh=e.rhT=0;this.ammo(true);if(e.slot===2&&!first){e.slot=e.ant||0;this.equip();}this.setThird(this.third);this.ui.spawned();}else{e.cub=null;e.cuT=0;e.ammo=e.st.mag;e.next=this.t+rand(.2);}}
   // lo que hay en cada hueco: 0 y 1 las armas, 2 el cuchillo
   en(i){return i===2?'cuchillo':this.eq()[i];}
-  ammo(){const p=this.p;p.am=this.eq().map(id=>({n:this.est(id).mag}));if(!this.z)p.am[2]={n:1};}
+  ammo(){const p=this.p;p.am=this.eq().map(id=>{const s=this.est(id);return{n:s.mag,r:this.z?reserva(s):0};});if(!this.z)p.am[2]={n:1};}
   // monta el arma equipada en las manos
-  equip(refill){const p=this.p;if(p.slot===2&&this.z)p.slot=0;const id=this.en(p.slot);p.id=id;p.cu=null;p.st=this.est(id);if(refill||!p.am[p.slot])this.ammo();p.am.forEach((a,i)=>{const m=this.est(this.en(i)).mag;if(a.n>m)a.n=m;});
+  equip(refill){const p=this.p;if(p.slot===2&&this.z)p.slot=0;const id=this.en(p.slot);p.id=id;p.cu=null;p.st=this.est(id);if(refill||!p.am[p.slot])this.ammo();p.am.forEach((a,i)=>{const m=this.est(this.en(i)).mag;if(a.n>m){if(this.z)a.r+=a.n-m;a.n=m;}});
     if(this.gun)this.hold.remove(this.gun);this.gun=makeWeapon(id,this.cf(id));this.hold.add(this.gun);p.ch.setGun(makeWeapon(id,this.cf(id),true));p.reload=0;p.draw=1;this.tacto.limpia();p.cool=Math.max(p.cool,.05);p.gir=0;this.charmV=V();this.charmA=V();sfx.click(1900,.35);this.ui.weapon(p);if(this.net)net.arma();}
   swap(i){if(this.killcam.clip)return;const p=this.p;if(i===p.slot||!p.alive)return;if(i===2&&this.z){this.ui.toast('En zombis corres con Mayúsculas y golpeas con la V');return;}if(!this.en(i))return;if(p.slot<2)p.ant=p.slot;p.slot=i;this.equip();}
   setThird(b){this.third=b;}
@@ -115,7 +115,7 @@ export class Game{
     // arma
     p.cool-=dt;p.draw=Math.max(0,p.draw-dt/(p.st.v?p.st.v.eq/.85*(this.gear('manos')?.7:1):this.gear('manos')?.28:.4));p.spread=damp(p.spread,0,7,dt);if(p.over>0){p.over-=dt;if(p.over<=0)p.charge=0;}if(p.st.giro){const w=live&&(K.M1||K.M2)&&!p.reload;p.gir=clamp((p.gir||0)+(w?dt*p.st.giro/.65:-dt/1.1),0,1);}
     const am=p.am[p.slot];
-    if(p.reload>0){p.reload-=dt/p.st.rel;const f=1-p.reload;for(const[a,fr]of[[.2,1500],[.55,2300],[.72,1300],[.86,2900]])if(f>=a&&p.rs<a){p.rs=a;sfx.click(fr,.55);}if(p.reload<=0){p.reload=0;am.n=p.st.mag;this.ui.ammo(p);}}
+    if(p.reload>0){p.reload-=dt/p.st.rel;const f=1-p.reload;for(const[a,fr]of[[.2,1500],[.55,2300],[.72,1300],[.86,2900]])if(f>=a&&p.rs<a){p.rs=a;sfx.click(fr,.55);}if(p.reload<=0){p.reload=0;if(this.z&&!p.st.rocket)Z.mete(am,p.st);else am.n=p.st.mag;this.ui.ammo(p);}}
     if(p.nq>0){p.nq-=dt;this.throwNade();}
     if(p.melee>0){
       const antes=p.melee;
@@ -141,7 +141,7 @@ export class Game{
   }
   tpCam(c,d){FW.set(0,0,-1).applyQuaternion(c.quaternion);RT.set(1,0,0).applyQuaternion(c.quaternion);const o=v0.copy(c.position).addScaledVector(UP,.12),t=v1.copy(o).addScaledVector(RT,.55).addScaledVector(FW,-d),D=v2.copy(t).sub(o),L=D.length();D.divideScalar(L);const h=this.w.ray(o.x,o.y,o.z,D.x,D.y,D.z,L+.2);c.position.copy(o).addScaledVector(D,Math.min(L,h-.2));}
   deathCam(dt){const p=this.p,c=this.cam;p.dt+=dt;const a=p.dyc+p.dt*.25,k=p.killer;const o=v0.set(p.pos.x,p.pos.y+.9,p.pos.z),d=v1.set(Math.sin(a)*3,1.5,Math.cos(a)*3),L=d.length();d.divideScalar(L);const h=this.w.ray(o.x,o.y,o.z,d.x,d.y,d.z,L+.2);v2.copy(o).addScaledVector(d,Math.max(.4,Math.min(L,h-.2)));if(p.dt<dt*1.5)c.position.copy(v2);c.position.lerp(v2,1-Math.exp(-8*dt));if(k&&k!==p&&p.dt>1.6&&k.pos){p.lk=(p.lk||V().copy(o));p.lk.lerp(v2.set(k.pos.x,k.pos.y+1.2,k.pos.z),1-Math.exp(-4*dt));c.lookAt(p.lk);}else{p.lk=null;c.lookAt(o.x,o.y-.4,o.z);}c.fov=70;c.updateProjectionMatrix();c.updateMatrixWorld();listener(c.position,c.rotation.y,this.w);this.scoped=false;}
-  doReload(){const p=this.p,a=p.am[p.slot];if(p.reload||a.n>=p.st.mag||p.draw>.3)return;if(p.st.rocket&&p.cohetes<=0){if(this.t-(p.avC??-9)>1.5){p.avC=this.t;this.ui.toast(''+(this.z?'Sin cohetes · se reponen en cada ronda':'Sin cohetes · se reponen al reaparecer')+'');}return;}p.reload=1;p.rs=0;}
+  doReload(){const p=this.p,a=p.am[p.slot];if(p.reload||a.n>=p.st.mag||p.draw>.3)return;if(p.st.rocket&&p.cohetes<=0){if(this.t-(p.avC??-9)>1.5){p.avC=this.t;this.ui.toast(''+(this.z?'Sin cohetes · se reponen en cada ronda':'Sin cohetes · se reponen al reaparecer')+'');}return;}if(this.z&&!p.st.rocket&&!(a.r>0)){if(!a.n&&this.t-(p.avC??-9)>1.5){p.avC=this.t;this.ui.toast('Sin munición · cómprala o cambia de arma');}return;}p.reload=1;p.rs=0;}
   dirFrom(yaw,pitch,sp,o){const a=rand(PI*2),r=Math.sqrt(Math.random())*sp;return o.set(0,0,-1).applyAxisAngle(v2.set(1,0,0),pitch+Math.sin(a)*r).applyAxisAngle(UP,yaw+Math.cos(a)*r);}
   // dispersion real del jugador ahora mismo (radianes). La mira en pantalla usa este mismo numero
   vmax(){const s=this.p.st;return 6.75*(s.v?s.v.run*s.k.mv:s.mv*.8);}
