@@ -217,13 +217,27 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #arm .cerrada b {color:var(--mu);font-weight:400}
 #arm .li .eqd,#arm .it .ok {color:var(--hielo)}
 #arm .li .pr,#arm .it .pr {display:inline;border:0;color:var(--oro);font-variant-numeric:tabular-nums}
-#arm .ce {display:flex;flex-direction:column;min-width:0;padding:22px 28px;pointer-events:none}
+#arm .ce {display:flex;flex-direction:column;min-width:0;min-height:0;padding:22px 28px;pointer-events:none}
 #arm .ce h1 {font-size:clamp(2.400rem,4.500vw,4rem)}
-#arm .ce p {margin-top:4px;color:var(--mu)}
-#arm .ft {display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;margin-top:auto;pointer-events:auto}
-#arm .sts {display:grid;grid-template-columns:auto minmax(110px,210px);gap:7px 16px;align-items:center;width:max-content;max-width:100%}
-#arm .sts span {color:var(--mu)}
-#arm .sts b {font-weight:600}
+#arm .ce>p {margin-top:4px;color:var(--mu)}
+#arm .visor {flex:1;min-height:110px;touch-action:none;pointer-events:auto;cursor:grab}
+#arm .visor:active {cursor:grabbing}
+#arm .giro {display:flex;justify-content:center;align-items:center;gap:12px;margin:4px 0 14px;font-size:.9rem;color:var(--mu)}
+#arm .giro button {padding:6px;pointer-events:auto;color:var(--tx);text-decoration:underline;text-decoration-color:var(--laton);text-underline-offset:4px}
+#arm .giro button:hover {color:var(--laton2)}
+#arm .datos {padding-top:14px;border-top:1px solid var(--linea)}
+#arm .datos>small {display:block;margin-bottom:10px;font-size:.9rem;color:var(--mu)}
+#arm .medidas {display:grid;grid-template-columns:repeat(3,1fr);gap:12px 24px;font-variant-numeric:tabular-nums}
+#arm .medidas>div {display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;align-items:baseline}
+#arm .medidas span {color:var(--mu)}
+#arm .medidas b {font-weight:600}
+#arm .medidas .bar {grid-column:1/-1;height:4px}
+#arm .medidas small {font-size:.9rem;font-weight:600}
+#arm .medidas .ok {color:#7fdc9a}
+#arm .medidas .peor {color:var(--rojo)}
+#arm .datos p {margin-top:12px;font-size:.95rem;color:var(--mu)}
+#arm .ft {margin-top:16px;pointer-events:auto}
+#arm .ft>.big {width:100%}
 .big {min-height:56px;padding:0 32px;font:700 1.400rem/1.1 var(--tit)}
 .big:disabled {font:600 1rem var(--ui);padding:0 20px}
 #arm .cu .lados {margin:-6px 0 14px}
@@ -411,8 +425,12 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
   #menu {grid-template-columns:minmax(210px,260px) minmax(0,1fr)}
   #menu .der {grid-column:2;justify-self:end;width:min(430px,100%)}
 }
-@media (max-width:1250px) {
-  #arm .ft {grid-template-columns:1fr;justify-items:start}
+@media (max-height:760px),(max-width:1000px) {
+  #arm .ce {padding:12px 18px;overflow:auto;pointer-events:auto}
+  #arm .ce h1 {font-size:2.200rem}
+  #arm .medidas {gap:8px 18px}
+  #arm .giro {margin:2px 0 6px}
+  #arm .ft {margin-top:10px}
 }
 @media (max-height:760px) {
   #menu nav {margin-top:14px}
@@ -443,7 +461,9 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
   #arm .x {margin-left:8px}
   #arm .li {grid-row:2/4;padding:8px}
   #arm .cu {grid-column:2;grid-row:3;padding:8px}
-  #arm .ce {padding:10px;overflow:auto;pointer-events:auto}
+  #arm .ce {padding:10px}
+  #arm .visor {flex:none;height:22vh}
+  #arm .medidas {grid-template-columns:repeat(2,1fr)}
   #arm .gear {grid-row:2/4;padding:18px}
   #arm .eqp {grid-template-columns:1fr}
   #arm .wp {grid-template-columns:minmax(0,1fr) auto}
