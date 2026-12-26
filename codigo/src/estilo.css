@@ -410,6 +410,7 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #killcam div {position:absolute;left:50%;top:14px;transform:translateX(-50%);display:grid;padding:6px 22px 8px;text-align:center;background:#0b101ee6;border-radius:var(--r)}
 #killcam strong {font:700 1.600rem/1.1 var(--tit)}
 #killcam span {color:var(--mu)}
+#killcam small {position:absolute;right:24px;bottom:16px}
 #hud.replay>:not(#killcam) {visibility:hidden}
 
 /* zombis */
