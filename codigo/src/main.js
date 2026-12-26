@@ -87,7 +87,7 @@ function drawGame(){
   const clip=game.killcam.clip;
   R.toneMappingExposure=app.def.exp;
   R.clear();
-  fx.root.visible=!clip||clip.played;
+  fx.root.visible=!clip||clip.played||clip.final;
   R.render(world.scene,game.cam);
   fx.root.visible=true;
   if(!clip&&game.vmShow&&game.p.alive){
@@ -120,7 +120,7 @@ let ready=false;
 function loop(now){requestAnimationFrame(loop);const ms=now-last;last=now;if(!ready||!$('#load').classList.contains('off'))return;const dt=clamp(ms/1000,.001,.05);R.info.reset();
   if(app.running&&(!paused||game.net)){if(!app.test){if(!net.reconectando)tick(dt);if(ui.cur==='arm')drawStudio(dt);else drawGame();}dyn(ms);fpsT+=ms;fpsN++;if(fpsT>500){$('#fps').textContent=Math.round(fpsN*1000/fpsT)+' fps · '+Math.round(R.getPixelRatio()/Math.min(devicePixelRatio,1.5)*100)+' %'+(game.net?' · red '+net.ms+' ms':'');fpsT=fpsN=0;}}
   else if(ui.cur==='arm'||!app.running)drawStudio(dt);}
-function tick(dt){const d=dt*(game.slow||1);game.slow=game.state==='end'?Math.max(.12,game.slow-dt*.05):1;game.update(d);world.wx.material.uniforms.T.value=game.t;world.wx.material.uniforms.cam.value.copy(game.cam.position);ui.frame(dt);}
+function tick(dt){const d=dt*(game.slow||1);game.slow=game.state==='end'&&!game.killcam.clip?Math.max(.12,game.slow-dt*.05):1;game.update(d);world.wx.material.uniforms.T.value=game.t;world.wx.material.uniforms.cam.value.copy(game.cam.position);ui.frame(dt);}
 (async()=>{setLoad('Mezclando texturas',.1);loading(true);await Promise.all(['600 20px "Saira Condensed"','700 20px "Saira Condensed"','400 20px Saira','600 20px Saira'].map(f=>document.fonts.load(f))).catch(()=>{});await wait();initNoise();vol.v=S.set.vol;setLoad('Forjando la Aether',.4);await wait();fx=new FX();studio=makeStudio();ui=new UI(app);game=new Game(R,fx,ui);app.game=game;size();await wait();setLoad('Montando la armería',.7);thumbs();menuGun();await wait();net.app=app;ui.menu();drawStudio(.016);ready=true;setLoad('Listo',1);await wait();loading(false);if(FUERA)ui.duelo();else net.conecta();})().catch(e=>{setLoad('No ha podido arrancar: '+e.message,0);console.error(e);});
 setInterval(()=>{if(app.running&&!paused&&!document.hidden)vigila();},500);
 requestAnimationFrame(loop);

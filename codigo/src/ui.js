@@ -242,13 +242,13 @@ export class UI{
     if(!tdm)return f(R);const q=[...R].sort((a,b)=>b.k-a.k);return`<div class="dos">${[0,1].map(t=>`<section class="t${t}"><h3>${t?'Rivales':'Tu equipo'}</h3>${f(q.filter(e=>e.team===t))}</section>`).join('')}</div>`;}
   // pantalla final comun: resultado, marcador, premio, tabla y botones
   fin({win,t,sc,p,tabla,pie='',acts}){document.exitPointerLock?.();this.show('end');const e=$('#end');e.className='scr '+(win>0?'w':win<0?'l':'');e.innerHTML=`<div class="fin"><h1>${t||(win>0?'Victoria':win<0?'Derrota':'Empate')}</h1>${sc?`<div class="marca"><span>${sc[0]}</span><b>${sc[1]}</b><i></i><b>${sc[2]}</b><span>${sc[3]}</span></div>`:''}<p>${p}</p>${tabla}${pie?`<p>${pie}</p>`:''}<div class="acts">${acts}<button data-a="arm">Armería</button><button class="sal" data-a="quit">Salir al menú</button></div></div>`;}
-  end({win,rank,bonus,scores,mode}){const g=this.g,premio=`Premio: <b class="gold">+${$$(bonus)}</b>`,vale=()=>this.app.running&&this.g===g&&g.state==='end';
+  end({win,rank,bonus,scores,mode,ya}){const g=this.g,premio=`Premio: <b class="gold">+${$$(bonus)}</b>`,vale=()=>this.app.running&&this.g===g&&g.state==='end';
     if(g.net)return void setTimeout(()=>{if(!vale()||!net.on)return;const eq=mode==='tdm',M=mapasDe(mode),i=M.findIndex(([q])=>q===net.op.map),n=M[(i+1)%M.length],r=esc(g.riv.name);
-      this.fin({win,sc:eq?['Tu equipo',scores[0],scores[1],'Rivales']:['Tú',g.p.k,g.riv.k,r],p:premio,tabla:this.table(rank,eq),pie:net.host?'':`Esperando a que ${r} elija la siguiente…`,acts:net.host?`<button class="p" data-a="dmas" data-v="${net.op.map}">Revancha</button><button data-a="dmas" data-v="${n[0]}">Siguiente mapa: ${n[1].name}</button><button data-a="dsala">Cambiar reglas</button>`:''});},1900);
+      this.fin({win,sc:eq?['Tu equipo',scores[0],scores[1],'Rivales']:['Tú',g.p.k,g.riv.k,r],p:premio,tabla:this.table(rank,eq),pie:net.host?'':`Esperando a que ${r} elija la siguiente…`,acts:net.host?`<button class="p" data-a="dmas" data-v="${net.op.map}">Revancha</button><button data-a="dmas" data-v="${n[0]}">Siguiente mapa: ${n[1].name}</button><button data-a="dsala">Cambiar reglas</button>`:''});},ya?0:1900);
     if(mode==='uno')return void setTimeout(()=>{if(!vale())return;const q=uno().r[S.set.diff];
-      this.fin({win,sc:['Tú',scores[0],scores[1],esc(g.uno.b.name)],p:premio,tabla:this.table(rank),pie:`En ${DIFF[S.set.diff].n} llevas ${q.g} ${q.g===1?'ganado':'ganados'} y ${q.p} ${q.p===1?'perdido':'perdidos'}.`,acts:'<button class="p" data-a="ugo">Revancha</button><button data-a="uno">Cambiar reglas</button>'});},1500);
+      this.fin({win,sc:['Tú',scores[0],scores[1],esc(g.uno.b.name)],p:premio,tabla:this.table(rank),pie:`En ${DIFF[S.set.diff].n} llevas ${q.g} ${q.g===1?'ganado':'ganados'} y ${q.p} ${q.p===1?'perdido':'perdidos'}.`,acts:'<button class="p" data-a="ugo">Revancha</button><button data-a="uno">Cambiar reglas</button>'});},ya?0:1500);
     const n=MAPS[(this.app.mi+1)%ZOM],eq=mode==='tdm';setTimeout(()=>{if(!vale())return;
-      this.fin({win,sc:eq?['Tu equipo',scores[0],scores[1],'Rivales']:null,p:(eq?'':`Has quedado en el puesto <b>${rank.indexOf(g.p)+1}</b> de ${rank.length}. `)+premio,tabla:this.table(rank,eq),pie:`Siguiente mapa: ${n.name}, ${modeN[n.mode].toLowerCase()}.`,acts:'<button class="p" data-a="next">Siguiente partida</button>'});},1900);}
+      this.fin({win,sc:eq?['Tu equipo',scores[0],scores[1],'Rivales']:null,p:(eq?'':`Has quedado en el puesto <b>${rank.indexOf(g.p)+1}</b> de ${rank.length}. `)+premio,tabla:this.table(rank,eq),pie:`Siguiente mapa: ${n.name}, ${modeN[n.mode].toLowerCase()}.`,acts:'<button class="p" data-a="next">Siguiente partida</button>'});},ya?0:1900);}
   // ---------- zombis ----------
   ronda(r,j){const c=$('#cd');c.innerHTML=`${j?'Viene El Coloso':'Ronda'}<b>${r}</b>`;clearTimeout(this.rt);this.rt=setTimeout(()=>{if(this.g?.state!=='count')c.innerHTML='';},2300);}
   endZ(r){setTimeout(()=>{if(!this.app.running||this.g.state!=='end')return;const c=(n,v)=>`<div><dt>${n}</dt><dd>${v}</dd></div>`;
@@ -264,6 +264,7 @@ export class UI{
     hud.classList.toggle('replay',!!clip);
     panel.hidden=!clip;
     if(clip)panel.querySelector('span').textContent=clip.weapon;
+    panel.querySelector('small').hidden=!clip?.final;
   }
   frame(dt){const g=this.g;if(!g||this.cur!==null)return;const clip=g.killcam.clip;this.replay(clip);if(clip)return;const p=g.p,C=this.c,set=(k,v,f)=>{if(C[k]!==v){C[k]=v;f(v);}};
     if(g.z)this.zom(g,set);else if(g.campo)this.hudCampo(g,set);else set('t',mmss(g.uno?g.uno.t:g.time),v=>$('#tm b').textContent=v);
