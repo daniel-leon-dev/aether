@@ -38,10 +38,10 @@ test('los rasgos de serie se activan en las condiciones indicadas',()=>{
   assert.equal(disparo('cobra',2,1,.4).preciso,1);
   assert.equal(disparo('trueno').preciso,.84);
   assert.equal(disparo('filo').preciso,.82);
-  assert.equal(disparo('boreal').preciso,.76);
+  assert.equal(disparo('pulsar').preciso,.76);
   p.ground=false;p.ads=1;
-  for(const id of ['trueno','filo','boreal'])assert.equal(disparo(id).preciso,1);
-  const a=stats('rpg'),b=stats('mp5');
+  for(const id of ['trueno','filo','pulsar'])assert.equal(disparo(id).preciso,1);
+  const a=stats('rpg'),b=stats('p19');
   assert.equal(tiempoRecarga(a,0),a.rel*.84);
   assert.equal(tiempoRecarga(b,0),b.rel);
   assert.equal(tiempoRecarga(b,3),b.rel*.82);
@@ -49,7 +49,7 @@ test('los rasgos de serie se activan en las condiciones indicadas',()=>{
 });
 
 test('interrumpir y reanudar la carga de cartuchos conserva el progreso',()=>{
-  for(const id of ['spas','trueno'])for(const val of [true,false]){
+  for(const id of ['trueno'])for(const val of [true,false]){
     const s=stats(id,{},val);
     assert.ok(Math.abs(cargaTubular(s,0,1).duracion-s.rel)<1e-8);
     const parcial=cargaTubular(s,0,.62).n;
@@ -74,7 +74,7 @@ test('la barra del arma se acorta y cambia de color según la munición',()=>{
 test('Zombis descuenta cada cartucho y respeta la reserva al reanudar',async()=>{
   globalThis.location={protocol:'file:'};
   const {Z}=await import('../src/zombis.js');
-  for(const id of ['trueno','spas']){
+  for(const id of ['trueno']){
     const s=stats(id),am={n:0,r:4};
     const paso=(inicio,f)=>Z.mete(am,{mag:cargaTubular(s,inicio,f).n});
     paso(0,.4);

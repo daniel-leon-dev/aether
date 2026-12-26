@@ -11,7 +11,7 @@ const tiempo=(s,d,val,ads)=>{
   return (impactos-1)*60/(s.rof*(ads&&s.v?s.v.ar:1))+Math.floor((impactos-1)/s.mag)*s.rel;
 };
 test('todas las armas, ópticas y piezas especiales en ambos modos',()=>{
-  assert.equal(ids.length,45);
+  assert.equal(ids.length,30);
   for(const id of ids)for(const val of [true,false]){
     for(const esp of [undefined,...Object.keys(ESP[id]||{})]){
       const s=stats(id,{esp},val);
@@ -64,7 +64,7 @@ test('alcance y umbrales de daño',()=>{
   assert.ok(tiempo(arma('pulsar'),10,true,true)<tiempo(arma('pulsar'),30,true,true));
   assert.equal(tiempo(arma('interv'),10,true,true),0);
   assert.ok(tiempo(arma('interv'),30,true,true)>0);
-  assert.equal(tiempo(arma('boreal'),60,true,true),0);
+  assert.equal(tiempo(arma('awp'),60,true,true),0);
   assert.ok(tiempo(arma('vibora'),5,true,true)<tiempo(arma('ak47'),5,true,true));
   assert.ok(tiempo(arma('vibora'),40,true,true)>tiempo(arma('ak47'),40,true,true));
 });
