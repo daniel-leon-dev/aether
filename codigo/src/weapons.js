@@ -207,7 +207,64 @@ B.arc6=g=>{g.ex([[-.11,.056],[.17,.056],[.17,.098],[.15,.104],[-.09,.104],[-.11,
 B.halcon=g=>{B.arc6(g);g.p['body|metal']=g.p['body|metal'].slice();g.tube(.5,.66,.072,.0105,'metal');g.tube(.64,.72,.072,.0165,'dark');g.ex([[.4,.05],[.5,.056],[.5,.092],[.4,.1]],.036,'base');g.box(-.33,-.2,.1,.116,.03,'dark');return{muzzle:[.72,.072],rail:[.0,.115],sight:.135,under:[.38,.04],fore:[.33,.04],grip:[-.045,-.022],mag:[.1,-.05],charm:[-.11,.035],eject:[.015,.075]};};
 B.boreal=g=>{g.ex([[-.12,.03],[-.05,.012],[.2,.012],[.4,.03],[.4,.062],[-.12,.064]],.044,'base',{b:.01});g.tube(-.12,.2,.08,.02,'metal');g.tube(.2,.78,.08,.0125,'dark',{r2:.015});g.tube(.77,.86,.08,.019,'dark');for(let i=0;i<4;i++)g.box(.785+i*.017,.793+i*.017,.066,.094,.042,'metal',{b:.001});g.rail(-.09,.18,.103);g.guard(.0,.064,.014,.042);g.ex([[-.12,.062],[-.12,.028],[-.05,.012],[-.062,-.08],[-.105,-.08],[-.115,-.01],[-.2,-.01],[-.24,-.045],[-.43,-.055],[-.43,.07],[-.33,.09],[-.2,.09],[-.17,.062]],.04,'base',{b:.01});g.box(-.45,-.428,-.06,.076,.042,'dark');g.box(-.33,-.21,.088,.104,.03,'dark');g.ex([[.07,.014],[.14,.014],[.142,-.05],[.074,-.055]],.03,'dark',{g:'mag'});g.tube(-.105,-.085,.08,.012,'metal',{g:'slide'});{const b=new THREE.CylinderGeometry(.005,.005,.05,8);b.rotateZ(-1.1);b.translate(.04,.068,.08);g.add(b,'metal','slide');const s=new THREE.SphereGeometry(.011,10,8);s.translate(.063,.056,.08);g.add(s,'dark','slide');}for(const s of[-1,1])g.ex([[.3,.02],[.315,.02],[.45,-.01],[.45,.0]],.01,'dark',{x:s*.02});g.screws([[.02,.036],[.17,.036],[-.3,.02]],.0215);return{muzzle:[.86,.08],rail:[.04,.111],sight:.135,under:[.34,.02],fore:[.26,.022],grip:[-.075,-.03],mag:[.1,-.02],charm:[-.12,.02],eject:[.04,.085]};};
 B.m250=g=>{g.ex([[-.16,.02],[.18,.012],[.2,.03],[.2,.1],[-.14,.105],[-.16,.09]],.056,'base');g.ex([[-.1,.105],[.16,.1],[.15,.122],[-.08,.124]],.05,'base');g.rail(-.07,.14,.127);g.tube(.2,.56,.066,.012,'metal');g.ex([[.2,.034],[.38,.04],[.38,.094],[.2,.1]],.05,'dark',{b:.009});for(let i=0;i<5;i++)for(const s of[-1,1])g.box(.22+i*.03,.238+i*.03,.06,.075,.003,'metal',{x:s*.0255,b:0});g.tube(.55,.61,.066,.017,'dark');g.box(.24,.4,.1,.112,.014,'dark');g.guard(.0,.066,.016,.044);grip(g,-.03,.02);g.box(.05,.2,-.13,.0,.1,'green',{g:'mag',b:.008,x:-.01});g.box(.05,.2,-.012,.004,.104,'dark',{g:'mag',x:-.01});for(let i=0;i<6;i++)g.tube(.09,.135,.03+i*.009,.0055,'gold',{x:-.034-Math.sin(i*.6)*.012,s:8,g:'mag'});g.ex([[-.16,.09],[-.16,.03],[-.22,.03],[-.38,-.05],[-.4,-.045],[-.4,.09]],.04,'dark',{b:.009});g.box(-.416,-.398,-.05,.094,.044,'dark');for(const s of[-1,1])g.ex([[.4,.04],[.412,.046],[.5,-.01],[.49,-.02]],.012,'metal',{x:s*.022});for(const x of[-.012,.012])g.box(-.06,-.05,.13,.156,.005,'dark',{b:0,x});g.box(.38,.386,.112,.154,.005,'dark',{b:0});g.screws([[-.12,.06],[.0,.05],[.16,.06]],.0285);return{muzzle:[.61,.066],rail:[.03,.135],sight:.155,under:[.32,.036],fore:[.3,.036],grip:[-.045,-.024],mag:[.12,-.06],charm:[-.16,.03],eject:[.05,.05]};};
-B.rpg=g=>{g.tube(-.45,.42,.09,.026,'green');g.tube(-.12,.2,.09,.032,'wood');g.tube(-.62,-.45,.09,.055,'green',{r2:.027});g.tube(-.63,-.6,.09,.058,'metal',{r2:.056});g.tube(.4,.44,.09,.031,'metal');g.tube(.44,.52,.09,.02,'green',{g:'mag'});g.tube(.52,.62,.09,.055,'base',{r2:.022,g:'mag'});g.tube(.62,.76,.09,.012,'base',{r2:.055,g:'mag'});g.tube(.76,.79,.09,.006,'metal',{r2:.012,g:'mag'});g.guard(-.002,.06,.056,.044);grip(g,-.03,.06);g.ex([[-.2,.06],[-.16,.06],[-.18,-.04],[-.22,-.04]],.03,'wood');g.box(.1,.12,.12,.17,.006,'dark');g.box(-.1,-.09,.12,.172,.016,'dark');return{muzzle:[.44,.09],rail:[0,.12],sight:.168,under:[.2,.06],fore:[-.19,.0],grip:[-.045,.016],mag:[.6,.09],charm:[-.3,.06],eject:[0,0]};};
+// Perfil compartido por la carga y el proyectil en vuelo.
+function cabezaRpg(g,f,y,grupo){
+  const tramo=(a,b,r,r2,m)=>g.tube(f+a,f+b,y,r,m,{r2,g:grupo,s:24});
+  tramo(0,.068,.018,.018,'dark');
+  tramo(.022,.048,.019,.019,'metal');
+  tramo(.055,.078,.021,.027,'base');
+  tramo(.078,.132,.027,.049,'green');
+  tramo(.132,.176,.049,.049,'green');
+  tramo(.136,.146,.0496,.0496,'gold');
+  tramo(.176,.184,.05,.05,'dark');
+  tramo(.184,.223,.049,.045,'green');
+  tramo(.223,.282,.045,.03,'green');
+  tramo(.282,.331,.03,.012,'green');
+  tramo(.331,.34,.013,.013,'gold');
+  tramo(.34,.354,.011,.008,'metal');
+}
+B.rpg=g=>{
+  const tubo=(a,b,r,m,r2=r)=>g.tube(a,b,.09,r,m,{r2,s:24});
+  // Campana trasera, protector de madera y abrazaderas
+  tubo(-.63,-.565,.063,'dark',.049);
+  tubo(-.565,-.46,.049,'base',.027);
+  tubo(-.638,-.62,.066,'metal');
+  tubo(-.639,-.638,.059,'dark');
+  tubo(-.465,.405,.026,'base');
+  tubo(-.425,-.128,.034,'wood');
+  for(const f of[-.434,-.344,-.231,-.139]){
+    tubo(f,f+.018,.036,'dark');
+    tubo(f+.003,f+.006,.0365,'metal');
+  }
+  for(const x of[-.033,.033])g.box(-.42,-.14,.087,.093,.004,'dark',{x,b:.001});
+  tubo(-.12,.08,.031,'green');
+  tubo(.08,.095,.032,'dark');
+  tubo(.108,.32,.027,'green');
+  for(const f of[.102,.314,.364,.396])tubo(f,f+.009,.029,'dark');
+  tubo(.405,.44,.032,'dark');
+  tubo(.429,.441,.033,'metal');
+  tubo(.441,.442,.025,'dark');
+  cabezaRpg(g,.44,.09,'mag');
+
+  g.ex([[-.1,.084],[.074,.084],[.062,.044],[-.016,.044],[-.065,.024],[-.1,.048]],.044,'dark');
+  g.screws([[-.077,.059,.006],[-.032,.064],[.046,.058]],.0225);
+  g.guard(-.002,.06,.05,.044);
+  grip(g,-.03,.06);
+  g.box(-.226,-.151,.048,.067,.039,'dark');
+  g.ex([[-.207,.052],[-.165,.052],[-.186,-.05],[-.225,-.05]],.035,'wood',{b:.007});
+  g.box(-.23,-.182,-.056,-.043,.038,'dark',{b:.003});
+  g.screws([[-.189,.028],[-.2,-.024]],.0175);
+
+  // Alza abierta y punto protegido, con el centro libre al apuntar.
+  for(const f of[.014,.338]){
+    g.box(f-.02,f+.02,.11,.128,.033,'dark');
+    g.disc(f,.127,.008,.038,'metal');
+    for(const x of[-.012,.012])g.box(f-.006,f+.006,.126,.177,.005,'dark',{x,b:.001});
+  }
+  g.box(.005,.023,.127,.153,.022,'base');
+  g.box(.334,.342,.126,.166,.004,'dark',{b:.0005});
+  g.box(.334,.342,.164,.168,.004,'bone',{b:.0005});
+  return{muzzle:[.44,.09],rail:[0,.12],sight:.168,under:[.2,.06],fore:[-.19,.0],grip:[-.045,.016],mag:[.6,.09],charm:[-.3,.06],eject:[0,0]};};
 // nucleo de brujula de las armas insignia, en los dos costados
 function core(g,f,y,r,w){g.disc(f,y,r*1.02,w,'dark');for(const s of[-1,1]){const x=s*(w/2);g.disc(f,y,r*.7,.004,'lens',{x:x+s*.001});g.ring(f,y,r*.95,r*.13,'gold',{side:1,x:x+s*.002,s:28});g.ring(f,y,r*.7,r*.06,'metal',{side:1,x:x+s*.004,s:28});g.disc(f,y,r*.2,.005,'glow',{x:x+s*.004,s:12});
   for(let i=0;i<8;i++){const a=i*Math.PI/4,c=Math.cos(a),d=Math.sin(a),l=(i%2?.38:.66)*r,q=r*(i%2?.05:.085);g.ex([[f+c*l,y+d*l],[f-d*q+c*r*.14,y+c*q+d*r*.14],[f+d*q+c*r*.14,y-c*q+d*r*.14]],.003,'glow',{x:x+s*.004,b:0});
@@ -344,6 +401,15 @@ export function makeWeapon(id,c={},low=false){
 const letras={};function letrero(t){return letras[t]||(letras[t]=(()=>{const n=t.length*20+16,x=canvasTex(n,40,g=>{g.font='600 28px Arial Narrow, Arial';g.textBaseline='middle';g.textAlign='center';g.fillStyle='#fff';g.fillText(t,n/2,21,n-6);}),g=new THREE.PlaneGeometry(1,1);g.userData.keep=1;return{g,k:n/40,m:new THREE.MeshStandardMaterial({color:'#b9bcc0',map:x,transparent:true,opacity:.62,roughness:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})};})());}
 let ht;const holoTex=()=>ht||(ht=canvasTex(64,64,g=>{g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(32,32,24,0,7);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(32,32,2.6,0,7);g.fill();for(const[x,y]of[[32,4],[32,54],[4,32],[54,32]])g.fillRect(x-(x===32?1.2:0),y-(y===32?1.2:0),x===32?2.4:7,y===32?2.4:7);}));
 export function fragModel(){const g=new Gun();const s=new THREE.SphereGeometry(.04,14,12);s.scale(1,1.2,1);g.add(s,'green');for(let i=-1;i<2;i++){const r=new THREE.TorusGeometry(.039-Math.abs(i)*.004,.003,5,18);r.rotateX(Math.PI/2);r.translate(0,i*.02,0);g.add(r,'dark');}const t=new THREE.CylinderGeometry(.013,.013,.03,10);t.translate(0,.058,0);g.add(t,'metal');g.ex([[.01,.072],[.04,.05],[.05,-.02],[.043,-.02],[.034,.044],[.006,.062]],.012,'metal',{b:0});const o=new THREE.Group();build(g,'fabrica',o,{});return o;}
-export function rocketModel(){const g=new Gun();g.tube(-.1,.0,0,.02,'green');g.tube(0,.1,0,.055,'dark',{r2:.022});g.tube(.1,.24,0,.012,'dark',{r2:.055});for(const s of[-1,1])g.box(-.14,-.06,-.004,.004,.09,'metal',{x:s*.02});const o=new THREE.Group();build(g,'fabrica',o,{});return o;}
+export function rocketModel(){
+  const g=new Gun();
+  cabezaRpg(g,-.1,0,'body');
+  g.tube(-.19,-.1,0,.014,'dark');
+  for(let i=0;i<2;i++){
+    const fin=new THREE.BoxGeometry(.003,.084,.065);
+    fin.rotateZ(i*Math.PI/2);
+    g.add(fin.translate(0,0,.154),'metal');
+  }
+  const o=new THREE.Group();build(g,'fabrica',o,{});return o;}
 
 export function viroteModel(){const g=new Gun();g.tube(-.3,.1,0,.007,'dark',{s:8});g.tube(.1,.17,0,.016,'glow',{r2:.003,s:8});g.ring(.1,0,.013,.003,'gold');for(const r of[0,1,2]){const q=new THREE.BoxGeometry(.003,.05,.08);q.rotateZ(r*2.094);q.translate(0,0,.25);g.add(q,'glow');}const o=new THREE.Group();build(g,'fabrica',o,{});return o;}
