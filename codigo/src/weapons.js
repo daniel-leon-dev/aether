@@ -20,7 +20,7 @@ export const WEAPONS={
  halcon:{name:'Halcón SPR',cls:'precisión',slot:1,type:'Tirador semiautomático',price:3600,dmg:66,rof:260,mag:12,rel:2.3,sp:.05,rec:2.1,rng:120,mv:.93,ads:.27,snd:{pitch:.88,body:1.4},optic:'x4'},
  boreal:{name:'Boreal .338',cls:'precisión',slot:1,type:'Francotirador de cerrojo',price:4800,dmg:125,rof:46,mag:5,rel:2.9,sp:.09,rec:4.2,rng:200,mv:.9,ads:.33,snd:{pitch:.68,body:2},optic:'x8',bolt:1},
  m250:{name:'M250 Titán',cls:'ligeras',slot:1,type:'Ametralladora ligera',price:4200,dmg:32,rof:690,mag:100,rel:4.2,sp:.042,rec:1.05,rng:64,auto:1,mv:.86,ads:.32,snd:{pitch:.85,body:1.3}},
- rpg:{name:'RPG-7',cls:'lanzadores',slot:1,type:'Lanzacohetes',price:7500,dmg:160,rof:40,mag:1,rel:2.8,sp:.02,rec:4,rng:80,mv:.88,ads:.3,rocket:1,snd:{pitch:.6,body:1.6}},
+ rpg:{name:'RPG-7',cls:'lanzadores',slot:1,type:'Lanzacohetes',price:7500,dmg:320,rof:40,mag:1,rel:2.8,sp:.02,rec:4,rng:80,mv:.88,ads:.3,rocket:1,rad:7,snd:{pitch:.6,body:1.6}},
  gemelas:{name:'Gemelas P-19',cls:'pistolas',slot:2,type:'Dos pistolas a la vez',price:12000,dmg:26,rof:700,mag:34,rel:2.1,sp:.034,rec:.75,rng:30,mv:1.03,ads:.14,snd:{pitch:1.4,body:.65},sin:['optic','boca','bajo']},
  eclipse:{name:'Eclipse',cls:'precisión',slot:1,type:'Cañón de riel · atraviesa a todos los que pille',price:45000,dmg:118,rof:58,mag:4,rel:2.7,sp:.06,rec:3.6,rng:220,mv:.9,ads:.32,perf:9,haz:'#b06aff',snd:{pitch:1.9,body:1.7,arc:1},optic:'x4',sin:['boca']},
  ciclon:{name:'Ciclón M134',cls:'ligeras',slot:1,type:'Ametralladora giratoria · tarda en arrancar',price:60000,dmg:21,rof:1350,mag:200,rel:5,sp:.05,rec:.42,rng:55,auto:1,giro:1,mv:.76,ads:.36,snd:{pitch:1.15,body:.8},sin:['optic','boca','bajo']},
@@ -91,6 +91,8 @@ Object.defineProperty(VAL,'cuchillo',{value:{rof:120,mag:1,rel:1,run:1,eq:.75,fb
 export function stats(id,c={},val){const v=val&&VAL[id],w=v?{...WEAPONS[id],rof:v.rof,mag:v.mag,rel:v.rel,pel:v.pel||WEAPONS[id].pel}:WEAPONS[id],s={...w,id},x=ESP[id]?.[c.esp];if(c.boca==='silenciador'){s.sup=1;s.rng*=.9;}if(c.boca==='compensador')s.rec*=.75;if(c.bajo==='empunadura')s.sp*=.8;if(c.bajo==='laser')s.sp*=.65;if(c.carg==='ampliado')s.mag=Math.ceil(s.mag*1.4);if(c.carg==='rapido')s.rel*=.7;if(x){for(const k in x.m||{})s[k]*=x.m[k];s.mag=Math.round(s.mag);if(x.pel)s.pel+=x.pel;for(const k of['perf','auto','carga','fuego','giro','vel'])if(x[k])s[k]=k==='fuego'?(s.fuego||0)+x[k]:x[k];}s.op=OPTICS[c.optic||w.optic||'hierro'];if(v){s.v=v;if(v.auto)s.auto=1;s.k={d:s.dmg/w.dmg,sp:s.sp/w.sp,rec:s.rec/w.rec,rng:s.rng/w.rng,mv:s.mv/w.mv};if(!s.op.scope)s.op={...s.op,zoom:v.az};}return s;}
 // dano de una bala segun la distancia y donde da
 export const danoClasico=(s,dist)=>s.dmg*(dist<s.rng?1:Math.max(.45,1-(dist-s.rng)/s.rng*.6));
+// dano de una explosion a d metros del pecho. El cohete propio va aparte: no crece con el arma, para que el salto con cohete siga costando lo mismo
+export const danoExplosion=(s,d,propia)=>{const r=s.rad||6.2;if(d>r)return 0;if(s.rocket)return propia?47*Math.pow(Math.max(0,1-d/6.6),1.1):s.dmg*Math.pow(1-d/(r+.4),1.3);return s.dmg*Math.pow(1-d/(r+.4),.7)*(propia?.55:1);};
 export const danoVal=(s,dist,part)=>{const d=s.v.d.find(x=>dist<=x[0]*s.k.rng)||s.v.d[s.v.d.length-1];return d[part==='head'?1:part==='leg'?3:2]*s.k.d;};
 export const canAttach=(id,k)=>{const w=WEAPONS[id];if(w.sin?.includes(k))return false;if(k==='optic')return !w.rocket;if(w.rocket)return false;if(w.cls==='firma'&&k==='boca')return true;return k==='bajo'?w.cls!=='pistolas'&&id!=='vectra':true;};
 

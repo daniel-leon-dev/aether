@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {WEAPONS,stats,danoVal,danoClasico,ESP,OPTICS,canAttach} from './src/weapons.js';
+import {WEAPONS,stats,danoVal,danoClasico,danoExplosion,ESP,OPTICS,canAttach} from './src/weapons.js';
 import {visor} from './src/miras.js';
 
 const ids=Object.keys(WEAPONS);
@@ -93,5 +93,23 @@ test('armas especiales con límites de alcance, arranque y recarga',()=>{
     assert.equal(rpg.mag,1);
     assert.equal(arco.mag,1);
     assert.ok(arco.rel<rpg.rel&&arco.dmg<rpg.dmg);
+  }
+});
+
+test('la explosión del RPG es letal de cerca, escala con el arma y perdona a quien lo dispara',()=>{
+  for(const val of [true,false]){
+    const s=stats('rpg',{},val),k=val?1.5:1,vida=val?150:100;
+    const q=(d,propia)=>danoExplosion(s,d,propia)*k;
+    // Mata a 3,5 m del pecho incluso con chaleco, pero no a cualquier distancia.
+    assert.ok(q(3.5)>=vida+25);
+    assert.ok(q(5)>0&&q(5)<vida);
+    assert.equal(q(s.rad+.1),0);
+    // Más mortífero que la granada y que el virote en toda la zona cercana.
+    for(const d of [0,1,2,3])for(const x of [{dmg:150},stats('ballesta',{},val)])assert.ok(danoExplosion(s,d)>danoExplosion(x,d));
+    // El salto con cohete cuesta menos de media vida, también con el arma forjada.
+    const forjado={...s,dmg:s.dmg*2};
+    assert.ok(q(0,true)<vida/2);
+    assert.equal(danoExplosion(forjado,1,true),danoExplosion(s,1,true));
+    assert.equal(danoExplosion(forjado,1),2*danoExplosion(s,1));
   }
 });
