@@ -62,7 +62,7 @@ export const Rar={
     for(const{e,l}of cono(g,o,d,10+niv*2,.86))luego(g,l/22,()=>{
       if(!e.alive)return;
       if(e.jefe){e.frio=Math.min(.85,(e.frio||0)+.25);mata(g,e,by,N.hielo);return;}
-      e.frio=Math.min(1,(e.frio||0)+.5+niv*.25);
+      e.frio=Math.min(1,(e.frio||0)+.6+niv*.2);
       if(e.frio>=1&&!(e.hielo>0)){e.hielo=5;e.hieloDe=by;e.at=0;}
     });
   },
