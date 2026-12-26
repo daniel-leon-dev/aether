@@ -104,7 +104,7 @@ export class Game{
     // primero la repetición de la última baja y luego el resultado; con un menú abierto no se repite nada
     const cierra=ya=>{sfx.horn(win>0);this.slow=.25;this.ui.end({win,rank,bonus,scores:this.scores,mode:this.mode,p,ya});};if(this.ui.cur!==null||!this.killcam.final(this,()=>cierra(true)))cierra(false);}
   // ---------- JUGADOR ----------
-  look(dx,dy){if(this.killcam.clip)return;const p=this.p;if(!p.alive||this.state==='end')return;if(S.set.invx)dx=-dx;if(S.set.invy)dy=-dy;const z=lerp(1,1/(p.st.op.scope||p.st.v?p.st.op.zoom:1.25),p.ads),k=.07*PI/180*S.set.sv*z;p.yaw-=dx*k;p.pitch=clamp(p.pitch-dy*k,-1.5,1.5);p.sway.x=clamp(p.sway.x+dx*.00016,-.05,.05);p.sway.y=clamp(p.sway.y+dy*.00016,-.05,.05);}
+  look(dx,dy){if(this.killcam.clip)return;const p=this.p;if(!p.alive||this.state==='end')return;if(S.set.invx)dx=-dx;if(S.set.invy)dy=-dy;const op=p.st.op,z=lerp(1,(op.scope?S.set.lupa:S.set.apunta)/(op.scope||p.st.v?op.zoom:1.25),p.ads),k=.07*PI/180*S.set.sv*z;p.yaw-=dx*k;p.pitch=clamp(p.pitch-dy*k,-1.5,1.5);p.sway.x=clamp(p.sway.x+dx*.00016,-.05,.05);p.sway.y=clamp(p.sway.y+dy*.00016,-.05,.05);}
   player(dt,live){
     const p=this.p,K=p.caido?Ca.teclas(this.keys):this.keys,g=this.R;
     if(!p.alive){p.resp-=dt;if(!(this.o&&O.mirando(this,dt)))this.deathCam(dt);p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.dy,pitch:0,vel:v0.set(0,0,0),ground:true,dead:true,deadF:p.df});if(p.resp<=0&&live)this.spawn(p);return;}

@@ -136,7 +136,7 @@ function drawGame(){
 // ---------- flujo ----------
 const lock=()=>{try{const p=canvas.requestPointerLock({unadjustedMovement:true});p?.catch?.(()=>{try{canvas.requestPointerLock()?.catch?.(()=>needClick());}catch{needClick();}});}catch{needClick();}};
 const needClick=()=>{if(app.running&&!document.pointerLockElement&&!paused&&game.state!=='end'&&!app.test){paused=true;ui.pause();}};
-app.play=i=>{if(net.sala)net.sal();if(i<ZOM)i=mapaPara(S.tipo,i);initAudio();document.documentElement.requestFullscreen?.().catch(()=>{});begin(i,false);};app.next=()=>app.mi===ZOM?begin(ZOM,false):begin(app.siguiente(),true);app.siguiente=()=>{const L=mapasPara(S.tipo),i=L.findIndex(([j])=>j===app.mi);return L[(i+1)%L.length][0];};
+app.play=i=>{if(net.sala)net.sal();if(i<ZOM)i=mapaPara(S.tipo,i);initAudio();document.documentElement.requestFullscreen?.().catch(()=>{});begin(i,false);};app.next=()=>app.mi===ZOM?begin(ZOM,false):begin(app.siguiente(),true);app.repite=()=>begin(app.mi,true);app.siguiente=()=>{const L=mapasPara(S.tipo),i=L.findIndex(([j])=>j===app.mi);return L[(i+1)%L.length][0];};
 app.resume=()=>{paused=false;ui.show(null);suspend(false);lock();};
 // menu del campo de tiro: elegir prueba y ver marcas
 app.campo=()=>{paused=true;game.keys={};document.exitPointerLock?.();ui.campo();};app.tiro=()=>app.play(TIRO);app.uno=()=>app.play(ARENA+uno().map);app.prueba=m=>{C.modo(game,m);game.campo.res=null;app.resume();};
