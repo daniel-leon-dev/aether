@@ -135,4 +135,6 @@ export const sfx={
   beep(h){const o=out(null,1,.3,.2);if(o)tn(o,ac.currentTime,h?.4:.12,'sine',h?1046:523,h?1046:523,.8);},
 };
 // estado del sonido, para poder comprobarlo desde las pruebas
+// para la musica del menu (musica.js)
+export const mesa=()=>ac&&ac.state==='running'?{ac,master,verb}:null;
 export const nodos=()=>({ac,comp});export const audioInfo=()=>{if(!ac)return{estado:'sin iniciar'};if(!an){an=ac.createAnalyser();an.fftSize=2048;comp.connect(an);}const d=new Float32Array(2048);an.getFloatTimeDomainData(d);let m=0,nan=false;for(const v of d){if(!isFinite(v))nan=true;m=Math.max(m,Math.abs(v));}return{estado:ac.state,voces:cnt.n,pico:+m.toFixed(4),nan};};
