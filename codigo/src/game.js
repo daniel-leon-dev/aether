@@ -6,6 +6,7 @@ import {Character} from './character.js';
 import {fpArm} from './brazos.js';
 import {Tacto} from './tacto.js';
 import {Mu,pierde} from './mutila.js';
+import {Rar} from './raras.js';
 import {flashTex} from './fx.js';
 import {glowTex} from './textures.js';
 import {sfx,listener} from './audio.js';
@@ -186,7 +187,7 @@ export class Game{
       const m=filoModel(),v=this.dirFrom(yaw,pit,sp,V()).multiplyScalar(36*(s.vel||1));
       m.position.copy(o);m.lookAt(v0.copy(o).sub(v));this.w.scene.add(m);
       this.lanza({m,p:o.clone(),v,by:p,t:3,r:3,s});
-    }else if(s.rocket){p.cohetes--;this.rocket(p,mz,this.dirFrom(yaw,pit,sp,V()));}else if(s.virote)this.virote(p,mz,this.dirFrom(yaw,pit,sp,V()));else for(let i=0;i<n;i++){const d=this.dirFrom(yaw,pit,s.pel&&!s.v?s.sp*ajuste.preciso*(1-p.ads*.35):sp,V());ds.push(d);this.shoot(p,o,d,s,mz,i<4,over);}if(this.net&&!s.hoja)D.disparo(this,o,ds,over);
+    }else if(s.raro)Rar.dispara(this,p,s.raro,o,this.dirFrom(yaw,pit,0,V()),mz,this.z?.niv[s.id]||0);else if(s.rocket){p.cohetes--;this.rocket(p,mz,this.dirFrom(yaw,pit,sp,V()));}else if(s.virote)this.virote(p,mz,this.dirFrom(yaw,pit,sp,V()));else for(let i=0;i<n;i++){const d=this.dirFrom(yaw,pit,s.pel&&!s.v?s.sp*ajuste.preciso*(1-p.ads*.35):sp,V());ds.push(d);this.shoot(p,o,d,s,mz,i<4,over);}if(this.net&&!s.hoja&&!s.raro)D.disparo(this,o,ds,over);
     if(s.llama)sfx.llama();else if(s.virote||s.hoja)sfx.cuerda();else sfx.shot(s.snd,null,s.sup);if(over)sfx.arc(null);if(s.v)this.patea(ajuste.retro);else{const r=s.rec*ajuste.retro*(over?.25:1)*(1-p.ads*.25)*(p.crouch?.8:1);p.pitch+=r*.0125;const ry=rand(-1,1)*r*.0065;p.yaw+=ry;p.rec.x+=r*.0095;p.rec.y+=ry*.6;p.spread=Math.min(.05,p.spread+s.rec*.0055);}p.kick=Math.min(1.6,p.kick+.6+s.rec*.2);if(!s.v)p.shake=Math.min(1,p.shake+s.rec*.05);p.kr=rand(-1,1);p.fireT=this.t;this.tacto.dispara(s,p.ads,p.crouch);p.ch.kick=1;p.loud=s.sup?-9:this.t;
     if(!s.rocket&&!s.bolt&&!s.virote&&!s.hoja&&!s.llama&&!s.haz){RT.set(1,0,0).applyQuaternion(this.cam.quaternion);if(!s.arc)this.fx.eject(v0.copy(this.cam.position).addScaledVector(FW.set(0,0,-1).applyQuaternion(this.cam.quaternion),.4).addScaledVector(RT,.13).addScaledVector(UP,-.09),RT,p.vel);}
     if(!s.virote&&!s.hoja)this.fx.lamp(mz,s.haz||(s.arc?'#4a92ff':'#ffbe70'),s.sup?3:this.z?3.5:13);if(this.third&&!s.hoja)this.fx.flash(mz,s.arc,s.sup?.4:1);else if(!s.virote&&!s.hoja){this.vfT=s.sup?.02:.045;this.vf.material.color.set(s.haz||(s.arc?'#5aa2ff':s.llama?'#ff8a30':'#ffd08a'));this.vf.scale.setScalar((s.sup?.08:rand(.17,.27))*(s.pel||s.bolt?1.5:1));this.vf.rotation.z=rand(6);}this.ui.ammo(p);this.ui.shot();if(!am.n)setTimeout(()=>{if(this.state==='play'&&this.p.am[this.p.slot]===am&&am.n===0)this.doReload();},260);}
@@ -212,7 +213,7 @@ export class Game{
     if(this.val&&!red&&!s.v&&s.name!=='Guantelete')q*=1.5;if(this.val&&q>4&&(red||s.v))e.tag=1;if(by&&!by.player&&!by.rem&&!red)q*=e.player||e.rem?DIFF[S.set.diff].dmg:.8;if(e.z)q=Z.golpe(this,e,q,by,s);if(e.rem||e.aj){if(!by||by!==this.p&&!net.host)return;e.muro=s.muro?performance.now():0;D.dano(this,e,q,by,head,from,s,miem);}if(e.player)q=Ra.absorbe(this,q);if(e.rem||e.aj)e.hp=Math.max(1,e.hp-q);else e.hp-=q;e.lastHit=this.t;if(this.campo&&by===this.p&&s.v)C.golpe(this,e,q,this.parte);if(by&&by!==e)e.dmgBy.set(by,(e.dmgBy.get(by)||0)+q);
     if(by&&by.player&&e!==by){if(!s.sil||e.hp<=0&&!e.rem){this.ui.hit(head,e.hp<=0);sfx.hit(head);}if(s.arc&&by.over<=0&&by.charge<100){const c=by.charge;by.charge=Math.min(100,c+q*.36*(s.carga||1));if(by.charge>=100&&c<100){sfx.ui(3);this.ui.toast('Núcleo cargado · pulsa Q');}}}
     if(e.player){sfx.hurt();e.shake=Math.min(1.6,e.shake+q*.03);this.ui.hurt(from,q);}else if(by&&(!e.target||Math.random()<.4)&&by.alive!==false&&by!==e){e.target=by;e.seenT=Math.min(e.seenT,.0);e.last=by.pos.clone();e.lastT=this.t;e.alert=this.t;}
-    if(e.z&&!e.aj)Mu.corta(this,e,pierde(e,q,miem,head,s));
+    if(e.z&&!e.aj&&!(e.frio>=1))Mu.corta(this,e,pierde(e,q,miem,head,s));
     if(e.hp<=0&&this.z&&Z.salva(this,e))return;if(e.hp<=0)this.kill(e,by,head,from,s);else if(!head&&!e.player&&!e.z&&!e.rem&&!e.aj&&!e.tiro&&by&&by!==e&&by.alive&&DIFF[S.set.diff].mueve)this.cubre(e,by);}
   // le han dado al cuerpo y sigue vivo: ira a la cabeza, y si tiene donde taparse cerca, se tapa
   cubre(e,by){if(e.target===by)e.aimH=true;if(e.cub||this.t<(e.cuT||0))return;e.cuT=this.t+2.5;e.std=-(e.std||1);e.stT=this.t+.5;e.cr=false;if(Math.random()<.25)return;
@@ -231,7 +232,7 @@ export class Game{
       const bajas=++mio(s.id).k;
       const pieza=DOMINIO[s.id]?.extras.find(x=>x.baj===bajas);
       if(pieza){save();this.ui.toast(WEAPONS[s.id].name+' · Desbloqueado '+pieza.name);}
-    }if(e.ch&&this.fx.baja(S.ef,e.pos,e.tam||1))e.ch.root.visible=false;}if(e.player&&by?.rem)this.fx.baja(by.ef,e.pos);if(this.uno)U.muere(this,e);if(e.tiro)return C.muere(this,e,head);if(e.z){Z.muere(this,e,by,head);if(by&&by.player){sfx.kill();sfx.coin();}return;}
+    }if(e.ch&&this.fx.baja(S.ef,e.pos,e.tam||1))e.ch.root.visible=false;}if(e.player&&by?.rem)this.fx.baja(by.ef,e.pos);if(this.uno)U.muere(this,e);if(e.tiro)return C.muere(this,e,head);if(e.z){Z.muere(this,e,by,head,s);if(by&&by.player){sfx.kill();sfx.coin();}return;}
     if(by&&by!==e){by.k++;if(by.alive)by.streak++;if(head)by.hs++;const g=head?500:200;by.gold+=g;by.multi=this.t-by.lastK<4?by.multi+1:1;by.lastK=this.t;if(this.mode==='tdm')this.scores[by.team]++;if(by.player){S.gold+=g;S.st.k++;if(head)S.st.h++;save();sfx.kill();sfx.coin();this.ui.killed(e,head,g,by,this.medallas(e,from,s));if(by.alive)Ra.baja(this,by.streak);}}e.streak=0;
     if(e.player){Ra.muerte(this);S.st.d++;save();e.killer=by;if(by&&by!==e)e.ven=by;e.dt=0;e.dyc=e.yaw;e.over=0;e.lk=null;this.ui.died(by,s,head);}this.ui.feed(by,e,s,head);}
   medallas(e,from,s){const p=this.p,m=[];if(this.ents.reduce((n,x)=>n+x.k,0)===1)m.push('Primera baja');if(p.ven===e){m.push('Venganza');p.ven=null;}if(e.streak>=3)m.push('Racha cortada');if(s.muro)m.push('A través de la pared');if(s.snd&&e.pos.distanceTo(from)>28)m.push('Tiro lejano');return m;}

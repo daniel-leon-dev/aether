@@ -9,6 +9,7 @@ import {sfx} from './audio.js';
 import {net} from './duelo.js';
 import {Co} from './coop.js';
 import {Mu} from './mutila.js';
+import {Rar} from './raras.js';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V(),v2=V(),CERO=V();
 export const L=8; // las cortinas de niebla van a 8 m del centro de cada avenida
 // ---------- DATOS ----------
@@ -26,9 +27,10 @@ export const PUESTOS=[
  // sitios de la caja misteriosa: empieza en el primero y se va mudando por los barrios abiertos
  {t:'caja',id:'caja',p:950,x:-5.5,z:11},{t:'caja',id:'caja',p:950,x:-22,z:-28},{t:'caja',id:'caja',p:950,x:28,z:-22},{t:'caja',id:'caja',p:950,x:22,z:28},{t:'caja',id:'caja',p:950,x:-28,z:22}];
 // lo que puede salir de la caja y lo facil que es
-const SUERTE={cobra:1,vibora:.8,px90:1.3,trueno:1,ak47:1.2,arc6:1.2,halcon:1,boreal:.9,m250:.9,rpg:.7,aether:.45,vectra:.55,gemelas:.9,ballesta:.8,dragon:.8,eclipse:.6,ciclon:.5,mp5:.6,m4a1:.6,scar:.6,spas:.6,interv:.4,pulsar:.45,mandibula:.5,rompehielos:.5};
+const SUERTE={cobra:1,vibora:.8,px90:1.3,trueno:1,ak47:1.2,arc6:1.2,halcon:1,boreal:.9,m250:.9,rpg:.7,aether:.45,vectra:.55,gemelas:.9,ballesta:.8,dragon:.8,eclipse:.6,ciclon:.5,mp5:.6,m4a1:.6,scar:.6,spas:.6,interv:.4,pulsar:.45,mandibula:.5,rompehielos:.5,
+ centella:.3,vendaval:.35,escarcha:.35,abismo:.3,menguante:.35};
 // nombre de cada arma cuando pasa por La Forja
-const FORJADA={p19:'Última Palabra',cobra:'Basilisco',vibora:'Nido de Víboras',px90:'Avispero',trueno:'Tormenta 12',ak47:'Martillo Rojo',arc6:'Arcángel',halcon:'Ojo del Cielo',boreal:'Aurora .338',m250:'Cronos',rpg:'Fin del Mundo',aether:'AETHER Ω',vectra:'VECTRA Ω',gemelas:'Juicio Doble',ballesta:'Supernova',dragon:'Infierno',eclipse:'Eclipse Total',ciclon:'Ojo del Huracán',mp5:'Enjambre',m4a1:'Rompecráneos',scar:'Duna Roja',spas:'Portazo',interv:'Punto Final',pulsar:'Supernova Violeta',mandibula:'Quijada de Hierro',rompehielos:'Glaciar'};
+const FORJADA={p19:'Última Palabra',cobra:'Basilisco',vibora:'Nido de Víboras',px90:'Avispero',trueno:'Tormenta 12',ak47:'Martillo Rojo',arc6:'Arcángel',halcon:'Ojo del Cielo',boreal:'Aurora .338',m250:'Cronos',rpg:'Fin del Mundo',aether:'AETHER Ω',vectra:'VECTRA Ω',gemelas:'Juicio Doble',ballesta:'Supernova',dragon:'Infierno',eclipse:'Eclipse Total',ciclon:'Ojo del Huracán',mp5:'Enjambre',m4a1:'Rompecráneos',scar:'Duna Roja',spas:'Portazo',interv:'Punto Final',pulsar:'Supernova Violeta',mandibula:'Quijada de Hierro',rompehielos:'Glaciar',centella:'Tormenta Perfecta',vendaval:'Huracán',escarcha:'Cero Absoluto',abismo:'Horizonte Final',menguante:'Liliput'};
 export const MEJ={vida:{n:'Vida extra',d:'+75 de vida',c:'#ff5a4a'},pies:{n:'Piernas ligeras',d:'corres un 14 % más',c:'#ffd24a'},manos:{n:'Manos rápidas',d:'recargas el doble de rápido',c:'#5ae08a'},otra:{n:'Segunda vida',d:'te levanta una vez',c:'#6db4ff'}};
 // municion de reserva: cargadores que llevas aparte del puesto. Las especiales traen la suya (res)
 const CARGAS={pistolas:9,subfusiles:7,escopetas:7,asalto:7,'precisión':8,ligeras:3,fuego:3,lanzadores:20,firma:7};
@@ -74,7 +76,7 @@ const otroSitio=g=>g.w.puestos.filter(q=>q.t==='caja'&&q!==g.z.caja.q&&g.z.abre.
 const saleArma=(z)=>{const L=Object.entries(SUERTE).filter(([k])=>!z.eq.includes(k));let a=Math.random()*L.reduce((s,[,v])=>s+v,0);for(const[k,v]of L)if((a-=v)<=0)return k;return L[0][0];};
 function cajaPaso(g,dt){const c=g.z.caja;if(c.sig&&c.st==='quieta'){if(c.sig!==c.q)cajaVa(g,c.sig);c.sig=null;}const ve=k=>{for(const i in c.ar)c.ar[i].visible=i===k;};c.ab=damp(c.ab,c.st==='quieta'?0:1,9,dt);c.tapa.rotation.x=-c.ab*1.75;c.luz.material.opacity=c.ab*.9;c.s.visible=c.st==='quieta';
   if(c.st==='gira'){c.t-=dt;const k=1-c.t/3.3;c.arm.visible=true;c.arm.position.y=.35+.75*Math.min(1,k*1.3);c.cam-=dt;if(c.cam<=0){c.cam=.05+k*k*.34;const L=Object.keys(SUERTE);let i;do i=pick(L);while(i===c.ve);ve(c.ve=i);}
-    if(c.t<=0){if(c.id==='calavera'){ve('calavera');c.st='huye';c.t=2.6;sfx.caja(1);if(c.aj)g.ui.toast('La caja se muda');else{g.z.oro+=c.q.p;g.ui.toast('La caja se muda · te devuelve los '+c.q.p+' de oro');}}else{ve(c.id);c.st='lista';c.t=10;sfx.buy();if(c.aj)g.ui.toast('A '+g.riv.name+' le ha salido: '+WEAPONS[c.id].name);}}}
+    if(c.t<=0){if(c.id==='calavera'){ve('calavera');c.st='huye';c.t=2.6;sfx.caja(1);if(c.aj)g.ui.toast('La caja se muda');else{g.z.oro+=c.q.p;g.ui.toast('La caja se muda · te devuelve los '+c.q.p+' de oro');}}else{ve(c.id);c.st='lista';c.t=10;if(WEAPONS[c.id].raro){sfx.charge();g.fx.lamp(v0.copy(c.o.position).setY(c.o.position.y+1.2),WEAPONS[c.id].haz,60);if(!c.aj)g.ui.toast('¡Arma especial! '+WEAPONS[c.id].name+' · '+WEAPONS[c.id].type);}else sfx.buy();if(c.aj)g.ui.toast('A '+g.riv.name+' le ha salido: '+WEAPONS[c.id].name);}}}
   else if(c.st==='lista'){c.t-=dt;c.arm.position.y=.35+.75*clamp(c.t/6,0,1);if(c.t<=0){c.st='quieta';c.arm.visible=false;}}
   else if(c.st==='huye'){c.t-=dt;const k=1-c.t/2.6;c.arm.rotation.y+=dt*7;c.o.position.y=c.q.y+.62+k*k*k*22;if(c.t<=0){c.arm.visible=false;c.arm.rotation.y=0;if(c.aj){cajaVa(g,c.sig||c.q);c.sig=null;return;}const L=otroSitio(g);cajaVa(g,L.length?pick(L):c.q);if(g.net)net.manda({t:'zc',i:g.w.puestos.indexOf(c.q)});}}}
 function forjaNueva(g,q){const o=q.o=new THREE.Group();o.position.set(q.x,q.y,q.z);const A=new THREE.MeshStandardMaterial({color:'#c08a42',metalness:1,roughness:.3}),m=q.m=new THREE.Group();q.orbe=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:'#a98bff',toneMapped:false}));m.add(q.orbe);m.position.y=1.4;q.br=brillo('#a98bff',2);q.br.position.y=1.4;const s=letrero('La Forja','mejora tu arma','#c4adff');s.position.y=2.98;o.add(m,q.br,s);
@@ -107,7 +109,7 @@ const guarda=(g,c)=>{c.root.visible=false;g.zPool[c.zt].push(c);};
 
 export const Z={
   // ---------- PARTIDA ----------
-  start(g){g.trozos=[];for(const e of g.zvivos||[])if(e.ch)guarda(g,e.ch);g.zvivos=[];
+  start(g){g.trozos=[];Rar.empieza(g);for(const e of g.zvivos||[])if(e.ch)guarda(g,e.ch);g.zvivos=[];
     const z=g.z={ronda:0,por:0,total:0,pausa:1.2,cad:0,oro:500,tot:0,pag:0,abre:new Set(['centro']),per:{},niv:{},pot:{},suelta:[],eq:['p19'],t:0,cabeza:0,desde:0,campoT:0,id:0};
     g.w.nodes.forEach(n=>{n.zn=zona(n.x,n.y,n.z);n.fq=0;});this.principal(g);cortinas(g);puestos(g);cajaNueva(g);
     z.sue=g.w.nodes.filter(n=>Math.abs(n.y)<.5||n.y<-4.3);
@@ -127,7 +129,7 @@ export const Z={
     for(const q of W.puestos){if(q.t==='caja')continue;q.m.rotation.y+=dt*(q.t==='forja'&&z.forja?5:.9);q.m.position.y=1.35+Math.sin(g.t*1.7+q.x)*.05;if(q.t==='forja')forjaPaso(g,q,dt);}cajaPaso(g,dt);
     // cadaveres: se hunden y vuelven a la reserva
     for(let i=g.ents.length;i--;){const e=g.ents[i];if(e.z&&!e.alive&&e.mt>3.4){guarda(g,e.ch);g.ents.splice(i,1);}}
-    Mu.paso(g,dt);g.zvivos=g.ents.filter(e=>e.z);const viv=z.vivos=g.zvivos.filter(e=>e.alive);z.jefe=viv.find(e=>e.jefe)||null;
+    Mu.paso(g,dt);Rar.paso(g,dt);g.zvivos=g.ents.filter(e=>e.z);const viv=z.vivos=g.zvivos.filter(e=>e.alive);z.jefe=viv.find(e=>e.jefe)||null;
     for(let i=z.suelta.length;i--;)this.potencia(g,z.suelta[i],i,dt);for(const k in z.pot){z.pot[k]-=dt;if(z.pot[k]<=0)delete z.pot[k];}
     if(!live)return;
     if(g.net){
@@ -154,7 +156,7 @@ export const Z={
     const r=z.ronda,k=T.tam*(t==='jefe'?1:rand(.95,1.05));
     const hp=t==='jefe'?(1700+r*190)*(r/5)*[.8,1,1.2,1.4][S.set.diff]*(g.net?1.6:1):this.vida(r)*T.hp;
     this.crea(g,t,V(n.x,n.y+.02,n.z),k,hp,rand(6.28),z.nz=(z.nz||99)+1);return true;},
-  crea(g,t,pos,k,hp,yaw,ni){const T=TIPO[t],r=g.z.ronda,n=pos,ch=saca(g,t);ch.corta(0);ch.root.scale.setScalar(k);ch.root.visible=true;ch.dead=0;
+  crea(g,t,pos,k,hp,yaw,ni){const T=TIPO[t],r=g.z.ronda,n=pos,ch=saca(g,t);ch.corta(0);ch.capa(0);ch.root.scale.setScalar(k);ch.root.visible=true;ch.dead=0;
     let v=t==='corredor'?rand(5.3,6.1):t==='jefe'?3.1:t==='bomba'?rand(3.2,4):rand(1.5,2.2)+Math.min(2.9,r*.27)*rand(.6,1);
     const e={ni,aj:!!g.net&&!net.host,z:t,jefe:t==='jefe',name:T.n,ch,tam:k,pos,vel:V(),yaw,pitch:0,r:t==='jefe'?.34:.32,h:1.8,hh:1.8*k,hp,max:hp,alive:true,team:1,k:0,d:0,s:0,hs:0,gold:0,streak:0,multi:0,lastK:-9,dmgBy:new Map(),seenT:0,lastHit:-9,v,dm:T.dm*(1+Math.min(.6,r*.03)),sube:t==='jefe'?1.8:1.15,mt:0,nx:rand(.3),nz:rand(9),at:0,ac:0,gr:rand(1,6),ol:0,golpeT:3};g.ents.push(e);
     v0.set(n.x,n.y,n.z);for(let i=0;i<(t==='jefe'?16:6);i++)g.fx.smoke.add(n.x+rand(-.4,.4),n.y+.1,n.z+rand(-.4,.4),rand(-.8,.8),rand(.4,1.4),rand(-.8,.8),.28,.26,.3,.5,rand(.4,.8),rand(.7,1.3),0,.6);if(t==='jefe')sfx.zombi(v0,2);
@@ -170,13 +172,13 @@ export const Z={
   presa(g,e){if(!g.net)return g.p;const H=Co.gente(g);if(H.length<2)return H[0]||g.p;const o=e.nd?.fq===g.z.id&&e.nd.ob;if(o&&o.alive)return o;return H.sort((a,b)=>a.pos.distanceTo(e.pos)-b.pos.distanceTo(e.pos))[0];},
   empuje(p,e,golpe){const dx=p.pos.x-e.pos.x,dz=p.pos.z-e.pos.z,d=Math.hypot(dx,dz)||1;if(golpe==='Zarpazo'){p.vel.x+=dx/d*9;p.vel.z+=dz/d*9;}else{p.vel.y=5;p.ground=false;p.jumped=true;}},
   mueve(g,e,dt,live){const W=g.w,p=e.aj?g.p:this.presa(g,e),z=g.z,c=e.ch;
-    if(!e.alive){e.mt+=dt;Mu.gotea(g,e,dt);c.update(dt,{pos:v2.set(e.pos.x,e.pos.y-Math.max(0,e.mt-2.4)*.9,e.pos.z),yaw:e.dy,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df,zom:e.z,rastra:e.rastra});return;}
-    if(e.aj)return Co.zombi(g,e,dt);Mu.gotea(g,e,dt);
+    if(!e.alive){e.mt+=dt;Mu.gotea(g,e,dt);Rar.vuela(g,e,dt);c.update(dt,{pos:v2.set(e.pos.x,e.pos.y-Math.max(0,e.mt-2.4)*.9,e.pos.z),yaw:e.dy,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df,zom:e.z,rastra:e.rastra});return;}
+    if(e.aj)return Co.zombi(g,e,dt);Mu.gotea(g,e,dt);if(Rar.frio(g,e,dt)||!e.alive){c.capa(2);return;}c.capa(e.frio>.1?1:0);if(Rar.chupa(g,e,dt)){if(e.alive)c.update(dt,{pos:e.pos,yaw:e.yaw,pitch:0,vel:e.vel,ground:true,zom:e.z,rastra:e.rastra});return;}Rar.encogido(g,e,dt);if(!e.alive)return;
     if(e.sube>0){const T=e.jefe?1.8:1.15;e.sube-=dt;const f=clamp(e.sube/T,0,1);c.update(dt,{pos:v2.set(e.pos.x,e.pos.y-1.9*e.tam*f*f,e.pos.z),yaw:e.yaw,pitch:0,vel:CERO,ground:true,zom:e.z,sube:f});return;}
     const dx=p.pos.x-e.pos.x,dz=p.pos.z-e.pos.z,dy=p.pos.y-e.pos.y,d=Math.hypot(dx,dz)||.01,al=(e.nd&&e.nd.fd<2&&e.nd.fq===z.id&&!e.dir?1.95:1.35)*(e.jefe?1.55:1);let mx=0,mz=0,sp=0,want=e.yaw;
     if(live&&p.alive){
       e.nx-=dt;if(e.nx<=0){e.nx=rand(.16,.26);this.piensa(g,e,d,dy);}
-      const q=e.go;if(q){const a=q.x-e.pos.x,b=q.z-e.pos.z,l=Math.hypot(a,b);if(l>.12){mx=a/l;mz=b/l;sp=e.v;}else if(!e.dir)e.nx=0;if(l<.5&&!e.dir)e.nx=0;}
+      const q=e.go;if(q){const a=q.x-e.pos.x,b=q.z-e.pos.z,l=Math.hypot(a,b);if(l>.12){mx=a/l;mz=b/l;sp=e.v*(1-(e.frio||0)*.75);}else if(!e.dir)e.nx=0;if(l<.5&&!e.dir)e.nx=0;}
       if(d<al&&Math.abs(dy)<1.7)sp=0;want=d<3&&Math.abs(dy)<2?Math.atan2(-dx,-dz):sp?Math.atan2(-mx,-mz):e.yaw;
       // zarpazo: primero avisa con el brazo y despues pega si sigues cerca
       e.ac-=dt;if(e.at>0){e.at-=dt/(e.jefe?.95:.62);sp*=.35;if(e.at<.45&&!e.dio){e.dio=1;if(d<al+.45&&Math.abs(dy)<1.9&&g.t-(p.ulti??-9)>.3){p.ulti=g.t;g.damage(p,e.dm,e,false,e.pos,{name:'Zarpazo'});sfx.zombi(e.pos,1);if(e.jefe&&!p.rem)this.empuje(p,e,'Zarpazo');}}}
@@ -210,11 +212,11 @@ export const Z={
   temblor(g,e){const p=g.p,d=p.pos.distanceTo(e.pos);v0.copy(e.pos);sfx.boom(v0);g.fx.lamp(v1.copy(e.pos).setY(e.pos.y+1),'#ff5a30',70);for(let i=0;i<34;i++){const a=i/34*PI*2;g.fx.smoke.add(e.pos.x+Math.cos(a),e.pos.y+.2,e.pos.z+Math.sin(a),Math.cos(a)*9,.7,Math.sin(a)*9,.42,.36,.32,.6,rand(.7,1.1),.8,0,1);if(i%2)g.fx.spark.add(e.pos.x+Math.cos(a),e.pos.y+.2,e.pos.z+Math.sin(a),Math.cos(a)*12,1,Math.sin(a)*12,2.4,.7,.2,1,.1,.5,3);}
         p.shake=Math.min(2.2,p.shake+Math.max(0,1.8-d*.12));},
   // ---------- DAÑO Y ORO ----------
-  golpe(g,e,q,by,s){const z=g.z;if(by!==g.p)return q;if(s.fuego)q*=1+z.ronda*.06;if(s.rocket||s.virote||s.name==='Granada'||s.name==='Explosión')q*=1.6+z.ronda*.22;if(s.name==='Guantelete')q=Math.max(q,e.jefe?200:q*(1+z.ronda*.06));if(z.pot.golpe&&!e.jefe)q=Math.max(q,e.hp+1);return q;},
+  golpe(g,e,q,by,s){const z=g.z;if(e.frio>=1&&!e.jefe)return e.hp+1;if(by!==g.p)return q;if(s.fuego)q*=1+z.ronda*.06;if(s.rocket||s.virote||s.name==='Granada'||s.name==='Explosión')q*=1.6+z.ronda*.22;if(s.name==='Guantelete')q=Math.max(q,e.jefe?200:q*(1+z.ronda*.06));if(z.pot.golpe&&!e.jefe)q=Math.max(q,e.hp+1);return q;},
   paga(g,n){const z=g.z;if(z.pot.oro)n*=2;n=Math.round(n);z.oro+=n;z.tot+=n;g.p.gold+=n;return n;},
   // a tu cuenta pasa la decima parte de lo ganado en la partida
   cobra(g){const z=g.z;if(!z)return;const n=Math.round(z.tot*.1);if(n===z.pag)return;S.gold+=n-z.pag;z.pag=n;save();},
-  muere(g,e,by,head){const z=g.z,p=g.p;e.mt=0;g.zfue.add(e.ni);if(by?.rem)by.k++;sfx.zombi(e.pos,3);
+  muere(g,e,by,head,s){const z=g.z,p=g.p;e.mt=0;Rar.muere(g,e,by,s);g.zfue.add(e.ni);if(by?.rem)by.k++;sfx.zombi(e.pos,3);
     if(by===p){p.k++;S.st.k++;p.multi=g.t-p.lastK<3?p.multi+1:1;p.lastK=g.t;if(head){p.hs++;S.st.h++;}const n=this.paga(g,e.jefe?1500:head?110:70);g.ui.killed(e,head,n,{multi:e.jefe?1:p.multi>4&&p.multi%5===0?9:1,streak:0});if(e.jefe){save();sfx.horn(true);}}
     if(e.z==='bomba')g.nades.push({z:1,m:new THREE.Group(),p:V(e.pos.x,e.pos.y+.9,e.pos.z),v:V(),by:by===p||by?.rem?by:e,t:.18,s:{dmg:by===p?120:115,name:by===p?'Explosión':'Zombi explosivo'}});
     if(e.aj)return;z.sin=(z.sin||0)+1;if(e.jefe||((by===p||by?.rem)&&Math.random()<.028)||z.sin>38){z.sin=0;this.suelta(g,e.pos,e.jefe?'carga':pick(Object.keys(POT)));}},
