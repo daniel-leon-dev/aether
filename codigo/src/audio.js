@@ -94,6 +94,10 @@ export const sfx={
   impact(pos){const o=out(pos,3,.32,.1);if(o)nz(o,ac.currentTime,.05,'bandpass',rand(1800,4200),900,1,2);},
   whiz(pos){const o=out(pos,4,.5,0);if(o)nz(o,ac.currentTime,.13,'bandpass',3600,1100,.7,6);},
   boom(pos){const o=out(pos,30,1.2,.9);if(!o)return;const t=ac.currentTime;nz(o,t,.08,'highpass',1200,600,.8);nz(o,t,.9,'lowpass',2600,60,1.4);tn(o,t,.6,'sine',110,26,1.6);},
+  // bote de humo: chasquido y gas que sale
+  humo(pos){const o=out(pos,12,.7,.3);if(!o)return;const t=ac.currentTime;nz(o,t,.05,'bandpass',1900,700,1.1,2);for(let i=0;i<6;i++)nz(o,t+.04+i*.22,.42,'highpass',2600-i*180,1700-i*120,.5-i*.07);},
+  // cegadora: estallido seco y, si te ha dado (k de 0 a 1), pitido en los oidos
+  ciega(pos,k=0){const o=out(pos,26,1.1,.7);if(o){const t=ac.currentTime;nz(o,t,.05,'highpass',2600,1400,1.5);nz(o,t,.3,'lowpass',4200,140,1.2);tn(o,t,.14,'sine',240,60,1);}if(k>.25){const q=out(null,1,.16*k,0);if(q){const t=ac.currentTime;tn(q,t+.05,3.4*k,'sine',3950,3900,.8);tn(q,t+.05,2.6*k,'sine',5230,5200,.35);}}},
   arc(pos){const o=out(pos,8,.4,.4);if(!o)return;const t=ac.currentTime;for(let i=0;i<4;i++)nz(o,t+i*.03,.04,'bandpass',rand(2500,7000),2000,.9,8);tn(o,t,.2,'sawtooth',rand(400,900),90,.25);},
   charge(){const o=out(null,1,.5,.5);if(!o)return;const t=ac.currentTime;tn(o,t,.7,'sawtooth',110,880,.25);tn(o,t,.8,'sine',220,1760,.5);nz(o,t+.3,.5,'bandpass',1500,6000,.4,5);},
   ui(k=0){const o=out(null,1,.18,0);if(!o)return;tn(o,ac.currentTime,.05,'triangle',[900,620,300,1300][k],[1100,820,220,1700][k],.8);},
