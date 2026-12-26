@@ -80,3 +80,27 @@ test('se gastan por separado, no hacen daño y viajan por wifi',()=>{
     }
   }finally{net.manda=manda;}
 });
+
+test('un fallo de carga conserva al rival y permite reintentar sin salir',async t=>{
+  const original={...net},envios=[];
+  t.after(()=>{for(const k of Object.keys(net))if(!(k in original))delete net[k];for(const k in original)if(!Object.getOwnPropertyDescriptor(net,k).get)net[k]=original[k];});
+  let listo=false;
+  const rival={nom:'Otro'};
+  Object.assign(net,{estado:'sala',rival,manda:m=>envios.push(m),app:{
+    duelo:async()=>{throw Error('mapa');},
+    aSala:()=>{net.estado='sala';},
+    ui:()=>({espera:()=>{listo=true;}})
+  }});
+  await net.carga(12);
+  assert.equal(net.estado,'sala');
+  assert.equal(net.rival,rival);
+  assert.deepEqual(envios,[{t:'falloCarga',sm:12}]);
+  net.app.duelo=async()=>{};
+  await net.carga(13);
+  assert.ok(listo);
+  net.recibe(envios[0]);
+  assert.ok(net.on);
+  net.recibe({t:'falloCarga',sm:13});
+  assert.equal(net.estado,'sala');
+  assert.equal(envios.length,1);
+});

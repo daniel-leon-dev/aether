@@ -76,7 +76,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff
       if(!FUERA&&(this.int=(this.int||0)+1)<40)setTimeout(()=>this.conecta(),1500);};
     ws.onmessage=e=>{if(this.ws!==ws)return;let m;try{m=JSON.parse(e.data);}catch{return;}if(Array.isArray(m)){for(const o of m)if(o&&typeof o==='object')try{this.recibe(o);}catch(x){console.error(x);}}else this.control(m);};},
   abre(){this.quiere=true;this.motivo='';if(this.estado==='off')this.estado='sala';if(!this.ws||this.ws.readyState>1){this.int=0;this.conecta();}else if(this.ws.readyState===1&&!FUERA)this.ctl({s:'abre'});this.pinta();},
-  sal(){if(FUERA)this.ctl({s:"salir"});this.limpiaRed();this.quiere=false;this.estado='off';this.rival=null;this.listo=this.elListo=false;if(FUERA){const w=this.ws;this.ws=null;w?.close();}else this.ctl({s:'cierra'});if(this.app.game)this.app.game.net=null;},
+  sal(){this.errorCarga="";if(FUERA)this.ctl({s:"salir"});this.limpiaRed();this.quiere=false;this.estado='off';this.rival=null;this.listo=this.elListo=false;if(FUERA){const w=this.ws;this.ws=null;w?.close();}else this.ctl({s:'cierra'});if(this.app.game)this.app.game.net=null;},
   pierde(v){this.limpiaRed();const j=this.estado==='juego',r=this.rival;this.rival=null;if(j){this.estado='sala';this.app.cortado(r?.nom);}else if(v)this.pinta();},
   pinta(){this.app?.ui().cur==='duelo'&&this.app.ui().duelo();},
   control(m){
@@ -113,11 +113,34 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff
   pon(o){if(!o)return;const modo=Object.hasOwn(MODOS,o.modo)?o.modo:'duelo',M=mapasDe(modo);this.op={modo,diff:clamp(o.diff|0,0,3),map:M.some(([i])=>i===o.map)?o.map:M[0][0],lim:clamp(o.lim|0,0,100),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:false,sep:!!o.sep};},
   // ---------- partida ----------
   empieza(map){if(!this.host||!this.rival||this.vieja)return;this.op.map=map??this.op.map;const sm=Math.random()*1e6|0;this.manda({t:'mapa',op:this.op,sm});this.carga(sm);},
-  async carga(sm){this.sm=sm;this.estado='juego';this.listo=this.elListo=false;await this.app.duelo(this.op.map);if(this.on&&this.rival)this.app.ui().espera();},
+  async carga(sm){
+    if(this.on&&this.sm===sm)return;
+    this.errorCarga='';
+    this.sm=sm;this.estado='juego';this.listo=this.elListo=false;
+    const anterior=this.pendiente;
+    if(anterior)await anterior.catch(()=>{});
+    if(!this.on||this.sm!==sm)return;
+    try{
+      this.pendiente=this.app.duelo(this.op.map);
+      await this.pendiente;
+      if(this.on&&this.sm===sm&&this.rival)this.app.ui().espera();
+    }catch(error){
+      console.error('Error al cargar la partida',error);
+      if(this.on&&this.sm===sm)this.falloCarga(error);
+    }finally{this.pendiente=null;}
+  },
+  falloCarga(error){
+    if(!this.on)return;
+    if(error)this.manda({t:'falloCarga',sm:this.sm});
+    this.errorCarga=error?'No se pudo cargar la partida. '+String(error.message||error).slice(0,160)
+      :'El otro equipo no pudo cargar la partida. Podéis volver a intentarlo.';
+    this.app.aSala();
+  },
   yoListo(){this.listo=true;this.manda({t:'listo'});this.arranca();},
   arranca(){if(this.host&&this.listo&&this.elListo){this.manda({t:'ya'});this.ya();}},
   ya(){const g=this.app.game;g.esp=false;this.ms=0;this.app.ui().show(null);this.app.despausa();},
   recibe(m){const g=this.app.game,R=g?.net&&g.riv;
+    if(m.t==='falloCarga'&&m.sm===this.sm)return this.falloCarga();
     if(m.t==='hola'){if(this.otraVersion(m.v))return;if(this.rival)this.rival.nom=String(m.n||'Rival').slice(0,14);if(!this.host&&m.op)this.pon(m.op);return this.pinta();}
     if(!this.host){if(m.t==='op'){this.pon(m.op);return this.pinta();}if(m.t==='mapa'){this.pon(m.op);return void this.carga(m.sm|0);}if(m.t==='sala'){this.app.aSala();return;}}
     if(m.t==='listo'){if(this.elListo)return;this.elListo=true;this.arma();return this.arranca();}

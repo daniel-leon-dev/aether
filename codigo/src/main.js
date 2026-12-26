@@ -89,28 +89,29 @@ app.cortado=()=>{net.motivo='ido';app.aSala();};
 let cargando=false;
 async function begin(i,keep,duelo){
   if(cargando)return;
+  const partida=net.sm;
   cargando=true;
   app.running=false;
   try{
     await loadMap(i);
-    if(duelo&&!net.on)return;
+    if(duelo&&(!net.on||net.sm!==partida))return;
     game.start(world,app.def,keep);
     scale=Math.min(scale,1);size();R.shadowMap.needsUpdate=true;
     game.update(.001);
     setLoad('Preparando los gráficos',.92);await wait();
     // solo adelanta trabajo: si falla o tarda demasiado, los graficos se preparan al dibujar
     await Promise.race([Promise.all([R.compileAsync(world.scene,game.cam),R.compileAsync(game.vm,game.vmCam)]).catch(e=>console.warn('compileAsync',e)),new Promise(r=>setTimeout(r,20000))]);
-    if(duelo&&!net.on)return;
+    if(duelo&&(!net.on||net.sm!==partida))return;
     setLoad('Dibujando el mapa',.97);await wait();
     drawGame();setLoad('Listo',1);await wait();
-    if(duelo&&!net.on)return;
+    if(duelo&&(!net.on||net.sm!==partida))return;
     R.shadowMap.needsUpdate=true;drawGame();
     app.running=true;paused=false;skip=150;acc=fr=0;
     if(!duelo)ui.show(null);
   }catch(error){
     console.error('Error al cargar la partida',error);
     app.running=false;paused=false;ui.g=null;
-    if(duelo)net.sal();
+    if(duelo)throw error;
     ui.menu();
     ui.toast('No se pudo cargar la partida. '+String(error.message||error).slice(0,120));
     return;
