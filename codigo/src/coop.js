@@ -7,6 +7,7 @@ import {net,D} from './duelo.js';
 import {Z} from './zombis.js';
 import {Mu} from './mutila.js';
 import {Rar,VALE} from './raras.js';
+import {Tr} from './trampas.js';
 import {WEAPONS} from './weapons.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),CERO=V(),fin=Number.isFinite,r2=x=>+x.toFixed(2);
 const TZ=['normal','corredor','bomba','jefe'],FOTO=.045,ATRAS=.11;
@@ -128,7 +129,7 @@ export const Co={
     zq(g,R,m){
       const c=g.z?.caja;
       if(!c||!Z.deCaja(m.id))return;
-      if(c.st!=='quieta'&&!c.aj){if(net.host)return;g.z.oro+=c.q.p;}
+      if(c.st!=='quieta'&&!c.aj){if(net.host)return;g.z.oro+=c.pag??c.q.p;}
       c.usos++;Z.gira(g,m.id,true);
     },
     // el compañero dispara un arma especial
@@ -137,6 +138,7 @@ export const Co={
       const o=V(...m.o),d=V(...m.d);
       if(d.lengthSq()>.5)Rar.dispara(g,R,m.k,o,d,g.muzW(R),clamp(m.n|0,0,3));
     },
+    ze(g,R,m){if(g.z)Tr.enciende(g,m.i|0,false);},
     zt(g){if(g.z)Z.vacia(g);},
     zw(g,R,m){if(g.z&&!g.z.forja&&Object.hasOwn(WEAPONS,m.id))Z.funde(g,m.id,true);},
     zs(g,R,m){if(!g.z||net.host||![m.x,m.y,m.z].every(fin))return;Z.suelta(g,V(m.x,m.y,m.z),m.k,m.n);},

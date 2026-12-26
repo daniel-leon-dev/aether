@@ -12,7 +12,7 @@ import {S,save,cfg} from './save.js';
 import {Z} from './zombis.js';
 import {C} from './campo.js';
 import {uno} from './duelobot.js';
-import {noche,acabado} from './noche.js';
+import {noche,acabado} from './atmosfera.js';
 import {Fa} from './faros.js';
 import {net,FUERA,EQ,CAMPOS} from './duelo.js';
 import {initAudio,setVol,suspend,vol,sfx,audioInfo,vigila,nodos} from './audio.js';
