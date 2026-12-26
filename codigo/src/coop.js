@@ -5,6 +5,7 @@ import {THREE,clamp,lerp,rand,angDiff} from './util.js';
 import {sfx} from './audio.js';
 import {net,D} from './duelo.js';
 import {Z} from './zombis.js';
+import {Mu} from './mutila.js';
 import {WEAPONS} from './weapons.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),CERO=V(),fin=Number.isFinite,r2=x=>+x.toFixed(2);
 const TZ=['normal','corredor','bomba','jefe'],FOTO=.045,ATRAS=.11;
@@ -25,7 +26,7 @@ export const Co={
     for(const e of g.ents){
       if(e.player||e.rem||!e.alive)continue;
       const q=[e.ni,r2(e.pos.x),r2(e.pos.y-(e.stepUp||0)),r2(e.pos.z),r2(e.yaw),Math.ceil(e.hp)];
-      if(e.z)q.push(TZ.indexOf(e.z),r2(e.tam),Math.ceil(e.max),r2(Math.max(0,e.at)),r2(Math.max(0,e.slam||0)),r2(Math.max(0,e.sube)));
+      if(e.z)q.push(TZ.indexOf(e.z),r2(e.tam),Math.ceil(e.max),r2(Math.max(0,e.at)),r2(Math.max(0,e.slam||0)),r2(Math.max(0,e.sube)),e.falta|0);
       else q.push(r2(e.pitch),(e.ground?1:0)|(e.crouch?2:0)|(e.prot>0?4:0),e.reload?r2(1-e.reload):0);
       l.push(q);
     }
@@ -65,9 +66,10 @@ export const Co={
     const{a}=s,c=e.ch,d=g.cam.position.distanceTo(e.pos),sube=e.sube=a.su;
     e.ground=true;
     if(sube>0){const f=clamp(sube/(e.jefe?1.8:1.15),0,1);c.update(dt,{pos:V(e.pos.x,e.pos.y-1.9*e.tam*f*f,e.pos.z),yaw:e.yaw,pitch:0,vel:CERO,ground:true,zom:e.z,sube:f});return;}
-    c.update(dt,{pos:e.pos,yaw:e.yaw,pitch:0,vel:e.vel,ground:true,zom:e.z,at:a.at>0?1-a.at:0,sl:a.sl>0?1-a.sl:0});
+    c.update(dt,{pos:e.pos,yaw:e.yaw,pitch:0,vel:e.vel,ground:true,zom:e.z,rastra:e.rastra,at:a.at>0?1-a.at:0,sl:a.sl>0?1-a.sl:0});
     if(a.at>.45)e.dio=0;else if(a.at>0&&!e.dio){e.dio=1;sfx.zombi(e.pos,1);}
     if(a.sl>.3)e.cae=0;else if(a.sl>0&&!e.cae){e.cae=1;Z.temblor(g,e);}
+    Mu.gotea(g,e,dt);
     e.gr-=dt;if(e.gr<=0){e.gr=rand(3.5,9);if(d<26)sfx.zombi(e.pos,e.jefe?2:0);}
     e.sd=(e.sd||0)+Math.hypot(e.vel.x,e.vel.z)*dt;
     if(e.sd>(e.jefe?1.7:2.1)){e.sd=0;if(d<16||e.jefe)sfx.step(e.pos,e.jefe?1.6:.4);if(e.jefe&&d<12)g.p.shake=Math.max(g.p.shake,.35*(1-d/12));}
@@ -98,6 +100,7 @@ export const Co={
           if(!e.alive){e.alive=true;e.qm=0;e.sn=[];e.pos.copy(p);e.ch.root.visible=true;}
         }
         if(!e.alive)continue;
+        if(g.z&&q[12])Mu.corta(g,e,q[12]|0);
         vistos.add(q[0]);e.hp=Math.max(1,q[5]);
         const L=e.sn||(e.sn=[]),u=L[L.length-1];
         if(u&&u.p.distanceTo(p)>5)L.length=0;

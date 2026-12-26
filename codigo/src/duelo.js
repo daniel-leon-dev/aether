@@ -9,6 +9,7 @@ import {MAPS,ZOM} from './maps.js';
 import {Z} from './zombis.js';
 import {sfx} from './audio.js';
 import {Co,de} from './coop.js';
+import {Mu} from './mutila.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),A3=v=>[+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)],F3=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)?V(...a):null,num=(x,d=0)=>Number.isFinite(x)?x:d;
 export const PUERTO=8777;
 // version del juego, la pone compilar.mjs: los dos tienen que llevar la misma
@@ -132,8 +133,8 @@ export const D={
   disparo(g,o,ds,over,by=g.p){net.manda({t:'f',i:by.ni,o:A3(o),d:ds.map(d=>[+d.x.toFixed(4),+d.y.toFixed(4),+d.z.toFixed(4)]),v:over?1:0});},
   lanza(g,n){n.id=net.nid=(net.nid||0)+1;net.manda({t:'g',i:n.by.ni,n:n.id,r:n.r||0,p:A3(n.p),v:A3(n.v)});},
   estalla(g,n){net.manda({t:'x',i:(n.by||g.p).ni,n:n.id,r:n.r,p:A3(n.p)});},
-  dano(g,e,q,by,head,from,s){net.manda({t:'d',i:e.ni,u:by.ni,q:+q.toFixed(1),h:head?1:0,o:A3(from),n:s.name,w:s.id});},
-  muerto(g,e,by,head,from,s){net.manda({t:'m',i:e.ni,u:(by||e).ni,h:head?1:0,o:A3(from),n:s.name,w:s.id});},
+  dano(g,e,q,by,head,from,s,b){net.manda({t:'d',i:e.ni,u:by.ni,q:+q.toFixed(1),h:head?1:0,o:A3(from),n:s.name,w:s.id,b:b||undefined});},
+  muerto(g,e,by,head,from,s){net.manda({t:'m',i:e.ni,u:(by||e).ni,h:head?1:0,o:A3(from),n:s.name,w:s.id,b:e.falta||undefined});},
   racha(k){net.manda({t:'k',k});},
   fin(g){net.manda({t:'z',l:g.ents.map(e=>[e.ni,e.k,e.d,e.hs]),sc:g.scores});},
   // ---------- recibir ----------
@@ -149,8 +150,8 @@ export const D={
     // si quien pega ya no esta (un zombi que ha estallado), sirve uno de pega
     const by=de(g,m.u)||{name:'Zombi',team:1,aj:true,pos:o,k:0,hs:0,gold:0,streak:0},s={name:String(m.n||'').slice(0,40),id:m.w,dmg:0};
     if(e.player&&g.z&&by.jefe&&!(e.prot>0))Z.empuje(e,by,s.name);
-    g.damage(e,clamp(num(m.q),0,e.player?999:1e6),by,!!m.h,o,s,true);},
-  m(g,R,m){const o=F3(m.o),e=de(g,m.i),by=de(g,m.u)||e;if(!o||!e?.alive||!(e.rem||e.aj))return;e.tm=performance.now()/1000;const s=m.w&&Object.hasOwn(WEAPONS,m.w)?m.w:undefined;if(by===g.p){g.ui.hit(!!m.h,true);sfx.hit(!!m.h);}g.kill(e,by,!!m.h,o,{name:String(m.n||'').slice(0,40),id:s,snd:s&&WEAPONS[s].snd,muro:by===g.p&&performance.now()-(e.muro||0)<1500});},
+    g.miem=[1,2,4,8].includes(m.b)?m.b:0;g.damage(e,clamp(num(m.q),0,e.player?999:1e6),by,!!m.h,o,s,true);},
+  m(g,R,m){const o=F3(m.o),e=de(g,m.i),by=de(g,m.u)||e;if(!o||!e?.alive||!(e.rem||e.aj))return;e.tm=performance.now()/1000;if(e.z&&m.b)Mu.corta(g,e,m.b|0);const s=m.w&&Object.hasOwn(WEAPONS,m.w)?m.w:undefined;if(by===g.p){g.ui.hit(!!m.h,true);sfx.hit(!!m.h);}g.kill(e,by,!!m.h,o,{name:String(m.n||'').slice(0,40),id:s,snd:s&&WEAPONS[s].snd,muro:by===g.p&&performance.now()-(e.muro||0)<1500});},
   k(g,R,m){sfx.beep(false);if(net.juntos)return g.ui.toast(R.name+(m.k==='mortero'?' ha pedido un mortero':m.k==='blindaje'?' ha activado el blindaje':' tiene el radar activo'));g.ui.toast(m.k==='blindaje'?'El rival ha activado el blindaje':m.k==='mortero'?'¡Mortero enemigo! Muévete':'El rival tiene el radar activo');},
   z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.l))return;for(const q of m.l){const e=Array.isArray(q)&&de(g,q[0]);if(e){e.k=q[1]|0;e.d=q[2]|0;e.hs=q[3]|0;}}if(Array.isArray(m.sc))g.scores=m.sc.slice(0,2).map(x=>x|0);g.finish();},
   // ---------- mover al rival en pantalla: se le pinta unas centesimas atras para que vaya suave ----------

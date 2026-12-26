@@ -196,7 +196,18 @@ function buildZombie(i,t){
   if(J){const H='#17151c',A='#7a5a30';b.loft([[1.1,0,0,.2,.16,'spine'],[1.26,0,-.004,.24,.18,'spine','chest',.5],[1.4,0,0,.25,.18,'chest'],[1.5,0,.01,.15,.13,'chest']],'cloth',H,{s:18});for(const a of[-1,1]){const q=a>0?'R':'L';b.sph('ua'+q,'cloth',H,a*.24,1.42,0,.13,.11,.13);for(let k=0;k<3;k++)b.loft([[1.47,a*(.17+k*.06),0,.024,.024,'ua'+q],[1.62-k*.03,a*(.2+k*.085),0,.002,.002,'ua'+q]],'cloth','#a89878',{s:6});b.loft([[1.72,a*.07,0,.028,.028,'head'],[1.8,a*.13,-.02,.02,.02,'head'],[1.9,a*.14,-.07,.002,.002,'head']],'cloth','#a89878',{s:7});b.box('th'+q,'cloth',H,a*.13,.74,-.1,.15,.24,.05);b.box('sh'+q,'cloth',A,a*.11,.46,-.1,.15,.2,.04);b.tor('fa'+q,'cloth',A,a*.217,1.0,0,.085,.016);}
     for(const[x,y,w,r]of[[0,1.34,.2,.5],[.06,1.24,.16,-.6],[-.08,1.2,.13,.2]])b.box('chest','glow','#ff5a20',x,y,-.178,w,.016,.012,0,0,r);b.box('head','cloth',H,0,1.735,-.085,.19,.034,.05);}
   return b;}
-const cache={},bcache={};
+const cache={},bcache={},piezas={};
+// muñon: carne viva con el hueso asomando. Mira hacia abajo, salvo el del cuello
+let mmat;
+function munon(b){
+  if(!mmat)mmat=[new THREE.MeshStandardMaterial({color:'#5e0e0b',roughness:.32}),new THREE.MeshStandardMaterial({color:'#d8cbb0',roughness:.6}),new THREE.SphereGeometry(1,10,7),new THREE.CylinderGeometry(.6,1,1,7)];
+  const[c,h,e,t]=mmat,r=b===16?.05:b<4?.047:.062,g=new THREE.Group(),pon=(G,M,x,y,z,a,l,q)=>{const m=new THREE.Mesh(G,M);m.userData.keep=1;m.position.set(x,y,z);m.scale.set(a,l,q);g.add(m);return m;};
+  pon(e,c,0,0,0,r,r*.75,r);
+  for(let i=0;i<5;i++){const a=i*1.26+b;pon(e,c,Math.cos(a)*r*.65,-r*.55,Math.sin(a)*r*.65,r*.3,r*(.5+(i%3)*.25),r*.3);}
+  pon(t,h,0,-r*.95,0,r*.3,r*1.1,r*.3);
+  if(b===16)g.rotation.x=PI;
+  return g;
+}
 // ---------- PERSONAJE ANIMADO ----------
 const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),v0=V(),v1=V(),v2=V(),v3=V(),m0=new THREE.Matrix4(),DN=V(0,-1,0);
 export class Character{
@@ -216,6 +227,58 @@ export class Character{
     const L=C?.42:J?.16:.2;B.spine.rotation.x-=L*.6-z*.25+u*-.3;B.chest.rotation.set(-L*.5+w*.03+(k>.5?-.35*(1-k)*2:0),Math.sin(ph)*.12*(1+m),w*.05);B.hips.rotation.z+=w*.03;B.neck.rotation.set(.12+L*.5,0,w*.1);B.head.rotation.set(L*.5+.05,w*.12,.16*Math.sin(t*.8+this.ph0));
     for(const[q,o,x]of[['R',PI,1],['L',0,-1]]){const a=C?Math.sin(ph+o)*.9*m-.2:J?.35+Math.sin(ph+o)*.35*m:1.12+Math.sin(t*2.1+o)*.1+(q==='L'?-.22:.1);B['ua'+q].rotation.set(lerp(lerp(lerp(a,2.7,z),2.95,u),2.6,su),0,x*(J?.24:.1)-x*z*.25);B['fa'+q].rotation.set(lerp(C?1.1:J?.55:.32,.35,Math.max(z,u)),0,0);}
     if(!C)B.thR.rotation.x*=.62;}
+  // ---------- DESMEMBRAR ----------
+  // el hueso cortado se encoge a nada y en su sitio queda un muñon
+  corta(mask){
+    for(const m of this.mun||[])m.removeFromParent();
+    this.mun=[];
+    for(const[b,n]of Object.entries({1:'faR',2:'faL',4:'shR',8:'shL',16:'head'})){
+      const h=this.bones[n],si=!!(mask&b);
+      h.scale.setScalar(si?.001:1);
+      if(!si)continue;
+      const m=munon(+b);
+      m.position.copy(h.userData.r);h.parent.add(m);this.mun.push(m);
+    }
+  }
+  // el trozo de verdad: los triangulos del cuerpo que cuelgan de ese hueso, con el origen en la articulacion
+  pieza(raiz){
+    const k=this.key+raiz;
+    let P=piezas[k];
+    if(!P){
+      const si=new Set(),[,x,y,z]=J[raiz];
+      BN.forEach((n,i)=>{for(let p=n;p;p=J[p][0])if(p===raiz)si.add(i);});
+      P=piezas[k]=[];
+      for(const{m,g}of cache[this.key]){
+        const I=g.attributes.skinIndex,W=g.attributes.skinWeight,ix=g.index,N=ix?ix.count:I.count,l=[];
+        const en=v=>{let s=0;for(let c=0;c<4;c++)if(si.has(I.getComponent(v,c)))s+=W.getComponent(v,c);return s>.5;};
+        for(let i=0;i<N;i+=3){const t=[0,1,2].map(c=>ix?ix.getX(i+c):i+c);if(t.every(en))l.push(...t);}
+        if(!l.length)continue;
+        const o=new THREE.BufferGeometry();
+        for(const[a,q]of Object.entries(g.attributes)){
+          if(a.startsWith('skin'))continue;
+          const d=new Float32Array(l.length*q.itemSize);
+          l.forEach((v,j)=>{for(let c=0;c<q.itemSize;c++)d[j*q.itemSize+c]=q.getComponent(v,c);});
+          o.setAttribute(a,new THREE.BufferAttribute(d,q.itemSize));
+        }
+        o.translate(-x,-y,-z);o.userData.keep=1;P.push([o,m]);
+      }
+    }
+    const G=new THREE.Group();
+    for(const[g,m]of P){const s=new THREE.Mesh(g,gm(m));s.userData.keep=1;G.add(s);}
+    const t=munon(raiz==='head'?16:raiz[0]==='f'?1:4);t.rotation.x+=PI;G.add(t);
+    return G;
+  }
+  // sin piernas: tumbado boca abajo, tirando del cuerpo con los brazos
+  arrastra(s,ph){
+    const B=this.bones,t=this.t,z=s.at?Math.sin(clamp(s.at/.6,0,1)*PI):0;
+    this.body.rotation.set(-PI/2*.95,0,Math.sin(ph)*.07);this.body.position.set(0,.16,.8);
+    B.hips.position.y=.97;B.hips.rotation.set(0,Math.sin(ph)*.12,0);B.spine.rotation.set(.3+z*.25,0,Math.sin(ph)*.1);B.chest.rotation.set(.22+z*.2,Math.sin(ph)*.2,0);B.neck.rotation.set(.3,0,0);B.head.rotation.set(.45,Math.sin(t*1.3+this.ph0)*.15,.12);
+    for(const[q,o,x]of[['R',0,1],['L',PI,-1]]){
+      const a=Math.sin(ph+o),c=Math.max(0,Math.cos(ph+o));
+      B['ua'+q].rotation.set(lerp(2.35+a*.5,2.95,z),0,x*(.28+c*.25));B['fa'+q].rotation.set(lerp(.55-a*.4,.1,z),0,0);
+      B['th'+q].rotation.set(-.05+a*.1,0,x*.09);B['sh'+q].rotation.x=-.1-c*.25;B['ft'+q].rotation.x=-.8;
+    }
+  }
   setGun(g){if(this.gun)this.gh.remove(this.gun);this.gun=g;if(g)this.gh.add(g);}
   ik(up,lo,ha,target,pole){ // dos huesos en el espacio del cuerpo
     const B=this.bones,A=.28,L=.25;B[up].getWorldPosition(v0);this.body.worldToLocal(v0);v1.copy(target).sub(v0);let d=clamp(v1.length(),.08,A+L-.004);v1.normalize();const c=clamp((A*A+d*d-L*L)/(2*A*d),-1,1),s=Math.sqrt(1-c*c);v2.copy(pole).addScaledVector(v1,-pole.dot(v1)).normalize();
@@ -240,8 +303,9 @@ export class Character{
       this.gh.updateMatrix();const T=v=>v.clone().applyMatrix4(this.gh.matrix);const gr=T(u.grip),fo=T(u.fore);if(rl>0){fo.y-=rl*.14;fo.z+=rl*.12;}
       gr.z+=.02;this.ik('uaR','faR','haR',gr,v3.set(.75,-.65,.35).clone());fo.y-=.03;this.ik('uaL','faL','haL',fo,v3.set(-.6,-.8,.1).clone());}
     else for(const[q,o,x]of[['R',PI,1],['L',0,-1]]){B['ua'+q].rotation.set(Math.sin(ph+o)*.6*m,0,x*.12);B['fa'+q].rotation.set(.25+m*.7,0,0);}
-    if(s.zom&&!s.dead)this.zombi(s,ph,m);
-    if(D>0){const k=De;B.uaR.rotation.set(1.2*k,0,1.1*k);B.uaL.rotation.set(.5*k,0,-1.3*k);B.thR.rotation.x=.5*k;B.shR.rotation.x=-.9*k;B.thL.rotation.x=.1*k;this.body.rotation.set((s.deadF??1)*k*PI/2*.97,0,0,'YXZ');this.body.position.set(0,k*.13,0);this.gh.visible=D<.25;}
+    if(s.zom&&!s.dead&&!s.rastra)this.zombi(s,ph,m);
+    if(s.rastra){this.arrastra(s,ph);if(D>0){B.spine.rotation.x*=1-D;B.chest.rotation.x*=1-D;B.neck.rotation.x*=1-D;B.head.rotation.set(.1,.5*D,0);this.body.position.y=.16-.03*D;}}
+    else if(D>0){const k=De;B.uaR.rotation.set(1.2*k,0,1.1*k);B.uaL.rotation.set(.5*k,0,-1.3*k);B.thR.rotation.x=.5*k;B.shR.rotation.x=-.9*k;B.thL.rotation.x=.1*k;this.body.rotation.set((s.deadF??1)*k*PI/2*.97,0,0,'YXZ');this.body.position.set(0,k*.13,0);this.gh.visible=D<.25;}
     else{this.body.rotation.set(0,0,0);this.body.position.set(0,0,0);this.gh.visible=true;}
     if(this.orb){const o=this.orb;o.position.set(.48+Math.sin(this.t*.9)*.05,1.78+Math.sin(this.t*1.6)*.05-cr*.4,.12);o.rotation.y=-.2;o.children[2].rotation.set(1.1,this.t*1.1,0);o.children[3].rotation.set(.4,-this.t*.8,.6);o.visible=!s.dead;}
   }
