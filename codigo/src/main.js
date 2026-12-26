@@ -41,14 +41,22 @@ function makeStudio(){
   const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#1d4fd8',blending:THREE.AdditiveBlending,opacity:.55,depthWrite:false}));h.scale.setScalar(5.4);h.position.set(0,1.3,1.9);st.add(h);sc.add(st);
   const ch=new Character('nomad');st.add(ch.root);const pv=new THREE.Group();sc.add(pv);const cam=new THREE.PerspectiveCamera(30,1,.02,30);
   return{sc,st,back,ch,pv,cam,fr,yaw:.35,pit:.08,vy:0,drag:false,idle:0};}
-app.preview=(id,c)=>{const P=studio.pv;P.clear();const g=makeWeapon(id,c);const b=new THREE.Box3().setFromObject(g),ce=b.getCenter(new THREE.Vector3());g.position.sub(ce);P.add(g);P.userData.len=b.max.z-b.min.z;P.userData.g=g;};
+app.profile=()=>{studio.yaw=.12;studio.pit=.09;studio.vy=0;};
+app.preview=(id,c)=>{const P=studio.pv;
+  if(P.userData.id!==id)app.profile();
+  P.userData.id=id;
+  P.clear();const g=makeWeapon(id,c);const b=new THREE.Box3().setFromObject(g),ce=b.getCenter(new THREE.Vector3());g.position.sub(ce);P.add(g);P.userData.size=b.getSize(new THREE.Vector3());P.userData.g=g;};
 function menuGun(){const id=S.eq[0];studio.ch.setGun(makeWeapon(id,cfg(id),true));}
 function thumbs(){const sc=studio.sc,T=studio.pv,cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,10),o=[canvas.width,canvas.height];R.setPixelRatio(1);R.setSize(336,124,false);studio.st.visible=false;R.setClearColor(0,0);
   const cv=document.createElement('canvas');cv.width=336;cv.height=124;const cx=cv.getContext('2d');for(const id in WEAPONS){T.clear();const g=makeWeapon(id,{});const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3());g.position.sub(c);T.add(g);const l=Math.max(b.max.z-b.min.z,(b.max.y-b.min.y)*2.71)*.53;cam.left=-l;cam.right=l;cam.top=l*.369;cam.bottom=-l*.369;cam.position.set(-3,.0,0);cam.lookAt(0,0,0);cam.updateProjectionMatrix();T.rotation.set(0,0,0);R.toneMappingExposure=4.2;R.clear();R.render(sc,cam);cx.clearRect(0,0,336,124);cx.drawImage(canvas,0,0);app.thumbs[id]=cv.toDataURL();}
   T.clear();R.toneMappingExposure=1;studio.st.visible=true;size();}
-function drawStudio(dt){const s=studio,arm=ui.cur==='arm';s.st.visible=!arm;s.pv.visible=arm;R.setClearColor('#0a0a0f',1);R.clear();const w=innerWidth,h=innerHeight;s.fr.intensity=arm?4.5:0;R.toneMappingExposure=arm?1.5:1.05;
-  if(!s.drag){s.yaw+=s.vy;s.vy*=.94;if(arm&&Math.abs(s.vy)<.001)s.yaw+=dt*.28;}
-  if(arm){if(ui.tab!=='armas')return;const e=$('#arm .ce');if(!e)return;const r=e.getBoundingClientRect();R.setViewport(r.left,h-r.bottom,r.width,r.height);R.setScissor(r.left,h-r.bottom,r.width,r.height);R.setScissorTest(true);R.setClearColor('#10141f',1);R.clear();s.cam.aspect=r.width/r.height;s.cam.fov=28;const L=s.pv.userData.len||.8;s.cam.position.set(0,0,Math.max(L*2.35/Math.min(1.5,s.cam.aspect),.75));s.cam.lookAt(0,0,0);s.cam.updateProjectionMatrix();s.pv.rotation.set(s.pit,s.yaw+Math.PI/2,0,'XYZ');const c=s.pv.userData.g?.userData.charm;if(c)c.rotation.z=Math.sin(performance.now()*.002)*.12-s.vy*6;R.render(s.sc,s.cam);R.setScissorTest(false);R.setViewport(0,0,w,h);}
+function drawStudio(dt){const s=studio,arm=ui.cur==='arm';s.st.visible=!arm;s.pv.visible=arm;R.setClearColor('#0a0a0f',1);R.clear();const w=innerWidth,h=innerHeight;s.fr.intensity=arm?4.5:0;R.toneMappingExposure=arm?2.45:1.05;
+  if(!s.drag){s.yaw+=s.vy;s.vy*=.94;}
+  if(arm){if(ui.tab!=='armas')return;const e=$('#arm .visor');if(!e)return;const r=e.getBoundingClientRect();if(!r.width||!r.height)return;R.setViewport(r.left,h-r.bottom,r.width,r.height);R.setScissor(r.left,h-r.bottom,r.width,r.height);R.setScissorTest(true);R.setClearColor('#10141f',1);R.clear();s.cam.aspect=r.width/r.height;s.cam.fov=28;const {x,y,z}=s.pv.userData.size;
+    const depth=x+z*Math.abs(Math.sin(s.yaw));
+    const height=y+depth*Math.abs(Math.sin(s.pit));
+    s.cam.position.set(0,0,Math.max(z/s.cam.aspect,height)*2.36+depth*.45);
+    s.cam.lookAt(0,0,0);s.cam.updateProjectionMatrix();s.pv.rotation.set(s.pit,s.yaw+Math.PI/2,0,'XYZ');const c=s.pv.userData.g?.userData.charm;if(c)c.rotation.z=Math.sin(performance.now()*.002)*.12-s.vy*6;R.render(s.sc,s.cam);R.setScissorTest(false);R.setViewport(0,0,w,h);}
   else{s.back.rotation.z+=dt*.05;s.ch.root.rotation.y=0;s.ch.update(dt,{pos:ZV,yaw:s.yaw-.1,pitch:0,vel:ZV,ground:true,menu:true});s.cam.aspect=w/h;s.cam.fov=30;s.cam.position.set(0,1.2,-4.5);s.cam.lookAt(.0,.98,0);s.cam.updateProjectionMatrix();R.render(s.sc,s.cam);}}
 const ZV=new THREE.Vector3();
 canvas.addEventListener('pointerdown',e=>{if(!app.running||paused)startDrag(e);});addEventListener('pointerdown',e=>{if(ui?.cur&&!e.target.closest('button,input,.li,.cu,.box'))startDrag(e);});
@@ -92,7 +100,7 @@ app.resume=()=>{paused=false;ui.show(null);suspend(false);lock();};
 // menu del campo de tiro: elegir prueba y ver marcas
 app.campo=()=>{paused=true;game.keys={};document.exitPointerLock?.();ui.campo();};app.tiro=()=>app.play(TIRO);app.uno=()=>app.play(ARENA+uno().map);app.prueba=m=>{C.modo(game,m);game.campo.res=null;app.resume();};
 app.quit=()=>{if(net.sala)net.sal();if(game.z)Z.cobra(game);app.running=false;paused=false;ui.g=null;menuGun();studio.yaw=.35;ui.menu();document.exitPointerLock?.();};
-app.openArmory=()=>{app.from=!app.running?(ui.cur==='duelo'?'duelo':'menu'):game.state==='end'?'end':'game';if(app.running){paused=true;game.keys={};document.exitPointerLock?.();}ui.pr=ui.clase=null;ui.tab='armas';ui.sel=app.running?game.eq()[game.p.slot]||game.eq()[0]:EQ()[0];studio.yaw=.25;studio.pit=.1;ui.armory();};
+app.openArmory=()=>{app.from=!app.running?(ui.cur==='duelo'?'duelo':'menu'):game.state==='end'?'end':'game';if(app.running){paused=true;game.keys={};document.exitPointerLock?.();}ui.pr=ui.clase=null;ui.tab='armas';ui.sel=app.running?game.eq()[game.p.slot]||game.eq()[0]:EQ()[0];if(ui.sel==='cuchillo')ui.sel=game.eq()[0];app.profile();ui.armory();};
 app.closeArmory=()=>{if(app.dirty&&app.running){game.equip(false);}app.dirty=false;if(app.from==='menu'){menuGun();studio.yaw=.35;ui.menu();}else if(app.from==='duelo'){menuGun();studio.yaw=.35;ui.duelo();}else if(app.from==='uno'){menuGun();studio.yaw=.35;ui.duelobot();}else if(app.from==='end'){ui.show('end');}else app.resume();};
 app.applySettings=()=>{setVol(S.set.vol);size();};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&app.running&&!paused&&game.state!=='end'&&!app.test){paused=true;game.keys={};ui.pause();}});

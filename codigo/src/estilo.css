@@ -287,3 +287,35 @@ button:disabled {cursor:default}
   #arm .wp {grid-template-columns:minmax(0,1fr) auto}
   #arm .wp img {display:none}
 }
+
+/* El visor ocupa el espacio libre entre el nombre y la ficha. */
+#arm .ce {min-height:0;padding:clamp(12px,2vw,32px);background:radial-gradient(ellipse at 50% 40%,#698ba426,transparent 68%)}
+#arm .familia {text-transform:uppercase;letter-spacing:.16em;color:var(--bl);margin-bottom:8px;font-weight:650}
+#arm .visor {flex:1;min-height:110px;touch-action:none;pointer-events:auto;cursor:grab}
+#arm .visor:active {cursor:grabbing}
+#arm .giro {display:flex;justify-content:center;align-items:center;gap:14px;color:var(--mu);font-size:.84rem;margin:6px 0 16px}
+#arm .giro button {color:var(--bl);pointer-events:auto;padding:6px}
+#arm .datos {border-top:1px solid var(--ln);padding-top:14px}
+#arm .datos>small {display:block;margin-bottom:12px;color:var(--mu)}
+#arm .medidas {display:grid;grid-template-columns:repeat(3,1fr);gap:16px 22px;font-variant-numeric:tabular-nums}
+#arm .medidas>div {display:grid;grid-template-columns:1fr auto;gap:5px;align-items:center}
+#arm .medidas span {grid-column:1/-1;color:var(--mu);font-size:.84rem}
+#arm .medidas .bar {grid-column:1/-1;height:4px}
+#arm .medidas i {background:var(--bl)}
+#arm .peor {color:#ff998b}
+#arm .datos p {margin-top:12px;font-size:.88rem}
+#arm .ce .ft {display:block;margin-top:16px}
+#arm .ft>.big {width:100%}
+#arm .ft>.big:disabled {color:var(--bl);background:#193034}
+#arm .wp.on {box-shadow:inset 3px 0 var(--bl)}
+@media(max-height:710px),(max-width:1000px){
+  #arm .ce {padding:12px;overflow:auto;pointer-events:auto}
+  #arm .ce h1 {font-size:32px}
+  #arm .medidas {gap:8px;font-size:.86rem}
+  #arm .giro,#arm .ce .ft {margin:5px 0}
+  #arm .cmp div {flex-wrap:wrap}
+}
+@media(max-width:780px){
+  #arm .visor {flex:none;height:22vh}
+  #arm .medidas {grid-template-columns:repeat(2,1fr)}
+}
