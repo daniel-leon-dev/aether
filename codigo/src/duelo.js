@@ -17,18 +17,65 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{map:0,lim:0,min
   ctl(o){if(this.ws?.readyState===1)this.ws.send(JSON.stringify(o));},
   // lo que pasa en un mismo instante sale junto en un solo mensaje
   manda(o){if(this.ws?.readyState!==1||!this.rival)return;if(!this.cola){this.cola=[];queueMicrotask(()=>{const c=this.cola;this.cola=null;if(this.ws?.readyState===1)this.ws.send(JSON.stringify(c));});}this.cola.push(o);},
-  conecta(){if(this.ws&&this.ws.readyState<2)return;const ws=this.ws=new WebSocket(FUERA?`ws://${location.host}/rival`:`ws://127.0.0.1:${PUERTO}/casa`);
-    ws.onopen=()=>{if(this.ws!==ws)return;this.ok=true;if(this.quiere)this.abre();};
-    ws.onclose=()=>{if(this.ws!==ws)return;this.ws=null;const v=this.sala;this.ok=false;if(this.motivo!=='lleno')this.motivo=FUERA?'corte':'sinservidor';this.pierde(v);
+  pausa(){
+    if(this.reconectando)return;
+    this.reconectando=true;
+    this.app.ui().toast('Conexión interrumpida. Reconectando…');
+    if(FUERA)this.limite=setTimeout(()=>{
+      const w=this.ws;
+      this.ws=null;
+      w?.close();
+      this.ok=false;
+      this.motivo='corte';
+      this.pierde(true);
+    },30000);
+  },
+  limpiaRed(){
+    clearTimeout(this.limite);
+    clearTimeout(this.reintento);
+    clearTimeout(this.vigia);
+    this.reconectando=false;
+    this.clave=null;
+  },
+  vigila(ws){
+    clearTimeout(this.vigia);
+    this.vigia=setTimeout(()=>{
+      if(this.ws!==ws)return;
+      this.ws=null;
+      ws.close();
+      this.reconecta();
+    },5000);
+  },
+  reconecta(){
+    this.ok=false;
+    this.pausa();
+    this.reintento=setTimeout(()=>this.conecta(),750);
+  },
+  conecta(){if(this.ws&&this.ws.readyState<2)return;const ws=this.ws=new WebSocket(FUERA?`ws://${location.host}/rival${this.clave?"?clave="+this.clave:""}`:`ws://127.0.0.1:${PUERTO}/casa`);
+    if(this.clave)this.vigila(ws);
+    ws.onopen=()=>{if(this.ws!==ws)return;if(this.clave)return;this.ok=true;if(this.quiere)this.abre();};
+    ws.onclose=()=>{if(this.ws!==ws)return;this.ws=null;if(FUERA&&this.clave)return this.reconecta();const v=this.sala;this.ok=false;if(this.motivo!=='lleno')this.motivo=FUERA?'corte':'sinservidor';this.pierde(v);
       // el servidor tarda un momento en arrancar: se insiste un rato
       if(!FUERA&&(this.int=(this.int||0)+1)<40)setTimeout(()=>this.conecta(),1500);};
     ws.onmessage=e=>{if(this.ws!==ws)return;let m;try{m=JSON.parse(e.data);}catch{return;}if(Array.isArray(m)){for(const o of m)if(o&&typeof o==='object')try{this.recibe(o);}catch(x){console.error(x);}}else this.control(m);};},
   abre(){this.quiere=true;this.motivo='';if(this.estado==='off')this.estado='sala';if(!this.ws||this.ws.readyState>1){this.int=0;this.conecta();}else if(this.ws.readyState===1&&!FUERA)this.ctl({s:'abre'});this.pinta();},
-  sal(){this.quiere=false;this.estado='off';this.rival=null;this.listo=this.elListo=false;if(FUERA){const w=this.ws;this.ws=null;w?.close();}else this.ctl({s:'cierra'});if(this.app.game)this.app.game.net=null;},
-  pierde(v){const j=this.estado==='juego',r=this.rival;this.rival=null;if(j){this.estado='sala';this.app.cortado(r?.nom);}else if(v)this.pinta();},
+  sal(){if(FUERA)this.ctl({s:"salir"});this.limpiaRed();this.quiere=false;this.estado='off';this.rival=null;this.listo=this.elListo=false;if(FUERA){const w=this.ws;this.ws=null;w?.close();}else this.ctl({s:'cierra'});if(this.app.game)this.app.game.net=null;},
+  pierde(v){this.limpiaRed();const j=this.estado==='juego',r=this.rival;this.rival=null;if(j){this.estado='sala';this.app.cortado(r?.nom);}else if(v)this.pinta();},
   pinta(){this.app?.ui().cur==='duelo'&&this.app.ui().duelo();},
-  control(m){if(m.s==='dir'){this.dir=String(m.v);this.motivo='';}if(m.s==='sinred')this.motivo='sinred';if(m.s==='lleno')this.motivo='lleno';
-    if(m.s==='entra'){this.rival={nom:'Rival'};this.motivo='';this.manda({t:'hola',n:this.nombre(),op:this.host?this.op:undefined});}
+  control(m){
+    if(m.s==='pausa')return this.pausa();
+    if(m.s==='latido')return this.vigila(this.ws);
+    if(m.s==='reanuda'){
+      this.limpiaRed();
+      this.ok=true;
+      if(FUERA){this.clave=m.clave;this.vigila(this.ws);}
+      this.app.ui().toast('Conexión recuperada');
+      if(FUERA&&this.on&&this.listo&&this.app.game?.esp)this.manda({t:'listo'});
+      this.arma();
+      return;
+    }
+    if(m.s==='dir'){this.dir=String(m.v);this.motivo='';}if(m.s==='sinred')this.motivo='sinred';if(m.s==='lleno')this.motivo='lleno';
+    if(m.s==='entra'){if(FUERA){this.clave=m.clave;this.vigila(this.ws);}this.rival={nom:'Rival'};this.motivo='';this.manda({t:'hola',n:this.nombre(),op:this.host?this.op:undefined});}
     if(m.s==='sale'){this.motivo=FUERA?'cerrada':'';if(FUERA){const w=this.ws;this.ws=null;w?.close();}return this.pierde(true);}if(m.s==='lleno'&&FUERA){const w=this.ws;this.ws=null;w?.close();}this.pinta();},
   nombre(){return(S.nom||(this.host?'Anfitrión':'Invitado')).slice(0,14);},
   opciones(){this.manda({t:'op',op:this.op});},
@@ -42,7 +89,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{map:0,lim:0,min
   recibe(m){const g=this.app.game,R=g?.net&&g.riv;
     if(m.t==='hola'){if(this.rival)this.rival.nom=String(m.n||'Rival').slice(0,14);if(!this.host&&m.op)this.pon(m.op);return this.pinta();}
     if(!this.host){if(m.t==='op'){this.pon(m.op);return this.pinta();}if(m.t==='mapa'){this.pon(m.op);return void this.carga(m.sm|0);}if(m.t==='sala'){this.app.aSala();return;}}
-    if(m.t==='listo'){this.elListo=true;this.arma();return this.arranca();}
+    if(m.t==='listo'){if(this.elListo)return;this.elListo=true;this.arma();return this.arranca();}
     if(m.t==='p')return this.manda({t:'P',a:m.a});if(m.t==='P'){this.ms=Math.round(lerp(this.ms||performance.now()-m.a,performance.now()-m.a,.3));return;}
     if(m.t==='w'){this.w=m;if(R)viste(R,m);return;}
     if(!R||!this.on)return;
