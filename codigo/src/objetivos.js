@@ -6,7 +6,7 @@ import {sfx,listener} from './audio.js';
 import {glowTex} from './textures.js';
 import {bases,puntos,lado,mira} from './nacer.js';
 import {conObjetivo} from './modos.js';
-import {net} from './duelo.js';
+import {net,giro} from './duelo.js';
 import {Ra} from './rachas.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),fin=Number.isFinite,r2=x=>+x.toFixed(2);
 const hip=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),junto=(e,p,r)=>hip(e.pos,p)<r&&Math.abs(e.pos.y-p.y)<1.8;
@@ -21,6 +21,7 @@ export const CASA=0,LLEVA=1,SUELO=2,PUESTA=3,FUERA=4;
 const ORO={toma:300,neutral:100,roba:150,devuelve:150,captura:600,pone:400,quita:600,portador:200};
 // lo que suma cada cosa para las rachas; una baja vale 1
 const RACHA={toma:1,neutral:1,roba:1,devuelve:1,captura:3,pone:2,quita:3,portador:1};
+const nom=e=>e.player?net.nombre():e.name;
 const letra=i=>'ABC'[i],de=(g,n)=>g.ents.find(e=>e.ni===n)||null;
 
 // ---------- piezas ----------
@@ -74,7 +75,7 @@ export const O={
     const p=g.p;p.reload=0;p.cool=0;p.cu=null;g.ui.weapon(p);g.ui.banda('');g.state='count';g.count=o.m==='sd'?4.99:3.99;
     if(g.net&&net.host)this.foto(g);
   },
-  ataca:g=>g.o.cam,
+  ataca:g=>g.o.cam^(g.gira|0),
   papel(g){const o=g.o;return o.m==='sd'?this.ataca(g)===0?'Atacas: pon la bomba en A o en B':'Defiendes: que no pongan la bomba':o.m==='dom'?'Toma y conserva las banderas':'Roba su bandera y tráela a tu base';},
   titulo(g){const o=g.o;return o.m==='sd'?`Ronda ${o.ronda} · ${g.scores.join(' a ')}`:o.ronda===2?`Segunda parte · ${g.scores.join(' a ')}`:'';},
 
@@ -109,11 +110,11 @@ export const O={
   // ---------- Buscar y destruir ----------
   sd(g,dt){
     const o=g.o,b=o.b,A=this.ataca(g),vivos=t=>g.ents.filter(e=>e.team===t&&e.alive),at=vivos(A),df=vivos(1-A);
-    if(b.est===LLEVA){if(!b.q.alive){b.p.copy(this.suelo(g,b.q.pos));b.est=SUELO;b.q=null;this.avisa(g,A===0?'Se ha caído la bomba':'El rival ha perdido la bomba');this.cambia(g);}else b.p.copy(b.q.pos);}
-    if(b.est===SUELO){const h=at.some(e=>e.player||e.rem),e=at.filter(e=>junto(e,b.p,1.7)&&(e.player||e.rem||!h||o.t>5)).sort((p,q)=>(q.player||q.rem?1:0)-(p.player||p.rem?1:0))[0];if(e){b.est=LLEVA;b.q=e;if(A===0)this.avisa(g,(e.player?'Llevas':e.name+' lleva')+' la bomba',e.rem?'Llevas la bomba':undefined);this.cambia(g);}}
+    if(b.est===LLEVA){if(!b.q.alive){b.p.copy(this.suelo(g,b.q.pos));b.est=SUELO;b.q=null;this.avisa(g,y=>y===A?'Se ha caído la bomba':'El rival ha perdido la bomba');this.cambia(g);}else b.p.copy(b.q.pos);}
+    if(b.est===SUELO){const h=at.some(e=>e.player||e.rem),e=at.filter(e=>junto(e,b.p,1.7)&&(e.player||e.rem||!h||o.t>5)).sort((p,q)=>(q.player||q.rem?1:0)-(p.player||p.rem?1:0))[0];if(e){b.est=LLEVA;b.q=e;this.avisa(g,(y,yo)=>y===A&&(e===yo?'Llevas':nom(e)+' lleva')+' la bomba');this.cambia(g);}}
     if(b.est===LLEVA&&(b.q.player||b.q.rem)){const i=o.Z.findIndex(z=>hip(z.p,b.q.pos)<20);if(i>=0&&i!==o.plan){o.plan=i;this.cambia(g);}}
     const u=g.ents.find(e=>e.us>=1);
-    if(u?.usa==='pone'){b.est=PUESTA;b.q=null;b.p.copy(u.pos);b.t=g.time=MECHA;u.us=0;this.premio(g,u,'pone','Bomba puesta');this.avisa(g,A===0?'Bomba puesta: defiéndela':'¡Han puesto la bomba! Quítala');sfx.charge();this.cambia(g);}
+    if(u?.usa==='pone'){b.est=PUESTA;b.q=null;b.p.copy(u.pos);b.t=g.time=MECHA;u.us=0;this.premio(g,u,'pone','Bomba puesta');this.avisa(g,y=>y===A?'Bomba puesta: defiéndela':'¡Han puesto la bomba! Quítala');sfx.charge();this.cambia(g);}
     else if(u?.usa==='quita'){b.est=FUERA;u.us=0;this.premio(g,u,'quita','Bomba desactivada');return this.gana(g,1-A,'Bomba desactivada');}
     if(b.est===PUESTA){
       b.t-=dt;g.time=Math.max(0,b.t);
@@ -138,10 +139,10 @@ export const O={
       if(p.lucha)continue;
       const t=D[0].length?0:D[1].length?1:-1;
       if(t<0||t===p.due||(p.eq!==t&&p.q>0)){p.q=Math.max(0,p.q-dt/(t<0?6:3));if(!p.q)p.eq=-1;continue;}
-      if(p.eq!==t){p.eq=t;if(p.due===0)this.avisa(g,`Están tomando ${p.id}`);}
+      if(p.eq!==t){p.eq=t;if(p.due>=0)this.avisa(g,y=>y===p.due&&`Están tomando ${p.id}`);}
       p.q+=dt/TOMA*Math.min(2,1+.5*(D[t].length-1));
-      if(p.q>=.5&&p.due===1-t){p.due=-1;this.avisa(g,t?`Hemos perdido ${p.id}`:`${p.id} neutralizada`);for(const e of D[t])this.premio(g,e,'neutral','Bandera neutralizada',true);this.cambia(g);}
-      if(p.q>=1){p.q=0;p.eq=-1;p.due=t;this.avisa(g,t?`El rival tiene ${p.id}`:`Tenemos ${p.id}`);if(!t)sfx.beep(true);for(const e of D[t])this.premio(g,e,'toma',`Bandera ${p.id} tomada`);this.cambia(g);}
+      if(p.q>=.5&&p.due===1-t){p.due=-1;this.avisa(g,y=>y===t?`${p.id} neutralizada`:`Hemos perdido ${p.id}`);for(const e of D[t])this.premio(g,e,'neutral','Bandera neutralizada',true);this.cambia(g);}
+      if(p.q>=1){p.q=0;p.eq=-1;p.due=t;this.avisa(g,y=>y===t?`Tenemos ${p.id}`:`El rival tiene ${p.id}`);if(!t)sfx.beep(true);for(const e of D[t])this.premio(g,e,'toma',`Bandera ${p.id} tomada`);this.cambia(g);}
     }
     if((o.tic=(o.tic||0)+dt)>=CADA){o.tic-=CADA;for(const p of o.P)if(p.due>=0)g.scores[p.due]=Math.min(META_DOM,g.scores[p.due]+1);}
     this.partes(g,Math.max(...g.scores)>=META_DOM,Math.max(...g.scores)>=META_DOM/2);
@@ -150,20 +151,20 @@ export const O={
   ctf(g,dt){
     const o=g.o;
     for(const f of o.B){
-      const r=1-f.t,tuya=f.t===0;
-      if(f.est===LLEVA&&!f.q.alive){f.p.copy(this.suelo(g,f.q.pos));f.est=SUELO;f.t0=VUELVE;f.q=null;this.avisa(g,tuya?'Nuestra bandera está en el suelo':'Se ha caído su bandera');this.cambia(g);}
+      const r=1-f.t;
+      if(f.est===LLEVA&&!f.q.alive){f.p.copy(this.suelo(g,f.q.pos));f.est=SUELO;f.t0=VUELVE;f.q=null;this.avisa(g,y=>y===f.t?'Nuestra bandera está en el suelo':'Se ha caído su bandera');this.cambia(g);}
       if(f.est===SUELO){
         f.t0-=dt;const e=g.ents.find(e=>e.alive&&e.team===f.t&&junto(e,f.p,1.7));
-        if(e||f.t0<=0){f.est=CASA;f.p.copy(f.base);if(e)this.premio(g,e,'devuelve','Bandera devuelta');this.avisa(g,tuya?'Nuestra bandera ha vuelto':'Su bandera ha vuelto a su base');this.cambia(g);continue;}
+        if(e||f.t0<=0){f.est=CASA;f.p.copy(f.base);if(e)this.premio(g,e,'devuelve','Bandera devuelta');this.avisa(g,y=>y===f.t?'Nuestra bandera ha vuelto':'Su bandera ha vuelto a su base');this.cambia(g);continue;}
       }
       if(f.est!==LLEVA){
         const e=g.ents.find(e=>e.alive&&e.team===r&&junto(e,f.p,1.7));
-        if(e){if(f.est===CASA)this.premio(g,e,'roba','Bandera robada');f.est=LLEVA;f.q=e;e.prot=0;this.avisa(g,tuya?'¡Nos han robado la bandera!':(e.player?'Tienes':e.name+' tiene')+' su bandera',!tuya&&e.rem?'Tienes su bandera':undefined);this.cambia(g);}
+        if(e){if(f.est===CASA)this.premio(g,e,'roba','Bandera robada');f.est=LLEVA;f.q=e;e.prot=0;this.avisa(g,(y,yo)=>y===f.t?'¡Nos han robado la bandera!':(e===yo?'Tienes':nom(e)+' tiene')+' su bandera');this.cambia(g);}
       }
       if(f.est===LLEVA){
         f.p.copy(f.q.pos);const m=o.B[r];
         if(junto(f.q,m.base,1.9)&&m.est===CASA){
-          const e=f.q;f.est=CASA;f.q=null;f.p.copy(f.base);g.scores[r]++;this.premio(g,e,'captura','¡Bandera capturada!');this.avisa(g,tuya?'El rival ha capturado nuestra bandera':'¡Punto! Bandera capturada');sfx.horn(!tuya);this.cambia(g);
+          const e=f.q;f.est=CASA;f.q=null;f.p.copy(f.base);g.scores[r]++;this.premio(g,e,'captura','¡Bandera capturada!');this.avisa(g,y=>y===f.t?'El rival ha capturado nuestra bandera':'¡Punto! Bandera capturada');sfx.horn(!r);this.cambia(g);
         }
       }
     }
@@ -172,14 +173,15 @@ export const O={
   // descanso a mitad de partida y final
   partes(g,meta,mitad){
     const o=g.o,sc=g.scores;
-    if(meta||o.ronda===2&&g.time<=0)return this.cierra(g,sc[0]===sc[1]?'Empate':sc[0]>sc[1]?'Victoria':'Derrota',meta?'Se ha llegado a la puntuación':'Fin del tiempo',true);
-    if(o.ronda===1&&(g.time<=o.total/2||mitad))this.cierra(g,'Descanso',`${sc[0]} a ${sc[1]} · cambiáis de lado`,false);
+    if(meta||o.ronda===2&&g.time<=0)return this.cierra(g,y=>[sc[0]===sc[1]?'Empate':sc[y]>sc[1-y]?'Victoria':'Derrota',meta?'Se ha llegado a la puntuación':'Fin del tiempo'],true);
+    if(o.ronda===1&&(g.time<=o.total/2||mitad))this.cierra(g,y=>['Descanso',`${sc[y]} a ${sc[1-y]} · cambiáis de lado`],false);
   },
-  gana(g,t,por){const o=g.o;g.scores[t]++;const ya=g.scores[t]>=g.limit;this.cierra(g,t?'Ronda perdida':'Ronda ganada',por,ya);sfx.horn(!t);},
-  cierra(g,t,s,ya){const o=g.o;o.fin=ya?2.2:4;o.acaba=ya;g.ui.banda(t,s);if(g.net){net.manda({t:'oe',k:'banda',x:t,s});this.foto(g);}},
+  gana(g,t,por){const o=g.o;g.scores[t]++;const ya=g.scores[t]>=g.limit;this.cierra(g,y=>[y===t?'Ronda ganada':'Ronda perdida',por],ya);sfx.horn(!t);},
+  // f recibe el equipo de quien lo va a leer: en bandos distintos, a cada uno le sale lo suyo
+  cierra(g,f,ya){const o=g.o;o.fin=ya?2.2:4;o.acaba=ya;g.ui.banda(...f(0));if(g.net){const[x,s]=f(g.riv.team);net.manda({t:'oe',k:'banda',x,s});this.foto(g);}},
 
   // ---------- avisos y premios ----------
-  avisa(g,x,otro){g.ui.toast(x);sfx.ui(3);if(g.net&&net.host)net.manda({t:'oe',k:'x',x:otro||x});},
+  avisa(g,f){const a=f(0,g.p),b=g.net&&net.host&&f(g.riv.team,g.riv);if(a){g.ui.toast(a);sfx.ui(3);}if(b)net.manda({t:'oe',k:'x',x:b});},
   premio(g,e,k,x,menor){
     const n=ORO[k],r=RACHA[k];
     if(!menor)e.ob=(e.ob||0)+1;e.gold+=n;
@@ -251,13 +253,13 @@ export const O={
     net.manda({t:'o',r:o.ronda,f:r2(Math.max(0,o.fin)),s:g.scores,P:o.P.map(p=>[p.due,r2(p.q),p.eq,p.lucha?1:0]),B:o.B.map(f=>[f.est,n(f.q),r2(f.p.x),r2(f.p.y),r2(f.p.z)]),b:o.b&&[o.b.est,n(o.b.q),r2(o.b.p.x),r2(o.b.p.y),r2(o.b.p.z),r2(o.b.t)]});
   },
   rx(g,m){
-    const o=g.o;if(!o||net.host||g.state==='end')return;
+    const o=g.o,k=g.gira|0,eq=t=>t<0?-1:Math.min(t,1)^k;if(!o||net.host||g.state==='end')return;
     if((m.r|0)>o.ronda&&m.r<60)this.ronda(g,m.r|0);if((m.r|0)!==o.ronda)return;
     const ok=q=>Array.isArray(q)&&q.every(fin);
-    o.fin=clamp(+m.f||0,0,9);if(ok(m.s))g.scores=m.s.slice(0,2).map(x=>x|0);
-    o.P.forEach((p,i)=>{const q=m.P?.[i];if(ok(q)){p.due=clamp(q[0]|0,-1,1);p.q=clamp(q[1],0,1);p.eq=clamp(q[2]|0,-1,1);p.lucha=!!q[3];}});
+    o.fin=clamp(+m.f||0,0,9);if(ok(m.s))g.scores=giro(g,m.s.map(x=>x|0));
+    o.P.forEach((p,i)=>{const q=m.P?.[i];if(ok(q)){p.due=eq(q[0]|0);p.q=clamp(q[1],0,1);p.eq=eq(q[2]|0);p.lucha=!!q[3];}});
     const pon=(f,q)=>{if(!ok(q))return;f.est=clamp(q[0]|0,0,4);f.q=q[1]?de(g,q[1]):null;if(f.est===LLEVA&&!f.q)f.est=SUELO;f.p.set(q[2],q[3],q[4]);};
-    o.B.forEach((f,i)=>pon(f,m.B?.[i]));if(o.b){pon(o.b,m.b);if(fin(m.b?.[5]))o.b.t=m.b[5];}
+    o.B.forEach((f,i)=>pon(f,m.B?.[i^k]));if(o.b){pon(o.b,m.b);if(fin(m.b?.[5]))o.b.t=m.b[5];}
   },
   evento(g,m){
     if(!g.o||net.host)return;const x=String(m.x||'').slice(0,60);
@@ -306,7 +308,7 @@ export const O={
   // la linea de abajo del marcador
   estado(g){
     const o=g.o,p=g.p;
-    if(o.m==='dom'){const n=t=>o.P.filter(x=>x.due===t).length;return`Banderas: ${n(0)} nuestras · ${n(1)} del rival`;}
+    if(o.m==='dom'){const n=t=>o.P.filter(x=>x.due===t).length;return`Banderas: nosotros ${n(0)} · rival ${n(1)}`;}
     if(o.m==='ctf')return o.B[1].q===p?o.B[0].est===CASA?'Llevas la bandera: vuelve a tu base':'Llevas la bandera, pero falta la tuya':'';
     const b=o.b,n=t=>g.ents.filter(e=>e.team===t&&e.alive).length,v=`${n(0)} contra ${n(1)}`;
     return v+(b.est===PUESTA?' · Bomba puesta':b.q===p?' · Llevas la bomba':this.ataca(g)===0?' · Atacas':' · Defiendes');

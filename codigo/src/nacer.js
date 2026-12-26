@@ -63,7 +63,7 @@ export function puntos(W){
   return W.puntosObj={L,dominio:[casa(A,B),centro,casa(B,A)],banderas:[palo(A),palo(B)],zonas:z.sort((p,q)=>p.x*(b.z-a.z)-p.z*(b.x-a.x)-(q.x*(b.z-a.z)-q.z*(b.x-a.x))),bomba};
 }
 // lado del mapa que le toca a un equipo ahora mismo
-export const lado=(g,t)=>(t+(g.o?g.o.cam:g.vuelta|0))&1;
+export const lado=(g,t)=>(t+(g.gira|0)+(g.o?g.o.cam:g.vuelta|0))&1;
 
 // sitios de salida de una base: los mas cercanos, separados metro y medio
 export function filas(W,b,k){
@@ -106,7 +106,8 @@ export function nace(g,e,first){
   const vivos=g.ents.filter(o=>o!==e&&o.alive&&o.pos&&(!first||o.pos.x||o.pos.z)),E=vivos.filter(o=>g.enemies(e,o)),A=eq?vivos.filter(o=>o.team===e.team):[];
   const R=clamp(Math.min(W.half.x,W.half.z)*.75,13,24);
   // equipos: si dos rivales o mas (la mitad de los vivos) estan metidos en tu base, se cambian los lados
-  if(m==='tdm'&&!first&&g.t>(g.vueltaT||0)){
+  // (por wifi lo decide el anfitrion, que se lo cuenta al otro)
+  if(m==='tdm'&&!first&&!g.ajeno&&g.t>(g.vueltaT||0)){
     const d=D[lado(g,e.team)].d,o=D[1-lado(g,e.team)].d,dentro=E.filter(q=>{const n=W.nodeAt(q.pos);return n&&d[n.i]<(d[n.i]+o[n.i])*.28;}).length;
     if(dentro>=Math.max(2,E.length/2)){g.vuelta=(g.vuelta|0)^1;g.vueltaT=g.t+20;}
   }

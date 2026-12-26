@@ -6,7 +6,7 @@ import {EFECTOS} from './fx.js';
 import {Character} from './character.js';
 import {S,save} from './save.js';
 import {MAPS,ZOM} from './maps.js';
-import {TIPOS,mapasPara} from './modos.js';
+import {TIPOS,mapasPara,porEquipos} from './modos.js';
 import {Z} from './zombis.js';
 import {sfx} from './audio.js';
 import {Co,de} from './coop.js';
@@ -20,10 +20,12 @@ export const VERSION=typeof __VERSION__==='undefined'?'dev':__VERSION__;
 export const FUERA=location.protocol.startsWith('http');
 export const CAMPOS=MAPS.slice(0,ZOM).map((m,i)=>[i,m]).filter(([,m])=>!m.gente);
 // que se puede jugar entre dos, y en que mapas
-export const MODOS={zom:'Zombis',tdm:'Equipos contra bots',dom:TIPOS.dom.n,sd:TIPOS.sd.n,ctf:TIPOS.ctf.n,ffa:'Todos contra todos',duelo:'1 contra 1'};
+export const MODOS={zom:'Zombis',tdm:TIPOS.tdm.n,dom:TIPOS.dom.n,sd:TIPOS.sd.n,ctf:TIPOS.ctf.n,ffa:'Todos contra todos',duelo:'1 contra 1'};
 export const mapasDe=k=>k==='duelo'?CAMPOS:k==='zom'?[[ZOM,MAPS[ZOM]]]:mapasPara(k);
-export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff:1,map:ZOM,lim:0,min:5,justo:true,val:false},ws:null,ms:0,app:null,
-  get sala(){return this.estado==='sala'||this.estado==='juego';},get on(){return this.estado==='juego';},get justo(){return this.sala&&!!this.op.justo&&this.op.modo!=='zom';},get val(){return!!this.op.val&&this.op.modo!=='zom';},get juntos(){return!['ffa','duelo'].includes(this.op.modo);},
+export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff:1,map:ZOM,lim:0,min:5,justo:true,val:false,sep:false},ws:null,ms:0,app:null,
+  get sala(){return this.estado==='sala'||this.estado==='juego';},get on(){return this.estado==='juego';},get justo(){return this.sala&&!!this.op.justo&&this.op.modo!=='zom';},get val(){return!!this.op.val&&this.op.modo!=='zom';},get juntos(){return!['ffa','duelo'].includes(this.op.modo)&&!this.sep;},
+  // en los modos por equipos, cada uno en un bando
+  get sep(){return!!this.op.sep&&porEquipos(this.op.modo);},
   ctl(o){if(this.ws?.readyState===1)this.ws.send(JSON.stringify(o));},
   // lo que pasa en un mismo instante sale junto en un solo mensaje
   manda(o){if(this.ws?.readyState!==1||!this.rival)return;if(!this.cola){this.cola=[];queueMicrotask(()=>{const c=this.cola;this.cola=null;if(this.ws?.readyState===1)this.ws.send(JSON.stringify(c));});}this.cola.push(o);},
@@ -103,7 +105,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff
     this.pinta();return true;
   },
   opciones(){this.manda({t:'op',op:this.op});},
-  pon(o){if(!o)return;const modo=Object.hasOwn(MODOS,o.modo)?o.modo:'duelo',M=mapasDe(modo);this.op={modo,diff:clamp(o.diff|0,0,3),map:M.some(([i])=>i===o.map)?o.map:M[0][0],lim:clamp(o.lim|0,0,100),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:false};},
+  pon(o){if(!o)return;const modo=Object.hasOwn(MODOS,o.modo)?o.modo:'duelo',M=mapasDe(modo);this.op={modo,diff:clamp(o.diff|0,0,3),map:M.some(([i])=>i===o.map)?o.map:M[0][0],lim:clamp(o.lim|0,0,100),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:false,sep:!!o.sep};},
   // ---------- partida ----------
   empieza(map){if(!this.host||!this.rival||this.vieja)return;this.op.map=map??this.op.map;const sm=Math.random()*1e6|0;this.manda({t:'mapa',op:this.op,sm});this.carga(sm);},
   async carga(sm){this.sm=sm;this.estado='juego';this.listo=this.elListo=false;await this.app.duelo(this.op.map);if(this.on&&this.rival)this.app.ui().espera();},
@@ -134,6 +136,8 @@ const AVISOS={
   dron:['tiene un dron','¡Dron enemigo!'],
   supernova:['ha lanzado una supernova','¡SUPERNOVA ENEMIGA en 5 segundos!']
 };
+// Cada ordenador llama 0 a su propio equipo. Si vais en bandos distintos, el invitado da la vuelta a lo que manda el anfitrion
+export const giro=(g,s)=>g.gira?[s[1],s[0]]:s.slice(0,2);
 export const D={
   rival(g){const R={rem:true,name:net.rival?.nom||'Rival',bi:0,wid:'aether',pos:V(0,-30,0),vel:V(),yaw:0,pitch:0,r:.36,h:1.8,hp:100,max:100,team:-1,st:stats('aether',{},net.val),ch:new Character('nomad'),sn:[],off:Infinity,ret:RET,ef:'nada',dmgBy:new Map(),hist:[],sd:0};R.ch.setGun(makeWeapon('aether',{},true));if(net.w)viste(R,net.w);return R;},
   // los dos nacen en puntas opuestas del mapa, sorteadas con el mismo numero
@@ -170,7 +174,7 @@ export const D={
     g.ui.toast(net.juntos?R.name+' '+yo:el);
     Ra.ajena(g,R,m.k,F3(m.p));
   },
-  z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.l))return;for(const q of m.l){const e=Array.isArray(q)&&de(g,q[0]);if(e){e.k=q[1]|0;e.d=q[2]|0;e.hs=q[3]|0;e.ob=q[4]|0;}}if(Array.isArray(m.sc))g.scores=m.sc.slice(0,2).map(x=>x|0);g.finish();},
+  z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.l))return;for(const q of m.l){const e=Array.isArray(q)&&de(g,q[0]);if(e){e.k=q[1]|0;e.d=q[2]|0;e.hs=q[3]|0;e.ob=q[4]|0;}}if(Array.isArray(m.sc))g.scores=giro(g,m.sc.map(x=>x|0));g.finish();},
   // ---------- mover al rival en pantalla: se le pinta unas centesimas atras para que vaya suave ----------
   mueve(g,e,dt){if(!e.alive){e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});return;}
     const L=e.sn;if(!L.length)return;const u=L[L.length-1],now=performance.now()/1000-e.off;if(now-e.ret>u.a)e.ret=Math.min(.14,e.ret+dt*.35);else e.ret=Math.max(RET,e.ret-dt*.004);const t=now-e.ret;let i=L.length-1;while(i>0&&L[i].a>t)i--;const a=L[i],b=L[i+1];
