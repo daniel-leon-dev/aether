@@ -1,3 +1,4 @@
+import {visor} from './miras.js';
 import {THREE,clamp} from './util.js';
 import {S,save,cfg,mio} from './save.js';
 import {CAMOS,camoCss} from './camos.js';
@@ -194,7 +195,7 @@ export class UI{
   countdown(c){$('#cd').innerHTML=c>1&&!this.g.esp?`${this.g.def.name}<small>${this.g.z?'Aguanta todas las rondas que puedas':this.g.uno?`Ronda ${this.g.uno.n} · ${this.g.scores.join(' a ')}`:modeN[this.g.mode]+(this.g.limit===Infinity?' · gana quien más bajas haga':' · primero en llegar a '+this.g.limit)}</small><b>${Math.ceil(c-1)}</b>`:'';}
   go(){$('#cd').innerHTML='';if(!this.g.z&&!this.g.uno)this.toast(this.g.net?'¡A por '+this.g.riv.name+'!':this.g.mode==='tdm'?'¡A por el otro equipo!':'¡Todos contra todos!');}
   spawned(){$('#dead').style.display='none';this.ammo(this.g?.p||this.app.game.p);}
-  weapon(p){$('#wn').textContent=p.st.name;const s=$('#scope');s.className=p.st.op.scope===2?'n':'';this.ammo(p);}
+  weapon(p){$('#wn').textContent=p.st.name;const s=$('#scope');s.className=p.st.op.scope===2?'n':'';if(p.st.op.scope)s.innerHTML=visor(p.st.op);this.ammo(p);}
   ammo(p){const a=p.am[p.slot];if(!a||!p.st)return;$('#an b').textContent=p.slot===2?'':p.over>0?'∞':a.n;$('#an span').textContent=p.slot===2?'':'/ '+(p.st.rocket?Math.max(0,p.cohetes-a.n):p.st.mag);$('#an').className=p.slot<2&&a.n<=p.st.mag*.25&&!(p.over>0)?'lo':'';const q=this.app.game.eq();const tk=(k,n)=>`<span><kbd>${k}</kbd>${n}</span>`;$('#eq').innerHTML=[0,1].filter(i=>i!==p.slot&&q[i]).map(i=>tk(i+1,WEAPONS[q[i]].name)).join('')+(p.slot===2||this.app.game.z?'':tk(3,'Cuchillo'))+tk('E',p.nades===1?'1 granada':p.nades+' granadas');}
   shot(){this.sp=Math.min(26,this.sp+5);}
   hit(h,k){const e=$('#hm');e.className=k?'k':h?'h':'';this.hmT=k?.34:.18;}
@@ -240,7 +241,9 @@ export class UI{
     set('ch',Math.round(p.over>0?p.over/6*100:p.charge),v=>$('#hp .ov i').style.transform=`scaleX(${v/100})`);set('gd',g.z?g.z.oro:S.gold,v=>$('#gd').innerHTML=$$(v));
     this.dm=Math.max(0,(this.dm||0)-dt*1.6);set('dm',Math.round(Math.max(this.dm*.7,p.alive?(1-p.hp/p.max)*.75-.2:.5)*20)/20,v=>$('#dmg').style.opacity=v);
     this.hmT=Math.max(0,this.hmT-dt);set('hm',this.hmT>0,v=>$('#hm').style.opacity=v?1:0);
-    set('sc',!!g.scoped,v=>$('#scope').style.display=v?'block':'none');this.sp*=Math.exp(-9*dt);const asp=g.aimSpread(),show=p.alive&&!g.scoped&&(p.ads<.6||g.third||asp>.007&&!p.st.v)&&g.state!=='end';set('cv',show,v=>$('#ch').style.display=v?'':'none');
+    const reflex=p.alive&&!g.third&&!g.scoped&&p.ads>.88&&g.state!=='end'&&!g.killcam.clip&&g.gun?.userData.a.op;
+    set('reflex',reflex||'',v=>$('#reflex').className=v);
+    set('sc',!!g.scoped,v=>$('#scope').style.display=v?'block':'none');this.sp*=Math.exp(-9*dt);const asp=g.aimSpread(),show=p.alive&&!reflex&&!g.scoped&&(p.ads<.6||g.third||asp>.007&&!p.st.v)&&g.state!=='end';set('cv',show,v=>$('#ch').style.display=v?'':'none');
     if(show){const hs=Math.hypot(p.vel.x,p.vel.z),r=p.st.v&&!S.set.cruz?5:Math.round((3+asp*innerHeight*.5/Math.tan(g.cam.fov*Math.PI/360)+(p.st.v?0:this.sp*.25))*2)/2;set('cr',r,v=>{const i=$('#ch').children;i[0].style.left=-v-8+'px';i[1].style.left=v+'px';i[2].style.top=-v-8+'px';i[3].style.top=v+'px';});set('ce',!!g.aimE&&g.enemies(p,g.aimE),v=>$('#ch').className=v?'e':'');}
     set('en',g.aimE&&p.alive&&g.enemies(p,g.aimE)?g.aimE.name:'',v=>$('#en').textContent=v);
     if(!p.alive&&g.z)$('#dead p').textContent='';else if(!p.alive)set('rs',Math.max(1,Math.ceil(p.resp)),v=>$('#dead p').textContent=g.uno?'Has perdido la ronda':'Vuelves en '+v);else C.rs=0;

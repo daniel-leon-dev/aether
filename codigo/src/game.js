@@ -1,6 +1,6 @@
 import {Killcam} from './killcam.js';
 import {THREE,clamp,lerp,damp,rand,pick,smooth,angDiff} from './util.js';
-import {WEAPONS,stats,danoVal,makeWeapon,fragModel,rocketModel,viroteModel,OPTICS} from './weapons.js';
+import {WEAPONS,stats,danoVal,danoClasico,makeWeapon,fragModel,rocketModel,viroteModel,OPTICS} from './weapons.js';
 import {Character,fpArm} from './character.js';
 import {flashTex} from './fx.js';
 import {glowTex} from './textures.js';
@@ -30,6 +30,10 @@ const BOTW=['ak47','arc6','vibora','px90','trueno','halcon','m250','ak47','arc6'
 export class Game{
   constructor(R,fx,ui){this.R=R;this.fx=fx;this.ui=ui;this.keys={};this.ents=[];this.nades=[];this.state='menu';this.t=0;this.slow=1;
     this.cam=new THREE.PerspectiveCamera(80,1,.1,420);this.vmCam=new THREE.PerspectiveCamera(62,1,.012,6);this.vm=new THREE.Scene();this.vmL=new THREE.DirectionalLight('#fff',2);this.vmF=new THREE.PointLight('#ffb060',0,3,1.5);this.vmL.position.set(.4,1,.5);this.vm.add(this.vmL,this.vmL.target,this.vmF);
+    // Luz de contorno para que el metal se lea también en sombra.
+    const borde=new THREE.DirectionalLight('#b5d7ff',1.45);
+    borde.position.set(-3,2,-4);
+    this.vm.add(borde);
     this.hold=new THREE.Group();this.vm.add(this.hold);this.aR=fpArm(true);this.aL=fpArm(false);for(const a of[this.aR,this.aL])this.vm.add(a.hand,a.arm);
     this.vf=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:flashTex(),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));this.vf.visible=false;this.vm.add(this.vf);
     const lz=new THREE.Mesh(new THREE.CylinderGeometry(.0009,.0009,1,5).rotateX(PI/2).translate(0,0,-.5),new THREE.MeshBasicMaterial({color:'#ff2a1a',transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));this.lz=lz;this.vm.add(lz);this.lzDot=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#ff3020',blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));this.lzDot.userData.keep=1;
@@ -157,7 +161,7 @@ export class Game{
       const fx=-Math.sin(q.yaw)*.05,fz=-Math.cos(q.yaw)*.05;let h;if(by&&by.player&&q.ch){q.ch.bones.head.getWorldPosition(HP);h=sph(o,d,HP.x-Math.sin(q.yaw)*.01,HP.y+.1*K,HP.z-Math.cos(q.yaw)*.01,.165*K);}else h=sph(o,d,q.pos.x+fx,q.pos.y+H-.15,q.pos.z+fz,.155);if(h>0&&h<t){t=h;e=q;part='head';}if(by&&by.player&&q.ch&&!q.z){const r=zonas(o,d,q,e===q?0:t);if(r){t=r.t;e=q;part=r.p;}continue;}h=caps(o,d,q.pos.x,q.pos.z,q.pos.y+H*.5,q.pos.y+H-.42*K,.25*K);if(h>0&&h<t){t=h;e=q;part='body';}h=caps(o,d,q.pos.x,q.pos.z,q.pos.y+.16,q.pos.y+H*.46,.2*K);if(h>0&&h<t){t=h;e=q;part='leg';}}
     return{d:t===Infinity?max:t,e,part,hit:t<Infinity};}
   shoot(by,o,d,s,mz,fx=true,over=false,nv=0,sal){const n=this.w.hn||(this.w.hn=[0,1,0]);const t=this.trace(o,d,by,260,sal);if(s.llama&&t.d>s.rng*1.25){t.e=null;t.hit=false;t.d=s.rng;}const e=V().copy(o).addScaledVector(d,t.d),L=t.d+(s.lleva||0),de=s.desde||o;if(s.llama)this.fx.llama(mz,v0.copy(e).sub(mz).normalize(),by.vel,s.rng/9);else if(fx){if(s.haz){this.fx.seg(mz,e,.03,s.haz,.22,0);this.fx.seg(mz,e,.01,'#ffffff',.14,0);}else this.fx.tracer(mz,e,s.arc,over);}
-    if(t.e){let q=s.v?danoVal(s,L,t.part)*(s.queda||1):s.dmg*(s.queda||1)*(L<s.rng?1:Math.max(.45,1-(L-s.rng)/s.rng*.6));if(s.v);else q*=t.part==='head'?(s.pel?1.3:s.bolt?2:1.9):t.part==='leg'?.8:1;if(s.v);else if(s.llama)q=s.dmg;else if(t.part==='head'&&by.player)q=t.e.z?q*(s.pel?2:1.55):s.pel?q*3:s.muro?q:Math.max(q,(t.e.rem?t.e.max:t.e.hp)+60);if(!s.llama&&!(t.e.prot>0))this.fx.hitBody(e,d,s.arc);this.parte=t.part;if(s.fuego&&(!by.rem||t.e.player)&&!(t.e.prot>0)){t.e.qm=2.4;t.e.qb=by;t.e.qs={...s,name:s.name+' · fuego',sil:1};}this.damage(t.e,q,by,t.part==='head'&&!s.llama,de,s);if((s.perf||0)>nv)this.shoot(by,V().copy(e).addScaledVector(d,.3),d,{...s,dmg:s.dmg*.85,k:s.k&&{...s.k,d:s.k.d*.85}},e.clone(),fx,over,nv+1,t.e);if(over&&by.player){let c=0;for(const x of this.ents)if(x!==t.e&&x.alive&&this.enemies(by,x)&&x.pos.distanceTo(t.e.pos)<7&&c<2){c++;this.fx.bolt(e,v0.set(x.pos.x,x.pos.y+1.2,x.pos.z));sfx.arc(x.pos);this.damage(x,q*.55,by,false,de,s);}}}
+    if(t.e){let q=s.v?danoVal(s,L,t.part)*(s.queda||1):danoClasico(s,L)*(s.queda||1);if(s.v);else q*=t.part==='head'?(s.pel?1.3:s.bolt?2:1.9):t.part==='leg'?.8:1;if(s.v);else if(s.llama)q=s.dmg;else if(t.part==='head'&&by.player)q=t.e.z?q*(s.pel?2:1.55):s.pel?q*3:s.muro?q:Math.max(q,(t.e.rem?t.e.max:t.e.hp)+60);if(!s.llama&&!(t.e.prot>0))this.fx.hitBody(e,d,s.arc);this.parte=t.part;if(s.fuego&&(!by.rem||t.e.player)&&!(t.e.prot>0)){t.e.qm=2.4;t.e.qb=by;t.e.qs={...s,name:s.name+' · fuego',sil:1};}this.damage(t.e,q,by,t.part==='head'&&!s.llama,de,s);if((s.perf||0)>nv)this.shoot(by,V().copy(e).addScaledVector(d,.3),d,{...s,dmg:s.dmg*.85,k:s.k&&{...s.k,d:s.k.d*.85}},e.clone(),fx,over,nv+1,t.e);if(over&&by.player){let c=0;for(const x of this.ents)if(x!==t.e&&x.alive&&this.enemies(by,x)&&x.pos.distanceTo(t.e.pos)<7&&c<2){c++;this.fx.bolt(e,v0.set(x.pos.x,x.pos.y+1.2,x.pos.z));sfx.arc(x.pos);this.damage(x,q*.55,by,false,de,s);}}}
     else if(t.hit&&s.llama){if(Math.random()<.4)this.fx.spark.add(e.x,e.y,e.z,rand(-.5,.5),rand(.5,1.6),rand(-.5,.5),2.2,.8,.14,.7,.25,.35);}else if(t.hit){this.fx.hitWall(e,n.slice(),s.arc,this.def.snow);if(Math.random()<.6)sfx.impact(e);this.cala(by,o,d,s,t.d,fx,over,nv,sal);}
     if(!by.player&&this.p.alive&&this.enemies(by,this.p)&&t.e!==this.p){v0.set(this.view.x,this.view.y,this.view.z).sub(o);const b=v0.dot(d);if(b>2&&b<t.d&&v0.addScaledVector(d,-b).length()<1.3)sfx.whiz(v0.add(this.cam.position));}}
   // la bala ha dado en una pared: si el arma puede con ese material, sigue por el otro lado con menos daño
@@ -217,7 +221,7 @@ export class Game{
   aimInfo(){this.aimT=(this.aimT||0)+1;if(this.aimT%4)return;const c=this.cam;FW.set(0,0,-1).applyQuaternion(c.quaternion);const t=this.trace(c.position,FW,null,90);this.aimE=t.e&&t.e!==this.p?t.e:null;}
   // ---------- ARMA EN PANTALLA ----------
   viewmodel(dt,ix){
-    const p=this.p,g=this.gun,u=g.userData,a=u.a,ad=smooth(p.ads),t=this.t;const show=!this.third&&!this.scoped&&this.state!=='end';this.vmShow=show;p.sway.multiplyScalar(Math.exp(-9*dt));p.kick=damp(p.kick,0,13,dt);p.toss=Math.max(0,(p.toss||0)-dt*2.2);
+    const p=this.p,g=this.gun,u=g.userData,a=u.a,ad=smooth(p.ads),t=this.t;const show=!this.third&&!this.scoped&&this.state!=='end';this.vmShow=show;if(u.reticulo)u.reticulo.visible=p.ads<=.88;p.sway.multiplyScalar(Math.exp(-9*dt));p.kick=damp(p.kick,0,13,dt);p.toss=Math.max(0,(p.toss||0)-dt*2.2);
     const sp=this.spr=damp(this.spr||0,p.sprint&&!p.reload?1:0,10,dt),b=p.bobA*(1-ad*.72),pist=p.st.slot===2,H=this.hold,rl=p.reload?1-p.reload:0,rw=rl?smooth(rl/.16)*smooth((1-rl)/.16):0,big=a.muzzle[0]>.6;
     const hx=.118,hy=-.222-(pist?-.03:0),hz=pist?-.45:-.37,ax=a.par?-a.par/2:0,ay=-u.sightY-(a.par?.03:0),az=pist?-.4:p.st.op.scope?-.3:-.235;const sway=Math.sin(t*1.3)*.0022,sw2=Math.sin(t*.9)*.0018;
     H.position.set(lerp(hx,ax,ad)+p.sway.x*(1-ad*.75)+Math.sin(p.bob)*.011*b+sw2*(1-ad*.8)-ix*.004*(1-ad),lerp(hy,ay,ad)-p.sway.y*(1-ad*.75)-Math.abs(Math.cos(p.bob))*.012*b+sway*(1-ad*.8)-clamp(p.vel.y*.0035,-.03,.03)*(1-ad)-p.dip*.2,lerp(hz,az,ad)+p.kick*(.024+p.st.rec*.007)*(1-ad*.35));
