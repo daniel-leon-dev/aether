@@ -114,7 +114,11 @@ export class Game{
     const am=p.am[p.slot];
     if(p.reload>0){p.reload-=dt/p.st.rel;const f=1-p.reload;for(const[a,fr]of[[.2,1500],[.55,2300],[.72,1300],[.86,2900]])if(f>=a&&p.rs<a){p.rs=a;sfx.click(fr,.55);}if(p.reload<=0){p.reload=0;am.n=p.st.mag;this.ui.ammo(p);}}
     if(p.nq>0){p.nq-=dt;this.throwNade();}
-    if(p.melee>0)p.melee=Math.max(0,p.melee-dt*2.6);
+    if(p.melee>0){
+      const antes=p.melee;
+      p.melee=Math.max(0,antes-dt*2.6);
+      if(live&&antes>.66&&p.melee<=.66)this.corta();
+    }
     if(p.slot===2)this.cuchillo(dt,K,live);else if(live){if(K.KeyR){this.doReload();}
       const trig=K.M1&&(p.st.auto||!p.tr);if(trig&&p.draw<=.15&&!(p.melee>.3)&&p.slideOk!==0){if(am.n>0){if(p.reload>0&&p.st.pump)p.reload=0;if(p.cool<=0&&!p.reload&&(!p.st.giro||p.gir>.5)){p.sprint=false;this.playerFire(am);p.tr=true;}}else if(!p.tr&&!p.reload){sfx.dry();p.tr=true;this.doReload();}}if(!K.M1)p.tr=false;}
     // recuperacion del retroceso
@@ -210,13 +214,16 @@ export class Game{
       // las del rival estallan cuando y donde diga su juego
       if(boom&&(n.by.rem||n.by.aj)&&!n.z){n.v.set(0,0,0);if(n.t<-1||n.r&&(n.q=(n.q||0)+dt)>1){n.m.removeFromParent();this.nades.splice(i,1);}continue;}
       if(boom){if(this.net&&!n.z)D.estalla(this,n);n.m.removeFromParent();this.nades.splice(i,1);this.explode(n.p,n.by,n.s,n.r===2);}}}
-  melee(){const p=this.p;if(this.killcam.clip||!p.alive||p.melee>0||this.state!=='play'||p.reload>0&&p.reload<.2)return;p.melee=1;p.reload=0;sfx.whiz(null);setTimeout(()=>{if(this.killcam.clip||!p.alive||this.state!=='play')return;let b=null,bd=2.7;FW.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw));for(const e of this.ents){if(!e.alive||!this.enemies(p,e))continue;v0.set(e.pos.x-p.pos.x,0,e.pos.z-p.pos.z);const d=v0.length();if(d<bd&&Math.abs(e.pos.y-p.pos.y)<1.6&&v0.normalize().dot(FW)>.55){b=e;bd=d;}}if(b){v1.set(b.pos.x,b.pos.y+1.2,b.pos.z);this.fx.hitBody(v1,FW,true);this.fx.bolt(this.cam.position.clone().addScaledVector(FW,.4),v1);sfx.arc(null);this.damage(b,this.val?(-Math.sin(b.yaw)*FW.x-Math.cos(b.yaw)*FW.z>.4?150:75):120,p,false,p.pos.clone(),{name:'Guantelete',dmg:120});}},130);}
-  // cuchillo: izquierdo rapido (dos o tres golpes), derecho fuerte; por la espalda, el doble. f = fuerte
-  cuchillo(dt,K,live){const p=this.p,c=p.cu;if(c){const a=c.t;c.t+=dt;if(a<c.da&&c.t>=c.da&&live)this.corta(c.f);if(c.t>=c.fin)p.cu=null;}
+  melee(){const p=this.p;if(this.killcam.clip||!p.alive||p.melee>0||p.cu||this.state!=='play')return;
+    p.reload=0;
+    if(p.slot===2){this.cuchillo(0,{M1:true},true);return;}
+    p.melee=1;sfx.whiz(null);}
+  cuchillo(dt,K,live){const p=this.p,c=p.cu;if(c){const a=c.t;c.t+=dt;if(a<c.da&&c.t>=c.da&&live)this.corta();if(c.t>=c.fin)p.cu=null;}
     if(live&&!p.cu&&p.draw<=.15&&!(p.melee>0)&&(K.M1||K.M2)){const f=!K.M1;p.lado=!p.lado;p.cu=f?{f,t:0,da:.26,fin:.95}:{f,t:0,da:.12,fin:.5,l:p.lado?1:-1};sfx.whiz(null);p.ch.kick=1;}}
-  corta(f){const p=this.p;let b=null,bd=2.4;FW.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw));const o=V(this.view.x,this.view.y,this.view.z);for(const e of this.ents){if(!e.alive||!this.enemies(p,e))continue;v0.set(e.pos.x-p.pos.x,0,e.pos.z-p.pos.z);const d=v0.length();if(d<bd&&Math.abs(e.pos.y-p.pos.y)<1.6&&(d<.5||v0.normalize().dot(FW)>.6)&&this.w.los(o,v1.set(e.pos.x,e.pos.y+e.h*.65,e.pos.z))){b=e;bd=d;}}
-    if(!b)return;const at=-Math.sin(b.yaw)*FW.x-Math.cos(b.yaw)*FW.z>.4;v1.set(b.pos.x-FW.x*.2,b.pos.y+b.h*.65,b.pos.z-FW.z*.2);this.parte='body';if(!(b.prot>0))this.fx.hitBody(v1,FW,false);p.shake=Math.min(1,p.shake+.25);
-    this.damage(b,(f?75:50)*(at?2:1),p,false,p.pos.clone(),{name:'Cuchillo',id:'cuchillo',dmg:50,v:this.val?1:0});}
+  corta(){const p=this.p;let b=null,bd=2.4;FW.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw));const o=V(this.view.x,this.view.y,this.view.z);for(const e of this.ents){if(!e.alive||!this.enemies(p,e))continue;v0.set(e.pos.x-p.pos.x,0,e.pos.z-p.pos.z);const d=v0.length();if(d<bd&&Math.abs(e.pos.y-p.pos.y)<1.6&&(d<.5||v0.normalize().dot(FW)>.6)&&this.w.los(o,v1.set(e.pos.x,e.pos.y+e.h*.65,e.pos.z))){b=e;bd=d;}}
+    if(!b)return;v1.set(b.pos.x-FW.x*.2,b.pos.y+b.h*.65,b.pos.z-FW.z*.2);this.parte='body';if(!(b.prot>0))this.fx.hitBody(v1,FW,false);p.shake=Math.min(1,p.shake+.25);
+    const dmg=Math.ceil(Math.max(WEAPONS.cuchillo.dmg,b.hp,b.max||0));
+    this.damage(b,dmg,p,false,p.pos.clone(),{name:'Cuchillo',id:'cuchillo',dmg,v:this.val?1:0});}
   usa(){if(this.killcam.clip)return;if(this.campo)this.ui.app.campo();if(this.z)Z.usa(this);}
   overload(){const p=this.p;if(this.killcam.clip||!p.alive||p.charge<100||p.over>0||this.state!=='play')return;if(!p.st.arc){this.ui.toast('La sobrecarga necesita la Aether o la Vectra');return;}p.over=6;p.am[p.slot].n=p.st.mag;p.reload=0;sfx.charge();this.fx.lamp(this.cam.position,'#3f86ff',30);this.ui.toast('¡SOBRECARGA!');this.ui.ammo(p);}
   aimInfo(){this.aimT=(this.aimT||0)+1;if(this.aimT%4)return;const c=this.cam;FW.set(0,0,-1).applyQuaternion(c.quaternion);const t=this.trace(c.position,FW,null,90);this.aimE=t.e&&t.e!==this.p?t.e:null;}
