@@ -479,3 +479,4 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+#arm .dominio {align-self:flex-start;pointer-events:auto;font-size:.86rem;color:var(--bl);padding:6px 0}

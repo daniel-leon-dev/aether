@@ -1,3 +1,4 @@
+import {CUPULA,TERMINAL} from './aerodromo.js';
 import {ARENAS} from './duelobot.js';
 import {THREE} from './util.js';
 import {GEO,hex} from './world.js';
@@ -154,6 +155,6 @@ const M=[
 ];
 // orden de la rotacion: alterna siempre todos contra todos y equipos
 const m=id=>M.find(q=>q.id===id);
-export const MAPS=[m('zoco'),m('puerto'),RUINAS,m('nieve'),m('ciudadela'),...NUEVOS,RUINAS_EQ,RUINAS_Z,CAMPO,...ARENAS];
+export const MAPS=[m('zoco'),m('puerto'),RUINAS,m('nieve'),m('ciudadela'),...NUEVOS,RUINAS_EQ,CUPULA,TERMINAL,RUINAS_Z,CAMPO,...ARENAS];
 // de zombis en adelante (zombis, campo de tiro y arenas del duelo) no entran en la rotacion
 export const ZOM=MAPS.indexOf(RUINAS_Z),TIRO=ZOM+1,ARENA=ZOM+2;

@@ -10,7 +10,7 @@ import {PRUEBAS,OP,ops,recs,C as CT} from './campo.js';
 import {MAPS,ZOM,TIRO} from './maps.js';
 import {sfx,setVol} from './audio.js';
 import {MEJ} from './zombis.js';
-import {RACHAS} from './rachas.js';
+import {Ra,RACHAS} from './rachas.js';
 import {net,FUERA,CAMPOS,EQ,tengo} from './duelo.js';
 import {atraviesa} from './materiales.js';
 import {foto} from './mapas.js';
@@ -59,14 +59,14 @@ export class UI{
     const hueco=r?esc(r.nom):host?lista?'Esperando rival…':'Sin rival':en&&!AV?'Conectando…':'Sin conexión';
 
     const mapas=CAMPOS.map(([i,m])=>[i,ficha(m)]),
-      gana=[[0,'Más bajas'],...[5,10,15,20].map(v=>[v,'A '+v])],armas=[[1,'Igualadas'],[0,'Las de cada uno']],tiro=[[1,'Como en Valorant'],[0,'Clásico']];
+      gana=[[0,'Más bajas'],...[5,10,15,20].map(v=>[v,'A '+v])],armas=[[1,'Igualadas'],[0,'Las de cada uno']];
     const gr=(n,k,L,c='')=>grupo('dop',n,k,L,+o[k],c);
     const dato=(n,v)=>`<div><dt>${n}</dt><dd>${v}</dd></div>`,cual=(L,v)=>L.find(([x])=>x===+v)?.[1]??'';
     const nota=`<p class="note">${o.justo?'Los dos tenéis todas las armas, sin piezas, chaleco ni otras ventajas compradas. Los camuflajes y las miras sí se ven.':'Cada uno juega con lo que haya comprado: armas, piezas y equipamiento.'}</p>`;
     // el anfitrion elige; el invitado solo lee lo elegido
     const reglas=!en||!(host||r)?'':host
-      ?`<section class="reglas">${gr('Mapa','map',mapas,'mapas')}${gr('Gana','lim',gana)}${o.lim?'':gr('Duración','min',[3,5,8,10].map(v=>[v,v+' min']))}${gr('Armas','justo',armas)}${nota}${gr('Disparo','val',tiro)}</section>`
-      :`<section class="reglas"><h3>Reglas de la partida</h3><dl>${dato('Mapa',CAMPOS.find(([i])=>i===o.map)?.[1].name??'')}${dato('Gana',o.lim?`Quien llegue antes a ${o.lim} bajas`:`Quien haga más bajas en ${o.min} min`)}${dato('Armas',cual(armas,o.justo))}${dato('Disparo',cual(tiro,o.val))}</dl>${nota}</section>`;
+      ?`<section class="reglas">${gr('Mapa','map',mapas,'mapas')}${gr('Gana','lim',gana)}${o.lim?'':gr('Duración','min',[3,5,8,10].map(v=>[v,v+' min']))}${gr('Armas','justo',armas)}${nota}</section>`
+      :`<section class="reglas"><h3>Reglas de la partida</h3><dl>${dato('Mapa',CAMPOS.find(([i])=>i===o.map)?.[1].name??'')}${dato('Gana',o.lim?`Quien llegue antes a ${o.lim} bajas`:`Quien haga más bajas en ${o.min} min`)}${dato('Armas',cual(armas,o.justo))}</dl>${nota}</section>`;
 
     $('#pau').innerHTML=`<div class="box sala"><h2>1 contra 1</h2>
       <div class="vs"><label for="nom"><span>Tu nombre</span><input id="nom" maxlength="14" autocomplete="off" spellcheck="false" placeholder="${host?'Anfitrión':'Invitado'}" value="${esc(S.nom||'').replace(/"/g,'&quot;')}"></label><div class="riv ${r?'esta':''}"><span>Rival</span><b>${hueco}</b></div></div>
@@ -163,6 +163,7 @@ export class UI{
       const boton=pr?this.compra():eqs.includes(id)?`<button class="big" disabled>Equipada como ${hueco?'secundaria':'principal'}</button>`:tengo(id)?'<button class="big" data-a="equip">Equipar</button>':`<button class="big buy" data-a="buy" ${S.gold<w.price?'disabled':''}>${S.gold<w.price?`Te faltan ${$$(w.price-S.gold)}`:`Comprar · ${$$(w.price)}`}</button>`;
       el.innerHTML=head+list+`<div class="ce">
         <h1>${w.name}</h1><p>${w.type}</p>
+        ${own?`<button class="dominio" data-a="progreso">${nf(M.k)} bajas${sig?' · '+sig.name+' '+nf(M.k)+'/'+nf(sig.baj):''} ›</button>`:''}
         <div class="visor"></div>
         <div class="giro">Arrastra para girar <button data-a="perfil">Vista lateral</button></div>
         <div class="datos">
@@ -177,8 +178,8 @@ export class UI{
     [...el.querySelectorAll('.li,.cu')].forEach((x,i)=>x.scrollTop=keep[i]||0);vuelve();}
   settings(back){const vuelve=foco('#pau');this.back=back;this.show('pau');const s=S.set,r=(k,n,a,b,st,f)=>`<label class="op"><span>${n}</span><div class="des"><input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${s[k]}"><output>${f(s[k])}</output></div></label>`,sg=(k,n,L)=>grupo('opt',n,k,L,s[k]);
     const T={control:['Control',()=>`<label class="op"><span>Sensibilidad</span><input id="sv" data-k="sv" inputmode="decimal" autocomplete="off" maxlength="6" value="${String(s.sv).replace('.',',')}"></label><p class="note">Usa la misma escala que Valorant: puedes copiar tu número.</p>
-        ${sg('invy','Ratón arriba y abajo',[[0,'Normal'],[1,'Invertido']])}${sg('invx','Ratón a los lados',[[0,'Normal'],[1,'Invertido']])}${sg('tiro','Estilo de disparo',[[1,'Táctico'],[0,'Clásico']])}<p class="note">${s.tiro?'Táctico: párate para acertar, como en Valorant.':'Clásico: puedes disparar en movimiento.'}</p>${sg('cruz','Mira',[[0,'Fija'],[1,'Dinámica']])}`],
-      imagen:['Imagen y sonido',()=>`${r('vol','Volumen',0,1,.05,F.vol)}${sg('q','Calidad',[[0,'Baja'],[1,'Media'],[2,'Alta']])}${sg('res','Resolución',[[0,'Automática'],[.75,'75 %'],[1,'100 %']])}${sg('borde','Borde de enemigos',[[1,'Rojo'],[2,'Amarillo'],[3,'Morado'],[0,'Sin borde']])}${s.tiro?'':r('fov','Campo de visión',65,105,1,F.fov)}<p class="note">Tarjeta gráfica: ${esc(this.app.gpu)}</p>`]};
+        ${sg('invy','Ratón arriba y abajo',[[0,'Normal'],[1,'Invertido']])}${sg('invx','Ratón a los lados',[[0,'Normal'],[1,'Invertido']])}${sg('cruz','Mira',[[0,'Fija'],[1,'Dinámica']])}`],
+      imagen:['Imagen y sonido',()=>`${r('vol','Volumen',0,1,.05,F.vol)}${sg('q','Calidad',[[0,'Baja'],[1,'Media'],[2,'Alta']])}${sg('res','Resolución',[[0,'Automática'],[.75,'75 %'],[1,'100 %']])}${sg('borde','Borde de enemigos',[[1,'Rojo'],[2,'Amarillo'],[3,'Morado'],[0,'Sin borde']])}${r('fov','Campo de visión',65,105,1,F.fov)}<p class="note">Tarjeta gráfica: ${esc(this.app.gpu)}</p>`]};
     if(!T[this.aj])this.aj='control';
     $('#pau').innerHTML=`<div class="box ajustes"><h2>Ajustes</h2><nav class="lados" aria-label="Apartados">${Object.entries(T).map(([k,[n]])=>`<button data-a="aj" data-v="${k}" class="${k===this.aj?'on':''}" aria-pressed="${k===this.aj}">${n}</button>`).join('')}</nav><div class="cuerpo">${T[this.aj][1]()}</div><div class="acts"><button class="p" data-a="back">Listo</button></div></div>`;vuelve();}
   controls(back){this.back=back;this.show('pau');
@@ -197,12 +198,13 @@ export class UI{
     return`<div class="cmp"><small>${q.k?'Lo estás viendo, aún no es tuyo':'Aún no es tuyo'}</small><b>${q.x.name}</b><div><button class="big buy" data-a="prok" ${no?'disabled':''}>${no||`Comprar · ${$$(q.p)}`}</button><button class="nop" data-a="prno">Dejarlo</button></div></div>`;}
   buyThen(L,k,price){if(L.includes(k)||!price)return true;if(S.gold<price){sfx.ui(2);return false;}S.gold-=price;L.push(k);sfx.buy();save();return true;}
   click(e){const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v,A=this.app;sfx.ui(1);const c=cfg(this.sel),own=S.w.includes(this.sel);
-    if(a==='duelo'&&!net.sala&&net.host)net.op.val=!!S.set.tiro;if(a==='duelo')net.abre(),this.duelo();if(a==='dentra'){net.motivo='';net.abre();this.duelo();}if(a==='dsal'){net.sal();net.motivo='';this.menu();}if(a==='dgo')net.empieza();if(a==='dcopia')this.copiaDir(b);if(a==='dop'&&net.host){const q=b.dataset.k;net.op[q]=q==='justo'||q==='val'?v==='1':+v;net.opciones();this.duelo();}
+    if(a==='duelo')net.abre(),this.duelo();if(a==='dentra'){net.motivo='';net.abre();this.duelo();}if(a==='dsal'){net.sal();net.motivo='';this.menu();}if(a==='dgo')net.empieza();if(a==='dcopia')this.copiaDir(b);if(a==='dop'&&net.host){const q=b.dataset.k;net.op[q]=q==='justo'?v==='1':+v;net.opciones();this.duelo();}
     if(a==='dmas')net.empieza(+v);if(a==='dsala'){net.manda({t:'sala'});A.aSala();}if(a==='listo'){A.lock();$('#pau').innerHTML=`<div class="box aviso"><h2>Listo</h2><p class="note">Esperando a ${esc(net.rival?.nom||'tu rival')}…</p></div>`;net.yoListo();}
     if(a==='uno'){if(A.running)A.quit();this.duelobot();}if(a==='ugo')A.uno();if(a==='umenu')this.menu();if(a==='uarm'){A.openArmory();A.from='uno';}if(a==='uop'){const k=b.dataset.k;if(k==='diff')S.set.diff=+v;else uno()[k]=k==='arma'?v:+v;save();this.duelobot();}if(a==='modo'){this.modo=S.modo=v;save();this.menu();}if(a==='aj'){this.aj=v;this.settings(this.back);}
     if(a==='play')A.play(this.map);if(a==='zom')A.play(ZOM);if(a==='tiro')A.tiro();if(a==='campo')this.campo();if(a==='prueba')A.prueba(v);if(a==='top'){ops()[b.dataset.k]=+v;save();this.campo();}if(a==='arm')A.openArmory();if(a==='set')this.settings(A.running?'pause':'menu');if(a==='ctl')this.controls(A.running?'pause':'menu');if(a==='back')this.back==='pause'?A.game.campo?this.campo():this.pause():this.menu();if(a==='resume')A.resume();if(a==='quit')A.quit();if(a==='map'){this.map=S.map=+v;save();this.menu();}if(a==='diff'){S.set.diff=+v;save();this.menu();}if(a==='close'){this.pr=null;A.closeArmory();}if(a==='next')A.next();
     if(a==='opt'){S.set[b.dataset.k]=+v;save();A.applySettings();this.cur==='menu'?this.menu():this.settings(this.back);}
     if(a==='tab'){this.pr=null;this.tab=v;this.armory();}if(a==='perfil')return A.profile();
+    if(a==='progreso'){this.pr=null;this.lado='aspecto';this.abre='camo';this.armory();$('#arm .cu').scrollTop=0;return;}
     if(a==='clase'){
       const lista=catalogo(v);
       this.sel=lista.find(([i])=>EQ().includes(i))?.[0]||lista[0][0];
@@ -269,7 +271,7 @@ export class UI{
     if(!g.z&&!g.campo)set('l',g.limit,v=>$('#tm small').textContent=g.uno?'Primero a '+g.uno.meta:v===Infinity?'Más bajas gana':'A '+v+' bajas');set('hp',Math.ceil(p.hp),v=>{$('#hpn').textContent=v;const i=$('#hp .bar i');i.style.transform=`scaleX(${v/p.max})`;$('#hp').className=v<35?'mal':'';});
     const am=p.am[p.slot],seca=p.alive&&g.state==='play'&&p.slot<2&&am&&!p.reload&&!(p.over>0)&&am.n<=p.st.mag*.25&&(!p.st.rocket||p.cohetes>0);
     set('rec',seca?am.n?'Recarga':'Sin balas':'',v=>{$('#rec').innerHTML=v?`<kbd>R</kbd>${v}`:'';});
-    const ra=g.racha;set('ra',ra?Object.entries(RACHAS).map(([k,r])=>[r.tecla,r.n,ra.tengo[k],k==='radar'&&ra.radar>g.t?Math.ceil(ra.radar-g.t)+' s':ra.tengo[k]?'Listo':p.streak>=r.bajas?'Usado':p.streak+' / '+r.bajas].join()).join('|'):'',v=>{$('#ra').innerHTML=v&&v.split('|').map(x=>{const[t,n,si,e]=x.split(',');return`<div class="${+si?'si':''}"><kbd>${t}</kbd>${n}<span>${e}</span></div>`;}).join('');});
+    const ra=g.racha;set('ra',ra?Object.entries(RACHAS).map(([k,r])=>[r.tecla,r.n,ra.tengo[k],Ra.estado(g,k)].join()).join('|'):'',v=>{$('#ra').innerHTML=v&&v.split('|').map(x=>{const[t,n,si,e]=x.split(',');return`<div class="${+si?'si':''}"><kbd>${t}</kbd>${n}<span>${e}</span></div>`;}).join('');});
     set('ch',Math.round(p.over>0?p.over/6*100:p.charge),v=>$('#hp .ov i').style.transform=`scaleX(${v/100})`);set('gd',g.z?g.z.oro:S.gold,v=>$('#gd').innerHTML=$$(v));
     this.dm=Math.max(0,(this.dm||0)-dt*1.6);set('dm',Math.round(Math.max(this.dm*.7,p.alive?(1-p.hp/p.max)*.75-.2:.5)*20)/20,v=>$('#dmg').style.opacity=v);
     this.hmT=Math.max(0,this.hmT-dt);set('hm',this.hmT>0,v=>$('#hm').style.opacity=v?1:0);
