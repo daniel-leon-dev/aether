@@ -97,7 +97,8 @@ async function begin(i,keep,duelo){
     scale=Math.min(scale,1);size();R.shadowMap.needsUpdate=true;
     game.update(.001);
     setLoad('Preparando los gráficos',.92);await wait();
-    await Promise.all([R.compileAsync(world.scene,game.cam),R.compileAsync(game.vm,game.vmCam)]);
+    // solo adelanta trabajo: si falla o tarda demasiado, los graficos se preparan al dibujar
+    await Promise.race([Promise.all([R.compileAsync(world.scene,game.cam),R.compileAsync(game.vm,game.vmCam)]).catch(e=>console.warn('compileAsync',e)),new Promise(r=>setTimeout(r,20000))]);
     if(duelo&&!net.on)return;
     setLoad('Dibujando el mapa',.97);await wait();
     drawGame();setLoad('Listo',1);await wait();
