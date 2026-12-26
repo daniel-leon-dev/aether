@@ -6,14 +6,19 @@ import {EFECTOS} from './fx.js';
 import {Character} from './character.js';
 import {S,save} from './save.js';
 import {MAPS,ZOM} from './maps.js';
+import {Z} from './zombis.js';
 import {sfx} from './audio.js';
+import {Co,de} from './coop.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),A3=v=>[+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)],F3=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)?V(...a):null,num=(x,d=0)=>Number.isFinite(x)?x:d;
 export const PUERTO=8777;
 // tu juego se abre desde el disco; el del rival, desde la direccion del wifi
 export const FUERA=location.protocol.startsWith('http');
 export const CAMPOS=MAPS.slice(0,ZOM).map((m,i)=>[i,m]).filter(([,m])=>!m.gente);
-export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{map:0,lim:0,min:5,justo:true,val:true},ws:null,ms:0,app:null,
-  get sala(){return this.estado==='sala'||this.estado==='juego';},get on(){return this.estado==='juego';},get justo(){return this.sala&&!!this.op.justo;},
+// que se puede jugar entre dos, y en que mapas
+export const MODOS={zom:'Zombis',tdm:'Equipos contra bots',ffa:'Todos contra todos',duelo:'1 contra 1'};
+export const mapasDe=k=>k==='duelo'?CAMPOS:MAPS.slice(0,ZOM+1).map((m,i)=>[i,m]).filter(([,m])=>m.mode===k);
+export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff:1,map:ZOM,lim:0,min:5,justo:true,val:true},ws:null,ms:0,app:null,
+  get sala(){return this.estado==='sala'||this.estado==='juego';},get on(){return this.estado==='juego';},get justo(){return this.sala&&!!this.op.justo&&this.op.modo!=='zom';},get val(){return!!this.op.val&&this.op.modo!=='zom';},get juntos(){return this.op.modo==='zom'||this.op.modo==='tdm';},
   ctl(o){if(this.ws?.readyState===1)this.ws.send(JSON.stringify(o));},
   // lo que pasa en un mismo instante sale junto en un solo mensaje
   manda(o){if(this.ws?.readyState!==1||!this.rival)return;if(!this.cola){this.cola=[];queueMicrotask(()=>{const c=this.cola;this.cola=null;if(this.ws?.readyState===1)this.ws.send(JSON.stringify(c));});}this.cola.push(o);},
@@ -80,7 +85,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{map:0,lim:0,min
     if(m.s==='sale'){this.motivo=FUERA?'cerrada':'';if(FUERA){const w=this.ws;this.ws=null;w?.close();}return this.pierde(true);}if(m.s==='lleno'&&FUERA){const w=this.ws;this.ws=null;w?.close();}this.pinta();},
   nombre(){return(S.nom||(this.host?'Anfitrión':'Invitado')).slice(0,14);},
   opciones(){this.manda({t:'op',op:this.op});},
-  pon(o){if(!o)return;this.op={map:CAMPOS.some(([i])=>i===o.map)?o.map:0,lim:clamp(o.lim|0,0,50),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:!!o.val};},
+  pon(o){if(!o)return;const modo=Object.hasOwn(MODOS,o.modo)?o.modo:'duelo',M=mapasDe(modo);this.op={modo,diff:clamp(o.diff|0,0,3),map:M.some(([i])=>i===o.map)?o.map:M[0][0],lim:clamp(o.lim|0,0,100),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:!!o.val};},
   // ---------- partida ----------
   empieza(map){if(!this.host||!this.rival)return;this.op.map=map??this.op.map;const sm=Math.random()*1e6|0;this.manda({t:'mapa',op:this.op,sm});this.carga(sm);},
   async carga(sm){this.sm=sm;this.estado='juego';this.listo=this.elListo=false;await this.app.duelo(this.op.map);if(this.on&&this.rival)this.app.ui().espera();},
@@ -94,41 +99,45 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{map:0,lim:0,min
     if(m.t==='p')return this.manda({t:'P',a:m.a});if(m.t==='P'){this.ms=Math.round(lerp(this.ms||performance.now()-m.a,performance.now()-m.a,.3));return;}
     if(m.t==='w'){this.w=m;if(R)viste(R,m);return;}
     if(!R||!this.on)return;
-    if(m.t==='ya')this.ya();else if(['e','f','g','x','d','m','z','k'].includes(m.t))D[m.t](g,R,m);},
+    if(m.t==='ya')this.ya();else if(['e','f','g','x','d','m','z','k'].includes(m.t))D[m.t](g,R,m);else if(Object.hasOwn(Co.rx,m.t))Co.rx[m.t](g,R,m);},
   // mi arma, para que el rival la vea
   arma(){const g=this.app.game;if(g?.net&&g.p.id)this.manda({t:'w',id:g.p.id,c:g.cf(g.p.id),ef:S.ef});}
 };
 // lo que llega de fuera se comprueba contra las tablas del juego
 function limpia(id,c){const o={},x=c&&typeof c==='object'?c:{},si=(k,T)=>{if(typeof x[k]==='string'&&Object.hasOwn(T,x[k]))o[k]=x[k];};si('skin',{...SKINS,...CAMOS});si('optic',OPTICS);si('charm',CHARMS);for(const k in PARTS)si(k,PARTS[k]);si('esp',ESP[id]||{});return o;}
-function viste(R,m){if(!Object.hasOwn(WEAPONS,m.id))return;const c=limpia(m.id,m.c);R.wid=m.id;R.st=stats(m.id,c,net.op.val);R.ch.setGun(makeWeapon(m.id,c,true));R.ef=Object.hasOwn(EFECTOS,m.ef)?m.ef:'nada';}
+function viste(R,m){if(!Object.hasOwn(WEAPONS,m.id))return;const c=limpia(m.id,m.c);R.wid=m.id;R.st=stats(m.id,c,net.val);R.ch.setGun(makeWeapon(m.id,c,true));R.ef=Object.hasOwn(EFECTOS,m.ef)?m.ef:'nada';}
 const RET=.045;
 export const D={
-  rival(g){const R={rem:true,name:net.rival?.nom||'Rival',bi:0,wid:'aether',pos:V(0,-30,0),vel:V(),yaw:0,pitch:0,r:.36,h:1.8,hp:100,max:100,team:-1,st:stats('aether',{},net.op.val),ch:new Character('nomad'),sn:[],off:Infinity,ret:RET,ef:'nada',dmgBy:new Map(),hist:[],sd:0};R.ch.setGun(makeWeapon('aether',{},true));if(net.w)viste(R,net.w);return R;},
+  rival(g){const R={rem:true,name:net.rival?.nom||'Rival',bi:0,wid:'aether',pos:V(0,-30,0),vel:V(),yaw:0,pitch:0,r:.36,h:1.8,hp:100,max:100,team:-1,st:stats('aether',{},net.val),ch:new Character('nomad'),sn:[],off:Infinity,ret:RET,ef:'nada',dmgBy:new Map(),hist:[],sd:0};R.ch.setGun(makeWeapon('aether',{},true));if(net.w)viste(R,net.w);return R;},
   // los dos nacen en puntas opuestas del mapa, sorteadas con el mismo numero
   nace(g){const a=net.sm%628/100,s=net.host?1:-1,dx=Math.cos(a)*s,dz=Math.sin(a)*s;let b=null,m=-1e9;for(const n of g.w.nodes){if(Math.abs(n.y)>.6)continue;const v=n.x*dx+n.z*dz-Math.abs(n.x*dz-n.z*dx)*.15;if(v>m){m=v;b=n;}}return b;},
   // ---------- enviar ----------
   estado(g,dt){net.ac=(net.ac||0)+dt;net.pt=(net.pt||0)-dt;if(net.pt<0){net.pt=1;net.manda({t:'p',a:performance.now()});}if(net.ac<.0125)return;net.ac=0;const p=g.p,r=x=>+x.toFixed(3);
     net.manda({t:'e',a:r(performance.now()),p:A3(p.pos),v:A3(p.vel),y:r(p.yaw),i:r(p.pitch),f:(p.alive?1:0)|(p.ground?2:0)|(p.crouch?4:0)|(p.sprint?8:0)|(p.prot>0?16:0)|(p.over>0?32:0)|(p.qm>0?64:0),r:p.reload?r(1-p.reload):0,h:r(p.h),l:Math.ceil(p.hp),m:p.max,...(net.host?{tm:r(g.time)}:{})});},
-  disparo(g,o,ds,over){net.manda({t:'f',o:A3(o),d:ds.map(d=>[+d.x.toFixed(4),+d.y.toFixed(4),+d.z.toFixed(4)]),v:over?1:0});},
-  lanza(g,n){n.id=net.nid=(net.nid||0)+1;net.manda({t:'g',n:n.id,r:n.r||0,p:A3(n.p),v:A3(n.v)});},
-  estalla(g,n){net.manda({t:'x',n:n.id,p:A3(n.p)});},
-  dano(g,q,head,from,s){net.manda({t:'d',q:+q.toFixed(1),h:head?1:0,o:A3(from),n:s.name,w:s.id});},
-  muerto(g,by,head,from,s){net.manda({t:'m',u:by&&by.rem?0:1,h:head?1:0,o:A3(from),n:s.name,w:s.id});},
+  disparo(g,o,ds,over,by=g.p){net.manda({t:'f',i:by.ni,o:A3(o),d:ds.map(d=>[+d.x.toFixed(4),+d.y.toFixed(4),+d.z.toFixed(4)]),v:over?1:0});},
+  lanza(g,n){n.id=net.nid=(net.nid||0)+1;net.manda({t:'g',i:n.by.ni,n:n.id,r:n.r||0,p:A3(n.p),v:A3(n.v)});},
+  estalla(g,n){net.manda({t:'x',i:(n.by||g.p).ni,n:n.id,p:A3(n.p)});},
+  dano(g,e,q,by,head,from,s){net.manda({t:'d',i:e.ni,u:by.ni,q:+q.toFixed(1),h:head?1:0,o:A3(from),n:s.name,w:s.id});},
+  muerto(g,e,by,head,from,s){net.manda({t:'m',i:e.ni,u:(by||e).ni,h:head?1:0,o:A3(from),n:s.name,w:s.id});},
   racha(k){net.manda({t:'k',k});},
-  fin(g){net.manda({t:'z',k:[g.p.k,g.riv.k],d:[g.p.d,g.riv.d]});},
+  fin(g){net.manda({t:'z',l:g.ents.map(e=>[e.ni,e.k,e.d,e.hs]),sc:g.scores});},
   // ---------- recibir ----------
   e(g,R,m){const p=F3(m.p),v=F3(m.v);if(!p||!v||!Number.isFinite(m.a))return;const t=performance.now()/1000,a=m.a/1000,d=t-a;R.off=d<R.off?d:lerp(R.off,d,.004);
     const viv=!!(m.f&1);if(viv&&!R.alive&&(g.esp||g.state==='count'||t-(R.tm||0)>.5)){R.alive=true;R.sn.length=0;R.pos.copy(p);R.qm=0;R.ch.root.visible=true;}
     const u=R.sn[R.sn.length-1];if(u&&u.p.distanceTo(p)>4)R.sn.length=0;R.sn.push({a,p,v,y:num(m.y),i:clamp(num(m.i),-1.5,1.5),h:clamp(num(m.h,1.8),1,1.9),f:m.f|0,r:clamp(num(m.r),0,1)});if(R.sn.length>40)R.sn.shift();
     if(R.alive){R.hp=clamp(num(m.l,100),1,200);R.max=clamp(num(m.m,100),1,200);}R.prot=m.f&16?1:0;R.over=m.f&32?1:0;if(!net.host&&Number.isFinite(m.tm)&&Math.abs(m.tm-g.time)>.15)g.time=m.tm;},
-  f(g,R,m){const o=F3(m.o);if(!o||!Array.isArray(m.d)||!R.alive)return;const s=R.st,mz=g.muzW(R);m.d.slice(0,16).forEach((q,i)=>{const d=F3(q);if(d&&d.lengthSq()>.5)g.shoot(R,o,d.normalize(),s,mz,i<4,!!m.v);});
+  f(g,R,m){R=de(g,m.i)||R;const o=F3(m.o);if(!o||!Array.isArray(m.d)||!R.alive)return;const s=R.st,mz=g.muzW(R);m.d.slice(0,16).forEach((q,i)=>{const d=F3(q);if(d&&d.lengthSq()>.5)g.shoot(R,o,d.normalize(),s,mz,i<4,!!m.v);});
     if(s.llama)sfx.llama(mz);else if(s.virote)sfx.cuerda(mz);else sfx.shot(s.snd,mz,s.sup);if(!s.virote&&!s.llama)g.fx.flash(mz,s.arc,s.sup?.4:1);R.ch.kick=1;if(!s.sup)R.loud=g.t;},
-  g(g,R,m){const p=F3(m.p),v=F3(m.v);if(!p||!v)return;const r=m.r===1||m.r===2?m.r:0,o=r===1?rocketModel():r===2?viroteModel():fragModel();o.position.copy(p);if(r)o.lookAt(V().copy(p).sub(v));else sfx.click(3600,.6,p);g.w.scene.add(o);g.nades.push({m:o,p,v,by:R,t:r?5:2.4,r:r||undefined,id:m.n,s:r?R.st:{dmg:150,name:'Granada'}});},
-  x(g,R,m){const i=g.nades.findIndex(n=>n.by===R&&n.id===m.n),p=F3(m.p);if(!p)return;const n=i<0?null:g.nades[i];if(n){n.m.removeFromParent();g.nades.splice(i,1);}g.explode(p,R,n?n.s:{dmg:150,name:'Granada'},n?.r===2);},
-  d(g,R,m){const o=F3(m.o);if(o)g.damage(g.p,clamp(num(m.q),0,999),R,!!m.h,o,{name:String(m.n||'').slice(0,40),id:m.w,dmg:0},true);},
-  m(g,R,m){const o=F3(m.o);if(!o||!R.alive)return;R.tm=performance.now()/1000;const s=m.w&&Object.hasOwn(WEAPONS,m.w)?m.w:undefined;if(!m.u){g.ui.hit(!!m.h,true);sfx.hit(!!m.h);}g.kill(R,m.u?R:g.p,!!m.h,o,{name:String(m.n||'').slice(0,40),id:s,snd:s&&WEAPONS[s].snd,muro:!m.u&&performance.now()-(R.muro||0)<1500});},
-  k(g,R,m){sfx.beep(false);g.ui.toast(m.k==='mortero'?'¡Mortero enemigo! Muévete':'El rival tiene el radar activo');},
-  z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.k))return;R.k=m.k[0]|0;g.p.k=m.k[1]|0;if(Array.isArray(m.d)){R.d=m.d[0]|0;g.p.d=m.d[1]|0;}g.finish();},
+  g(g,R,m){R=de(g,m.i)||R;const p=F3(m.p),v=F3(m.v);if(!p||!v)return;const r=m.r===1||m.r===2?m.r:0,o=r===1?rocketModel():r===2?viroteModel():fragModel();o.position.copy(p);if(r)o.lookAt(V().copy(p).sub(v));else sfx.click(3600,.6,p);g.w.scene.add(o);g.nades.push({m:o,p,v,by:R,t:r?5:2.4,r:r||undefined,id:m.n,s:r?R.st:{dmg:150,name:'Granada'}});},
+  x(g,R,m){R=de(g,m.i)||R;const i=g.nades.findIndex(n=>n.by===R&&n.id===m.n),p=F3(m.p);if(!p)return;const n=i<0?null:g.nades[i];if(n){n.m.removeFromParent();g.nades.splice(i,1);}g.explode(p,R,n?n.s:{dmg:150,name:'Granada'},n?.r===2);},
+  d(g,R,m){const o=F3(m.o),e=de(g,m.i);if(!o||!e||e.rem||e.aj)return;
+    // si quien pega ya no esta (un zombi que ha estallado), sirve uno de pega
+    const by=de(g,m.u)||{name:'Zombi',team:1,aj:true,pos:o,k:0,hs:0,gold:0,streak:0},s={name:String(m.n||'').slice(0,40),id:m.w,dmg:0};
+    if(e.player&&g.z&&by.jefe&&!(e.prot>0))Z.empuje(e,by,s.name);
+    g.damage(e,clamp(num(m.q),0,e.player?999:1e6),by,!!m.h,o,s,true);},
+  m(g,R,m){const o=F3(m.o),e=de(g,m.i),by=de(g,m.u)||e;if(!o||!e?.alive||!(e.rem||e.aj))return;e.tm=performance.now()/1000;const s=m.w&&Object.hasOwn(WEAPONS,m.w)?m.w:undefined;if(by===g.p){g.ui.hit(!!m.h,true);sfx.hit(!!m.h);}g.kill(e,by,!!m.h,o,{name:String(m.n||'').slice(0,40),id:s,snd:s&&WEAPONS[s].snd,muro:by===g.p&&performance.now()-(e.muro||0)<1500});},
+  k(g,R,m){sfx.beep(false);if(net.juntos)return g.ui.toast(R.name+(m.k==='mortero'?' ha pedido un mortero':' tiene el radar activo'));g.ui.toast(m.k==='mortero'?'¡Mortero enemigo! Muévete':'El rival tiene el radar activo');},
+  z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.l))return;for(const q of m.l){const e=Array.isArray(q)&&de(g,q[0]);if(e){e.k=q[1]|0;e.d=q[2]|0;e.hs=q[3]|0;}}if(Array.isArray(m.sc))g.scores=m.sc.slice(0,2).map(x=>x|0);g.finish();},
   // ---------- mover al rival en pantalla: se le pinta unas centesimas atras para que vaya suave ----------
   mueve(g,e,dt){if(!e.alive){e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});return;}
     const L=e.sn;if(!L.length)return;const u=L[L.length-1],now=performance.now()/1000-e.off;if(now-e.ret>u.a)e.ret=Math.min(.14,e.ret+dt*.35);else e.ret=Math.max(RET,e.ret-dt*.004);const t=now-e.ret;let i=L.length-1;while(i>0&&L[i].a>t)i--;const a=L[i],b=L[i+1];
