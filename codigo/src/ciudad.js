@@ -1,3 +1,4 @@
+import {andamios} from './parkour.js';
 // Ciudad en Ruinas: el mapa grande (104 x 104 m). Dos mitades giradas 180 grados con una estacion de metro debajo.
 // Cada mitad tiene dos barrios: A (oficinas, tienda, bloque y solar derruido) y B (iglesia, casa, bloque y aparcamiento).
 import {THREE} from './util.js';
@@ -164,7 +165,7 @@ export function construir(W){
     for(const[x,z]of[[-24.4,-7.8],[-43.4,-7.6],[-6.8,-21.4],[6.9,-33.2],[8.6,-8],[27,-7.8],[-26.8,-43.6],[37,-26.4]])W.lamp(x,z,'#ffd2a0',4.6,1.3);
     arbolSeco(W,-8.6,-6.6,5.4);arbolSeco(W,-46.8,-44.6,6);W.barrel(-30.6,-8,[.3,.4,.45]);W.barrel(30.2,-22.8,[.6,.3,.16]);
     W.pop();}
-  if(W.def.mode==='zom')colocar(W);
+  if(W.def.mode==='zom'){colocar(W);andamios(W);}
   // horizonte: torres partidas
   for(let i=0;i<30;i++){const a=i/30*PI*2+.07,R=84+(i*7%4)*17,h=20+(i*11%7)*7,x=Math.cos(a)*R,z=Math.sin(a)*R,w=11+(i%3)*4;W.G(GEO.box,x,h/2-3,z,H,{s:[w,h,w],ry:a,tint:[.6,.6,.64]});W.G(GEO.box,x,h-3,z,H,{s:[w*.55,h*.3,w*.6],ry:a,rz:.12,tint:[.55,.55,.6]});}
 }
