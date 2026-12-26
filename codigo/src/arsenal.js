@@ -77,8 +77,8 @@ export const ESP2={
 // color de fabrica: b cuerpo, o adornos, g brillo
 const VA={b:'#3f4c56',o:'#c9b48a',g:'#37d6c0'},KZ={b:'#3b4148',o:'#8a5a34',g:'#ffc23a'};
 export const TINTE={brisa:VA,coyote:{...VA,b:'#5c5f66'},susurro:VA,trituradora:VA,cuervo:{...VA,o:'#d98a3a'},niebla:{...VA,o:'#8f9aa8'},llanero:VA,coloso:{...VA,b:'#566050'},
- m1911:{b:'#5a5e66'},m4a1:{b:'#2b2e33'},scar:{b:'#a08660',o:'#8a7350'},spas:{b:'#26282c'},interv:{b:'#4f563f'},mp5:{b:'#24262a'},pulsar:{b:'#dfe3e8',o:'#3a4654',g:'#b06bff'},
- ascua:KZ,avispon:KZ,caldera:KZ,buitre:KZ,centinela:{b:'#6b705c',o:'#39424a',g:'#9dff6a'},orion:{b:'#d6d2c6',o:'#27405e',g:'#ff9a3a'},meteoro:{b:'#27405e',o:'#d6d2c6',g:'#ff9a3a'},mandibula:{b:'#5a5450',o:'#9a7a44',g:'#ffb13a'},rompehielos:{b:'#8fa3b0',o:'#2c4a63',g:'#8fe8ff'},awp:{b:'#4f6338',o:'#33402a'}};
+ m1911:{b:'#5a5e66'},m4a1:{b:'#2b2e33'},scar:{b:'#8c7450',o:'#8a7350'},spas:{b:'#26282c'},interv:{b:'#454a38'},mp5:{b:'#24262a'},pulsar:{b:'#dfe3e8',o:'#3a4654',g:'#b06bff'},
+ ascua:KZ,avispon:KZ,caldera:KZ,buitre:KZ,centinela:{b:'#6b705c',o:'#39424a',g:'#9dff6a'},orion:{b:'#d6d2c6',o:'#27405e',g:'#ff9a3a'},meteoro:{b:'#27405e',o:'#d6d2c6',g:'#ff9a3a'},mandibula:{b:'#5a5450',o:'#9a7a44',g:'#ffb13a'},rompehielos:{b:'#8fa3b0',o:'#2c4a63',g:'#8fe8ff'},awp:{b:'#3d4a2b',o:'#33402a'}};
 // ---------- MODELOS ----------
 export const modelos=(B,grip,THREE)=>{
   // cerrojo con su bola, para los francotiradores

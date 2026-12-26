@@ -2,6 +2,8 @@ import {THREE,clamp} from './util.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {canvasTex,pbr,glowTex} from './textures.js';
 import {CAMOS,camoMat} from './camos.js';
+import {acabar,redondea,curva,arista,pule,parte,ocluye} from './acabados.js';
+import {realistas} from './modelos.js';
 import {ARMAS2,ESP2,TINTE,disparo,modelos} from './arsenal.js';
 export {JUEGOS} from './arsenal.js';
 // ---------- DATOS ----------  dmg por bala, rof disparos/min, sp dispersion cadera, rec retroceso
@@ -96,20 +98,35 @@ const mats={};const M=(k,f)=>mats[k]||(mats[k]=f());
 const std=o=>new THREE.MeshStandardMaterial(o);
 let brushed;const br=()=>brushed||(brushed=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#ccc';g.fillRect(0,0,w,h);for(let i=0;i<900;i++){g.fillStyle=`rgba(${Math.random()>.5?255:90},${Math.random()>.5?255:90},${120},.05)`;g.fillRect(Math.random()*w,Math.random()*h,30+Math.random()*90,1);}for(let i=0;i<60;i++){g.strokeStyle='rgba(255,255,255,.25)';g.beginPath();const x=Math.random()*w,y=Math.random()*h;g.moveTo(x,y);g.lineTo(x+Math.random()*24-12,y+Math.random()*10-5);g.stroke();}}));
 const rep=t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;};
+const GAS='#a4a8ae'; // acero que asoma donde el acabado se ha ido con el uso
 export function mat(k){return M(k,()=>{switch(k){
-  case'dark':return std({color:'#1b1d21',roughness:.62,metalness:.35});
-  case'metal':return std({color:'#7d838c',roughness:.34,metalness:.95,map:rep(br())});
-  case'gold':return std({color:'#c08a42',roughness:.3,metalness:1,map:rep(br())});
-  case'wood':return std({color:'#c98a58',roughness:.5,metalness:0,map:rep(canvasTex(256,256,(g,w,h)=>{g.fillStyle='#8a5230';g.fillRect(0,0,w,h);for(let i=0;i<240;i++){g.strokeStyle=`rgba(${i%2?50:170},${i%2?24:105},${i%2?10:60},.22)`;g.beginPath();const y=Math.random()*h;g.moveTo(0,y);g.bezierCurveTo(80,y+Math.random()*12-6,170,y+Math.random()*12-6,w,y);g.stroke();}}))});
+  case'dark':return acabar(std({color:'#24272c',roughness:.5,metalness:.62}),'acero',{gasta:GAS,fuerza:.8});
+  case'steel':return acabar(std({color:'#3a3d43',roughness:.36,metalness:.95}),'acero',{gasta:'#b4b8be'});
+  case'poly':return acabar(std({color:'#1a1b1d',roughness:.62,metalness:0}),'polimero');
+  case'goma':return acabar(std({color:'#131314',roughness:.85,metalness:0}),'polimero',{rel:1.4});
+  case'alu':return acabar(std({color:'#2a2c30',roughness:.44,metalness:.7}),'ceramica',{gasta:'#b9bcc2',fuerza:.9});
+  case'metal':return acabar(std({color:'#8b9098',roughness:.3,metalness:1}),'cepillado');
+  case'gold':return acabar(std({color:'#b9843e',roughness:.27,metalness:1}),'cepillado',{gasta:'#f0cf8c',fuerza:.6});
+  case'laton':return acabar(std({color:'#c99a4a',roughness:.26,metalness:1}),'cepillado');
+  case'cobre':return acabar(std({color:'#b46a42',roughness:.3,metalness:1}),'cepillado');
+  case'miel':return new THREE.MeshStandardMaterial({color:'#6b4a26',roughness:.18,metalness:0,transparent:true,opacity:.42,depthWrite:false});
+  case'red2':return acabar(std({color:'#9c1a18',roughness:.42}),'ceramica');
+  case'verdeg':return acabar(std({color:'#4a5232',roughness:.55,metalness:.15}),'ceramica',{gasta:'#8c8f86',fuerza:.8});
+  case'lona':return acabar(std({color:'#6a6a4c',roughness:.95}),'nailon');case'nylon':return acabar(std({color:'#3a3a2c',roughness:.95}),'nailon');
+  case'negro':return new THREE.MeshBasicMaterial({color:'#020203'});
+  case'wood':return acabar(std({color:'#ffffff',roughness:.42,metalness:0}),'madera');
   case'glow':{return new THREE.MeshBasicMaterial({color:new THREE.Color(.09,.36,1),toneMapped:false});}
   case'red':return new THREE.MeshBasicMaterial({color:new THREE.Color(1,.06,.04),toneMapped:false});
-  case'green':return std({color:'#4b5530',roughness:.7,metalness:.2});
-  case'glass':return std({color:'#7fb4d8',roughness:.05,metalness:.2,transparent:true,opacity:.16,depthWrite:false});
-  case'lens':return std({color:'#0b1c3a',roughness:.05,metalness:.9,emissive:'#1a55c8',emissiveIntensity:.8});
+  case'green':return acabar(std({color:'#454d30',roughness:.62,metalness:.2}),'ceramica',{gasta:'#7d7f78',fuerza:.8});
+  case'glass':return std({color:'#7fb4d8',roughness:.05,metalness:.2,transparent:true,opacity:.075,depthWrite:false});
+  case'lens':return std({color:'#0b1c3a',roughness:.04,metalness:.95,emissive:'#123a86',emissiveIntensity:.35});
   case'bone':return std({color:'#d8ccb0',roughness:.6});case'dice':return std({color:'#b01828',roughness:.25});
   case'white':return std({color:'#fff',roughness:.4});
   default:return std({color:'#888'});}});}
-function skinMat(k){return M('sk_'+k,()=>{if(CAMOS[k])return camoMat(k);const t=(d,o)=>std({map:rep(canvasTex(256,256,d)),roughness:.5,metalness:.35,...o});switch(k){
+// pintura de fabrica: acero pavonado, o ceramica si el cuerpo lleva color
+const AC=new Set(['m1911','mp5','spas','mandibula','cobra']),PO=o=>acabar(o,'ceramica',{gasta:'#9a9da2',fuerza:.85,color:false});
+function skinMat(k){return M('sk_'+k,()=>{if(CAMOS[k])return acabar(camoMat(k),'ceramica',{color:false});if(k==='firma')return acabar(std({color:'#20222a',roughness:.34,metalness:.85}),'ceramica',{gasta:'#c3a36a',fuerza:.7});const c=TH[k]?.b;if(k==='fabrica'||c||TH[k]?.solo){const ac=!c||AC.has(k.slice(2));return acabar(std({color:c||'#2f3237',roughness:ac?.4:.5,metalness:ac?.85:.22}),ac?'acero':'ceramica',{gasta:GAS,fuerza:.95});}return PO(skinPinta(k));});}
+function skinPinta(k){return (()=>{const t=(d,o)=>std({map:rep(canvasTex(256,256,d)),roughness:.5,metalness:.35,...o});switch(k){
   case'oliva':return std({color:'#74834a',roughness:.65,metalness:.15,map:rep(br())});
   case'artico':return t((g,w,h)=>{g.fillStyle='#e9eef2';g.fillRect(0,0,w,h);for(let i=0;i<26;i++){g.fillStyle=['#c3ccd4','#aab5bf','#f8fbfd'][i%3];g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,14+Math.random()*34,8+Math.random()*14,Math.random()*3,0,7);g.fill();}},{metalness:.1});
   case'cobalto':return std({color:'#1f6cf0',roughness:.26,metalness:.5,map:rep(br())});
@@ -118,7 +135,7 @@ function skinMat(k){return M('sk_'+k,()=>{if(CAMOS[k])return camoMat(k);const t=
   case'tigre':return t((g,w,h)=>{g.fillStyle='#f0801c';g.fillRect(0,0,w,h);g.fillStyle='#140e0b';for(let i=0;i<20;i++){const x=i*26-90;g.beginPath();g.moveTo(x,0);g.quadraticCurveTo(x+50+Math.random()*30,h/2,x+40,h);g.lineTo(x+52,h);g.quadraticCurveTo(x+74,h/2,x+6,0);g.fill();}},{roughness:.35});
   case'oro':return std({color:'#ffc545',roughness:.2,metalness:.88,emissive:'#6a3c00',emissiveIntensity:.35,map:rep(br())});
   case'astral':{const d=(g,w,h,e)=>{g.fillStyle=e?'#07041a':'#1a1440';g.fillRect(0,0,w,h);g.strokeStyle=e?'#8f7bff':'#6b5bff';g.shadowColor='#7f6bff';g.shadowBlur=e?10:4;for(let i=0;i<9;i++){g.lineWidth=1+Math.random()*2;g.beginPath();let x=Math.random()*w,y=Math.random()*h;g.moveTo(x,y);for(let k=0;k<7;k++){x+=Math.random()*50-20;y+=Math.random()*44-22;g.lineTo(x,y);}g.stroke();}};return std({map:rep(canvasTex(256,256,(g,w,h)=>d(g,w,h,0))),emissiveMap:rep(canvasTex(256,256,(g,w,h)=>d(g,w,h,1))),emissive:'#ffffff',emissiveIntensity:1.6,roughness:.3,metalness:.7});}
-  default:return std({color:TH[k]?.b||'#34383f',roughness:.42,metalness:.75,map:rep(br())});}});}
+  default:return std({color:'#34383f',roughness:.42,metalness:.75,map:rep(br())});}})();}
 
 // cada skin pinta el arma entera: cuerpo, piezas oscuras (tono 2), adornos y brillo
 const TH={oliva:{d:['#3f4827',.7,.2],o:'#98a65e',a:['#20251a',.5,.5],g:'#b8ff5e'},artico:{d:['#8fa3b4',.5,.2,1],o:'#dfeaf2',a:['#3d5a72',.35,.6],g:'#8fe8ff'},cobalto:{d:['#0a2a78',.3,.55],a:['#d5deea',.22,.95],g:'#7fd4ff'},carmesi:{d:['#6a6a6a',.35,.4,1],o:'#e9d3d3',a:['#17090c',.3,.7],g:'#ff3b33'},desierto:{d:['#9a9a9a',.6,.1,1],o:'#dcc596',a:['#3a2d1b',.55,.3],g:'#ffc868'},tigre:{d:['#8c8c8c',.4,.25,1],o:'#f58a22',a:['#17100c',.35,.5],g:'#ff8a1f'},oro:{d:['#5a3b10',.3,.8],a:['#fff0b8',.12,1],g:'#fff2b4'},astral:{d:['#a8a8c8',.3,.5,1],a:['#8f6bff',.22,.9],g:'#c79bff'}};
@@ -127,30 +144,58 @@ for(const k in CAMOS)TH[k]={an:1,a:CAMOS[k].m,g:CAMOS[k].g};
 for(const[k,g]of[['eclipse','#b06aff'],['ballesta','#5affb0'],['dragon','#ff7a2a']])TH['f_'+k]={g,solo:1};
 for(const k in TINTE)TH['f_'+k]={g:'#2f7bff',...TINTE[k],solo:1};
 export const skinGlow=k=>TH[k]?.g;
-function part(skin,m){if(m==='base')return skinMat(skin);const t=TH[skin];if(t?.solo&&m==='gold'&&t.o)return M('o_'+skin,()=>std({color:t.o,roughness:.45,metalness:.45,map:rep(br())}));if(!t||(t.solo&&m!=='glow')||!['dark','gold','metal','wood','green','glow','lens'].includes(m))return mat(m);
+function part(skin,m){if(m==='base')return skinMat(skin);const t=TH[skin];if(t?.solo&&m==='gold'&&t.o)return M('o_'+skin,()=>PO(std({color:t.o,roughness:.45,metalness:.45})));if(m==='alu'&&t&&!t.solo)return skinMat(skin);if(m==='poly'&&t&&!t.solo)m='dark';if((m==='verdeg'||m==='lona')&&t&&!t.solo)return skinMat(skin);if(!t||(t.solo&&m!=='glow')||!['dark','gold','metal','wood','green','glow','lens'].includes(m))return mat(m);
   if(m==='glow')return M('g_'+skin,()=>new THREE.MeshBasicMaterial({color:t.g,toneMapped:false}));if(m==='lens')return M('l_'+skin,()=>std({color:'#0b0f1a',roughness:.05,metalness:.9,emissive:t.g,emissiveIntensity:.35}));
-  if(m==='dark')return M('d_'+skin,()=>{if(t.an)return camoMat(skin,.4);const[c,ro,me,pat]=t.d;if(pat){const q=skinMat(skin).clone();q.color.set(c);if(q.emissiveMap)q.emissiveIntensity=.9;return q;}return std({color:c,roughness:ro,metalness:me,map:rep(br())});});
-  if(m==='gold'&&t.o)return M('o_'+skin,()=>std({color:t.o,roughness:.4,metalness:.3,map:rep(br())}));
-  return M('a_'+skin,()=>std({color:t.a[0],roughness:t.a[1],metalness:t.a[2],map:rep(br())}));}
+  if(m==='dark')return M('d_'+skin,()=>{if(t.an)return acabar(camoMat(skin,.4),'ceramica',{color:false});const[c,ro,me,pat]=t.d;if(pat){const q=skinMat(skin).clone();q.color.set(c);if(q.emissiveMap)q.emissiveIntensity=.9;return PO(q);}return PO(std({color:c,roughness:ro,metalness:me}));});
+  if(m==='gold'&&t.o)return M('o_'+skin,()=>PO(std({color:t.o,roughness:.4,metalness:.3})));
+  return M('a_'+skin,()=>PO(std({color:t.a[0],roughness:t.a[1],metalness:t.a[2]})));}
 
 // ---------- CONSTRUCTOR ---------- perfil lateral: f = hacia delante, y = arriba, x = derecha
+// basto: version ligera para las armas que llevan los demas (sin redondeos ni biseles finos)
 export class Gun{
-  constructor(){this.p={};this.a={};}
-  add(g,m,grp='body'){if(g.index)g=g.toNonIndexed();for(const k in g.attributes)if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);
-    const P=g.attributes.position,N=g.attributes.normal,U=new Float32Array(P.count*2),s=3.2;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),ax=Math.abs(N.getX(i)),ay=Math.abs(N.getY(i));U[i*2]=(ax>=ay||ay<.7?z+(ax<.5?x:0):z)*s;U[i*2+1]=(ay>.7?x:y)*s;}
+  constructor(basto=false){this.p={};this.a={};this.basto=basto;}
+  add(g,m,grp='body',o={}){if(g.index)g=g.toNonIndexed();for(const k in g.attributes)if(k!=='position')g.deleteAttribute(k);g=arista(g,o.ex?1:2,o.w||0);if(!this.basto&&o.t!==0)g=parte(g,.045);g=pule(g,o.cos??.6);
+    // textura proyectada por la cara que mas mira; la veta siempre va a lo largo del arma
+    const P=g.attributes.position,U=new Float32Array(P.count*2),s=3.2,a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();for(let i=0;i<P.count;i+=3){a.fromBufferAttribute(P,i);b.fromBufferAttribute(P,i+1).sub(a);c.fromBufferAttribute(P,i+2).sub(a);b.cross(c);const x=Math.abs(b.x),y=Math.abs(b.y),z=Math.abs(b.z);for(let k=i;k<i+3;k++){U[k*2]=(z>2.2*Math.max(x,y)?P.getX(k)+.37:P.getZ(k))*s;U[k*2+1]=(y>x&&y>=z?P.getX(k)+.61:P.getY(k))*s;}}
+    if(o.v&&m==='wood')for(let i=0;i<U.length;i+=2){const t=U[i];U[i]=U[i+1];U[i+1]=t;}
     g.setAttribute('uv',new THREE.BufferAttribute(U,2));const k=grp+'|'+m;(this.p[k]||(this.p[k]=[])).push(g);return this;}
-  ex(pts,t,m='base',o={}){const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));for(const h of o.h||[]){const q=new THREE.Path();h.forEach((p,i)=>i?q.lineTo(p[0],p[1]):q.moveTo(p[0],p[1]));s.holes.push(q);}
-    const b=o.b??Math.min(.005,t*.22),g=new THREE.ExtrudeGeometry(s,{depth:t-2*b,bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelOffset:-b,bevelSegments:1,curveSegments:8});g.translate(0,0,-(t-2*b)/2);g.rotateY(Math.PI/2);g.translate(o.x||0,0,0);return this.add(g,m,o.g);}
-  box(f0,f1,y0,y1,w,m='base',o={}){return this.ex([[f0,y0],[f1,y0],[f1,y1],[f0,y1]],w,m,o);}
-  tube(f0,f1,y,r,m='dark',o={}){const g=new THREE.CylinderGeometry(r,o.r2??r,f1-f0,o.s||14,1,!!o.op);g.rotateX(Math.PI/2);g.rotateZ(o.s===6?0:o.s===8?Math.PI/8:0);g.translate(o.x||0,y,-(f0+f1)/2);return this.add(g,m,o.g);}
-  ring(f,y,r,t,m='metal',o={}){const g=new THREE.TorusGeometry(r,t,6,o.s||20);if(o.side)g.rotateY(Math.PI/2);g.translate(o.x||0,y,-f);return this.add(g,m,o.g);}
-  disc(f,y,r,w,m,o={}){const g=new THREE.CylinderGeometry(o.r2??r,r,w,o.s||24);g.rotateZ(-Math.PI/2);g.translate(o.x||0,y,-f);return this.add(g,m,o.g);}
-  rail(f0,f1,y,w=.022,m='dark'){this.box(f0,f1,y-.004,y+.003,w,m,{b:.001});for(let f=f0+.006;f<f1-.005;f+=.0135)this.box(f,f+.007,y+.002,y+.0085,w+.003,m,{b:.001});return this;}
-  screws(L,x,m='metal'){for(const[f,y,r=.004]of L)for(const s of[-1,1])this.disc(f,y,r,.003,m,{x:s*x,s:8});return this;}
-  guard(f0,f1,y,h=.045,m='dark'){return this.ex([[f0,y],[f0+.004,y-h],[f1-.012,y-h],[f1,y-h*.55],[f1,y],[f1-.007,y],[f1-.007,y-h*.5],[f1-.016,y-h+.006],[f0+.01,y-h+.006],[f0+.007,y]],.014,m,{b:.001}).ex([[(f0+f1)/2-.004,y],[(f0+f1)/2+.006,y],[(f0+f1)/2+.004,y-.022],[(f0+f1)/2+.009,y-.031],[(f0+f1)/2+.003,y-.03],[(f0+f1)/2-.003,y-.018]],.007,'metal',{b:.001});}
+  // perfil lateral extruido. r: radio de las esquinas, s: perfil curvo (puntos por tramo), h: huecos, b: bisel
+  ex(pts,t,m='base',o={}){const F=!this.basto,rd=(p,k)=>o.s?curva(p,F?o.s:2):F&&o.r!==0?redondea(p,(o.r??.0045)*k):p,pinta=(q,L)=>L.forEach((p,i)=>i?q.lineTo(p[0],p[1]):q.moveTo(p[0],p[1])),s=new THREE.Shape();pinta(s,rd(pts,1));for(const h of o.h||[]){const q=new THREE.Path();pinta(q,rd(h,.7));s.holes.push(q);}
+    const b=o.b??Math.min(.005,t*.22),g=new THREE.ExtrudeGeometry(s,{depth:t-2*b,bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelOffset:-b,bevelSegments:F&&b>.0012?2:1,curveSegments:8});g.translate(0,0,-(t-2*b)/2);g.rotateY(Math.PI/2);g.translate(o.x||0,0,0);return this.add(g,m,o.g,{ex:1});}
+  box(f0,f1,y0,y1,w,m='base',o={}){return this.ex([[f0,y0],[f1,y0],[f1,y1],[f0,y1]],w,m,{r:.0025,...o});}
+  // perfil de revolucion a lo largo del cañon: puntos [f, radio]
+  torno(L,y,m='steel',o={}){const S=this.basto?Math.min(o.s||12,12):o.s>10||!o.s?30:o.s,g=new THREE.LatheGeometry(L.map(([f,r])=>new THREE.Vector2(Math.max(r,1e-5),-f)).reverse(),S);g.rotateX(Math.PI/2);if(S===8)g.rotateZ(Math.PI/8);if(o.side)g.rotateY(-Math.PI/2);g.translate(o.x||0,y,0);if(o.side)g.translate(0,0,-(o.f||0));return this.add(g,m,o.g,{w:o.w??.0011,cos:S<=10?.8:.72});}
+  tube(f0,f1,y,r,m='dark',o={}){if(o.op){const g=new THREE.CylinderGeometry(r,o.r2??r,f1-f0,o.s||20,1,true);g.rotateX(Math.PI/2);g.translate(o.x||0,y,-(f0+f1)/2);return this.add(g,m,o.g);}const R=o.r2??r,c=Math.min(.0014,(f1-f0)*.25,r*.2,R*.2);return this.torno([[f0,0],[f0,r-c],[f0+c,r],[f1-c,R],[f1,R-c],[f1,0]],y,m,o);}
+  // cañon con anima: el agujero se ve de verdad
+  canon(f0,f1,y,r,ri=.0042,m='steel',o={}){const c=Math.min(.0014,r*.2);this.torno([[f0,0],[f0,r-c],[f0+c,r],[f1-c,r],[f1,r-c],[f1,ri+.0006],[f1-.0008,ri],[f1-.03,ri]],y,m,o);return this.torno([[f1-.031,0],[f1-.028,ri*1.05],[f1-.0275,0]],y,'negro',{x:o.x,g:o.g});}
+  ring(f,y,r,t,m='metal',o={}){const g=new THREE.TorusGeometry(r,t,this.basto?5:9,o.s&&o.s<12?o.s:this.basto?14:30);if(o.side)g.rotateY(Math.PI/2);g.translate(o.x||0,y,-f);return this.add(g,m,o.g,{t:0});}
+  disc(f,y,r,w,m,o={}){const g=new THREE.CylinderGeometry(o.r2??r,r,w,this.basto?Math.min(o.s||12,12):o.s||28);g.rotateZ(-Math.PI/2);g.translate(o.x||0,y,-f);return this.add(g,m,o.g,{t:0,cos:o.s&&o.s<=8?.8:.72});}
+  // pieza organica: secciones a lo largo de f [f, y centro, medio alto, medio ancho, forma (2 redonda, 6 casi cuadrada)]
+  barra(L,m='poly',o={}){return this.piel(L.map(([f,y,h,w,e=3])=>a=>{const c=Math.cos(a),s=Math.sin(a);return[(o.x||0)+Math.sign(c)*Math.pow(Math.abs(c),2/e)*w,y+Math.sign(s)*Math.pow(Math.abs(s),2/e)*h,-f];}),m,o);}
+  // lo mismo pero de arriba abajo (empuñaduras): [y, f centro, medio fondo, medio ancho, forma]
+  poste(L,m='poly',o={}){return this.piel(L.map(([y,f,d,w,e=2.6,q=0])=>a=>{const c=Math.cos(a),s=Math.sin(a),u=Math.sign(s)*Math.pow(Math.abs(s),2/e)*d;return[(o.x||0)+Math.sign(c)*Math.pow(Math.abs(c),2/e)*w,y+u*q,-(f+u)];}),m,{...o,v:1});}
+  piel(L,m,o){const S=this.basto?10:o.n||26,P=[],T=[],pt=(i,j)=>T[i][j%S];for(const f of L)T.push(Array.from({length:S},(_,j)=>f((j+.5)/S*Math.PI*2)));const tri=(a,b,c)=>P.push(...a,...b,...c);for(let i=0;i<T.length-1;i++)for(let j=0;j<S;j++){tri(pt(i,j),pt(i+1,j),pt(i,j+1));tri(pt(i,j+1),pt(i+1,j),pt(i+1,j+1));}
+    for(const[i,q]of[[0,0],[T.length-1,1]]){const c=[0,1,2].map(k=>T[i].reduce((s,p)=>s+p[k],0)/S);for(let j=0;j<S;j++)q?tri(c,pt(i,j+1),pt(i,j)):tri(c,pt(i,j),pt(i,j+1));}
+    let v=0;for(let i=0;i<P.length;i+=9)v+=P[i]*(P[i+4]*P[i+8]-P[i+5]*P[i+7])+P[i+1]*(P[i+5]*P[i+6]-P[i+3]*P[i+8])+P[i+2]*(P[i+3]*P[i+7]-P[i+4]*P[i+6]);if(v<0)for(let i=0;i<P.length;i+=9)for(let k=0;k<3;k++){const t=P[i+3+k];P[i+3+k]=P[i+6+k];P[i+6+k]=t;}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));return this.add(g,m,o.g,{cos:o.cos??.55,v:o.v});}
+  // carril Picatinny: base estrecha y dientes con los cantos caidos
+  rail(f0,f1,y,w=.021,m='alu'){const W=w/2,x=(L,a,b)=>{const s=new THREE.Shape();L.forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));const g=new THREE.ExtrudeGeometry(s,{depth:b-a,bevelEnabled:false});g.translate(0,0,-b);return this.add(g,m,'body',{t:this.basto?0:1,w:.002});};x([[-W*.72,y-.005],[W*.72,y-.005],[W*.72,y+.0032],[-W*.72,y+.0032]],f0,f1);if(this.basto)return x([[-W,y+.003],[W,y+.003],[W*.78,y+.0082],[-W*.78,y+.0082]],f0,f1);
+    for(let f=f0+.001;f<f1-.004;f+=.01)x([[-W*.72,y+.0024],[W*.72,y+.0024],[W,y+.0046],[W,y+.0058],[W*.76,y+.0084],[-W*.76,y+.0084],[-W,y+.0058],[-W,y+.0046]],f,f+.0052);return this;}
+  disc2(f,y,r,x=0){const g=new THREE.CircleGeometry(r,20);g.rotateY(Math.PI);g.translate(x,y,-f-.0004);return this.add(g,'negro','body',{t:0});}
+  // tornillos allen: cabeza con su hueco
+  screws(L,x,m='steel'){for(const[f,y,r=.0036]of L)for(const s of[-1,1]){this.disc(f,y,r,.0024,m,{x:s*x,s:this.basto?6:18});if(!this.basto)this.disc(f,y,r*.5,.0004,'negro',{x:s*(x+.0012),s:6});}return this;}
+  // pasador: circulo a ras
+  pins(L,x,m='steel'){return this.screws(L.map(([f,y,r=.0026])=>[f,y,r]),x,m);}
+  // guardamonte de una pieza y gatillo curvo
+  guard(f0,f1,y,h=.045,m='poly'){const q=.0038,e=h*.3;this.ex([[f0,y],[f0,y-h],[f1-e*.4,y-h],[f1,y-h+e],[f1,y]],.0125,m,{b:.0012,r:h*.36,h:[[[f0+q,y-.001],[f0+q,y-h+q],[f1-e*.4-q*.4,y-h+q],[f1-q,y-h+e+q*.4],[f1-q,y-.001]]]});
+    const c=f0+(f1-f0)*.42;return this.ex([[c-.004,y+.004],[c+.006,y+.004],[c+.0035,y-h*.3],[c+.0045,y-h*.52],[c+.0095,y-h*.72],[c+.006,y-h*.75],[c-.0005,y-h*.6],[c-.0035,y-h*.34]],.0075,'steel',{b:.0022,s:3});}
+  // letras o numeros grabados en un costado (solo de cerca)
+  marca(txt,f,y,h,x,lado=1){if(this.basto)return this;(this.txt||(this.txt=[])).push([txt,f,y,h,x,lado]);return this;}
 }
 const B={}; // constructores por arma
-const grip=(g,f=0,y=0,m='dark',s=1)=>{g.ex([[f-.03*s,y+.005],[f+.018*s,y+.005],[f+.006*s,y-.045*s],[f-.008*s,y-.105*s],[f-.056*s,y-.105*s],[f-.05*s,y-.055*s]],.032,m,{b:.008});for(let i=0;i<4;i++)g.box(f-.046+i*.002-i*.003,f-.004-i*.005,y-.034-i*.017,y-.03-i*.017,.0335,m,{b:.001});};
+// empuñadura con forma de mano: panza delante, cola arriba y base plana
+const grip=(g,f=0,y=0,m='poly',s=1)=>{const L=[[.008,-.004,.026,.0135,3],[-.004,-.0065,.0245,.0145,2.8],[-.02,-.0115,.0222,.0158,2.6],[-.038,-.0165,.0222,.0166,2.5],[-.056,-.0215,.0235,.0169,2.5],[-.074,-.0265,.0238,.0166,2.6],[-.09,-.031,.0245,.0162,2.8],[-.1,-.0335,.0262,.0166,3.2],[-.105,-.035,.0255,.0158,3.4]];g.poste(L.map(([a,b,d,w,e])=>[y+a*s,f+b*s,d*s,w*Math.min(s,1.08),e,-.22]),m);
+  if(!g.basto&&m!=='wood')for(const x of[-1,1])for(let i=0;i<9;i++)g.box(f-.029*s-i*.0019*s,f-.004*s-i*.0019*s,y-.027*s-i*.0062*s,y-.0243*s-i*.0062*s,.0016,m,{x:x*.0163*Math.min(s,1.08),b:.0005,r:0});};
 B.p19=g=>{g.ex([[-.075,.052],[.115,.052],[.118,.058],[.118,.086],[-.07,.09],[-.082,.075]],.027,'base',{g:'slide'});for(let i=0;i<6;i++)g.box(-.066+i*.008,-.062+i*.008,.057,.084,.0285,'dark',{g:'slide',b:.0008});g.tube(.1,.124,.071,.0075,'metal');g.box(-.066,.112,.026,.052,.026,'dark');g.box(.05,.11,.018,.03,.02,'dark');g.guard(-.004,.056,.03,.04);grip(g,-.03,.034);g.box(.1,.106,.088,.095,.004,'white',{g:'slide',b:0});for(const x of[-.006,.006])g.box(-.07,-.062,.088,.097,.005,'dark',{g:'slide',b:0,x});g.box(-.088,-.042,-.078,-.07,.03,'dark',{g:'mag'});g.box(-.078,-.044,-.07,-.01,.018,'metal',{g:'mag'});return{muzzle:[.124,.071],rail:[-.02,.09],sight:.096,under:[.08,.02],fore:[-.03,-.03],grip:[-.045,-.012],mag:[-.06,-.03],charm:[-.075,.0],eject:[.02,.08]};};
 B.cobra=g=>{g.ex([[-.09,.05],[.19,.05],[.19,.082],[.17,.1],[-.06,.1],[-.09,.088]],.034,'base',{g:'slide'});g.ex([[0,.1],[.165,.1],[.15,.112],[.01,.112]],.018,'base');for(let i=0;i<7;i++)g.box(-.08+i*.008,-.076+i*.008,.057,.092,.0355,'dark',{g:'slide',b:.0008});g.tube(.18,.196,.078,.012,'dark');g.box(-.075,.14,.022,.05,.03,'dark');g.guard(-.002,.06,.026,.044);grip(g,-.032,.03,'wood',1.15);g.screws([[-.045,-.02],[-.06,-.065]],.0175);g.box(.165,.172,.112,.12,.004,'red',{b:0});for(const x of[-.007,.007])g.box(-.074,-.064,.1,.119,.005,'dark',{b:0,x,g:'slide'});g.box(-.096,-.042,-.098,-.088,.034,'metal',{g:'mag'});g.box(-.085,-.05,-.088,-.02,.02,'metal',{g:'mag'});return{muzzle:[.196,.078],rail:[.05,.112],sight:.119,under:[.1,.022],fore:[-.03,-.035],grip:[-.05,-.02],mag:[-.06,-.04],charm:[-.09,-.01],eject:[.03,.09]};};
 B.vibora=g=>{g.ex([[-.13,.03],[-.05,.012],[.13,.012],[.2,.024],[.2,.092],[.12,.1],[-.1,.1],[-.13,.08]],.046,'base');g.ex([[.2,.028],[.31,.034],[.31,.082],[.2,.092]],.042,'dark',{h:[[[.215,.05],[.24,.05],[.24,.064],[.215,.064]],[[.25,.05],[.275,.05],[.275,.064],[.25,.064]]]});g.tube(.3,.36,.06,.011,'metal');g.rail(-.09,.18,.103);g.guard(.004,.066,.014,.04);grip(g,-.02,.016);g.ex([[.075,.014],[.118,.014],[.13,-.075],[.088,-.08]],.034,'dark');g.ex([[.082,.01],[.112,.01],[.132,-.13],[.128,-.17],[.092,-.165]],.024,'metal',{g:'mag'});g.ex([[-.13,.078],[-.13,.062],[-.27,.05],[-.29,.075],[-.29,-.03],[-.275,-.035],[-.262,.02],[-.13,.036],[-.13,.03],[-.3,-.01],[-.31,-.055],[-.29,-.06],[-.31,.09],[-.29,.095]].slice(0,8),.02,'dark');g.box(-.31,-.285,-.05,.09,.032,'dark');for(const x of[-.012,.012])g.box(-.07,-.062,.108,.128,.005,'dark',{b:0,x});g.box(.165,.171,.108,.126,.004,'dark',{b:0});g.screws([[-.08,.05],[.03,.05],[.15,.05]],.024);g.box(-.02,.04,.066,.084,.048,'metal');return{muzzle:[.36,.06],rail:[.02,.111],sight:.127,under:[.25,.03],fore:[.25,.03],grip:[-.036,-.03],mag:[.1,-.05],charm:[-.12,.03],eject:[.01,.075]};};
@@ -222,6 +267,7 @@ B.dragon=g=>{g.ex([[-.14,.03],[-.04,.014],[.16,.014],[.2,.03],[.2,.09],[-.12,.09
   g.guard(-.03,.03,.014,.03);g.ex([[-.075,.02],[-.035,.02],[-.045,-.03],[-.06,-.09],[-.105,-.09],[-.095,-.03]],.032,'dark',{b:.008});g.ex([[-.14,.085],[-.14,.035],[-.2,.03],[-.34,-.03],[-.36,-.025],[-.36,.085]],.034,'dark',{b:.009,h:[[[-.3,.01],[-.2,.045],[-.2,.062],[-.3,.062]]]});g.screws([[-.1,.06],[.02,.055],[.15,.055]],.024);
   return{muzzle:[.6,.062],rail:[0,.1],sight:.15,under:[.3,.03],fore:[.32,.028],grip:[-.075,-.035],mag:[.1,-.04],charm:[-.13,.03],eject:[0,.06]};};
 modelos(B,grip,THREE);
+realistas(B,grip,THREE);
 // piezas especiales a la vista: un adorno segun el tipo
 function especial(g,a,v){const[mf,my]=a.muzzle,D=a.par?[0,a.par]:[0];for(const x of D){
   if(v==='canon'){g.tube(mf-.015,mf+.085,my,.0135,'metal',{x,s:8});g.ring(mf+.004,my,.0145,.003,'gold',{x});g.ring(mf+.082,my,.0135,.0025,'gold',{x});}
@@ -252,14 +298,16 @@ function charm(k){const g=new Gun(),c=(y)=>{for(let i=0;i<4;i++)g.ring(0,y-i*.00
   if(k==='rayo')g.ex([[.002,y+.024],[-.012,y-.002],[-.002,y-.002],[-.006,y-.026],[.012,y+.004],[.002,y+.004],[.01,y+.024]],.004,'glow',{b:.0005});
   return g;}
 const cache={};
+// en la version ligera se juntan materiales parecidos: menos llamadas de dibujo por enemigo
+const BASTO={poly:'dark',goma:'dark',negro:'dark',steel:'dark',alu:'base',laton:'gold',cobre:'gold',miel:'dark',red2:'dark',verdeg:'green',lona:'green',nylon:'dark'},NOB=new Set(['rpg','ciclon','dragon','ballesta','cuchillo','eclipse','pulsar','aether','vectra','mandibula']);
 const build=(g,skin,parent,grps)=>{for(const k in g.p){const[gr,m]=k.split('|');const geo=mergeGeometries(g.p[k]);geo.userData.keep=1;const me=new THREE.Mesh(geo,part(skin,m));me.userData.keep=1;me.userData.m=m;(grps[gr]||(grps[gr]=new THREE.Group(),parent.add(grps[gr]),grps[gr])).add(me);}};
 export function makeWeapon(id,c={},low=false){
-  const key=id+[c.optic,c.boca,c.bajo,c.esp].join();let r=cache[key];if(!r){const g=new Gun(),a=B[id](g);attach(g,a,id,c);r=cache[key]={g,a};}
+  const key=id+[c.optic,c.boca,c.bajo,c.esp].join();if(low){let q=cache[key+'|b'];if(!q){const g=new Gun(true),a=B[id](g);attach(g,a,id,c);ocluye(Object.values(g.p).flat(),.01,1);const by={};for(const k in g.p){let m=k.split('|')[1];if(m==='glass'||m==='white')continue;m=BASTO[m]||m;(by[m]||(by[m]=[])).push(...g.p[k]);}q=cache[key+'|b']={a,low:Object.entries(by).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;return{m,g};})};}}
+  let r=low?cache[key+'|b']:cache[key];if(!r){const g=new Gun(),a=B[id](g);attach(g,a,id,c);if(!NOB.has(id)&&!g.p['body|negro']){const[f,y]=a.muzzle;for(const x of a.par?[0,a.par]:[0])g.disc2(f,y,.0052,x);}ocluye(Object.values(g.p).flat());r=cache[key]={g,a};}
   const o=new THREE.Group(),grps={};let skin=c.skin||'fabrica';if(skin==='fabrica'&&(id==='aether'||id==='vectra'))skin='firma';if(skin==='fabrica'&&TH['f_'+id])skin='f_'+id;
-  if(skin==='firma')M('sk_firma',()=>std({color:'#23252e',roughness:.36,metalness:.8,map:rep(br())}));
-  if(low&&r.low){for(const m of r.low){const me=new THREE.Mesh(m.g,part(skin,m.m));me.userData.keep=1;o.add(me);}}
-  else if(low){const by={};for(const k in r.g.p){let m=k.split('|')[1];if(m==='glass'||m==='white')continue;if(m==='wood'&&!['ak47','llanero','mandibula'].includes(id))m='dark';(by[m]||(by[m]=[])).push(...r.g.p[k]);}r.low=Object.entries(by).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;return{m,g};});return makeWeapon(id,c,true);}
+  if(low)for(const m of r.low){const me=new THREE.Mesh(m.g,part(skin,m.m));me.userData.keep=1;o.add(me);}
   else build(r.g,skin,o,grps);
+  if(!low)for(const[t,f,y,h,x,l]of r.g.txt||[]){const q=letrero(t),me=new THREE.Mesh(q.g,q.m);me.userData.keep=1;me.scale.set(h*q.k,h,1);me.position.set(l*x,y,-f);me.rotation.y=l*Math.PI/2;o.add(me);}
   const v=([f,y])=>new THREE.Vector3(0,y,-f);const a=r.a;o.userData={a,mag:grps.mag,slide:grps.slide,muzzle:v(a.muzzle),grip:v(a.grip),fore:v(a.fore).setX(a.par||0),sightY:a.sightY,id};
   if(!low){
     if(a.dot){const s=new THREE.Mesh(new THREE.PlaneGeometry(.011,.011),new THREE.MeshBasicMaterial({map:a.holo?holoTex():glowTex(),color:a.holo?'#ff4a30':'#ff2a1a',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));if(a.holo)s.scale.setScalar(1.9);else s.scale.setScalar(.7);s.position.copy(v(a.dot));s.position.z+=.004;o.add(s);}
@@ -267,6 +315,7 @@ export function makeWeapon(id,c={},low=false){
     if(c.charm&&CHARMS[c.charm]){const cg=new THREE.Group();build(charm(c.charm),'fabrica',cg,{});cg.position.set(-.012,a.charm[1],-a.charm[0]);cg.scale.setScalar(1.15);o.add(cg);o.userData.charm=cg;}
   }
   return o;}
+const letras={};function letrero(t){return letras[t]||(letras[t]=(()=>{const n=t.length*20+16,x=canvasTex(n,40,g=>{g.font='600 28px Arial Narrow, Arial';g.textBaseline='middle';g.textAlign='center';g.fillStyle='#fff';g.fillText(t,n/2,21,n-6);}),g=new THREE.PlaneGeometry(1,1);g.userData.keep=1;return{g,k:n/40,m:new THREE.MeshStandardMaterial({color:'#b9bcc0',map:x,transparent:true,opacity:.62,roughness:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})};})());}
 let ht;const holoTex=()=>ht||(ht=canvasTex(64,64,g=>{g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(32,32,24,0,7);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(32,32,2.6,0,7);g.fill();for(const[x,y]of[[32,4],[32,54],[4,32],[54,32]])g.fillRect(x-(x===32?1.2:0),y-(y===32?1.2:0),x===32?2.4:7,y===32?2.4:7);}));
 export function fragModel(){const g=new Gun();const s=new THREE.SphereGeometry(.04,14,12);s.scale(1,1.2,1);g.add(s,'green');for(let i=-1;i<2;i++){const r=new THREE.TorusGeometry(.039-Math.abs(i)*.004,.003,5,18);r.rotateX(Math.PI/2);r.translate(0,i*.02,0);g.add(r,'dark');}const t=new THREE.CylinderGeometry(.013,.013,.03,10);t.translate(0,.058,0);g.add(t,'metal');g.ex([[.01,.072],[.04,.05],[.05,-.02],[.043,-.02],[.034,.044],[.006,.062]],.012,'metal',{b:0});const o=new THREE.Group();build(g,'fabrica',o,{});return o;}
 export function rocketModel(){const g=new Gun();g.tube(-.1,.0,0,.02,'green');g.tube(0,.1,0,.055,'dark',{r2:.022});g.tube(.1,.24,0,.012,'dark',{r2:.055});for(const s of[-1,1])g.box(-.14,-.06,-.004,.004,.09,'metal',{x:s*.02});const o=new THREE.Group();build(g,'fabrica',o,{});return o;}
