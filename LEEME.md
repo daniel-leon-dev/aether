@@ -31,6 +31,26 @@ Doble clic en `Jugar.bat` (en Mac, `Jugar.command`). Abre el juego en su propia 
 - Tecla Y: mirar el arma de cerca.
 - Teclas: menú principal > Controles.
 
+## Zombis · Proyecto Aether
+
+Puedes seguir jugando por rondas sin iniciar la historia. Para investigar la señal, busca el primer fusible de color ámbar cerca del monumento de la plaza. Pulsa **H** junto a las pistas. El panel indica la dirección y la distancia al siguiente objetivo. Al entrar en el portal se cierra el camino de vuelta. Si sois dos, tenéis que confirmar los dos.
+
+| Tecla | Acción |
+| --- | --- |
+| F | Comprar, abrir barrios, mejorar el arma o reanimar al compañero manteniendo la tecla. |
+| H | Investigar, usar un objeto de la historia o confirmar la entrada al portal. |
+| L | Encender o apagar la linterna. |
+| J / G | Elegir y colocar una mina, señuelo o barricada. Cerca de una defensa fija, G activa esa defensa. |
+| 4 / 5 | Activar la habilidad con 15 bajas o cambiarla antes de la primera baja. Resurrección es exclusiva del cooperativo. |
+| 6 / 7 | Elegir y aplicar un elemento por 1500 de oro junto a La Forja, sin gastar niveles de mejora. |
+| X | Solicitar una evacuación al superar la ronda 10 y después cada cinco rondas. Acumula 90 segundos dentro de la baliza de la avenida sur. |
+
+- Las defensas fijas incluyen alta tensión, lanzallamas, torretas, campanas, tren y barricadas. También puedes disparar a los coches señalizados.
+- Hay siete eventos, cinco objetivos secundarios y cinco tipos especiales de infectados. Los jefes se alternan cada cinco rondas. Las señales luminosas y los sonidos avisan antes de los ataques.
+- La caja puede entregar Singularidad (atrae enemigos), Leviatán (onda expansiva) y Tempestad (descargas en cadena y sobrecalentamiento). Son variantes de Eclipse, Mandíbula y Ciclón. La Forja permite cambiar su elemento.
+- En el menú de Zombis puedes elegir habilidad y abrir Registro y desafíos. El progreso, los documentos, las marcas en solitario y en pareja y las últimas ocho partidas se guardan en este dispositivo. Cada 500 PX subes de nivel y después del nivel 100 se suma un prestigio.
+- Evacuar da 3000 de oro de partida. Completar la historia da 5000, la insignia Guardián de la brecha, una corona para el orbe del personaje, el camuflaje Brecha y Singularidad en tu primera apertura de caja de las siguientes partidas.
+
 ## Cómo modificarlo
 
 1. Baja el proyecto: `git clone https://github.com/daniel-leon-dev/aether.git` (o, solo para jugar, botón verde Code > Download ZIP).
