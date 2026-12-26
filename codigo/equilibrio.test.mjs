@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {WEAPONS,stats,danoVal,danoClasico,ESP,OPTICS,canAttach} from './src/weapons.js';
+import {visor} from './src/miras.js';
+
+const ids=Object.keys(WEAPONS);
+const distancias=[5,10,15,20,30,40,60,90];
+const bala=(s,d,parte)=>s.v?danoVal(s,d,parte):danoClasico(s,d);
+const tiempo=(s,d,val,ads)=>{
+  const impactos=Math.ceil((val?150:100)/bala(s,d,'body'));
+  return (impactos-1)*60/(s.rof*(ads&&s.v?s.v.ar:1))+Math.floor((impactos-1)/s.mag)*s.rel;
+};
+test('todas las armas, ópticas y piezas especiales en ambos modos',()=>{
+  assert.equal(ids.length,43);
+  for(const id of ids)for(const val of [true,false]){
+    for(const esp of [undefined,...Object.keys(ESP[id]||{})]){
+      const s=stats(id,{esp},val);
+      for(const k of ['rof','mag','rel','rng','dmg','ads','mv','rec','sp'])assert.ok(Number.isFinite(s[k])&&s[k]>0,id+' '+k);
+      for(const parte of ['head','body','leg']){
+        let anterior=Infinity;
+        for(const d of distancias){
+          const q=bala(s,d,parte);
+          assert.ok(q>0&&q<=anterior,id+' '+parte);
+          anterior=q;
+        }
+      }
+    }
+    for(const [optic,op] of Object.entries(OPTICS)){
+      const w=WEAPONS[id];
+      if(!canAttach(id,'optic')||op.only&&!op.only.includes(w.cls)||optic==='x4'&&w.slot!==1)continue;
+      const s=stats(id,{optic},val);
+      if(op.scope){
+        assert.equal(s.op.zoom,op.zoom);
+        assert.doesNotMatch(visor(s.op),/NaN|undefined/);
+      }
+    }
+  }
+});
+
+// Tiempos ideales al torso sin fallos. Las armas de área, perdigones, fuego y
+// giro necesitan una simulación distinta. No se equiparan a un solo proyectil.
+for(const val of [true,false])test('ventajas y costes por clase con '+(val?150:100)+' de vida',()=>{
+  const filas=[];
+  for(const id of ids){
+    const s=stats(id,{},val);
+    if(s.pel||s.rocket||s.virote||s.llama||s.giro)continue;
+    const tiempos=[false,true].flatMap(ads=>distancias.map(d=>tiempo(s,d,val,ads)));
+    const clase=s.cls==='firma'?(s.slot===1?'asalto':'pistolas'):s.cls;
+    const v=s.v;
+    const costes=[...tiempos,s.ads,s.rel,-s.mag,v?v.fb[0]:s.sp,v?v.fb[1]:s.sp,
+      v?v.up:s.rec,v?v.gr:s.rec,v?v.eq:0,-(v?v.run:s.mv),-s.rof,...distancias.map(d=>-bala(s,d,'body'))];
+    if(v)costes.push(...distancias.map(d=>-bala(s,d,'head')));
+    filas.push({id,clase,costes});
+    if(process.env.INFORME)console.log(id,tiempos.slice(8).map(t=>Math.round(t*1000)).join(' '));
+  }
+  const pares=[];
+  for(const a of filas)for(const b of filas){
+    if(a!==b&&a.clase===b.clase&&a.costes.every((x,i)=>x<=b.costes[i]))pares.push([a.id,b.id]);
+  }
+  assert.deepEqual(pares,[]);
+});
+test('alcance y umbrales de daño',()=>{
+  const arma=id=>stats(id,{},true);
+  assert.ok(tiempo(arma('pulsar'),10,true,true)<tiempo(arma('pulsar'),30,true,true));
+  assert.equal(tiempo(arma('interv'),10,true,true),0);
+  assert.ok(tiempo(arma('interv'),30,true,true)>0);
+  assert.equal(tiempo(arma('boreal'),60,true,true),0);
+  assert.ok(tiempo(arma('vibora'),5,true,true)<tiempo(arma('ak47'),5,true,true));
+  assert.ok(tiempo(arma('vibora'),40,true,true)>tiempo(arma('ak47'),40,true,true));
+});
+
+test('escopetas a corta distancia y fuera del alcance eficaz',()=>{
+  for(const val of [true,false]){
+    for(const id of ids.filter(id=>WEAPONS[id].pel)){
+      const s=stats(id,{},val);
+      const total=d=>s.pel*bala(s,d,'body');
+      assert.ok(total(4)>=(val?150:100),id);
+      // Un torso circular de 24 cm de radio ocupa solo una fracción del cono.
+      const radio=Math.tan(s.v?s.v.fb[1]*Math.PI/180:s.sp*.65)*25;
+      assert.ok(total(25)*Math.min(1,(.24/radio)**2)<(val?150:100),id);
+    }
+  }
+  const auto=stats('trituradora',{},true);
+  assert.ok(auto.pel*bala(auto,8,'body')<150);
+});
+
+test('armas especiales con límites de alcance, arranque y recarga',()=>{
+  for(const val of [true,false]){
+    const [fuego,giro,rpg,arco]=['dragon','ciclon','rpg','ballesta'].map(id=>stats(id,{},val));
+    assert.ok(fuego.llama&&fuego.rng*1.25<12&&fuego.fuego>0);
+    assert.ok(.65*.5/giro.giro+tiempo(giro,5,val,true)>.45);
+    assert.ok(rpg.rocket&&arco.virote&&arco.rad<6.2);
+    assert.equal(rpg.mag,1);
+    assert.equal(arco.mag,1);
+    assert.ok(arco.rel<rpg.rel&&arco.dmg<rpg.dmg);
+  }
+});
