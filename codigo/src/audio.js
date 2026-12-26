@@ -102,6 +102,16 @@ export const sfx={
   // 0 grunido, 1 zarpazo, 2 rugido del jefe, 3 muerte
   zombi(pos,k=0){const o=out(pos,k===2?26:8,[.5,.7,1.1,.55][k],.35);if(!o)return;const t=ac.currentTime,f=rand(70,115)*(k===2?.55:1),d=[rand(.5,.9),.22,1.5,.45][k];tn(o,t,d,'sawtooth',f*(k===3?1.7:1),f*(k===3?.6:.8),.32);tn(o,t+.02,d*.9,'square',f*1.51,f*.9,.1);nz(o,t,d,'bandpass',k===1?1500:620,k===1?500:260,.8,3);if(k===2)nz(o,t+.1,1.3,'lowpass',420,70,1.1);},
   ronda(j){const o=out(null,1,.5,.9);if(!o)return;const t=ac.currentTime;(j?[98,92,87,65]:[131,156,147,98]).forEach((f,i)=>{tn(o,t+i*.32,.9,'triangle',f,f*.99,.5);tn(o,t+i*.32,.7,'sawtooth',f*2,f*1.98,.08);});nz(o,t,1.6,'lowpass',300,60,.5);},
+  // armas especiales de zombis
+  raro(k,pos=null){const o=out(pos,pos?14:1,.6,.5);if(!o)return;const t=ac.currentTime;
+    if(k==='rayo'){tn(o,t,.35,'sawtooth',1900,120,.3);for(let i=0;i<6;i++)nz(o,t+i*.035,.05,'bandpass',rand(2500,7000),1800,1,7);tn(o,t,.5,'sine',90,35,1);}
+    if(k==='viento'){nz(o,t,.9,'lowpass',1800,120,1.7);nz(o,t,.5,'bandpass',700,2400,.9,1.5);tn(o,t,.7,'sine',95,28,1.5);}
+    if(k==='hielo'){nz(o,t,.3,'highpass',3200,7000,.7);[2093,2637,3136].forEach((f,i)=>tn(o,t+i*.03,.35,'sine',f,f*1.02,.16));}
+    if(k==='hueco'){tn(o,t,1.1,'sine',320,30,1.3);tn(o,t,.9,'sawtooth',120,40,.2);nz(o,t,.8,'bandpass',300,2600,.6,3);}
+    if(k==='zumba'){tn(o,t,.55,'sine',58,44,.8);nz(o,t,.5,'bandpass',420,160,.4,3);}
+    if(k==='mini'){tn(o,t,.4,'square',420,2400,.12);tn(o,t+.02,.42,'sine',500,2900,.4);tn(o,t+.12,.3,'sine',2900,900,.25);}},
+  hielo(pos){const o=out(pos,10,.8,.4);if(!o)return;const t=ac.currentTime;nz(o,t,.18,'highpass',5200,2600,1.2);for(let i=0;i<6;i++)tn(o,t+rand(0,.2),.12,'triangle',rand(2200,5200),rand(1800,3000),.2);},
+  patada(pos){const o=out(pos,10,.8,.2);if(!o)return;const t=ac.currentTime;tn(o,t,.12,'sine',210,60,1.3);nz(o,t,.05,'lowpass',1800,300,1);tn(o,t+.03,.4,'triangle',500,1500,.25);},
   // carne que se rompe; con cabeza, revienta
   carne(pos,c){const o=out(pos,9,c?1:.75,.15);if(!o)return;const t=ac.currentTime;nz(o,t,.09,'lowpass',c?2400:1500,300,1.5);nz(o,t+.03,.16,'bandpass',900,240,.9,2);tn(o,t,.09,'sine',c?170:120,45,.9);if(c)nz(o,t+.08,.3,'bandpass',500,160,.5,3);},
   // caja misteriosa: musiquilla que se va frenando; 1 = se va riendo
