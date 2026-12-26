@@ -1,6 +1,8 @@
 import {THREE, clamp, angDiff, lerp, smooth} from './util.js';
 import {listener, sfx} from './audio.js';
 import {S} from './save.js';
+import {Sangre} from './sangre.js';
+import {Mu} from './mutila.js';
 
 const LEAD = .65;
 const HOLD = .78;
@@ -67,6 +69,7 @@ export class Killcam {
     const last = this.last;
     if(this.clip || !last)return false;
     const actors = g.ents.filter(e=>e.ch);
+    Sangre.recompone(actors);
     for(const n of g.nades)n.m.removeFromParent();
     g.nades.length = 0;
     g.fx.update(10);
@@ -170,9 +173,11 @@ export class Killcam {
       clip.played = true;
       if(clip.effect==='boom'){sfx.boom(clip.from);g.fx.boom(clip.from,false,null);}
       else g.fx.hitBody(chest,chest.clone().sub(clip.from).normalize(),clip.s.arc);
+      Sangre.repite(g,victim,chest,chest.clone().sub(clip.from).normalize(),clip.effect==='boom');
       const style = killer===victim ? null : killer?.player ? S.ef : killer?.rem ? killer.ef : null;
       clip.gone = g.fx.baja(style,body.pos,1);
     }
+    if(!g.z)Mu.paso(g,step);
     g.fx.update(step);
     if(after>=HOLD)this.endFinal(g);
   }
