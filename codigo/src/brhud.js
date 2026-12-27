@@ -78,7 +78,7 @@ export const BRH={
       const k=(n,o,t)=>o?`<span title="${n}"><b>${n} ${o.lv}</b><i style="--q:${o.dur/PROT[t][o.lv-1][1]}"></i></span>`:'';
       $('#brp').innerHTML=k('Casco',inv.casco,'casco')+k('Chaleco',inv.chaleco,'chaleco')+(inv.mochila?`<span><b>Mochila ${inv.mochila}</b></span>`:'')+(inv.imp>0?`<span class="imp"><b>Impulso</b><i style="--q:${inv.imp/100}"></i></span>`:'');});
     // avion y altura
-    let alt='';if(p.fase==='avion')alt=`<b>${aBordo(g)} a bordo</b>${br.aviso||'Pulsa F para saltar'} · ${mmss(Math.max(0,br.avion.dur-br.avion.t))}`;else if(p.fase==='caida'||p.fase==='para'){const h=p.pos.y-g.w.suelo(p.pos.x,p.pos.y,p.pos.z);alt=`<b>${Math.round(h)} m</b>${Math.round(-p.vel.y*3.6)} km/h${p.fase==='caida'?' · W: picar · mira abajo para caer más rápido':''}`;}else if(p.veh){alt=`<b>${Math.round(Math.abs(p.veh.v)*3.6)} km/h</b>${p.veh.T.n} · vida ${Math.ceil(p.veh.hp/p.veh.T.hp*100)} % · gasolina ${Math.ceil(p.veh.gas)} %`;}
+    let alt='';if(p.fase==='avion')alt=`<b>${aBordo(g)} a bordo</b>${br.aviso||'Pulsa F para saltar'} · ${mmss(Math.max(0,br.avion.dur-br.avion.t))}`;else if(p.fase==='caida'||p.fase==='para'){const h=p.pos.y-g.w.suelo(p.pos.x,p.pos.y,p.pos.z);alt=`<b>${Math.round(h)} m</b>${Math.round(-p.vel.y*3.6)} km/h${p.fase==='caida'?' · W: picar · mira abajo para caer más rápido':''}`;}else if(p.veh){alt=`<b>${Math.round(Math.abs(p.veh.v)*3.6)} km/h</b>${p.veh.T.n}${p.veh.v<-.1?" · R":p.veh.frenando?" · FRENO":p.veh.in.turbo&&p.veh.in.th>0&&p.veh.gas>0?" · TURBO":""} · vida ${Math.ceil(p.veh.hp/p.veh.T.hp*100)} % · gasolina ${Math.ceil(p.veh.gas)} %`;}
     if(p.veh?.ard>0)alt=`<b style="color:#ff714d">⚠ Explosión en ${Math.ceil(p.veh.ard)} s</b><kbd>F</kbd> Sal y aléjate`;
     set('alt',alt,v=>{$('#bra').innerHTML=v;$('#bra').style.display=v?'':'none';});
     // aviso de la F y barra de progreso
@@ -155,7 +155,7 @@ export const BRH={
     x.textAlign='center';for(const t of G.pueblos){const[a,b]=P(t.x,t.z);if(a<0||b<0||a>L||b>L)continue;x.font=`${t.mil?'700':'600'} ${clamp(12+Z*2,12,20)}px "Saira Condensed",sans-serif`;x.lineWidth=3;x.strokeStyle='#0b101ecc';x.strokeText(t.nombre||t.n||'',a,b-8);x.fillStyle=t.mil?'#ffc878':'#eef2fa';x.fillText(t.nombre||t.n||'',a,b-8);}
     this.zonas(g,x,P,s,2);
     for(const e of br.equipos[p.team]?.m||[])if(e.alive&&!e.fase&&e!==p){const[a,b]=P(e.pos.x,e.pos.z);x.fillStyle=e.cae?'#ff6b57':'#8cbcff';x.beginPath();x.arc(a,b,6,0,7);x.fill();}
-    for(const v of br.veh)if(!v.roto&&Math.hypot(v.pos.x-p.pos.x,v.pos.z-p.pos.z)<350){const[a,b]=P(v.pos.x,v.pos.z);x.fillStyle='#c9d2e6';x.fillRect(a-3,b-2,6,4);}
+    for(const v of br.veh)if(!v.roto&&Math.hypot(v.pos.x-p.pos.x,v.pos.z-p.pos.z)<350){const[a,b]=P(v.pos.x,v.pos.z);if(v.T.moto){x.fillStyle=v.t==='enduro'?'#ffad52':'#59dfff';x.beginPath();x.arc(a,b,3,0,Math.PI*2);x.fill();}else{x.fillStyle='#c9d2e6';x.fillRect(a-3,b-2,6,4);}}
     marcaAliada(br,x,P,7);
     if(br.marca){const[a,b]=P(br.marca.x,br.marca.z);x.fillStyle='#f0b45a';x.beginPath();x.moveTo(a,b);x.lineTo(a-7,b-15);x.lineTo(a+7,b-15);x.fill();}
     const q=p.alive&&p.fase!=='avion'?p.pos:p.fase==='avion'?br.avion.pos:g.cam.position;const[a,b]=P(q.x,q.z);x.save();x.translate(a,b);x.rotate(-p.yaw);x.fillStyle='#fff';x.strokeStyle='#0b101e';x.lineWidth=2;x.beginPath();x.moveTo(0,-11);x.lineTo(7.5,8);x.lineTo(0,4);x.lineTo(-7.5,8);x.closePath();x.stroke();x.fill();x.restore();},

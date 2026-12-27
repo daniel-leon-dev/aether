@@ -89,7 +89,7 @@ export const BR={
       const dentro=g.ents.some(e=>e.fase==='avion'&&(e.player||e.rem));if(!a.son)a.son=bucle('avion');a.son.set(.5,dentro?.9:1,dentro?null:a.pos);
       if(a.t>=a.dur){for(const e of g.ents)if(e.fase==='avion'&&!e.rem&&!e.aj)this.salta(g,e);if(a.t>a.dur+25){a.m.removeFromParent();a.son?.stop();a.m=null;}}}
     if(live&&br.zona)br.zona.update(dt);
-    for(const v of br.veh){v.aviso(g,dt);if(v.remoto>g.t)continue;if(v.conductor||Math.abs(v.v)>.05||v.vy||v.ard>0)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
+    for(const v of br.veh){v.aviso(g,dt);if(v.remoto>g.t){v.animaRuedas(dt);continue;}if(v.conductor||v.frenando||Math.abs(v.v)>.05||v.vy||v.ard>0)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
     if(live){this.fuegos(g,dt);Bots.paso(g,dt);}
     // Antes del desangrado para proteger incluso el último instante de vida.
     const objetivo=live&&p.alive&&!p.cae&&!p.veh&&!p.fase&&!br.libre&&g.keys.KeyF?this.compaCaido(g,p):null;
@@ -149,7 +149,14 @@ export const BR={
     if(p.asi===0&&g.state==='play'){v.in.th=(K.KeyW?1:0)-(K.KeyS?1:0);v.in.st=(K.KeyD?1:0)-(K.KeyA?1:0);v.in.turbo=!!(K.ShiftLeft||K.ShiftRight);v.in.freno=!!K.Space;if(v.in.th&&v.gas<=0&&!g.br.sinGasT){g.br.sinGasT=1;g.ui.toast('Sin gasolina · usa un bidón desde el inventario');}if(v.gas>0)g.br.sinGasT=0;}
     v.colocaOcupante(p);g.br.dist.veh+=Math.abs(v.v)*dt;
     p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:v.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});
-    this.orbita(g,v0.copy(v.pos).setY(v.pos.y+1.6),v.T.largo*1.25+3,dt,.6);
+    const velocidad=clamp(Math.abs(v.v)/v.T.vmax,0,1);
+    if(p.asi===0){
+      // Mantener el ángulo elegido con el ratón al tomar una curva. Alt libera la cámara.
+      if(!K.AltLeft&&v.camYaw!=null)p.yaw+=angDiff(v.yaw,v.camYaw);
+      v.camYaw=v.yaw;
+      if(v.T.moto)p.ch.body.rotation.z=-v.roll;
+    }else v.camYaw=null;
+    this.orbita(g,v0.copy(v.pos).setY(v.pos.y+1.6),v.T.largo*1.25+3+velocidad*1.25,dt,.85+velocidad*.65);
     if(p.asi!==1){p.ads=0;return;}
     if(!this.armaEn(g,p.slot)){
       const slot=[0,1,6].find(i=>this.armaEn(g,i));
@@ -165,7 +172,7 @@ export const BR={
     g.aimInfo();
   },
   vehiculoCerca(g,e,r=3.6){let b=null,bd=r;for(const v of g.br.veh){if(v.roto)continue;const d=Math.hypot(v.pos.x-e.pos.x,v.pos.z-e.pos.z);if(d<bd+v.T.largo*.3&&Math.abs(v.pos.y-e.pos.y)<2.5&&v.libre()>=0){bd=d;b=v;}}return b;},
-  monta(g,e,v,i){if(i==null){i=v.libre();if(i<0)return false;}if(!v.sube(e,i))return false;e.vel.set(0,0,0);if(e.player){e.cura=null;g.ui.toast(i===0?`${v.T.n} · W/S acelerar, A/D girar, Mayús turbo, Espacio freno, F bajar`:i===1?'Copiloto · Clic disparar · R recargar · F bajar':'De pasajero · F bajar · 1-4 cambiar de asiento');}if(g.net)Red.coche(g,e,v,i);return true;},
+  monta(g,e,v,i){if(i==null){i=v.libre();if(i<0)return false;}if(!v.sube(e,i))return false;e.vel.set(0,0,0);if(e.player){e.cura=null;if(i===0){e.yaw=v.yaw+Math.PI;e.pitch=-.13;v.camYaw=v.yaw;}g.ui.toast(i===0?`${v.T.n} · W/S acelerar, A/D girar, Mayús turbo, Espacio freno, F bajar`:i===1?'Copiloto · Clic disparar · R recargar · F bajar':'De pasajero · F bajar · 1-4 cambiar de asiento');}if(g.net)Red.coche(g,e,v,i);return true;},
   desmonta(g,e){const v=e.veh;if(!v)return;v.baja(g,e);if(v.asientos[0]==null)v.in={th:0,st:0,turbo:false,freno:true};if(e.player){g.equip();}if(g.net)Red.coche(g,e,v,-1);},
   // ---------- el jugador a pie ----------
   recogeMunicion(g){
@@ -370,7 +377,7 @@ export const BR={
       if(o){this.coge(g,p,o);return true;}
       if(v){this.monta(g,p,v);return true;}
       return true;}
-    if(p.veh){const i={Digit1:0,Digit2:1,Digit3:2,Digit4:3}[code];if(i!=null&&i<p.veh.asientos.length&&!p.veh.asientos[i]){const v=p.veh;v.asientos[p.asi]=null;v.asientos[i]=p;p.asi=i;if(i===0)v.ultimoConductor=p;else if(!v.asientos[0])v.in={th:0,st:0,turbo:false,freno:true};if(g.net)Red.coche(g,p,v,i);}
+    if(p.veh){const i={Digit1:0,Digit2:1,Digit3:2,Digit4:3}[code];if(i!=null&&i<p.veh.asientos.length&&!p.veh.asientos[i]){const v=p.veh;v.asientos[p.asi]=null;v.asientos[i]=p;p.asi=i;if(i===0){v.ultimoConductor=p;p.yaw=v.yaw+Math.PI;v.camYaw=v.yaw;}else if(!v.asientos[0])v.in={th:0,st:0,turbo:false,freno:true};if(g.net)Red.coche(g,p,v,i);}
       if(code==='KeyH'){sfx.beep(true);}return true;}
     if(p.fase)return true;
     if(code==='Digit1'||code==='Digit2'){const i=code==='Digit1'?0:1;if(p.inv.armas[i]&&!p.cae){p.cura=null;g.swap(i);}return true;}
