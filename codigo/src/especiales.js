@@ -48,7 +48,9 @@ export function usaEspecial(g,K,dt){
 function lanza(g,s,o,d,vel,gravedad,impacto){
   const m=modeloEspecial(s.id,true);
   g.w.scene.add(m);m.position.copy(o);
-  g.vuelos.push({m,o,v:d.multiplyScalar(vel),gravedad,impacto,t:6});
+  const v=d.multiplyScalar(vel);
+  g.vuelos.push({m,o,v,gravedad,impacto,t:6});
+  if(g.net)g.avisaEspecial('vuelo',o,s.id,v,gravedad);
 }
 export function avanzaEspeciales(g,dt){
   if(g.corte&&g.t>=g.corte.t){
@@ -56,8 +58,8 @@ export function avanzaEspeciales(g,dt){
     if(g.p.alive&&g.p.id==='katana')corta(g,n);
   }
   for(const n of [...(g.dispositivos||[])]){
-    if(!g.p.alive||g.t-n.t>90){n.m.removeFromParent();g.dispositivos.splice(g.dispositivos.indexOf(n),1);continue;}
-    if(n.s.id==='claymore'&&g.t-n.t>.8&&detecta(g,n))detona(g,n);
+    if(!(n.eco||g.p).alive||g.t-n.t>90){n.m.removeFromParent();g.dispositivos.splice(g.dispositivos.indexOf(n),1);continue;}
+    if(!n.eco&&n.s.id==='claymore'&&g.t-n.t>.8&&detecta(g,n))detona(g,n);
   }
   for(const m of g.hachas||[]){
     if(!g.p.alive||g.p.especial!=='tomahawk'){m.removeFromParent();continue;}
@@ -68,7 +70,7 @@ export function avanzaEspeciales(g,dt){
   if(g.hachas)g.hachas=g.hachas.filter(m=>m.parent);
   for(let i=g.vuelos.length;i--;){
     const n=g.vuelos[i],d=n.v.clone().normalize(),l=n.v.length()*dt;
-    const t=g.trace(n.o,d,g.p,l);
+    const t=g.trace(n.o,d,n.by||g.p,l);
     n.o.addScaledVector(d,Math.min(l,t.d));n.m.position.copy(n.o);n.m.lookAt(n.o.clone().sub(d));
     if(n.m.userData.id==='tomahawk')n.m.rotateX(n.t*22);
     n.v.y-=n.gravedad*dt;
@@ -113,13 +115,16 @@ ficha('arco','Cénit','Arco compuesto','Mantén el clic izquierdo para tensar y 
 });
 export function animaEspecial(g,H,u){
   const p=g.p;
+  if(['taser','balistico','c4'].includes(p.id)){
+    H.position.y+=.046*(1-p.ads);H.position.z-=.046;H.rotation.y+=.16*(1-p.ads);
+  }
   if(p.id==='katana'){
     const a=p.am[4],f=clamp((g.t-(a.ultimo??-1))/.33,0,1),k=Math.sin(pi*f),lado=a.combo===1?-1:1;
-    H.rotation.x+=.39-.45*k;H.rotation.y+=lado*k*1.35-.26;H.rotation.z+=.45-lado*k*1.1;
+    H.rotation.x+=.46-.45*k;H.rotation.y+=lado*k*1.35-.26;H.rotation.z+=.45-lado*k*1.1;
     H.position.z-=.12*k;H.position.x-=.18*k;
   }
   if(p.id==='duales'){
-    H.position.x*=.08;
+    H.position.x*=.08;H.position.y+=.043;H.position.z-=.072;
     const a=p.am[4];
     for(const m of g.gun.children){
       const i=m.position.x>0?1:0;
@@ -127,10 +132,12 @@ export function animaEspecial(g,H,u){
       m.position.z=m.userData.z+.045*Math.max(0,((a.siguiente?.[i]||0)-g.t)/.19)**2;
     }
   }
-  if(p.id==='tomahawk')H.rotation.x-=.55*(p.kick||0);
+  if(p.id==='tomahawk'){
+    H.rotation.x-=.55*(p.kick||0);H.rotation.y+=.43;H.rotation.z-=.18;
+  }
   if(p.id==='arco'){
     const f=p.tension||0;
-    H.rotation.z-=.21;H.position.x+=.04;
+    H.rotation.z-=.21;H.position.x+=.04;H.position.z-=.06;
     u.grip=u.grip.clone().setZ(.065+.19*f);
     for(const m of g.gun.children){
       if(m.name.startsWith('cuerda')){
@@ -263,16 +270,18 @@ function carga({caja,tubo,barra,proyectil}){
 function fija(g,s,pos,dir){
   const m=modeloEspecial(s.id,true);m.position.copy(pos);m.rotation.y=Math.atan2(-dir.x,-dir.z);
   g.w.scene.add(m);
+  if(g.net)g.avisaEspecial('fija',pos,s.id,dir);
   (g.dispositivos??=[]).push({m,s,dir,t:g.t});
   sfx.click(1300,.6);
 }
 function detona(g,n){
+  if(g.net)g.avisaEspecial('quita',n.m.position,n.s.id);
   n.m.removeFromParent();g.dispositivos.splice(g.dispositivos.indexOf(n),1);
   estalla(g,n.m.position.clone(),n.s.id==='claymore'?{...n.s,cono:n.dir}:n.s,n.s.id==='c4'?5.4:3.9);
 }
 ficha('c4','C4','Carga remota','Clic izquierdo para lanzar una carga adhesiva. Clic derecho para detonar todas las que hayas fijado, incluso sin cargas en mano.',2,205,.57,carga,({g,p,s,K,o,d,dispara})=>{
   if(K.M2){
-    const activas=g.dispositivos?.filter(n=>n.s.id==='c4');
+    const activas=g.dispositivos?.filter(n=>!n.eco&&n.s.id==='c4');
     if(activas?.length&&dispara(0))for(const n of activas)detona(g,n);
     return;
   }
@@ -339,6 +348,7 @@ ficha('duales','Géminis','Pistolas duales','Cada botón controla la pistola de 
     a.siguiente[i]=g.t+s.espera;
     const k=i?1:-1,d=g.dirFrom(p.yaw,p.pitch,.023,V());
     const mz=o.clone().addScaledVector(d,.53).add(V(k*.16*Math.cos(p.yaw),-.15,-k*.16*Math.sin(p.yaw)));
+    if(g.net)g.avisaEspecial('tiro',mz,s.id,o.clone().addScaledVector(d,g.trace(o,d,p,150).d));
     g.shoot(p,o.clone(),d,s,mz);g.fx.flash(mz,false,1);sfx.shot(s.snd);p.loud=g.t;
     p.pitch+=.007;g.ui.ammo(p);
   }
@@ -360,6 +370,7 @@ function taser({caja,tubo}){
 ficha('taser','Pulso','Táser','Inmoviliza durante 1,25 s hasta 9 m. Tras una descarga el objetivo tiene 3 s de inmunidad al aturdimiento.',3,18,1.3,taser,({g,p,s,K,o,d,dispara})=>{
   if(!K.M1||!dispara())return;
   const t=g.trace(o,d,p,9),fin=o.clone().addScaledVector(d,Math.min(t.d,9));
+  if(g.net)g.avisaEspecial('rayo',fin,s.id);
   g.fx.bolt(g.muzV(),fin);sfx.arc(fin);
   if(t.d<=9)impacto(g,t,fin,s);
 });
@@ -401,5 +412,28 @@ function corta(g,n){
     const c=e.pos.clone().add(V(0,e.h*.65,0)),r=c.clone().sub(o);
     if(r.length()>2.45||r.normalize().dot(n.d)<.59||!g.w.los(o,c))continue;
     impacto(g,{e,part:'body'},c,n.s,n.q);
+  }
+}
+
+// El propietario resuelve los impactos. Las réplicas solo dibujan.
+export function replicaEspecial(g,r,k,id,o,v,gravedad){
+  const s=especiales[id];
+  if(!s||!o)return;
+  if(k==='boom'){
+    g.fx.boom(o,false,g.mancha(o));sfx.boom(o);
+  }else if(k==='vuelo'&&v&&v.length()>0&&v.length()<=100&&[0,8,10,12,16].includes(gravedad)){
+    const m=modeloEspecial(id,true);
+    g.w.scene.add(m);m.position.copy(o);
+    g.vuelos.push({m,o,v,gravedad,by:r,impacto:()=>{},t:6});
+  }else if(k==='fija'&&v&&['c4','claymore'].includes(id)){
+    const m=modeloEspecial(id,true);m.position.copy(o);m.rotation.y=Math.atan2(-v.x,-v.z);
+    g.w.scene.add(m);g.dispositivos.push({m,s,t:g.t,eco:r});
+  }else if(k==='quita'){
+    const n=g.dispositivos.find(x=>x.eco===r&&x.s.id===id&&x.m.position.distanceTo(o)<.05);
+    if(n){n.m.removeFromParent();g.dispositivos.splice(g.dispositivos.indexOf(n),1);}
+  }else if(k==='rayo'){
+    g.fx.bolt(g.muzW(r),o);sfx.arc(o);
+  }else if(k==='tiro'&&v){
+    g.fx.tracer(o,v,false,false);g.fx.flash(o,false,1);sfx.shot(s.snd,o);
   }
 }

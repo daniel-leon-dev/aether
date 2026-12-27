@@ -271,7 +271,7 @@ export class Game{
   medallas(e,from,s){const p=this.p,m=[];if(this.ents.reduce((n,x)=>n+x.k,0)===1)m.push('Primera baja');if(p.ven===e){m.push('Venganza');p.ven=null;}if(e.streak>=3)m.push('Racha cortada');if(s.muro)m.push('A través de la pared');if(s.snd&&Ta.tapa(this,v0.copy(from),v1.set(e.pos.x,e.pos.y+1.2,e.pos.z)))m.push('A través del humo');if(s.snd&&e.pos.distanceTo(from)>28)m.push('Tiro lejano');return m;}
   // donde cae la mancha de una explosion: el suelo de debajo, encogida hasta que quepa entera
   mancha(p){const W=this.w,b=(x,z)=>p.y+.25-W.ray(x,p.y+.25,z,0,-1,0,2.2),y=b(p.x,p.z);if(!isFinite(y))return null;for(const s of[3.4,2.3,1.4,.8]){let ok=true;for(let i=0;i<8&&ok;i++){const a=i*PI/4,x=Math.cos(a)*s*.42,z=Math.sin(a)*s*.42;if(!(Math.abs(b(p.x+x,p.z+z)-y)<.05)||W.ray(p.x,y+.12,p.z,Math.cos(a),0,Math.sin(a),s*.42)<s*.42)ok=false;}if(ok)return{y,s};}return null;}
-  avisaEspecial(k,o,id){net.manda({t:'especial',k,p:o.toArray(),id});}
+  avisaEspecial(k,o,id,v,h){net.manda({t:'especial',k,p:o.toArray(),id,v:v?.toArray(),h});}
   barril(p,by){this.explode(p,by,{name:'Barril',dmg:165,rad:5});}
   explode(p,by,s,arc){if(this.z)rompe(this,p);this.fx.boom(p,arc,this.mancha(p));sfx.boom(p);const d0=this.cam.position.distanceTo(p);this.p.shake=Math.min(2.4,this.p.shake+Math.max(0,(16-d0)*.13));for(const e of[...this.ents]){if(!e.alive||(e!==by&&!this.enemies(by,e)))continue;v0.set(e.pos.x,e.pos.y+.9,e.pos.z);const d=v0.distanceTo(p),RR=s.rad||6.2;if(d>RR||s.cono&&!sector(p,s.cono,e.pos))continue;
       // salto con cohete: tu propia explosion te lanza lejos de ella a cambio de algo de vida

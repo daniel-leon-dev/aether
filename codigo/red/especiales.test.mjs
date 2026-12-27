@@ -79,3 +79,11 @@ test('Alba · combo frontal con remate y embestida limitada',()=>{
   assert.deepEqual(daños,[68,68,125]);g.p.cool=0;usaEspecial(g,{M2:true},.01);
   assert.ok(g.p.impulso>g.t);assert.equal(g.p.am[4].n,2);
 });
+test('Red · un C4 remoto no responde al detonador local y se retira por su mensaje',async()=>{
+  const {replicaEspecial}=await import('../src/especiales.js'),g=campo('c4'),r={alive:true};
+  g.dispositivos=[];g.p.alive=true;
+  const pos=new Vector3(1,0,2);
+  replicaEspecial(g,r,'fija','c4',pos,new Vector3(0,0,-1));
+  usaEspecial(g,{M2:true},.01);assert.ok(!g.explosion);assert.equal(g.dispositivos.length,1);
+  replicaEspecial(g,r,'quita','c4',pos);assert.equal(g.dispositivos.length,0);
+});

@@ -89,7 +89,8 @@ export function interviene(g,p){
     else o.fin+=8;
   }
   if(g.enemies(p,g.p))for(const n of [...g.dispositivos]){
-    if(n.m.position.distanceTo(p.pos)>10)continue;
+    if(n.eco||n.m.position.distanceTo(p.pos)>10)continue;
+    if(g.net)g.avisaEspecial('quita',n.m.position,n.s.id);
     n.m.removeFromParent();g.dispositivos.splice(g.dispositivos.indexOf(n),1);
   }
 }

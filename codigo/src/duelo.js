@@ -1,3 +1,4 @@
+import {replicaEspecial} from './especiales.js';
 // 1 contra 1 por wifi. Cada uno mueve a su jugador; el que dispara decide si ha dado y el que recibe lleva su propia vida.
 import {THREE,clamp,lerp,angDiff,rand} from './util.js';
 import {WEAPONS,stats,makeWeapon,SKINS,OPTICS,PARTS,CHARMS,ESP,fragModel,rocketModel,viroteModel,filoModel} from './weapons.js';
@@ -149,8 +150,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff
     if(!R||!this.on)return;
     if(m.t==='clase')return g.recibeClase(m.k,R);
     if(m.t==='especial'){
-      const o=F3(m.p);
-      if(o&&m.k==='boom'){g.fx.boom(o,false,g.mancha(o));sfx.boom(o);}
+      replicaEspecial(g,R,m.k,m.id,F3(m.p),F3(m.v),m.h);
       return;
     }
     if(m.t==='ya')this.ya();else if(['e','f','g','x','d','m','z','k'].includes(m.t))D[m.t](g,R,m);else if(Object.hasOwn(Co.rx,m.t))Co.rx[m.t](g,R,m);},
