@@ -61,15 +61,23 @@ export function activaClase(g){
   p.prot=0;sfx.charge();g.ui.toast(msg);
 }
 export function panelClases(){
-  return `<div class="gear roles"><h2>Clases</h2><p class="note">Pulsa L para activar tu habilidad. Las armas se eligen libremente. Cambias de clase al reaparecer. Cada 10 bajas subes de rango hasta Élite. En Oro se reduce un 10 % la espera y en Élite se ilumina tu brazalete.</p>
+  const actual=clases[S.rol];
+  return `<div class="gear catalogo roles"><div class="coleccion">
+    <div class="cabecera-rol"><h2>Clases</h2><button class="tb" data-a="rol" data-v="libre" ${actual?'':'disabled'}>${actual?'Quitar clase':'Sin clase'}</button></div>
+    <p>Pulsa L para usar tu habilidad. Puedes llevar cualquier arma. El cambio se aplica al reaparecer.</p>
     <div class="gr">${Object.values(clases).map(c=>{
       const r=grado(c.id),on=S.rol===c.id;
-      return `<button class="it" style="--rol:${c.color}" data-a="rol" data-v="${c.id}" aria-pressed="${on}">
-        <strong><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${c.icono}"/></svg>${c.nombre}</strong>
-        <b>${c.habilidad} · ${(c.recarga*(r.nivel>=3?.9:1)).toFixed(1).replace(/\.0$/,'').replace('.',',')} s</b><small>${c.detalle}</small>
-        <small class="mejora">${r.nivel>=4?'✓':'◇'} Platino · ${mejoras[c.id]}</small>
-        <span>${on?'✓ ':''}${r.insignia} · ${r.bajas} bajas</span><progress max="40" value="${r.bajas}"></progress></button>`;
-    }).join('')}</div><button class="tb" data-a="rol" data-v="libre">${clases[S.rol]?'Quitar clase':'✓ Sin clase'}</button></div>`;
+      const espera=(c.recarga*(r.nivel>=3?.9:1)).toFixed(1).replace(/\.0$/,'').replace('.',',');
+      return `<button class="it" style="--tinta:${c.color}" data-a="rol" data-v="${c.id}" aria-pressed="${on}" aria-describedby="info-${c.id}">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="${c.icono}"/></svg>
+        <strong>${c.nombre}</strong><small>${c.habilidad} · ${espera} s</small></button>
+        <section id="info-${c.id}" class="ficha" style="--tinta:${c.color}">
+          <strong>${c.habilidad}</strong> · ${r.insignia} · ${r.bajas} ${r.bajas===1?'baja':'bajas'}
+          <p>${c.detalle}</p><small>${r.nivel>=4?'✓ ':''}Platino · ${mejoras[c.id]}</small>
+        </section>`;
+    }).join('')}</div>
+    <details><summary>Cómo subir de rango</summary>Cada 10 bajas con una clase subes de rango. En Oro, la recarga tarda un 10 % menos. En Platino mejoras tu habilidad y en Élite se ilumina tu brazalete.</details>
+  </div></div>`;
 }
 export function estadoClase(g){
   const p=g.p,c=clases[p.rol];

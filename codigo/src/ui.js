@@ -1,3 +1,11 @@
+const iconosEquipo={
+  granadas:'M11 10V6H21L27 15M15 6V3H20V6M10 10H20L24 16V23L20 28H10L6 23V16ZM7 17H23M7 22H23M13 11V27M17 11V27',
+  granadas4:'M4 13L23 3L28 12L9 23ZM9 11L14 20M15 8L20 17M6 19L4 25L10 28L27 19L26 14',
+  chaleco:'M10 4L5 6L7 13L4 16V27H28V16L25 13L27 6L22 4L16 11ZM16 11V27M8 17H12V22H8ZM20 17H24V22H20Z',
+  botas:'M6 5H17V15L22 19L28 20V27H5V19ZM5 23H28M13 10H17M13 14H17M6 17L11 19V23',
+  botiquin:'M19 4L28 13M21 6L16 11M26 11L21 16M12 9L23 20M14 11L5 20V23L9 27H12L21 18M7 25L3 29M11 15L14 18M8 18L11 21',
+  manos:'M3 9H12M2 15H9M4 21H8M20 3L10 18H17L14 29L29 12H21L25 3Z'
+};
 import {panelClases,naceClase,estadoClase} from './clases.js';
 import {especiales,equipaEspecial} from './especiales.js';
 import {Ta,TACTICAS} from './tacticas.js';
@@ -204,7 +212,7 @@ export class UI{
         <div class="cu"><h2>Manejo</h2><p>${x.uso}</p><p class="note">Pulsa J para sacar o guardar. ${x.mag} ${x.id==='katana'?'embestidas':'cargas'} por vida. Los cambios se aplican al reaparecer o inmediatamente en el campo de tiro. Fuera de Zombis.</p></div>`;
       this.app.preview(x.id,{});
       if(['claymore','duales','c4','balistico'].includes(x.id))this.app.studio().yaw=-.72;
-    }else if(this.tab==='gear'){el.innerHTML=head+list+`<div class="gear"><h2>Equipamiento</h2><p class="note">Lo compras una vez y funciona en todas las partidas.</p><div class="gr">${Object.entries(GEAR).map(([k,g])=>{const o=S.gear.includes(k);return`<button class="it ${o?'on':''} ${pr&&pr.a==='gear'&&pr.v===k?'pv':''} ${!o&&S.gold<g.price?'no':''}" data-a="gear" data-v="${k}">${g.name}<small>${g.note}</small>${o?'<span class="ok">Activo siempre</span>':`<span class="pr">${$$(g.price)}</span>`}</button>`;}).join('')}</div>${pr?this.compra():''}</div>`;}
+    }else if(this.tab==='gear'){el.innerHTML=head+list+`<div class="gear catalogo equipo"><div class="coleccion"><h2>Equipamiento</h2><p>Una sola compra para todas las partidas.</p><div class="gr">${Object.entries(GEAR).map(([k,g])=>{const o=S.gear.includes(k);return`<button class="it ${o?'on':''} ${pr&&pr.a==='gear'&&pr.v===k?'pv':''} ${!o&&S.gold<g.price?'no':''}" data-a="gear" data-v="${k}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${iconosEquipo[k]}"/></svg><strong>${g.name}</strong><small>${g.note}</small>${o?'<span class="marca" aria-label="Activo">✓</span>':`<span class="pr">${$$(g.price)}</span>`}</button>`;}).join('')}</div>${pr?this.compra():''}</div></div>`;}
     else if(this.tab==='efectos'){el.innerHTML=head+list+`<div class="gear"><h2>Efectos de baja</h2><p class="note">Lo que le pasa a un rival, o a un zombi, cuando lo eliminas tú.</p><div class="gr">${Object.entries(EFECTOS).map(([k,g])=>{const o=S.efs.includes(k),on=S.ef===k;return`<button class="it ${on?'on':''} ${pr&&pr.a==='efecto'&&pr.v===k?'pv':''} ${!o&&S.gold<g.price?'no':''}" data-a="efecto" data-v="${k}"><i style="background:${g.css}"></i>${g.name}<small>${g.note}</small>${on?'<span class="ok">Puesto</span>':o?'<span>Tuyo</span>':`<span class="pr">${$$(g.price)}</span>`}</button>`;}).join('')}</div>${pr?this.compra():''}</div>`;}
     else{
       const M=mio(id),px=x=>({...x,price:precio(id,x)}),skin=c.skin||'fabrica',mira=c.optic||w.optic||'hierro';

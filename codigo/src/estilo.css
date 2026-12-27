@@ -620,14 +620,37 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 @media (prefers-reduced-motion:reduce) {.racha-av *,.racha-av::before,.racha-av i::before,#nova b,#ra .si,#mini.barre::after {animation:none}}
 
 #rol {color:#81e7d5;font:600 .94rem var(--tit);margin-bottom:4px}
-#arm .roles .gr {grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));margin-bottom:18px}
-#arm .roles .it {text-align:left;border-top:3px solid var(--rol);gap:5px}
-#arm .roles .it[aria-pressed=true] {outline:2px solid var(--rol);background:color-mix(in srgb,var(--rol) 12%,#101927)}
-#arm .roles .it strong {display:flex;align-items:center;gap:8px;font:700 1.35rem var(--tit);color:var(--rol)}
-#arm .roles svg {width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
-#arm .roles .it span {margin-top:auto;color:var(--rol)}
-#arm .roles progress {height:5px;width:100%;accent-color:var(--rol)}
 #arm .wp.extra b small {display:block;font-weight:400;line-height:1.2;white-space:normal}
 #arm .wp.extra>small {color:var(--hielo);font-size:1.1rem}
 #arm .wp.extra {min-height:60px}
-#arm .roles .it .mejora {color:var(--rol);font-size:.84rem;margin:0 0 8px}
+
+/* Armería */
+#arm .coleccion {max-width:1080px;margin:auto;--tinta:var(--hielo)}
+#arm .coleccion .cabecera-rol {display:flex;align-items:center;justify-content:space-between}
+#arm .coleccion .tb {height:42px}
+#arm .coleccion p {color:var(--mu);margin:6px 0 22px}
+#arm .catalogo .gr {grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#arm .equipo .gr {grid-template-columns:repeat(3,minmax(0,1fr))}
+#arm .catalogo .it {position:relative;align-items:center;text-align:center;padding:22px 10px 18px;gap:4px}
+#arm .catalogo svg {width:52px;height:52px;margin-bottom:7px;fill:none;stroke:var(--tinta);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#arm .catalogo strong {font:700 1.35rem var(--tit)}
+#arm .catalogo .it small {margin:0;max-width:31ch;text-wrap:balance}
+#arm .catalogo .it.on {background:var(--alto);border-color:var(--linea)}
+#arm .catalogo .it:hover,#arm .roles .it[aria-pressed=true] {border-color:var(--tinta);background:color-mix(in srgb,var(--tinta) 10%,var(--alto))}
+#arm .catalogo .it:focus-visible {outline:2px solid var(--tinta);outline-offset:2px}
+#arm .roles .it[aria-pressed=true]::after,#arm .equipo .marca {content:'✓';position:absolute;right:13px;top:9px;color:var(--tinta);font-size:1.2rem}
+#arm .equipo .pr {margin-top:auto;padding-top:8px}
+#arm .roles .ficha {display:none;order:1;grid-column:1/-1;margin-top:8px;line-height:1.45;color:var(--mu)}
+#arm .roles .ficha strong {color:var(--tinta)}
+#arm .roles .ficha p {color:var(--tx);margin:4px 0}
+#arm .roles .it:hover+.ficha,
+#arm .roles .gr:not(:has(.it:hover)) .it:focus-visible+.ficha,
+#arm .roles .gr:not(:has(.it:hover,.it:focus-visible)) [aria-pressed=true]+.ficha {display:block}
+#arm .roles details {margin-top:20px;color:var(--mu);max-width:65ch}
+#arm .roles summary {cursor:pointer;width:fit-content;margin-bottom:6px}
+@media(max-width:850px){
+  #arm .catalogo .gr {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #arm .catalogo .it {padding:14px 4px;min-height:0}
+  #arm .catalogo svg {width:36px;height:36px;margin-bottom:2px}
+  #arm .catalogo strong {font-size:1.1rem}
+}
