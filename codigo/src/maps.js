@@ -1,3 +1,4 @@
+import {copaPalmera} from './decorado.js';
 import {SEIS} from './seis.js';
 import {REFINERIA,ACUEDUCTO} from './clasicos.js';
 import {CUPULA,TERMINAL} from './aerodromo.js';
@@ -14,8 +15,7 @@ const GABLE=(()=>{const s=new THREE.Shape();s.moveTo(-3.6,0);s.lineTo(3.6,0);s.l
 function stall(W,x,z,r,col){W.push(x,z,r);W.B(0,0,0,2.8,.95,1,'madera');for(const a of[-1.5,1.5])for(const b of[-.9,.9]){W.B(a,0,b,.12,b<0?2.7:2.05,.12,'madera',{tint:[.6,.5,.4]});}for(const g of CL)W.G(g,0,2.72,.05,'blanco',{tint:hex(col)});W.tilt(0,2.3,.05,3.2,.1,2.3,.308,8);
   const f=['#d8792b','#a83232','#d6b44a','#6b8f3a'];for(let i=0;i<4;i++){W.B(-1.05+i*.7,.95,0,.6,.14,.8,'madera',{nc:1,tint:[.7,.6,.5]});for(let k=0;k<7;k++)W.G(GEO.sph,-1.22+i*.7+(k%3)*.17,1.12,-.24+(k/3|0)*.24,'blanco',{s:[.095,.095,.095],tint:hex(f[i])});}W.pop();}
 function palm(W,x,z,h=6){const lean=.5;for(let i=0;i<8;i++)W.G(GEO.cyl,x+lean*(i/8)**2,h*(i+.5)/8,z,'madera',{s:[.2-.01*i,h/8+.05,.2-.01*i],tint:[.75,.68,.58]});W.B(x,0,z,.4,h,.4,'madera',{nv:1});
-  const lf=new THREE.PlaneGeometry(.75,3,2,6);lf.rotateX(-PI/2);lf.translate(0,0,1.5);const p=lf.attributes.position;for(let i=0;i<p.count;i++){const t=p.getZ(i)/3;p.setY(i,.5*Math.sin(t*2.6)-t*t*1.7-Math.abs(p.getX(i))*.5);p.setX(i,p.getX(i)*Math.sin(t*2.7+.35));}lf.computeVertexNormals();const bk=lf.clone(),q=bk.index.array;for(let i=0;i<q.length;i+=3){const t=q[i];q[i]=q[i+1];q[i+1]=t;}bk.computeVertexNormals();
-  for(let i=0;i<9;i++){const o={ry:i*.7+(i%2)*.1,rx:(i%3)*.16-.1,tint:i%2?[.13,.27,.06]:[.2,.34,.09]};W.G(lf,x+lean,h,z,'blanco',o);W.G(bk,x+lean,h,z,'blanco',o);}}
+  copaPalmera(W,x+lean,h,z);}
 function pine(W,x,z,h=6,solid=true){const b=solid?2.15:h*.16,H=h+(solid?1:0)-b;W.G(GEO.cyl,x,b*.5+.4,z,'madera',{s:[.24,b+.8,.24],tint:[.5,.4,.35]});if(solid)W.B(x,0,z,.46,b+.2,.46,'madera',{nv:1});for(let i=0;i<4;i++){const r=h*.26*(1-i*.21),y=b+H*(.19+i*.205),q=H*.38;W.G(GEO.cone,x,y,z,'blanco',{s:[r,q,r],ry:i,tint:[.06,.15,.11]});W.G(GEO.cone,x,y+q*.33,z,'nieve',{s:[r*.6,q*.62,r*.6],ry:i+.3,tint:[.82,.88,.95]});if(solid)W.B(x,y-q*.5+.05,z,r*1.25,q*.6,r*1.25,'madera',{nv:1});}}
 const rocks=(W,L,mat='roca',tint)=>{for(const[x,z,s,y=0]of L){W.G(GEO.rock,x,y+s*.35,z,mat,{s:[s,s*.8,s],ry:x*3+z,tint});W.round(x,z,s*.92,s*.95,y);}};
 
