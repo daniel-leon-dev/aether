@@ -14,7 +14,8 @@ const actor=q=>({pos:V(q.x,q.y,q.z),vel:V(),r:.36,h:1.8,ground:true,alive:true,a
 // Ejercitar las teclas reales hasta el paso de física sin necesitar WebGL ni el HUD.
 function paso(g,dt){
   const fin=Symbol();
-  g.w={move(p,d){w.move(p,d);throw fin;}};
+  g.t=(g.t??0)+dt;
+  g.w={ray:w.ray.bind(w),free:w.free.bind(w),move(p,d){w.move(p,d);throw fin;}};
   try{Game.prototype.player.call(g,dt,true);}catch(e){if(e!==fin)throw e;}
 }
 for(const ruta of rutas)for(const fps of [30,60,120])test(ruta.nombre+' a '+fps+' FPS',()=>{
