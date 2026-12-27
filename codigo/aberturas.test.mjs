@@ -56,3 +56,30 @@ test('El suelo sigue a PUBG y saca más cerrojos',()=>{
 test('Kar98k y M24: cerrojo de 7,62 que no sale en la Armería',()=>{
   for(const id of ['kar98','m24']){const s=stats(id,{},false);assert.ok(s.bolt&&s.mag===5&&s.dmg>70);assert.equal(CALIBRE[id],'762');assert.ok(!Object.keys(WEAPONS).includes(id));}
 });
+
+import {tajoVidrio} from './src/cristales.js';
+import {preparaVidrios} from './src/aberturas.js';
+import {Vector3} from 'three';
+import {amenaza,lateral} from './src/amenaza.js';
+import {perfiles} from './src/timbres.js';
+test('Un tajo rompe el cristal al alcance, salvo si hay una pared delante',()=>{
+  const v={x:0,y:1.5,z:2,w:2,h:2},w={ventanas:[v],ray:()=>1};
+  preparaVidrios(w);
+  const partida={...g,w},o=new Vector3(0,1.5,0),d=new Vector3(0,0,1);
+  assert.ok(!tajoVidrio(partida,o,d));
+  w.ray=(...args)=>args.at(-1);
+  assert.ok(!tajoVidrio(partida,o,d,1.9));
+  assert.ok(tajoVidrio(partida,o,d));
+  assert.ok(v.rota);
+  assert.ok(!tajoVidrio(partida,o,d));
+});
+test('Los bots responden al fuego y cambian de lado ante un muro',()=>{
+  const e={pos:new Vector3()},o={target:e,loud:2};
+  assert.ok(amenaza(o,e,2.1,12,0,false)<amenaza({},e,2.1,10,0,true));
+  assert.equal(lateral({ray:(x,y,z,dx)=>dx>0?1.8:.3},e,0,1,1),-1);
+  assert.equal(lateral({ray:()=>.1},e,0,1,1),0);
+});
+test('Cada perfil de disparo es único y los fusiles conservan su cerrojo',()=>{
+  assert.equal(new Set(Object.values(perfiles).map(String)).size,Object.keys(perfiles).length);
+  for(const id of ['kar98','awp','m24','interv'])assert.ok(stats(id,{},false).snd.bolt&&perfiles[id]);
+});

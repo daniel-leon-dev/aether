@@ -1,3 +1,4 @@
+import {perfiles} from './timbres.js';
 import {clamp,rand} from './util.js';
 let ac,master,verb,noise,comp,room;export const vol={v:.7};
 export function initAudio(){if(ac&&ac.state!=='closed'){ac.resume().catch(()=>{});return;}
@@ -88,6 +89,13 @@ export function bucle(k){
     stop(){try{for(const s of fuentes)s.stop();g.disconnect();}catch{}}};
 }
 export const sfx={
+  bolt(s,cierre){
+    const o=out(null,1,.62,.14);if(!o)return;
+    const t=ac.currentTime,p=s.pitch*rand(1.36,1.5);
+    nz(o,t,.135,'bandpass',(cierre?1150:3600)*p,cierre?3900:920,.52,1.8);
+    cerrojo(o,t+(cierre?.057:.082),p*(cierre?.84:1.16),cierre?.94:.73);
+    if(cierre)tn(o,t+.085,.065,'sine',320*p,115,.19);
+  },
   shot(s,pos,sup,interior=false){
     const family=s.familia, pump=family==='escopetas', heavy=family==='precisión';
     const rocket=family==='lanzadores'||s.launch;
@@ -97,22 +105,36 @@ export const sfx={
     const t=ac.currentTime,p=s.pitch*rand(.957,1.043),b=s.body;
     const far=pos&&Math.hypot(pos.x-L.x,pos.z-L.z)>16;
     // A distancia predominan el estampido y su reflexión.
+    const [crack,base,cola]=perfiles[s.id]||[3400,162,.31*b],k=p/s.pitch;
+    if(s.bolt&&!sup){
+      if(!far){
+        nz(o,t,.024,'highpass',crack*k,1500,.88);
+        nz(o,t+.003,.084,'bandpass',crack*k,560,1.52,.62);
+      }
+      nz(o,t+.005,.32,'lowpass',far?1700:4200,165,1.48);
+      tn(o,t+.006,.24,'sine',base*k*1.8,42,.61);
+      nz(o,t+.019,.42,'bandpass',base*4,88,1.45,.72);
+      const eco=interior?.019:rand(.087,.125);
+      nz(o,t+eco,interior?.26:cola,'bandpass',interior?2650:1340,145,interior?.76:.59,.68);
+      nz(o,t+eco*(interior?2.3:2.7),interior?.35:cola*.86,'lowpass',interior?1800:940,105,.43);
+      return;
+    }
     if(sup){
-      nz(o,t,.065,'lowpass',3100*p,490,.92);
-      tn(o,t,.085,'sine',275*p,78,.32);
+      nz(o,t,.065,'lowpass',crack*.7*k,490,.92);
+      tn(o,t,.085,'sine',base*1.6*k,65,.32);
     }else{
       nz(o,t,rocket?.24:.078*b,'lowpass',rocket?1500:6800*p,310,1.03);
-      tn(o,t,.096*b,'sine',(pump?108:162)*p,43,.48);
+      tn(o,t,.096*b,'sine',base*k,43,.48);
       if(!far){
-        nz(o,t,heavy?.033:.017,'highpass',2100*p,830,.78);
-        nz(o,t+.006,.16*b,'bandpass',pump?410:740*p,125,1.15,.85);
+        nz(o,t,heavy?.033:.017,'highpass',crack*.64*k,830,.78);
+        nz(o,t+.006,.16*b,'bandpass',base*4.2*k,125,1.15,.85);
       }
       if(rocket)nz(o,t+.025,.66,'bandpass',490,2050,.84,.65);
       if(pump)nz(o,t+.013,.126,'lowpass',4100,190,.89);
       const delay=interior?.023:rand(.058,.093);
-      nz(o,t+delay,interior?.21:heavy?.68:.31*b,'bandpass',interior?2300:1160,240,interior?.5:.34,.8);
+      nz(o,t+delay,interior?.21:cola,'bandpass',interior?2300:1160,240,interior?.5:.34,.8);
     }
-    if(far)return;
+    if(far||s.bolt)return;
     if(s.arc||s.id==='eclipse'){
       tn(o,t+.004,.16*b,'triangle',1600*p,125,.16);
       nz(o,t+.009,.22,'bandpass',5400*p,720,.44,5);
@@ -188,11 +210,11 @@ export const sfx={
       nz(o,t+.029,.13,'lowpass',1800*p,320,.48);
     }
   },
-  whiz(pos){
+  whiz(pos,k=1){
     const o=out(pos,4,.48,.06);if(!o)return;
     const t=ac.currentTime;
     nz(o,t,.022,'highpass',3000,1200,.52);
-    nz(o,t,.16,'bandpass',rand(3800,4900),640,.96,4);
+    nz(o,t,.16/k,'bandpass',rand(3800,4900)*k,640*k,.96,4);
   },
   boom(pos){
     const o=out(pos,30,.97,.72);if(!o)return;
@@ -239,7 +261,7 @@ export const sfx={
   // caja misteriosa: musiquilla que se va frenando; 1 = se va riendo
   caja(k=0){const o=out(null,1,.42,.5);if(!o)return;const t=ac.currentTime;if(k){[440,392,349,311,262,196].forEach((f,i)=>{tn(o,t+i*.17,.2,'square',f,f*.86,.16);tn(o,t+i*.17,.2,'triangle',f/2,f*.4,.4);});return;}const N=[659,784,988,880,784,1047,988,1175,1047,1319,1175,1568];let x=0;for(let i=0;i<N.length;i++){tn(o,t+x,.4,'triangle',N[i],N[i],.34);tn(o,t+x,.16,'sine',N[i]*2,N[i]*2,.14);x+=.13+i*.021;}},
   llama(pos=null){const o=out(pos,pos?5:1,.34,.1);if(!o)return;const t=ac.currentTime;nz(o,t,.2,'lowpass',rand(900,1500),260,1);nz(o,t,.16,'bandpass',rand(300,480),160,.7,1);},
-  cuerda(pos=null){const o=out(pos,pos?6:1,.6,.2);if(!o)return;const t=ac.currentTime;tn(o,t,.16,'triangle',310,90,.8);nz(o,t,.06,'bandpass',2600,900,.7,3);nz(o,t+.03,.25,'highpass',2500,5200,.12);},
+  cuerda(pos=null,arco=false){const o=out(pos,pos?6:1,.6,.2);if(!o)return;const t=ac.currentTime;tn(o,t,arco?.25:.16,'triangle',arco?205:310,90,.8);if(!arco)cerrojo(o,t+.012,1.3,.5);nz(o,t,.06,'bandpass',2600,900,.7,3);nz(o,t+.03,.25,'highpass',2500,5200,.12);},
   martillo(pos){const o=out(pos,14,.8,.6);if(!o)return;const t=ac.currentTime;nz(o,t,.05,'bandpass',3400,1800,1,3);tn(o,t,.5,'triangle',1240,1190,.4);tn(o,t,.35,'sine',2030,1980,.22);tn(o,t,.12,'sine',150,60,1);},
   beep(h){const o=out(null,1,.3,.2);if(o)tn(o,ac.currentTime,h?.4:.12,'sine',h?1046:523,h?1046:523,.8);},
 };

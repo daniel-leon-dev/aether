@@ -1,9 +1,10 @@
+import {amenaza,lateral} from './amenaza.js';
 import {ladoGolpe} from './impacto.js';
 import {dirige,salto} from './impulso.js';
 import {instinto,recuerda,rodea} from './instinto.js';
 import {recoge,suministros,marca,interviene,absorbeClase,cura,naceClase,activo,acredita,activaClase} from './clases.js';
 import {paraliza,sector,equipaEspecial,usaEspecial,avanzaEspeciales,animaEspecial} from './especiales.js';
-import {rompe} from './cristales.js';
+import {rompe,tajoVidrio} from './cristales.js';
 import {Puertas} from './aberturas.js';
 import {Astral} from './astral.js';
 import {Horda} from './horda.js';
@@ -340,7 +341,7 @@ export class Game{
     const mano=this.third?this.muzW(p):V(.13,-.03,-.55).applyQuaternion(this.cam.quaternion).add(this.cam.position);
     if(this.third||p.veh){const c=this.cam;FW.set(0,0,-1).applyQuaternion(c.quaternion);const t=this.trace(c.position,FW,p,p.veh?700:200);v0.copy(c.position).addScaledVector(FW,Math.max(3.4,t.d)).sub(o).normalize();yaw=Math.atan2(-v0.x,-v0.z);pit=Math.asin(v0.y);}
     const v=this.dirFrom(yaw,pit,this.aimSpread()*k,V()).multiplyScalar(36*(s.vel||1)),n={m:filoModel(),p:o,v,by:p,t:3,r:3,s,mano:mano.sub(o)};
-    this.giraFilo(n);this.w.scene.add(n.m);sfx.whiz(null);this.lanza(n);
+    this.giraFilo(n);this.w.scene.add(n.m);sfx.whiz(null,1.5);this.lanza(n);
   }
   // da vueltas de punta a mango, como un cuchillo lanzado por encima del hombro
   giraFilo(n){
@@ -385,10 +386,14 @@ export class Game{
       if(p.draw>.15||p.cool>0||p.sprint||p.toss>0||p.slide>0)return;
       p.cool=.7;p.prot=0;p.ch.kick=1;
     }
-    p.melee=1;sfx.whiz(null);}
+    p.melee=1;sfx.whiz(null,.54);}
   cuchillo(dt,K,live){const p=this.p,c=p.cu;if(c){const a=c.t;c.t+=dt;if(a<c.da&&c.t>=c.da&&live)this.corta();if(c.t>=c.fin)p.cu=null;}
     if(live&&!p.cu&&p.draw<=.15&&!(p.melee>0)&&(K.M1||K.M2)){const f=!K.M1;p.lado=!p.lado;p.cu=f?{f,t:0,da:.26,fin:.95}:{f,t:0,da:.12,fin:.5,l:p.lado?1:-1};sfx.whiz(null);p.ch.kick=1;}}
   corta(){const p=this.p;const escudo=p.slot===3;let b=null,bd=escudo?1.95:2.4;FW.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw));const o=V(this.view.x,this.view.y,this.view.z);for(const e of this.ents){if(!e.alive||!this.enemies(p,e))continue;v0.set(e.pos.x-p.pos.x,0,e.pos.z-p.pos.z);const d=v0.length();if(d<bd&&Math.abs(e.pos.y-p.pos.y)<1.6&&(d<.5||v0.normalize().dot(FW)>.6)&&this.w.los(o,v1.set(e.pos.x,e.pos.y+e.h*.65,e.pos.z))){b=e;bd=d;}}
+    if(!escudo&&(this.br||this.z)){
+      const origen=V(p.pos.x,o.y,p.pos.z),dir=this.cam.getWorldDirection(V());
+      if(tajoVidrio(this,origen,dir,bd)&&this.net)net.manda({t:'vid',o:origen.toArray(),d:dir.toArray(),l:bd});
+    }
     if(!b)return;v1.set(b.pos.x-FW.x*.2,b.pos.y+b.h*.65,b.pos.z-FW.z*.2);this.parte='body';if(!(b.prot>0))this.fx.hitBody(v1,FW,false);p.shake=Math.min(1,p.shake+.25);
     if(escudo){
       sfx.click(390,1);
@@ -442,7 +447,7 @@ export class Game{
       g.visible=f<SUELTA||(rl?rl>.6:n>0&&f>.34);
     }
     this.aL.hand.visible=this.aL.arm.visible=(!p.st.hoja&&p.slot!==2&&!['tomahawk','balistico'].includes(p.id))||p.toss>0;if(p.toss>0){const m=Math.sin(p.toss*PI);H.rotation.z-=m*.3;H.position.y-=m*.05;}
-    const ft=t-(p.fireT??-9);if(u.slide&&p.st.giro){u.slide.rotation.z+=p.gir*dt*30;this.slz=0;}else if(u.slide){let z=0,r=0;if(p.st.bolt){const k=clamp((ft-.25)/.85,0,1);z=Math.sin(smooth(k)*PI)*.09;r=Math.sin(Math.min(1,k*1.15)*PI)>0?Math.min(1,Math.sin(k*PI)*2.4)*.75:0;u.slide.rotation.z=0;if(k>0&&k<1){H.rotation.z+=Math.sin(k*PI)*.16;H.rotation.x+=Math.sin(k*PI)*.05;}if(k>.2&&!p.bs&&k<1){p.bs=1;sfx.click(1700,.6);}if(k>.65&&p.bs===1){p.bs=2;sfx.click(2500,.6);}if(k>=1||k<=0)p.bs=0;}else if(p.st.pump){const k=clamp((ft-.18)/.42,0,1);z=Math.sin(k*PI)*.085;if(k>.1&&k<.6&&!p.bs){p.bs=1;sfx.click(1500,.7);}if(k>.65&&p.bs===1){p.bs=2;sfx.click(2100,.7);}if(k>=1||k<=0)p.bs=0;}else{z=ft<.09?Math.sin(ft/.09*PI)*.03:p.am[p.slot].n===0?.028:0;}u.slide.position.z=z;this.slz=z;}else this.slz=0;
+    const ft=t-(p.fireT??-9);if(u.slide&&p.st.giro){u.slide.rotation.z+=p.gir*dt*30;this.slz=0;}else if(u.slide){let z=0,r=0;if(p.st.bolt){const k=clamp((ft-.25)/.85,0,1);z=Math.sin(smooth(k)*PI)*.09;r=Math.sin(Math.min(1,k*1.15)*PI)>0?Math.min(1,Math.sin(k*PI)*2.4)*.75:0;u.slide.rotation.z=0;if(k>0&&k<1){H.rotation.z+=Math.sin(k*PI)*.16;H.rotation.x+=Math.sin(k*PI)*.05;}if(k>.2&&!p.bs&&k<1){p.bs=1;sfx.bolt(p.st.snd,false);}if(k>.65&&p.bs===1){p.bs=2;sfx.bolt(p.st.snd,true);}if(k>=1||k<=0)p.bs=0;}else if(p.st.pump){const k=clamp((ft-.18)/.42,0,1);z=Math.sin(k*PI)*.085;if(k>.1&&k<.6&&!p.bs){p.bs=1;sfx.click(1500,.7);}if(k>.65&&p.bs===1){p.bs=2;sfx.click(2100,.7);}if(k>=1||k<=0)p.bs=0;}else{z=ft<.09?Math.sin(ft/.09*PI)*.03:p.am[p.slot].n===0?.028:0;}u.slide.position.z=z;this.slz=z;}else this.slz=0;
     // cargador
     let mo=0;if(u.mag){const m=u.mag;m.visible=!(p.st.virote&&p.am[p.slot]?.n<=0&&!(rl>.42));m.position.set(0,0,0);m.rotation.set(0,0,0);if(rl){if(rl<.36){mo=smooth((rl-.18)/.18);if(p.st.rocket)mo=1;}else if(rl<.6)mo=1-smooth((rl-.4)/.2);m.position.y=-mo*.24;m.position.z=mo*.03;m.position.x=-mo*.05;m.rotation.x=mo*.3;if(mo>.97)m.visible=false;}if(p.st.rocket){m.visible=p.am[p.slot]?.n>0&&!rl||rl>.42;if(rl>.42){const q=1-smooth((rl-.42)/.24);m.position.set(-q*.05,-q*.1,-q*.16);}}}
     // amuleto colgando
@@ -483,10 +488,10 @@ export class Game{
     const T=e.target,see=T&&T.alive&&e.see;let mx=0,mz=0,spd=0,wantY=e.yaw,wantP=0;e.crouch=false;
     if(live){
       if(e.usa){e.path=null;e.quieto=0;const q=this.o.b.p;if(e.usa==='quita')wantY=Math.atan2(e.pos.x-q.x,e.pos.z-q.z);wantP=-.5;
-      }else if(see){e.quieto=0;e.seenT+=dt;const dx=T.pos.x-e.pos.x,dz=T.pos.z-e.pos.z,d=Math.hypot(dx,dz);e.nz+=dt;const er=D.err*e.skill*(d>20?perfil(e).punteria||1:1)*(1+2.2*Math.exp(-e.seenT*(D.fija||1.6))+(T.vel?Math.hypot(T.vel.x,T.vel.z)*.09:0));const ty=T.pos.y+T.h*(e.aimH?.92:.66),nx=Math.sin(e.nz*2.3)+Math.sin(e.nz*5.1+2)*.6,ny=Math.sin(e.nz*2.9+1)+Math.sin(e.nz*4.3)*.5;
+      }else if(see){e.quieto=0;e.seenT+=dt;const dx=T.pos.x-e.pos.x,dz=T.pos.z-e.pos.z,d=Math.hypot(dx,dz);e.nz+=dt;const er=D.err*.89*e.skill*(d>20?perfil(e).punteria||1:1)*(1+2.2*Math.exp(-e.seenT*(D.fija||1.6))+(T.vel?Math.hypot(T.vel.x,T.vel.z)*.09:0));const ty=T.pos.y+T.h*(e.aimH?.92:.66),nx=Math.sin(e.nz*2.3)+Math.sin(e.nz*5.1+2)*.6,ny=Math.sin(e.nz*2.9+1)+Math.sin(e.nz*4.3)*.5;
         const gu=(D.guia||0)/(D.turn*1.5),gv=T.vel;wantY=(gu&&gv?Math.atan2(-dx-gv.x*gu,-dz-gv.z*gu):Math.atan2(-dx,-dz))+nx*er*.75;wantP=Math.atan2(ty-eye.y,d)+ny*er*.55;
-        if(this.t>e.stT){e.stT=this.t+rand(.45,1.3);e.std=pick([-1,-1,1,1,0]);e.cr=!e.cuerpo&&Math.random()<(perfil(e).agacha||.18)&&d>9;}
-        const id=T.cuerpo&&!e.cuerpo?Math.max(ideal(e,e.st),11):ideal(e,e.st)*instinto(e).distancia,fwd=e.cuerpo?(d>1.1?1:0):d>id*1.35?1:d<id*.5?-.7:0,ld=e.cuerpo?e.std*.3:e.std;const nX=dx/d,nZ=dz/d;mx=nX*fwd-nZ*ld;mz=nZ*fwd+nX*ld;const l=Math.hypot(mx,mz);if(l>.1){mx/=l;mz/=l;spd=e.cuerpo?5.5:e.cr?0:D.mueve?5.2:3.5;const n=W.nodeAt(v0.set(e.pos.x+mx*1.1,e.pos.y,e.pos.z+mz*1.1));if(!n||Math.hypot(n.x-e.pos.x-mx*1.1,n.z-e.pos.z-mz*1.1)>.9||Math.abs(n.y-e.pos.y)>1.25){spd=0;e.stT=0;}}// frenan al disparar; los que tiran de uno en uno (escopeta, pistola, franco) solo el instante del tiro
+        if(this.t>e.stT){e.stT=this.t+rand(.45,1.3);e.std=lateral(W,e,dx/Math.max(.01,d),dz/Math.max(.01,d),pick([-1,1]));e.cr=!e.cuerpo&&Math.random()<(perfil(e).agacha||.18)&&d>9;}
+        const id=T.cuerpo&&!e.cuerpo?Math.max(ideal(e,e.st),11):ideal(e,e.st)*instinto(e).distancia,fwd=e.cuerpo?(d>1.1?1:0):e.reload||e.hp<30?-.7:d>id*1.35?1:d<id*.5?-.7:0,ld=e.cuerpo?e.std*.3:e.std;const nX=dx/d,nZ=dz/d;mx=nX*fwd-nZ*ld;mz=nZ*fwd+nX*ld;const l=Math.hypot(mx,mz);if(l>.1){mx/=l;mz/=l;spd=e.cuerpo?5.5:e.cr?0:D.mueve?5.2:3.5;const n=W.nodeAt(v0.set(e.pos.x+mx*1.1,e.pos.y,e.pos.z+mz*1.1));if(!n||Math.hypot(n.x-e.pos.x-mx*1.1,n.z-e.pos.z-mz*1.1)>.9||Math.abs(n.y-e.pos.y)>1.25){spd=0;e.stT=0;}}// frenan al disparar; los que tiran de uno en uno (escopeta, pistola, franco) solo el instante del tiro
         if(!e.cuerpo&&this.val&&(e.burst>0&&e.seenT>D.react||!e.st.auto&&!e.reload&&e.seenT>D.react*.4&&(e.cool<.24||this.t-e.loud<.2)))spd*=!e.st.auto?.12:D.mueve?.1:.25;e.crouch=e.cr&&e.seenT>.3;
         // si iba de camino al metro o a una azotea, no se queda a pelear en la calle: dispara sin dejar de avanzar
         if(e.meta&&this.t<e.metaT&&d>5){if(!e.path||e.pi>=e.path.length)this.route(e);const n=e.path[e.pi];if(n){const x=n.x-e.pos.x,z=n.z-e.pos.z,q=Math.hypot(x,z);if(q<.55&&Math.abs(n.y-e.pos.y)<1.2)e.pi++;if(q>.01){mx=x/q;mz=z/q;spd=e.burst>0?3.2:5;}e.crouch=false;}}else e.path=null;
@@ -502,14 +507,14 @@ export class Game{
     if(e.usa){e.crouch=true;e.cub=null;mx=mz=spd=0;}e.h=e.crouch?1.35:1.8;for(const o of this.ents)if(o!==e&&o.alive){const dx=e.pos.x-o.pos.x,dz=e.pos.z-o.pos.z,d=dx*dx+dz*dz;if(d<.6&&d>1e-4&&Math.abs(e.pos.y-o.pos.y)<1.5){const q=Math.sqrt(d);mx+=dx/q*.9;mz+=dz/q*.9;spd=Math.max(spd,2);}}
     spd*=(perfil(e).corre||1)*(e.infectado?INFECTADO.corre:1);if(e.tag>0){e.tag-=dt/.6;spd*=1-.6*Math.max(0,e.tag);}const fr=D.mueve&&see?14:9;e.vel.x=damp(e.vel.x,mx*spd,fr,dt);e.vel.z=damp(e.vel.z,mz*spd,fr,dt);W.move(e,dt);e.stepUp=damp(e.stepUp||0,0,12,dt);e.gy=e.pos.y;
     const tn=D.turn*(see?1:.8);const dy=angDiff(wantY,e.yaw);e.yaw+=clamp(dy*(1-Math.exp(-tn*dt*1.5)),-tn*dt,tn*dt);e.pitch=damp(e.pitch,wantP,tn*1.4,dt);
-    e.cool=(e.cool||0)-dt;if(e.cuerpo){if(see&&live&&!e.usa&&e.cool<=0&&e.seenT>D.react&&!(T.prot>0)&&Math.abs(T.pos.y-e.pos.y)<1.6&&Math.hypot(T.pos.x-e.pos.x,T.pos.z-e.pos.z)<1.7){e.cool=.85;e.prot=0;e.ch.kick=1;sfx.patada(e.pos);this.damage(T,999,e,false,e.pos,TAJO);}}else if(see&&live&&!e.usa&&!e.cub&&!e.reload&&e.seenT>D.react*e.skill&&Math.abs(dy)<.12&&e.cool<=0&&e.ammo>0&&!(T.prot>0)){const d=e.pos.distanceTo(T.pos);if(e.burst===undefined||e.burst<=0){e.burst=e.st.auto?(d<8?14:d<18?rand(4,8):rand(2,5))|0:1;}
+    e.cool=(e.cool||0)-dt;if(e.cuerpo){if(see&&live&&!e.usa&&e.cool<=0&&e.seenT>D.react&&!(T.prot>0)&&Math.abs(T.pos.y-e.pos.y)<1.6&&Math.hypot(T.pos.x-e.pos.x,T.pos.z-e.pos.z)<1.7){e.cool=.85;e.prot=0;e.ch.kick=1;sfx.patada(e.pos);this.damage(T,999,e,false,e.pos,TAJO);}}else if(see&&live&&!e.usa&&!e.cub&&!e.reload&&e.seenT>D.react*.88*e.skill&&Math.abs(dy)<.12&&e.cool<=0&&e.ammo>0&&!(T.prot>0)){const d=e.pos.distanceTo(T.pos);if(e.burst===undefined||e.burst<=0){e.burst=e.st.auto?(d<8?14:d<18?rand(4,8):rand(2,5))|0:1;}
       e.prot=0;e.burst--;e.ammo--;if(D.mueve&&e.burst<=0){e.std=Math.random()<.65?-(e.std||1):e.std||1;e.stT=this.t+rand(.45,.8);e.cr=false;}e.cool=60/(e.st.rof*(e.st.auto?1:D.rof))+(e.burst<=0?(e.st.auto?D.mueve?rand(.3,.55):rand(.16,.42)/D.rof:rand(.1,.3)):0);const m=this.muzW(e),ds=[];for(let i=0;i<(e.st.pel||1);i++){const d=this.dirFrom(e.yaw,e.pitch,e.st.pel?.055:.011+.012*e.skill,V());ds.push(d);this.shoot(e,eye.clone(),d,e.st,m,i<3);}if(this.net)Co.tiro(this,eye,ds,e);sfx.shot(e.st.snd,m,e.st.sup);this.fx.flash(m,false,1);e.ch.kick=1;e.loud=this.t;}
     if(see&&e.seenT>2.5&&(e.ng||0)<this.t&&live&&!this.fi&&!e.cuerpo){e.ng=this.t+rand(14,40);const d=e.pos.distanceTo(T.pos);if(d>9&&d<24&&Math.random()<.35)this.throwNade(e,v0.set(T.pos.x-e.pos.x,d*.36,T.pos.z-e.pos.z).normalize().clone(),this.z?undefined:pick([undefined,undefined,'ciega','ciega','humo']));}
     const hs=Math.hypot(e.vel.x,e.vel.z);e.sd=(e.sd||0)+hs*dt;if(e.sd>2.2&&e.ground){e.sd=0;const d=this.cam.position.distanceTo(e.pos);if(d<20)sfx.step(e.pos,(this.enemies(e,this.p)?.6:.22),this.def.snow);}
     const cd=this.cam.position.distanceTo(e.pos);e.lod=(e.lod||0)+dt;e.fr=(e.fr||0)+1;if(cd<30||e.fr%2===0){e.ch.update(e.lod,{pos:v2.copy(e.pos).setY(e.pos.y-e.stepUp).clone(),yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground,crouch:e.crouch,reload:e.reload?1-e.reload:0,sprint:!see&&hs>5.2,golpe:(e.lateral||0)*Math.max(0,1-(this.t-e.lastHit)/.16)});e.lod=0;}
   }
   think(e,eye,D){if(Ta.ciego(this,e)){e.see=false;return;}let best=null,bs=1e9;for(const o of this.ents){if(!o.alive||!this.enemies(e,o)||o.prot>.2)continue;const dx=o.pos.x-e.pos.x,dz=o.pos.z-e.pos.z,d=Math.hypot(dx,dz);if(d>62)continue;const a=Math.abs(angDiff(Math.atan2(-dx,-dz),e.yaw)),known=e.target===o&&e.see;if(a>(known?2.6:1.05)&&d>3.5&&!(e.alert&&this.t-e.alert<1&&e.target===o))continue;
-      if(!this.w.los(eye,v0.set(o.pos.x,o.pos.y+o.h*.66,o.pos.z))&&!this.w.los(eye,v0.setY(o.pos.y+o.h-.12))||Ta.tapa(this,eye,v0.set(o.pos.x,o.pos.y+o.h*.66,o.pos.z)))continue;const s=d*(known?.65:1)+a*4;if(s<bs){bs=s;best=o;}}
+      if(!this.w.los(eye,v0.set(o.pos.x,o.pos.y+o.h*.66,o.pos.z))&&!this.w.los(eye,v0.setY(o.pos.y+o.h-.12))||Ta.tapa(this,eye,v0.set(o.pos.x,o.pos.y+o.h*.66,o.pos.z)))continue;const s=amenaza(o,e,this.t,d,a,known);if(s<bs){bs=s;best=o;}}
     if(best){if(e.target!==best){e.seenT=0;e.aimH=Math.random()<[.05,.13,.26,.45][S.set.diff];}e.target=best;e.see=true;e.last=(e.last||V()).copy(best.pos);e.lastT=this.t;return;}
     // si te pierden de vista te siguen un rato, y bastante mas si has cambiado de altura (metro, escaleras, azoteas)
     if(e.see){e.see=false;e.path=null;e.caza=e.target;e.cazaT=this.t+instinto(e).caza;if(D.espera&&!e.meta&&Math.random()<D.espera){e.espera=this.t+rand(1.2,3);e.cazaT+=3;}}

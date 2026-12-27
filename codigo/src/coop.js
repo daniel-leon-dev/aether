@@ -1,3 +1,4 @@
+import {tajoVidrio} from './cristales.js';
 import {Astral} from './astral.js';
 import {Historia} from './historia.js';
 import {Horda} from './horda.js';
@@ -95,6 +96,12 @@ export const Co={
   },
   // ---------- mensajes ----------
   rx:{
+    vid(g,r,m){
+      const triple=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);
+      if(!(g.br||g.z)||!triple(m.o)||!triple(m.d)||!(m.l>0&&m.l<=2.4))return;
+      const o=new THREE.Vector3().fromArray(m.o),d=new THREE.Vector3().fromArray(m.d);
+      if(o.distanceToSquared(r.pos)<25&&Math.abs(d.lengthSq()-1)<.01)tajoVidrio(g,o,d,m.l);
+    },
     o:(g,r,m)=>O.rx(g,m),oe:(g,r,m)=>O.evento(g,m),
     zi:(g,r,m)=>Historia.rx(g,r,m),zh:(g,r,m)=>Horda.rx(g,r,m),
     zn:(g,r,m)=>Noche.rx(g,r,m),zy:(g,r,m)=>Astral.rx(g,r,m),
