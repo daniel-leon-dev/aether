@@ -183,7 +183,9 @@ export const BRH={
     const P=(X,Z)=>[(X-ox)*s,(Z-oz)*s];
     // pueblos
     x.textAlign='center';for(const t of G.pueblos){const[a,b]=P(t.x,t.z);if(a<0||b<0||a>L||b>L)continue;x.font=`${t.mil?'700':'600'} ${clamp(12+Z*2,12,20)}px "Saira Condensed",sans-serif`;x.lineWidth=3;x.strokeStyle='#0b101ecc';x.strokeText(t.nombre||t.n||'',a,b-8);x.fillStyle=t.mil?'#ffc878':'#eef2fa';x.fillText(t.nombre||t.n||'',a,b-8);}
-    this.zonas(g,x,P,s,2);
+    // lugares sueltos (castillo, repetidor, parques eolicos): mas pequeños y en cursiva
+    for(const t of G.lugares||[]){const[a,b]=P(t.x,t.z);if(a<0||b<0||a>L||b>L)continue;x.font=`italic 600 ${clamp(10+Z*2,10,17)}px "Saira Condensed",sans-serif`;x.lineWidth=3;x.strokeStyle='#0b101ecc';x.strokeText(t.n,a,b-6);x.fillStyle='#d9e6c8';x.fillText(t.n,a,b-6);x.fillRect(a-1.5,b-1.5,3,3);}
+   this.zonas(g,x,P,s,2);
     for(const v of br.veh)if(!v.roto&&Math.hypot(v.pos.x-p.pos.x,v.pos.z-p.pos.z)<350){const[a,b]=P(v.pos.x,v.pos.z);if(v.T.moto){x.fillStyle=v.t==='enduro'?'#ffad52':'#59dfff';x.beginPath();x.arc(a,b,3,0,Math.PI*2);x.fill();}else{x.fillStyle='#c9d2e6';x.fillRect(a-3,b-2,6,4);}}
     marcaAliada(br,x,P,7);
     if(br.marca){const[a,b]=P(br.marca.x,br.marca.z);x.fillStyle='#f0b45a';x.beginPath();x.moveTo(a,b);x.lineTo(a-7,b-15);x.lineTo(a+7,b-15);x.fill();}

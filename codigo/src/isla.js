@@ -7,6 +7,7 @@ import {THREE,clamp,lerp,rng} from './util.js';
 import {World,STEP} from './world.js';
 import {pbr,tileOf} from './textures.js';
 import {sombraPersonajes} from './sombras.js';
+import {montaAmbiente} from './ambiente-br.js';
 import {paisaje,chocaPaisaje,montaPaisaje,pintaCampos,mascaraCampos,SURCOS} from './paisaje-br.js';
 
 // lado del mapa en metros segun la opcion elegida (8 km como el original, 4 km para partidas rapidas)
@@ -168,6 +169,21 @@ export function isla(seed,km=8){
     const y=alto(x,z),r=18;tocar(x-r*1.6,z-r*1.6,x+r*1.6,z+r*1.6,(X,Z,h)=>lerp(h,y,ss(r*1.6,r,Math.hypot(X-x,Z-z))));
     const n=1+(R()*3|0);for(let k=0;k<n;k++){const q=R(),ox=(k%2?1:-1)*(k?9:0),oz=k>1?10:0;pon(q<.45?'casa':q<.75?'cabana':'nave',x+ox,z+oz,R()*4|0,null);}
     ocupado.push([x,z,40]);}
+  // ---------- relieve del campo abierto: lomas, crestas y barrancos ----------
+  // Como en Erangel: el terreno tapa lo que hay detras y cada loma esconde algo. Solo lejos de pueblos,
+  // granjas, carreteras, puentes y rio, asi que nada de lo ya colocado cambia de sitio.
+  {const M=new Float32Array((N+1)*(N+1)).fill(1),nzR=ruido(seed+33),nzC=ruido(seed+41),K=(x,z)=>I(Math.round((x+half)/res),Math.round((z+half)/res));
+    const circulo=(cx,cz,r0,r1)=>tocar(cx-r1,cz-r1,cx+r1,cz+r1,(x,z,h)=>{const k=K(x,z);M[k]=Math.min(M[k],ss(r0,r1,Math.hypot(x-cx,z-cz)));return h;});
+    for(const o of ocupado)circulo(o[0],o[1],o[2]*1.05,o[2]*1.05+110);
+    for(const b of puentes)circulo(b.x,b.z,b.L/2+40,b.L/2+150);
+    for(const c of carreteras)porLinea(c.P,75,(h,d,i,t,x,z)=>{const k=K(x,z);M[k]=Math.min(M[k],ss(18,75,d));return h;});
+    porLinea(rio,anchoRio*5.5,(h,d,i,t,x,z)=>{const k=K(x,z);M[k]=Math.min(M[k],ss(anchoRio*2.7,anchoRio*5.5,d));return h;});
+    const f=(sc**.5);
+    for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const k=I(i,j),h=H[k];if(h<3||M[k]<=0)continue;const x=-half+i*res,z=-half+j*res,m=M[k]*ss(3,14,h);
+      const cr=1-Math.abs(nzR.fbm(x/(620*f),z/(620*f),4))*1.45,cresta=Math.max(0,cr)**3*24;// crestas afiladas
+      const loma=nzR.fbm(x/(210*f)+31,z/(210*f)-8,3)*6;// lomas pequeñas que cortan la vista
+      const ba=Math.abs(nzC.fbm(x/(950*f),z/(950*f),3)),barranco=-11*ss(.075,0,ba);// barrancos serpenteantes
+      H[k]=Math.max(h+m*(cresta+loma+barranco),Math.min(h,2.8));}}
   edif.forEach((e,i)=>{e.y=alto(e.x,e.z);e.id=i;});
 
   // ---------- arboles y rocas ----------
@@ -466,7 +482,7 @@ export class Isla extends World{
     // edificios por trozos, con silueta simple para lejos
     for(const t of this.trozos){t.det=null;t.g=null;if(t.lod?.length){t.far=siluetas(t.lod);this.raiz.add(t.far);}}
     this.groups=null;this.modo='caras';
-    this.terreno();this.agua();this.vegetacion();this.carreteras();this.paisajeV=montaPaisaje(this);
+    this.terreno();this.agua();this.vegetacion();this.carreteras();this.paisajeV=montaPaisaje(this);this.ambienteV=montaAmbiente(this);
   }
   terreno(){const campos=mascaraCampos(this.gen),G=this.gen,M=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0,map:detalle()});M.map.repeat.set(1,1);
     // malla lejana de todo el mapa (cada 4 muestras) y malla de detalle que sigue al jugador
@@ -494,7 +510,7 @@ export class Isla extends World{
       if(d>1600&&t.det){for(const m of t.det.children){m.geometry.dispose();if(m.isInstancedMesh)m.dispose();}t.det.removeFromParent();t.det=null;t.vidrio=t.puertasM=null;}
       const det=!!t.det&&d<700;if(t.det)t.det.visible=det;if(t.far)t.far.visible=!det&&d<5200;}
     this.prado?.(cam);
-    this.paisajeV?.(cam);
+    this.paisajeV?.(cam);this.ambienteV?.(cam,!this.lento);
     for(const t of this.arbolesT||[]){
       const d=Math.hypot(t.x-x,t.z-z);
       t.m.visible=d<2100;t.m.geometry=d<350?t.cerca:t.lejos;

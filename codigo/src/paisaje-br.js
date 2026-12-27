@@ -169,7 +169,36 @@ export function paisaje(G){
   for(const q of costa)if(q[0]==='faro')for(let i=G.arboles.length;i--;)if(Math.hypot(G.arboles[i][0]-q[1],G.arboles[i][2]-q[3])<14)G.arboles.splice(i,1);
   // los arboles que caen dentro de un campo se quitan (en la granja no hay bosque)
   for(let i=G.arboles.length;i--;){const a=G.arboles[i];if(campoEn(a[0],a[2],2))G.arboles.splice(i,1);}
-  return G.paisaje={campos,campoEn,vallas,postes,balas,coches,ruinas,arbustos,silos,depositos,carteles,mil,costa,pueblo,via,ciudad,cruces};
+  // ---------- lugares que se ven de lejos y cobertura en campo abierto (otra semilla: no mueve lo de antes) ----------
+  const V=rng(G.seed+9301),hitos=[],abierto=[],lugares=[];
+  const TK=24,tg=new Map();for(const a of G.arboles){const k=Math.floor(a[0]/TK)*8192+Math.floor(a[2]/TK);if(!tg.has(k))tg.set(k,[]);tg.get(k).push(a);}
+  const arbolCerca=(x,z,r)=>{const n=Math.ceil(r/TK);for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){const L=tg.get((Math.floor(x/TK)+a)*8192+Math.floor(z/TK)+b);if(L)for(const t of L)if(Math.hypot(t[0]-x,t[2]-z)<r)return true;}return false;};
+  const quitaArboles=(x,z,r)=>{for(let i=G.arboles.length;i--;)if(Math.hypot(G.arboles[i][0]-x,G.arboles[i][2]-z)<r)G.arboles.splice(i,1);};
+  const libreHito=(x,z,r)=>alto(x,z)>6&&!enPueblo(x,z,1.5)&&!campoEn(x,z,r)&&aVia(x,z)>r+20&&!casaCerca(x,z,r+40)&&!hitos.some(h=>Math.hypot(h[1]-x,h[3]-z)<r+260);
+  const pend=(x,z,r)=>{let lo=1e9,hi=-1e9;for(let a=0;a<8;a++){const h=alto(x+Math.cos(a*.785)*r,z+Math.sin(a*.785)*r);lo=Math.min(lo,h);hi=Math.max(hi,h);}return hi-lo;};
+  // allana un circulo del terreno a la altura y (con borde suave)
+  const allana=(cx,cz,r0,r1,y)=>{const N1=G.N+1,i0=Math.max(0,Math.floor((cx-r1+half)/G.res)),i1=Math.min(G.N,Math.ceil((cx+r1+half)/G.res)),j0=Math.max(0,Math.floor((cz-r1+half)/G.res)),j1=Math.min(G.N,Math.ceil((cz+r1+half)/G.res));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=-half+i*G.res,z=-half+j*G.res,d=Math.hypot(x-cx,z-cz);if(d>r1)continue;const t=d<r0?1:1-(d-r0)/(r1-r0),k=j*N1+i;G.H[k]=lerp(G.H[k],y,t*t*(3-2*t));}};
+  // candidatos: puntos altos del campo, de mas alto a mas bajo
+  const cand=[];for(let i=0;i<5000;i++){const x=(V()-.5)*S*.82,z=(V()-.5)*S*.82,h=alto(x,z);if(h>12)cand.push([h,x,z]);}cand.sort((a,b)=>b[0]-a[0]);
+  const NOMBRE_C=['Castillo de Peñaroja','Castillo del Moro','Atalaya Vieja'],NOMBRE_R=['Repetidor del Cerro','Antena Alta'];
+  // repetidor en lo mas alto, con su luz roja
+  for(const[h,x,z]of cand){if(!libreHito(x,z,12)||pend(x,z,8)>5)continue;allana(x,z,9,22,h);quitaArboles(x,z,14);hitos.push(['repetidor',x,h,z,V()*6.28]);lugares.push({n:NOMBRE_R[V()*2|0],x,z});break;}
+  // castillo en ruinas en un cerro
+  for(const[h,x,z]of cand){if(!libreHito(x,z,40)||pend(x,z,30)>16)continue;const y=alto(x,z)-1;allana(x,z,30,58,y);quitaArboles(x,z,40);hitos.push(['castillo',x,y,z,(V()*4|0)*Math.PI/2]);lugares.push({n:NOMBRE_C[V()*3|0],x,z});break;}
+  // parques eolicos en las crestas: filas de molinos
+  for(let n=0,c=0;c<cand.length&&n<(ocho?3:1);c++){const[,x0,z0]=cand[c];if(!libreHito(x0,z0,14)||lugares.some(l=>Math.hypot(l.x-x0,l.z-z0)<1500))continue;
+    const a=V()*Math.PI,dx=Math.cos(a),dz=Math.sin(a),fila=[];for(let k=-3;k<=3;k++){const x=x0+dx*k*120,z=z0+dz*k*120;if(alto(x,z)<10||enPueblo(x,z,1.5)||campoEn(x,z,8)||aVia(x,z)<14||casaCerca(x,z,30)||pend(x,z,5)>6)continue;fila.push([x,z]);}
+    if(fila.length<3)continue;const giro=V()*6.28;for(const[x,z]of fila){quitaArboles(x,z,9);hitos.push(['molino',x,alto(x,z),z,giro]);}lugares.push({n:'Parque eólico',x:x0,z:z0});n++;}
+  // cobertura en campo abierto: rocas, muretes de piedra seca y troncos caidos
+  const KA=ocho?44:40;for(let z=-half+KA;z<half-KA;z+=KA)for(let x=-half+KA;x<half-KA;x+=KA){if(V()>.5)continue;const X=x+(V()-.5)*KA*.8,Z=z+(V()-.5)*KA*.8,y=alto(X,Z);
+    if(y<3.2||enPueblo(X,Z,1.35)||campoEn(X,Z,6)||aVia(X,Z)<12||casaCerca(X,Z,18)||arbolCerca(X,Z,7)||hitos.some(h=>Math.hypot(h[1]-X,h[3]-Z)<60))continue;
+    const q=V(),inc=pend(X,Z,4);
+    if(q<.45||inc>2.5){const n=2+(V()*3|0);for(let i=0;i<n;i++){const u=X+(V()-.5)*5,w=Z+(V()-.5)*5;G.rocas.push([u,alto(u,w),w,lerp(1,2.4,V())*(i?.8:1)]);}}
+    else if(q<.75)abierto.push(['murete',X,y,Z,V()*Math.PI,4+(V()*5|0)]);
+    else abierto.push(['tronco',X,y,Z,V()*Math.PI,lerp(4.5,7.5,V())]);}
+  G.lugares=lugares;
+  return G.paisaje={campos,campoEn,vallas,postes,balas,coches,ruinas,arbustos,silos,depositos,carteles,mil,costa,pueblo,via,ciudad,cruces,hitos,abierto};
 }
 
 // choque de lo grande: coches, balas, muros, silos y depositos. Se llama en la pasada de cajas
@@ -193,10 +222,26 @@ export function chocaPaisaje(W,P){
     else if(t==='quiosco')caja(x,y,z,2.2,2.5,1.8,a);
     else if(t==='cabina')caja(x,y,z,1,2.3,1,a);
     else if(t==='plaza'){W.B(x,y-.3,z,5.6,.78,5.6,'piedra',{nv:1});W.B(x,y,z,.8,2.3,.8,'piedra',{nv:1});}}
+  // cobertura del campo y lugares altos
+  const G=W.gen;for(const[t,x,y,z,a,n]of P.abierto){const dx=Math.cos(a),dz=-Math.sin(a);
+    if(t==='murete'){for(let i=0;i<n;i++){if((i*7+n)%5===3)continue;const o=(i-(n-1)/2)*1.5,u=x+dx*o,w=z+dz*o;caja(u,G.alto(u,w)-.3,w,1.5,1.35,.75,a);}}
+    else caja(x,y-.1,z,n,.95,.95,a);}
+  for(const[t,x,y,z,a]of P.hitos){
+    if(t==='molino')W.B(x,y-.5,z,3,62,3,'metal',{nv:1});
+    else if(t==='repetidor'){W.B(x,y-.3,z,4.6,4,4.6,'metal',{nv:1});W.B(x,y,z,2.2,48,2.2,'metal',{nv:1});W.B(x+6,y-.2,z+1,4.2,3,3.4,'piedra',{nv:1});}
+    else if(t==='castillo')for(const[u,w,bw,bh,bd]of castillo(a))W.B(x+u,y-.5,z+w,bw,bh+.5,bd,'piedra',{nv:1});}
 }
 
 // ---------- dibujo ----------
 // Lote: junta cajas y cilindros girados en una sola malla por material, con uv en metros
+// castillo en ruinas: muralla de 40 m con cuatro torres, puerta y torre del homenaje. Bloques [x,z,ancho,alto,fondo] ya girados
+function castillo(a){const out=[],r=rng(Math.round(a*100)+77),giro=(u,w)=>{const c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));return[u*c-w*s,u*s+w*c];};
+  const pon=(u,w,bw,bh,bd)=>{const[x,z]=giro(u,w),rot=Math.abs(Math.round(Math.sin(a)))===1;out.push([x,z,rot?bd:bw,bh,rot?bw:bd]);};
+  for(const[u,w]of[[-20,-20],[20,-20],[-20,20],[20,20]])pon(u,w,6.5,r()<.25?7:12+r()*2,6.5);// torres (alguna derruida)
+  for(let s=0;s<4;s++)for(let k=0;k<8;k++){const o=-14+k*4,ruina=r(),h=ruina<.18?0:ruina<.4?2+r()*2:6.5;if(!h)continue;if(s===0&&(k===3||k===4))continue;// puerta al sur
+    if(s===0)pon(o,-20,4,h,1.6);else if(s===1)pon(o,20,4,h,1.6);else if(s===2)pon(-20,o,1.6,h,4);else pon(20,o,1.6,h,4);}
+  pon(5,6,10,15,10);pon(-6,-4,7,2.2,1.2);pon(-9,8,1.2,1.6,6);// homenaje y restos
+  return out;}
 const M4=new THREE.Matrix4(),N3=new THREE.Matrix3(),V3=new THREE.Vector3(),S3=new THREE.Vector3(),Q=new THREE.Quaternion();
 class Lote{
   constructor(){this.m=new Map();}
@@ -326,6 +371,25 @@ function pieza(L,tipo,q,r){
   // ---- carreteras ----
   if(tipo==='quita'){const[,,,a,l]=q,c=[.72,.74,.76],dx=Math.cos(a),dz=-Math.sin(a);L.caja('metal',x,y+.45,z,l+.1,.32,.06,a,c);for(let t=-l/2;t<l/2;t+=4)L.caja('metal',x+dx*t,y-.3,z+dz*t,.1,1,.1,a,[.5,.5,.5]);return;}
   if(tipo==='hito'){L.caja('liso',x,y,z,.22,1,.14,q[3],[.95,.95,.92]);L.caja('liso',x,y+.82,z,.23,.16,.15,q[3],[.75,.12,.1]);return;}
+  if(tipo==='murete'){const a=q[3],n=q[4],dx=Math.cos(a),dz=-Math.sin(a);for(let i=0;i<n;i++){if((i*7+n)%5===3)continue;const o=(i-(n-1)/2)*1.5,u=x+dx*o,w=z+dz*o,h=.85+r()*.4,col=rgb('#7f786d',.8+r()*.3);
+      L.caja('liso',u,y-.35,w,1.52,h+.35,.72+r()*.1,a+(r()-.5)*.06,col);if(r()<.6)L.caja('liso',u+(r()-.5)*.6,y+h-.05,w+(r()-.5)*.2,.5+r()*.4,.22,.5,a+r(),rgb('#a39a8b',.85+r()*.2),{tile:1});}
+    if(r()<.5){const o=((n+1)/2)*1.5,u=x+dx*o,w=z+dz*o;L.caja('piedra',u,y-.2,w,.9,.4,.7,a+.5,rgb('#8c8274'));}return;}
+  if(tipo==='tronco'){const a=q[3],n=q[4],col=rgb('#6a5440',.8+r()*.3);L.cil('madera',x,y+.4,z,.45,n,a,col,{rz:Math.PI/2,lados:8});
+    for(const s of[-1,1])L.cil('madera',x+Math.cos(a)*n/2*s,y+.4,z-Math.sin(a)*n/2*s,.42,.04,a,rgb('#b39a72'),{rz:Math.PI/2,lados:8});
+    const dx=Math.cos(a),dz=-Math.sin(a);L.cil('madera',x+dx*n*.2-dz*.5,y+.55,z+dz*n*.2+dx*.5,.12,1.4,a+1.1,col,{rz:Math.PI/2.6,lados:6});return;}
+  if(tipo==='castillo'){const a=q[3],piedra=()=>rgb('#d8d2c6',.85+r()*.25);
+    for(const[u,w,bw,bh,bd]of castillo(a)){L.caja('piedra',x+u,y-.6,z+w,bw,bh+.6,bd,0,piedra(),{tile:3});
+      if(bh>=6&&(bw<2||bd<2)){const largo=Math.max(bw,bd),ex=bw>bd;for(let k=0;k<2;k++){const o=(k-.5)*largo*.5;L.caja('piedra',x+u+(ex?o:0),y+bh,z+w+(ex?0:o),ex?.9:bw,.9,ex?bd:.9,0,piedra(),{tile:1});}}
+      else if(bh>=10)for(let k=0;k<4;k++){const ang=k*Math.PI/2,o=bw*.38;L.caja('piedra',x+u+Math.cos(ang)*o,y+bh,z+w+Math.sin(ang)*o,1.1,1,1.1,0,piedra(),{tile:1});}}
+    for(let k=0;k<14;k++){const u=(r()-.5)*44,w=(r()-.5)*44,s=.4+r()*.9;L.caja('piedra',x+u,y-.2,z+w,s*1.4,s,s,r()*3,piedra(),{tile:1});}return;}
+  if(tipo==='molino'){const a=q[3],b=rgb('#e9e8e4');for(let i=0;i<5;i++)L.cil('metal',x,y+i*12+6,z,lerp(1.7,1.05,i/5),12.2,0,b,{tile:6});
+    L.caja('metal',x-Math.sin(a)*.8,y+60.3,z-Math.cos(a)*.8,2.4,2.6,6.4,a,b);L.cil('metal',x,y,z,2.6,.6,0,rgb('#a8a49a'));return;}
+  if(tipo==='repetidor'){const a=q[3],rojo=rgb('#b8322a'),bl=rgb('#e8e4dc'),gris=rgb('#7d7f80');
+    for(let i=0;i<8;i++){const w=lerp(2.2,.55,i/8),w2=lerp(2.2,.55,(i+1)/8),c=i%2?rojo:bl,h=6;for(const[u,v]of[[1,1],[1,-1],[-1,1],[-1,-1]])L.caja('metal',x+u*(w+w2)/2,y+i*h,z+v*(w+w2)/2,.16,h,.16,0,c);
+      for(const[u,v,rot]of[[0,1,0],[0,-1,0],[1,0,Math.PI/2],[-1,0,Math.PI/2]]){L.caja('metal',x+u*w2,y+i*h+h-.1,z+v*w2,w2*2,.12,.12,rot,c);L.caja('metal',x+u*(w+w2)/2,y+i*h+h/2,z+v*(w+w2)/2,Math.hypot(w+w2,h)*.98,.08,.08,rot,c,{rz:Math.atan2(h,w+w2)*(u+v>0?1:-1)});}}
+    L.cil('metal',x,y+48,z,.12,5,0,gris);for(const k of[0,1,2])L.cil('metal',x+Math.cos(k*2.1)*.6,y+40-k*5,z+Math.sin(k*2.1)*.6,.55,.25,0,gris,{rx:Math.PI/2});
+    L.caja('piedra',x+6,y-.2,z+1,4.2,3,3.4,0,rgb('#b9b1a2'));L.caja('metal',x+6,y+2.8,z+1,4.6,.25,3.8,0,gris);L.caja('metal',x+4,y-.3,z-2.5,.2,.2,.2,0,gris);
+    for(let k=0;k<12;k++){const ang=k/12*6.28,rr=9;L.caja('metal',x+Math.cos(ang)*rr,y-.2,z+Math.sin(ang)*rr,.08,2,.08,0,gris);}return;}
   if(tipo==='cartel'){const a=q[3],ca=Math.cos(a),sa=Math.sin(a);for(const s of[-1,1])L.caja('metal',x+ca*s*.9,y,z-sa*s*.9,.08,2.2,.08,a,[.4,.4,.4]);L.caja('liso',x,y+1.6,z,2.2,.7,.06,a,[.9,.9,.86]);L.caja('liso',x,y+1.57,z,2.3,.76,.04,a,[.1,.25,.55]);return;}
 }
 const ARO=new THREE.TorusGeometry(1,.06,4,10).toNonIndexed(),BOLA=new THREE.IcosahedronGeometry(1,0).toNonIndexed(),CUPULA=new THREE.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI/2).toNonIndexed();
@@ -354,6 +418,8 @@ export function montaPaisaje(w){
   for(const q of P.depositos)pieza(de(q[0],q[2]).lejos,'deposito',q,R);
   for(const g of[P.mil,P.pueblo,P.via,P.ciudad])for(const q of g)pieza(de(q[1],q[3]).L,q[0],q.slice(1),R);
   for(const q of P.costa)pieza(q[0]==='faro'?de(q[1],q[3]).lejos:de(q[1],q[3]).L,q[0],q.slice(1),R);
+  for(const q of P.abierto)pieza(de(q[1],q[3]).L,q[0],q.slice(1),R);
+  for(const q of P.hitos)pieza(de(q[1],q[3]).lejos,q[0],q.slice(1),R);
   const liso=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88});liso.onBeforeCompile=s=>sombraPersonajes(s);
   // chapa galvanizada para silos, depositos y coches: el metal de los edificios sale casi negro a la luz del dia
   const ch=pbr('chapa'),metal=new THREE.MeshStandardMaterial({vertexColors:true,map:ch.map,normalMap:ch.normalMap,roughness:.62,metalness:.18});metal.onBeforeCompile=s=>sombraPersonajes(s);
@@ -361,8 +427,13 @@ export function montaPaisaje(w){
   const mats=k=>k==='liso'?liso:k==='metal'?metal:k==='luz'?luz:w.mat(k);
   const lista=[];for(const t of trozos.values()){t.cerca=new THREE.Group();t.alto=new THREE.Group();for(const m of t.L.mallas(mats))t.cerca.add(m);for(const m of t.lejos.mallas(mats))t.alto.add(m);t.L=t.lejos=null;
     w.scene.add(t.cerca,t.alto);t.cerca.visible=t.alto.visible=false;lista.push(t);}
+  // aspas de los molinos (giran) y luz roja del repetidor (parpadea)
+  const vivos=[],AS=new Lote(),blanco=rgb('#ecebe7');for(let k=0;k<3;k++){const ang=k*Math.PI*2/3;AS.geo(CAJA,'liso',Math.sin(ang)*13.5,Math.cos(ang)*13.5,0,1.1,27,.35,E.set(0,0,-ang,'YXZ'),blanco);}
+  AS.cil('liso',0,0,.6,.9,1.6,0,blanco,{rx:Math.PI/2});const rotor=AS.mallas(mats)[0].geometry;
+  for(const[t,x,y,z,a]of P.hitos){if(t==='molino'){const g=new THREE.Group();g.position.set(x+Math.sin(a)*2.8,y+61.6,z+Math.cos(a)*2.8);g.rotation.y=a;const m=new THREE.Mesh(rotor,liso);m.castShadow=true;g.add(m);w.scene.add(g);vivos.push({m,x,z,v:.55+R()*.25,f:R()*6});}
+    if(t==='repetidor'){const m=new THREE.Mesh(new THREE.SphereGeometry(.55,8,6),new THREE.MeshBasicMaterial({color:new THREE.Color(4,.25,.2),toneMapped:false}));m.position.set(x,y+50.6,z);w.scene.add(m);vivos.push({luz:m,x,z});}}
   // segun la distancia al jugador: lo pequeño hasta 900 m, silos y depositos hasta 3 km
-  return cam=>{for(const t of lista){const d=Math.hypot(t.x-cam.x,t.z-cam.z)-T*.7;t.cerca.visible=d<900;t.alto.visible=d<3000;}};
+  return cam=>{const t=performance.now()/1000;for(const v of vivos){const d=Math.hypot(v.x-cam.x,v.z-cam.z);if(v.luz){v.luz.visible=d<4000&&t%1.6<.8;continue;}v.m.visible=d<3200;if(v.m.visible)v.m.rotation.z=-(t*v.v+v.f);}for(const t of lista){const d=Math.hypot(t.x-cam.x,t.z-cam.z)-T*.7;t.cerca.visible=d<900;t.alto.visible=d<3000;}};
 }
 
 // ---------- campos en el terreno ----------
