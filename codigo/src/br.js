@@ -22,6 +22,8 @@ import {Zona} from './zona.js';
 import {Bots} from './brbots.js';
 import {BRH} from './brhud.js';
 import {Red} from './brred.js';
+import {ruido,OIDO} from './brritmo.js';
+import {TORRE,sitiosTorres,torreModelo,cajasTorre,pintaTorre,rayo,pasaRayo,junto,activa,apagadas} from './brtorres.js';
 import {Puertas,atraviesa} from './aberturas.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V(0,1,0),CERO=V();
 export const TOTAL=100;
@@ -72,7 +74,7 @@ export const BR={
     g.equip(true);g.setThird(false);g.ui.newMatch(g);BRH.start(g);if(g.net)Red.start(g);
     // la luz del sol: su sombra sigue al jugador
     w.scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)br.sol=o;});if(br.sol){const c=br.sol.shadow.camera;c.left=c.bottom=-95;c.right=c.top=95;c.near=1;c.far=600;c.updateProjectionMatrix();}
-    br.zona=new Zona(g);sfx.beep(true);
+    br.zona=new Zona(g);sfx.beep(true);br.ruidos=[];this.torres(g);
     Puertas.limpia();if(g.net)Puertas.avisa=d=>Red.puerta(g,d);
   },
   // ruta del avion: una linea que cruza la isla
@@ -92,7 +94,7 @@ export const BR={
       if(a.t>=a.dur){for(const e of g.ents)if(e.fase==='avion'&&!e.rem&&!e.aj)this.salta(g,e);if(a.t>a.dur+25){a.m.removeFromParent();a.son?.stop();a.m=null;}}}
     if(live&&br.zona)br.zona.update(dt);
     for(const v of br.veh){v.aviso(g,dt);if(v.remoto>g.t){v.animaRuedas(dt);continue;}if(v.conductor||v.frenando||Math.abs(v.v)>.05||v.vy||v.ard>0)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
-    if(live){this.fuegos(g,dt);Bots.paso(g,dt);}
+    if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);
     // Antes del desangrado para proteger incluso el último instante de vida.
     const objetivo=live&&p.alive&&!p.cae&&!p.veh&&!p.fase&&!br.libre&&g.keys.KeyF?this.compaCaido(g,p):null;
     iniciarAyuda(br,p,objetivo,dt);
@@ -110,6 +112,49 @@ export const BR={
     g.w.lento=br.t<1;g.w.actualiza(g.cam.position);this.sol(g,dt);
     if(g.net)Red.update(g,dt);
     BRH.update(g,dt);},
+  // ---------- ruidos: los disparos sin silenciador se oyen de lejos y atraen a los bots (brritmo.js) ----------
+  oyeTiros(g){const br=g.br;for(const e of g.ents){if(!e.alive||e.fase||e.st?.sup)continue;const l=e.loud??-9;if(g.t-l<.4&&l>(e.ruidoT??-9)){e.ruidoT=l+1.5;ruido(br.ruidos,e.pos.x,e.pos.z,g.t,e.brb&&e.lejos?OIDO.pelea:OIDO.tiro,e.team);}}},
+  // ---------- torres de radio: la segunda oportunidad (brtorres.js) ----------
+  torres(g){const br=g.br,r=dado(br.sem+31);br.rayos=[];br.torreT=0;br.torreQ=null;
+    br.torres=sitiosTorres(br.G,r,br.km===4?5:8,br.km===4?900:1500).map(t=>{t.m=torreModelo(t);g.w.scene.add(t.m);t.cajas=cajasTorre(t);for(const b of t.cajas)g.w.pon(b);return t;});},
+  torreCerca(g,e){for(const t of g.br.torres||[])if(junto(t,e.pos))return t;return null;},
+  pasoTorres(g,dt,live){const br=g.br,p=g.p,z=br.zona;
+    if(apagadas(z)&&!br.torresOff){br.torresOff=true;if(br.torres.some(t=>!t.usada)||p.regreso)g.ui.toast(p.regreso?'Las torres de radio se han apagado · pierdes el regreso':'Las torres de radio se han apagado');p.regreso=false;}
+    for(const t of br.torres)pintaTorre(t,activa(t,z),g.t);
+    for(let i=br.rayos.length;i--;)if(!pasaRayo(br.rayos[i],br.rayos[i].torre,dt))br.rayos.splice(i,1);
+    // activar: mantener F junto a la consola
+    const t=live&&p.alive&&!p.cae&&!p.veh&&!p.fase&&!br.libre&&g.keys.KeyF?this.torreCerca(g,p):null;
+    if(t&&activa(t,z)){if(br.torreQ!==t){if(br.torreQ)br.torreQ.cargando=false;br.torreQ=t;br.torreT=0;br.torrePit=0;}br.torreT+=dt;t.cargando=true;p.cura=null;
+      if((br.torrePit-=dt)<=0){br.torrePit=.5;sfx.beep(br.torreT>TORRE.activar*.66);}
+      if(br.torreT>=TORRE.activar){br.torreQ=null;br.torreT=0;this.activaTorre(g,t,p);}}
+    else if(br.torreQ){br.torreQ.cargando=false;br.torreQ=null;br.torreT=0;}
+    // quien tenia un regreso guardado vuelve cerca del centro de la zona
+    for(const e of g.ents){if(!e.vuelve)continue;if(e.alive){e.vuelve=0;continue;}if(!live||br.t<e.vuelve)continue;
+      // el otro jugador vuelve en su ordenador; si no llega a volver, deja de contar
+      if(e.player||e.brb&&!e.aj){const m=z.meta(),a=Math.random()*6.283,d=Math.sqrt(Math.random())*m.r*.5;this.regresa(g,e,m.x+Math.cos(a)*d,m.z+Math.sin(a)*d);}else{e.vuelve=0;this.recuenta(g);}}},
+  // la torre lanza el rayo: vuelven los caidos de la escuadra; si no hay, quien la activa se guarda un regreso
+  activaTorre(g,t,quien,remoto){const br=g.br,p=g.p;if(t.usada)return;t.usada=true;t.cargando=false;
+    const R=rayo(g.w.scene,t);R.torre=t;br.rayos.push(R);v0.set(t.x,t.y+30,t.z);sfx.boom(v0);sfx.arc(v0);
+    ruido(br.ruidos,t.x,t.z,g.t,OIDO.torre,quien?.team??-1);
+    const team=quien?.team;let vuelven=0;
+    for(const e of br.equipos[team]?.m||[]){if(e.alive)continue;vuelven++;if(e.player||e.brb&&!e.aj){const a=Math.random()*6.283;this.regresa(g,e,t.x+Math.cos(a)*rand(8,22),t.z+Math.sin(a)*rand(8,22));}}
+    if(quien===p){if(vuelven)g.ui.toast(vuelven>1?'¡Señal enviada! Tu escuadra vuelve en paracaídas':'¡Señal enviada! Tu compañero vuelve en paracaídas');else{p.regreso=true;g.ui.toast('Regreso listo · si te eliminan, vuelves en paracaídas');}sfx.charge();}
+    else if(team===p.team&&p.alive)g.ui.toast(quien.name+' ha activado una torre de radio');
+    else if(team!==p.team&&Math.hypot(t.x-p.pos.x,t.z-p.pos.z)<1800)g.ui.toast('Alguien ha activado una torre de radio');
+    if(g.net&&!remoto)Red.torre(g,t.i,quien);},
+  // vuelve a la partida cayendo del cielo, con una pistola y unas vendas
+  regresa(g,e,x,z){const br=g.br,p=g.p,inv=invNuevo();inv.pistola=armaNueva('p19',17);mete(inv,'9mm',34);mete(inv,'venda',3);
+    if(e.player){p.inv=inv;g.spawn(p,true);Object.assign(p,{slot:6,caido:0,brVel:1,principal:0,secundaria:1,especial:null,especial2:null,nades:0,tac:{humo:0,ciega:0},cohetes:0,rol:'libre',paraca:null,killer:null,dt:0});
+      br.fuera=false;br.puesto=0;br.tVivo=null;br.mira=null;BRH.vuelve(g);g.ui.toast('¡Vuelves a la partida! Pulsa F para abrir el paracaídas');sfx.charge();}
+    Object.assign(e,{inv,alive:true,fuera:false,vuelve:0,cae:0,caido:0,hp:100,max:100,cura:null,derriba:null,salva:null,prot:0,veh:null,asi:-1,dmgBy:new Map(),fase:'caida',caidaT:0,dir:{x:0,z:0}});
+    e.pos.set(x,Math.max(g.w.h(x,z),AGUA)+TORRE.alto,z);e.vel.set(0,-10,0);
+    if(e.ch){e.ch.root.visible=true;e.ch.root.rotation.order='YXZ';}
+    if(e.brb){Object.assign(e,{dest:{x,z},sigue:null,meta:null,acude:null,target:null,see:false,manoI:null,lejos:true,ruta:null,item:null});Bots.arma(g,e);}
+    if(e.player){g.ammo();g.equip(true);this.sincroniza(g);}
+    const q=br.equipos[e.team];if(q)q.fuera=false;this.recuenta(g);},
+  // repeticion final: se graba cuando quedan dos escuadras y cuenta solo la ultima baja de verdad
+  grabar(g){return g.br.vivosEq<=2&&!g.br.fin;},
+  repite(g,e,by,s){if(g.br.vivosEq>2||!by||by===e||['Sin equipo','Desangrado','Zona','Caída'].includes(s?.name))return false;g.killcam.last=null;return true;},
   sol(g,dt){const s=g.br.sol;if(!s)return;const c=g.cam.position,d=g.w.sunDir;const q=g.br.solP||(g.br.solP=V(1e9,0,0));if(q.distanceTo(c)>22||(g.br.solT=(g.br.solT||0)+dt)>1.2){g.br.solT=0;q.copy(c);s.target.position.set(Math.round(c.x/4)*4,Math.round(c.y),Math.round(c.z/4)*4);s.position.copy(s.target.position).addScaledVector(d,300);s.target.updateMatrixWorld();s.updateMatrixWorld();g.R.shadowMap.needsUpdate=true;}},
   // ---------- salto, caida libre y paracaidas (sirve para todos) ----------
   salta(g,e){if(e.fase!=='avion')return;const a=g.br.avion;e.fase='caida';e.alive=true;e.pos.copy(a.pos).addScaledVector(a.dir,-12).add(v0.set(rand(-2,2),-4,rand(-2,2)));e.vel.copy(a.dir).multiplyScalar(VEL_AVION*.35);e.vel.y=-8;e.caidaT=0;if(!e.dir)e.dir={x:0,z:0};
@@ -246,14 +291,17 @@ export const BR={
   levanta(g,e,quien,remoto){e.cae=0;e.caido=0;e.hp=12;e.max=100;e.salva=null;e.ayudaLejana=false;e.reviveT=0;e.prot=1;e.derriba=null;if(e.player){g.equip();g.ui.toast('Te han levantado');}if(quien?.player)g.ui.toast('Has levantado a '+e.name);sfx.charge();if(g.net&&!remoto)Red.levanta(g,e);},
   // ---------- muerte: caja con todo y fuera de la partida ----------
   muere(g,e,by){const br=g.br;e.fuera=true;e.resp=Infinity;e.cae=0;e.caido=0;e.cura=null;if(e.veh)this.desmonta(g,e);if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}
+    // con un regreso guardado (torre de radio) vuelve en unos segundos
+    if((e.player||e.rem)&&e.regreso&&!apagadas(br.zona)){e.regreso=false;e.vuelve=br.t+(e.player?5:30);}
     br.muertos++;
     if(!e.rem&&!e.aj)this.cajaMuerte(g,e);
     // si cae el ultimo en pie de un equipo, los derribados mueren
-    const eq=br.equipos[e.team];if(eq&&!eq.fuera&&!eq.m.some(x=>x.alive&&!x.cae)){for(const x of eq.m)if(x.alive&&x.cae&&!x.rem&&!x.aj){x.cae=0;g.kill(x,x.derriba||by||x,false,x.pos.clone(),{name:'Sin equipo'});}}
+    const eq=br.equipos[e.team];if(eq&&!eq.fuera&&!eq.m.some(x=>x.alive&&!x.cae||x.vuelve)){for(const x of eq.m)if(x.alive&&x.cae&&!x.rem&&!x.aj){x.cae=0;g.kill(x,x.derriba||by||x,false,x.pos.clone(),{name:'Sin equipo'});}}
     this.recuenta(g);
-    if(e.player){br.fuera=true;br.tVivo=br.t;br.puesto=br.puesto||this.puestoDe(g,e.team);BRH.muerto(g,by);}
+    if(e.player&&e.vuelve)BRH.regreso(g,by);
+    else if(e.player){br.fuera=true;br.tVivo=br.t;br.puesto=br.puesto||this.puestoDe(g,e.team);BRH.muerto(g,by);}
   },
-  recuenta(g){const br=g.br;let vivos=0;for(const q of br.equipos){if(!q.m.length)continue;const v=q.m.some(x=>x.alive);if(!v&&!q.fuera){q.fuera=true;q.puesto=br.equipos.filter(o=>o.m.length&&!o.fuera).length+1;}if(v)vivos++;}br.vivosEq=vivos;
+  recuenta(g){const br=g.br;let vivos=0;for(const q of br.equipos){if(!q.m.length)continue;const v=q.m.some(x=>x.alive||x.vuelve);if(!v&&!q.fuera){q.fuera=true;q.puesto=br.equipos.filter(o=>o.m.length&&!o.fuera).length+1;}if(v)vivos++;}br.vivosEq=vivos;
     const gente=br.equipos.some(q=>!q.fuera&&q.m.some(x=>(x.player||x.rem)));
     if((vivos<=1||!gente)&&!br.fin&&g.state==='play'&&(!g.net||net.host))this.fin(g);},
   puestoDe(g,t){const q=g.br.equipos[t];return q?.puesto||g.br.equipos.filter(o=>o.m.length&&!o.fuera).length;},
@@ -270,7 +318,8 @@ export const BR={
     br.ganador=gana;br.puesto=win?1:br.puesto||this.puestoDe(g,p.team);
     if(g.net&&net.host)Red.fin(g,gana?gana.id:-1);br.tVivo=br.tVivo??br.t;
     g.state='end';const bonus=Math.round(win?2500:Math.max(150,1600-br.puesto*60));S.gold+=bonus;p.gold+=bonus;if(win)S.st.win++;S.st.g++;save();
-    sfx.horn(win);g.slow=.4;BRH.fin(g,{win,bonus});},
+    // la ultima baja se repite a camara lenta antes del resumen
+    const cierra=()=>{sfx.horn(win);BRH.fin(g,{win,bonus});};if(!g.killcam.final(g,cierra)){g.slow=.4;cierra();}},
   // ---------- inventario del jugador (desde las teclas y la pantalla de inventario) ----------
   armaEn(g,i){const v=g.p.inv;return i===0||i===1?v.armas[i]:i===6?v.pistola:null;},
   en(g,i){const a=this.armaEn(g,i);return a?a.id:'cuchillo';},
@@ -374,6 +423,7 @@ export const BR={
       if(p.veh){this.desmonta(g,p);return true;}
       if(p.cae)return true;
       if(this.compaCaido(g,p))return true; // se mantiene pulsada
+      const torre=this.torreCerca(g,p);if(torre&&activa(torre,br.zona))return true; // tambien
       const caja=this.cajaCerca(g);
       if(caja){this.saquea(g,caja);return true;}
       const o=this.mirado(g),v=this.vehiculoCerca(g,p),pu=Puertas.mirada(g);
@@ -411,11 +461,11 @@ export const BR={
       if((f.tick-=dt)<=0){f.tick=.5;for(const e of g.ents)if(e.alive&&!e.fase&&Math.hypot(e.pos.x-f.p.x,e.pos.z-f.p.z)<3.2&&Math.abs(e.pos.y-f.p.y)<2)g.damage(e,6,f.by,false,f.p.clone(),{name:'Fuego'});}
       if(f.t<=0)br.fuegos.splice(i,1);}},
   // explosiones que tocan vehiculos
-  explosion(g,p,s){for(const v of g.br.veh){const d=v.pos.distanceTo(p);const R=s.rad||6.2;if(d<R)v.dano(g,(s.dmg||150)*(1-d/R)*2.2,null);}},
+  explosion(g,p,s){ruido(g.br.ruidos,p.x,p.z,g.t,OIDO.explosion,-1);for(const v of g.br.veh){const d=v.pos.distanceTo(p);const R=s.rad||6.2;if(d<R)v.dano(g,(s.dmg||150)*(1-d/R)*2.2,null);}},
   // disparos a un coche: cada uno cuenta los suyos y se lo dice al otro
   tiroCoche(g,v,s,by,p){if(!by||by.rem||by.aj)return;const q=(s.dmg||20)*(s.pel?s.pel*.6:1);v.dano(g,q,by);g.fx.spark.add(p.x,p.y,p.z,0,1.5,0,3,1.6,.5,1,.12,.2);sfx.impact?.(p,'metal');if(g.net)Red.danoCoche(g,v,q);},
   // al salir de la partida: sonidos, modelos y pantalla
-  limpia(g){const br=g.br;if(!br)return;br.avion?.son?.stop();br.avion?.m?.removeFromParent();br.viento?.stop();for(const v of br.veh){v.so?.stop();v.so=null;}br.zona?.quita();br.suelo.limpia();for(const c of br.cajas)c.m.removeFromParent();
+  limpia(g){const br=g.br;if(!br)return;br.avion?.son?.stop();br.avion?.m?.removeFromParent();br.viento?.stop();for(const v of br.veh){v.so?.stop();v.so=null;}br.zona?.quita();br.suelo.limpia();for(const c of br.cajas)c.m.removeFromParent();for(const t of br.torres||[]){t.m.removeFromParent();for(const b of t.cajas)g.w.quita(b);}for(const R of br.rayos||[])for(const m of[R.nucleo,R.halo,R.chispas])m.removeFromParent();
     for(const e of g.ents){if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.veh=null;e.cae=0;e.fase=null;e.caido=0;if(e.ch)e.ch.root.rotation.x=0;}
     for(const f of br.fuegosV||[])f.m.removeFromParent();BRH.limpia();Puertas.limpia();g.p.brVel=1;g.p.inv=null;g.brCaja=null;g.br=null;},
   // ---------- espectador ----------

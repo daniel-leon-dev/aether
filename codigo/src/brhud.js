@@ -10,6 +10,7 @@ import {net} from './duelo.js';
 import {sfx} from './audio.js';
 import {plano} from './isla.js';
 import {BR,REANIMA} from './br.js';
+import {TORRE,activa} from './brtorres.js';
 import {OBJ,MUN,CALIBRE,ACC,PROT,admite,hay,peso,capacidad,nombreArma,tipoMunicion,nombreObjeto,textoObjeto,accNombre} from './botin.js';
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0');};
@@ -75,9 +76,9 @@ export const BRH={
     // escuadra
     const q=br.equipos[p.team];if(q&&q.m.length>1){set('esc',q.m.map(e=>e.name+(e.alive?Math.ceil(e.hp)+(e.cae?'c':''):'x')+(e.veh?'v':'')).join('|'),()=>{$('#brq').innerHTML=q.m.map((e,i)=>`<div class="${e===p?'yo ':''}${!e.alive?'muerto':e.cae?'cae':''}"><span>${i+1}</span><b>${esc(e.name)}</b><div class="bar"><i style="transform:scaleX(${e.alive?e.hp/100:0})"></i></div></div>`).join('');});}
     // protecciones e impulso
-    const inv=p.inv;set('prot',[inv.casco?.lv,inv.casco?Math.ceil(inv.casco.dur):0,inv.chaleco?.lv,inv.chaleco?Math.ceil(inv.chaleco.dur):0,inv.mochila,Math.ceil(inv.imp)].join(),()=>{
+    const inv=p.inv;set('prot',[p.regreso?1:0,inv.casco?.lv,inv.casco?Math.ceil(inv.casco.dur):0,inv.chaleco?.lv,inv.chaleco?Math.ceil(inv.chaleco.dur):0,inv.mochila,Math.ceil(inv.imp)].join(),()=>{
       const k=(n,o,t)=>o?`<span title="${n}"><b>${n} ${o.lv}</b><i style="--q:${o.dur/PROT[t][o.lv-1][1]}"></i></span>`:'';
-      $('#brp').innerHTML=k('Casco',inv.casco,'casco')+k('Chaleco',inv.chaleco,'chaleco')+(inv.mochila?`<span><b>Mochila ${inv.mochila}</b></span>`:'')+(inv.imp>0?`<span class="imp"><b>Impulso</b><i style="--q:${inv.imp/100}"></i></span>`:'');});
+      $('#brp').innerHTML=k('Casco',inv.casco,'casco')+k('Chaleco',inv.chaleco,'chaleco')+(inv.mochila?`<span><b>Mochila ${inv.mochila}</b></span>`:'')+(inv.imp>0?`<span class="imp"><b>Impulso</b><i style="--q:${inv.imp/100}"></i></span>`:'')+(p.regreso?'<span class="regreso" title="Si te eliminan, vuelves en paracaídas"><b>Regreso listo</b></span>':'');});
     // avion y altura
     let alt='';if(p.fase==='avion')alt=`<b>${aBordo(g)} a bordo</b>${br.aviso||'Pulsa F para saltar'} · ${mmss(Math.max(0,br.avion.dur-br.avion.t))}`;else if(p.fase==='caida'||p.fase==='para'){const h=p.pos.y-g.w.suelo(p.pos.x,p.pos.y,p.pos.z);alt=`<b>${Math.round(h)} m</b>${Math.round(-p.vel.y*3.6)} km/h${p.fase==='caida'?' · W: picar · mira abajo para caer más rápido':''}`;}else if(p.veh){alt=`<b>${Math.round(Math.abs(p.veh.v)*3.6)} km/h</b>${p.veh.T.n}${p.veh.v<-.1?" · R":p.veh.frenando?" · FRENO":p.veh.in.turbo&&p.veh.in.th>0&&p.veh.gas>0?" · TURBO":""} · vida ${Math.ceil(p.veh.hp/p.veh.T.hp*100)} % · gasolina ${Math.ceil(p.veh.gas)} %`;}
     if(p.veh?.ard>0)alt=`<b style="color:#ff714d">⚠ Explosión en ${Math.ceil(p.veh.ard)} s</b><kbd>F</kbd> Sal y aléjate`;
@@ -97,13 +98,14 @@ export const BRH={
     if(p.veh)return '<kbd>F</kbd>Bajar';
     if(p.cae)return'Derribado · arrástrate hacia tu escuadra';
     const c=BR.compaCaido(g,p);if(c)return`Mantén <kbd>F</kbd> para levantar a ${esc(c.name)}`;
+    const t=BR.torreCerca(g,p);if(t)return activa(t,br.zona)?(br.torreQ?'':'Mantén <kbd>F</kbd> para activar la torre de radio'):t.usada?'Torre de radio ya usada':'Las torres de radio están apagadas';
     const caja=BR.cajaCerca(g);
     if(caja)return `<kbd>F</kbd>Mejorar equipo · <kbd>Tab</kbd> Revisar`;
     const o=BR.mirado(g),v=BR.vehiculoCerca(g,p),pu=Puertas.mirada(g);
     if(pu&&!v&&(!o||pu.dm<Math.hypot(o.x-p.pos.x,o.z-p.pos.z)))return`<kbd>F</kbd>${pu.ab?'Cerrar':'Abrir'} la puerta`;
     if(v&&(!o||Math.hypot(o.x-p.pos.x,o.z-p.pos.z)>1.4))return`<kbd>F</kbd>Subir · ${v.T.n}`;
     if(o)return`<kbd>F</kbd>${esc(textoObjeto(o))}`;if(v)return`<kbd>F</kbd>Subir · ${v.T.n}`;return'';},
-  progreso(g){const p=g.p,br=g.br;if(p.cura){const o=OBJ[p.cura.k];return[`${o.n} · ${Math.max(0,p.cura.dur-p.cura.t).toFixed(1).replace('.',',')} s`,clamp(p.cura.t/p.cura.dur,0,1)];}
+  progreso(g){const p=g.p,br=g.br;if(br.torreQ)return[`Activando la torre de radio · ${Math.max(0,TORRE.activar-br.torreT).toFixed(1).replace('.',',')} s`,clamp(br.torreT/TORRE.activar,0,1)];if(p.cura){const o=OBJ[p.cura.k];return[`${o.n} · ${Math.max(0,p.cura.dur-p.cura.t).toFixed(1).replace('.',',')} s`,clamp(p.cura.t/p.cura.dur,0,1)];}
     if(br.reanima>0)return['Levantando',br.reanima/REANIMA];if(p.cae)return[p.salva?'Te están reanimando':'Te desangras',clamp(p.hp/100,0,1)];return null;},
   etiquetas(g){const p=g.p,br=g.br,W=innerWidth,H=innerHeight;let T=this.tg;if(!T){T=this.tg=new Map();}
     for(const e of br.equipos[p.team]?.m||[]){if(e===p)continue;let b=T.get(e);if(!b){b=document.createElement('b');b.className='brtag';b.textContent=e.name;$('#br').append(b);T.set(e,b);}
@@ -130,6 +132,9 @@ export const BRH={
       x.beginPath();x.arc(a,b,78*s,0,Math.PI*2);x.fill();x.stroke();
       x.textAlign='center';x.fillStyle='#ffce79';x.font='bold 17px sans-serif';x.fillText('★',a,b+9);x.restore();
     }
+    // torres de radio: azules si aun sirven
+    for(const t of br.torres||[]){const[a,b]=P(t.x,t.z),on=activa(t,z),r=lw>1.5?9:6;x.save();x.translate(a,b);x.strokeStyle=on?'#67dfff':'#7d8794';x.fillStyle=on?'#0b2a3add':'#1b2028cc';x.lineWidth=1.5;
+      x.beginPath();x.arc(0,0,r,0,7);x.fill();x.stroke();x.beginPath();x.moveTo(-r*.42,r*.55);x.lineTo(0,-r*.55);x.lineTo(r*.42,r*.55);x.moveTo(-r*.24,r*.05);x.lineTo(r*.24,r*.05);x.stroke();x.restore();}
     if(z&&z.modo!=='antes'){const[a,b]=P(z.c.x,z.c.z);x.strokeStyle='#4f8dff';x.lineWidth=lw*1.6;x.beginPath();x.arc(a,b,z.c.r*s,0,7);x.stroke();
       // fuera de la zona, en azul
       x.save();x.fillStyle='#2a5ad855';x.beginPath();x.rect(-1e4,-1e4,3e4,3e4);x.arc(a,b,z.c.r*s,0,7,true);x.fill('evenodd');x.restore();
@@ -216,6 +221,9 @@ export const BRH={
   // ---------- eliminado ----------
   muerto(g,by){const br=g.br,q=br.equipos[g.p.team],siguen=q?.m.some(e=>e.alive)||g.riv?.alive;$('#dead').style.display='none';this.cierra(g);
     if(siguen)this.toastFin(g,`Eliminado por ${by&&by!==g.p?esc(by.name):'la zona'}`);},
+  // eliminado con un regreso guardado: en unos segundos vuelve a caer del cielo
+  regreso(g,by){$('#dead').style.display='none';this.cierra(g);const e=$('#brfin');e.hidden=false;e.className='mini';e.innerHTML=`<p>Eliminado por ${by&&by!==g.p?esc(by.name):'la zona'}</p><p class="note">La torre de radio te devuelve a la partida en unos segundos</p>`;},
+  vuelve(g){const e=$('#brfin');if(e){e.hidden=true;e.innerHTML='';}$('#dead').style.display='none';},
   toastFin(g,t){const e=$('#brfin');e.hidden=false;e.className='mini';e.innerHTML=`<p>${t}</p><p class="note"><kbd>Espacio</kbd> cambiar de compañero · <kbd>Esc</kbd> salir</p>`;},
   siguiente(g){const br=g.br,p=g.p,L=g.ents.filter(e=>e.alive&&e.team===p.team&&e!==p);if(!L.length)return;const i=L.indexOf(br.mira);br.mira=L[(i+1)%L.length];},
   // resumen de la partida: al ganar, al caer tu escuadra o al acabar

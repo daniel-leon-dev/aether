@@ -7,9 +7,9 @@ import {net} from './duelo.js';
 import {AGUA} from './isla.js';
 import {suministro} from './botin.js';
 // [espera antes de cerrar, segundos que tarda en cerrar, tamaño del siguiente respecto al actual, daño por segundo fuera]
-export const FASES=[[100,240,.55,.4],[140,160,.55,.6],[110,120,.5,.8],[90,90,.5,1.5],[80,70,.5,3],[60,50,.5,5],[50,40,.5,8],[40,40,.4,11],[30,30,.01,14]];
+export const FASES=[[60,150,.55,.4],[90,110,.55,.6],[80,95,.5,.8],[75,85,.5,1.5],[80,70,.5,3],[60,50,.5,5],[50,40,.5,8],[40,40,.4,11],[30,30,.01,14]];
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
-const ANTES=45; // segundos desde el salto hasta que se marca el primer circulo
+const ANTES=30; // segundos desde el salto hasta que se marca el primer circulo
 
 function muro(){const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{t:{value:0},dentro:{value:1}},
   vertexShader:`varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
