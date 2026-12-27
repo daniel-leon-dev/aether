@@ -55,6 +55,11 @@ export class Vehiculo{
   get conductor(){return this.asientos[0];}
   // donde esta cada asiento en el mundo
   asiento(i,o=V()){const[x,y,z]=ASIENTOS[this.t][i],s=Math.sin(this.yaw),c=Math.cos(this.yaw);return o.set(this.pos.x+x*c+z*s,this.pos.y+y,this.pos.z-x*s+z*c);}
+  colocaOcupante(e){
+    this.asiento(e.asi,e.pos);
+    e.pos.y-=.35;
+    e.vel.set(Math.sin(this.yaw)*this.v,0,Math.cos(this.yaw)*this.v);
+  }
   libre(){return this.asientos.findIndex(a=>!a);}
   // cajas de choque: dos o tres trozos a lo largo, en ejes del mundo
   cajasPon(g){const W=g.w;for(const b of this.cajas)W.quita(b);this.cajas.length=0;if(this.hundido)return;const T=this.T,n=T.largo>3?3:2,s=Math.sin(this.yaw),c=Math.cos(this.yaw),tr=T.largo/n;
@@ -112,7 +117,7 @@ export class Vehiculo{
     for(let i=0;i<this.asientos.length;i++){const e=this.asientos[i];if(e){this.baja(g,e);if(e.alive)g.damage(e,999,this.ultimo||null,false,this.pos.clone(),{name:'Explosión de vehículo'});}}
     this.m.traverse(o=>{if(o.isMesh)o.material=mt('#1c1a18',{roughness:.95,metalness:.1});});this.so?.stop();this.so=null;}
   // subir y bajar
-  sube(e,i){if(this.roto||this.asientos[i])return false;this.asientos[i]=e;e.veh=this;e.asi=i;if(i===0)this.ultimoConductor=e;return true;}
+  sube(e,i){if(this.roto||e.veh||!Number.isInteger(i)||i<0||i>=this.asientos.length||this.asientos[i])return false;this.asientos[i]=e;e.veh=this;e.asi=i;if(i===0)this.ultimoConductor=e;return true;}
   baja(g,e,fuera){const i=this.asientos.indexOf(e);if(i<0)return;this.asientos[i]=null;e.veh=null;e.asi=-1;
     if(fuera!==false){// a un lado, donde haya sitio
       const s=Math.sin(this.yaw),c=Math.cos(this.yaw),side=i%2?1:-1;for(const d of[side,-side]){const x=this.pos.x+c*d*(this.T.ancho/2+.7),z=this.pos.z-s*d*(this.T.ancho/2+.7),y=Math.max(g.w.suelo(x,this.pos.y+2,z),this.T.agua?AGUA-1.25:-99);
