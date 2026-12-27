@@ -1,3 +1,4 @@
+import {companeros,vistaEquipo} from './brmapa.js';
 import {mejora,comparar} from './saqueo.js';
 import {Puertas} from './aberturas.js';
 import {icono} from './iconos-br.js';
@@ -150,7 +151,7 @@ export const BRH={
       }
     }},
   // ---------- mapa grande ----------
-  mapa(g){const m=$('#brmapa'),abre=m.hidden;this.cierra(g);if(!abre)return;m.hidden=false;g.br.libre='mapa';g.keys={};document.exitPointerLock?.();this.pintaMapa(g);},
+  mapa(g){const m=$('#brmapa'),abre=m.hidden;this.cierra(g);if(!abre)return;Object.assign(g.br,vistaEquipo(g.br,g.p));m.hidden=false;g.br.libre='mapa';g.keys={};document.exitPointerLock?.();this.pintaMapa(g);},
   cierra(g){const br=g.br,ab=br.libre;$('#brmapa').hidden=true;$('#brinv').hidden=true;br.libre=null;if(ab&&g.state==='play')g.ui.app.lock();},
   pintaMapa(g){const br=g.br,p=g.p,c=$('#brmapa canvas'),x=c.getContext('2d'),L=c.width,G=br.G,Z=br.zoom||1,cen=Z>1?br.centro||{x:p.pos.x,z:p.pos.z}:{x:0,z:0},vis=G.S/Z,s=L/vis;
     const ox=clamp(cen.x-vis/2,-G.half,G.half-vis),oz=clamp(cen.z-vis/2,-G.half,G.half-vis);br.vista={ox,oz,s};
@@ -161,10 +162,19 @@ export const BRH={
     // pueblos
     x.textAlign='center';for(const t of G.pueblos){const[a,b]=P(t.x,t.z);if(a<0||b<0||a>L||b>L)continue;x.font=`${t.mil?'700':'600'} ${clamp(12+Z*2,12,20)}px "Saira Condensed",sans-serif`;x.lineWidth=3;x.strokeStyle='#0b101ecc';x.strokeText(t.nombre||t.n||'',a,b-8);x.fillStyle=t.mil?'#ffc878':'#eef2fa';x.fillText(t.nombre||t.n||'',a,b-8);}
     this.zonas(g,x,P,s,2);
-    for(const e of br.equipos[p.team]?.m||[])if(e.alive&&!e.fase&&e!==p){const[a,b]=P(e.pos.x,e.pos.z);x.fillStyle=e.cae?'#ff6b57':'#8cbcff';x.beginPath();x.arc(a,b,6,0,7);x.fill();}
     for(const v of br.veh)if(!v.roto&&Math.hypot(v.pos.x-p.pos.x,v.pos.z-p.pos.z)<350){const[a,b]=P(v.pos.x,v.pos.z);if(v.T.moto){x.fillStyle=v.t==='enduro'?'#ffad52':'#59dfff';x.beginPath();x.arc(a,b,3,0,Math.PI*2);x.fill();}else{x.fillStyle='#c9d2e6';x.fillRect(a-3,b-2,6,4);}}
     marcaAliada(br,x,P,7);
     if(br.marca){const[a,b]=P(br.marca.x,br.marca.z);x.fillStyle='#f0b45a';x.beginPath();x.moveTo(a,b);x.lineTo(a-7,b-15);x.lineTo(a+7,b-15);x.fill();}
+    x.font='700 16px Saira,sans-serif';x.lineWidth=4;x.strokeStyle='#09121e';
+    const etiquetas=[];
+    for(const e of companeros(br,p)){
+      const [u,v]=P(e.pos.x,e.pos.z);if(u<0||u>L||v<0||v>L)continue;
+      x.fillStyle=e.cae?'#ff6b57':'#8cbcff';x.beginPath();x.arc(u,v,8,0,7);x.stroke();x.fill();
+      const a=clamp(u,95,L-95),dir=v<L/2?1:-1;
+      let b=v+(dir>0?30:-17);
+      while(etiquetas.some(([x,y])=>Math.abs(x-a)<185&&Math.abs(y-b)<20))b+=dir*21;
+      etiquetas.push([a,b]);x.strokeText(e.name,a,b,180);x.fillText(e.name,a,b,180);
+    }
     const q=p.alive&&p.fase!=='avion'?p.pos:p.fase==='avion'?br.avion.pos:g.cam.position;const[a,b]=P(q.x,q.z);x.save();x.translate(a,b);x.rotate(-p.yaw);x.fillStyle='#fff';x.strokeStyle='#0b101e';x.lineWidth=2;x.beginPath();x.moveTo(0,-11);x.lineTo(7.5,8);x.lineTo(0,4);x.lineTo(-7.5,8);x.closePath();x.stroke();x.fill();x.restore();},
   marca(g,e){const br=g.br,c=e.target,r=c.getBoundingClientRect(),v=br.vista;if(!v)return;const X=v.ox+(e.clientX-r.left)/r.width*c.width/v.s,Z=v.oz+(e.clientY-r.top)/r.height*c.height/v.s;
     if(br.marca&&Math.hypot(br.marca.x-X,br.marca.z-Z)<60/Math.max(1,br.zoom))br.marca=null;else br.marca={x:X,z:Z};sfx.ui(1);this.pintaMapa(g);},

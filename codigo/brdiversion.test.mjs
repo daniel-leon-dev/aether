@@ -64,3 +64,18 @@ test('Las torres de radio salen en tierra, separadas y lejos de casas; se apagan
   assert.ok(apagadas({fase:TORRE.apagado}));
   assert.ok(!activa({...t,usada:true},{fase:0}));
 });
+
+import {companeros,vistaEquipo} from './src/brmapa.js';
+
+test('Al abrir el mapa se encuadra al equipo vivo, incluso durante el descenso',()=>{
+  const p={...bot(100,300,0),alive:true},aliado={...bot(300,100),alive:true,fase:'para'};
+  const br={G:{S:4000},equipos:[{m:[p,aliado,{...aliado,fase:'avion'},bot(-1900,0)]}]};
+  assert.deepEqual(companeros(br,p),[aliado]);
+  assert.deepEqual(vistaEquipo(br,p),{zoom:6,centro:{x:200,z:200}});
+  aliado.pos.x=-1900;
+  assert.equal(vistaEquipo(br,p).zoom,4000/2800);
+  p.alive=false;
+  assert.deepEqual(vistaEquipo(br,p).centro,{x:-1900,z:100});
+  aliado.alive=false;
+  assert.deepEqual(vistaEquipo(br,p),{zoom:1,centro:null});
+});
