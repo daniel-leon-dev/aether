@@ -8,7 +8,7 @@ export const TACTICAS={
   humo:{n:'Humo',tecla:'G',r:4,t:1.7,color:'#8d99a6'},
   ciega:{n:'Cegadora',tecla:'X',r:5,t:1.5,color:'#e8e4d6'}
 };
-const HUMO={dura:14,abre:.9,cierra:2.5,radio:4.2,bocanadas:72,tapan:4};
+const HUMO={dura:14,abre:.9,cierra:2.5,radio:4.2,bocanadas:72,tapan:4,dentro:2,pegados:1.5};
 const CIEGA={alcance:24,plena:8,dura:3.8,minimo:.12};
 const NUBES=8;
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),A=V(),B=V(),M=V(),FW=V();
@@ -75,23 +75,27 @@ export const Ta={
   },
   // cuánto está abierta la nube, de 0 a 1
   abierta(g,n){const t=g.t-n.t0;return Math.min(smooth(t/HUMO.abre),smooth((HUMO.dura-t)/HUMO.cierra));},
-  // ¿hay humo bastante entre dos puntos para no verse? Cuenta las mismas bocanadas que se pintan
+  // ¿hay humo bastante entre dos puntos para no verse? Cuenta las mismas bocanadas que se pintan.
+  // Quien está metido en la nube tampoco se ve desde fuera, aunque esté en el borde; solo a un paso (pegados)
   tapa(g,a,b){
     if(!g.nubes?.length)return false;
-    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=Math.hypot(dx,dy,dz);if(l<.8)return false;
+    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=Math.hypot(dx,dy,dz);if(l<HUMO.pegados)return false;
     const x=dx/l,y=dy/l,z=dz/l;let n=0;
     for(const u of g.nubes){
-      const k=this.abierta(g,u);if(k<.5)continue;
+      const t=g.t-u.t0,k=smooth(t/HUMO.abre);if(k<.35||smooth((HUMO.dura-t)/HUMO.cierra)<.25)continue;let ma=0,mb=0;
       const cx=u.c.x-a.x,cy=u.c.y-a.y,cz=u.c.z-a.z,m=clamp(cx*x+cy*y+cz*z,0,l);
       if((cx-x*m)**2+(cy-y*m)**2+(cz-z*m)**2>(HUMO.radio+1.6)**2)continue;
       for(const q of u.L){
-        const px=cx+q.x*k,py=cy+q.y*k,pz=cz+q.z*k,s=px*x+py*y+pz*z;
+        const px=cx+q.x*k,py=cy+q.y*k,pz=cz+q.z*k,s=px*x+py*y+pz*z,rr=(q.r*.85)**2;
+        if(px*px+py*py+pz*pz<rr&&++ma>=HUMO.dentro||(px-dx)**2+(py-dy)**2+(pz-dz)**2<rr&&++mb>=HUMO.dentro)return true;
         if(s<.3||s>l-.3)continue;
         if((px-x*s)**2+(py-y*s)**2+(pz-z*s)**2<(q.r*.7)**2&&++n>=HUMO.tapan)return true;
       }
     }
     return false;
   },
+  // ¿el humo le tapa a este bot a ese rival?
+  oculto(g,e,o){return !!g.nubes?.length&&this.tapa(g,A.set(e.pos.x,e.pos.y+e.h-.18,e.pos.z),B.set(o.pos.x,o.pos.y+o.h*.66,o.pos.z));},
 
   // ---------- cegadora ----------
   // de 0 a 1 según la distancia y hacia dónde se mira; una pared o el humo la paran
