@@ -30,3 +30,11 @@ test('Reconocimiento · solo marca enemigos dentro del alcance',()=>{
   g.ents.push(e,{...e,pos:new Vector3(43,0,0)});activaClase(g);
   assert.equal(e.marca,11);assert.ok(!g.ents[2].marca&&!g.p.marca);
 });
+test('Apoyo · una recarga por caja y retirada a los 18 segundos',async()=>{
+  const {recoge}=await import('../src/clases.js'),g=partida('apoyo');
+  g.cajas=[];g.w.scene={add(){}};g.ui.ammo=()=>{};g.p.ground=true;
+  g.p.am=[{n:0}];g.eq=()=>['arma'];g.est=()=>({mag:20});
+  activaClase(g);recoge(g);assert.equal(g.p.am[0].n,20);
+  g.p.am[0].n=3;recoge(g);assert.equal(g.p.am[0].n,3);
+  g.t+=19;recoge(g);assert.equal(g.cajas.length,0);
+});

@@ -111,3 +111,46 @@ clase('recon','Reconocimiento','#69d9ff','M3 16Q16 -3 29 16Q16 35 3 16ZM11 16A5 
   if(g.net)g.enviaClase('recon');
   return 'Barrido · 8 s';
 });
+
+let modeloCaja;
+function municion(){
+  if(!modeloCaja){
+    modeloCaja=new T.Group();
+    function bloque(c,x,y,z,w,h,d){
+      const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c,roughness:.48}));
+      o.userData.keep=1;o.position.set(x,y,z);modeloCaja.add(o);
+    }
+    bloque(0x415343,0,.15,0,.56,.29,.34);
+    bloque(0x172128,0,.31,0,.59,.056,.38);
+    for(const k of [-1,1])bloque(0xbd8b45,k*.21,.17,0,.05,.33,.36);
+    for(let i=-1;i<=1;i++)bloque(0x71ffe4,i*.06,.17,0,.032,.12,.348);
+  }
+  return modeloCaja.clone();
+}
+export function suministros(g,p){
+  const m=municion();m.position.copy(p.pos);
+  g.w.scene.add(m);g.cajas.push({m,fin:g.t+18,usada:false});
+}
+export function recoge(g){
+  for(const n of [...g.cajas]){
+    if(g.t>=n.fin){n.m.removeFromParent();g.cajas.splice(g.cajas.indexOf(n),1);continue;}
+    const p=g.p;
+    if(n.usada||!p.alive||p.caido||p.pos.distanceTo(n.m.position)>2.6||!g.w.los(p.pos.clone().add(new T.Vector3(0,1,0)),n.m.position.clone().add(new T.Vector3(0,.35,0))))continue;
+    n.usada=true;
+    for(const [i,id] of g.eq().entries()){
+      if(!id||!p.am[i])continue;
+      const s=g.est(id);p.am[i].n=s.mag;
+      if(g.z)p.am[i].r+=s.mag;
+    }
+    if(!g.z&&p.am[4]){
+      const a=p.am[4];a.n=g.est(p.especial).mag;
+      if(a.manos)a.manos=[12,12];
+    }
+    p.reload=0;g.ui.ammo(p);sfx.click();g.ui.toast('Suministros recogidos');
+  }
+}
+clase('apoyo','Apoyo','#f2ca78','M4 10H28V26H4ZM4 15H28M10 10V6H22V10M10 20H22','Suministros','Deja una caja durante 18 s. Cada jugador aliado puede reponer sus cargadores y su especial una vez por caja.',44,(g,p)=>{
+  if(!p.ground){g.ui.toast('Necesitas suelo firme');return;}
+  suministros(g,p);if(g.net)g.enviaClase('apoyo');
+  return 'Suministros · 18 s';
+});

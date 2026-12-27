@@ -1,4 +1,4 @@
-import {marca,interviene,absorbeClase,cura,naceClase,activo,acredita,activaClase} from './clases.js';
+import {recoge,suministros,marca,interviene,absorbeClase,cura,naceClase,activo,acredita,activaClase} from './clases.js';
 import {paraliza,sector,equipaEspecial,usaEspecial,avanzaEspeciales,animaEspecial} from './especiales.js';
 import {rompe} from './cristales.js';
 import {Astral} from './astral.js';
@@ -62,7 +62,7 @@ export class Game{
     this.initPlayer();}
   initPlayer(){this.p={player:true,name:'Tú',pos:V(),vel:V(),yaw:0,pitch:0,r:.36,h:1.8,hp:100,max:100,k:0,d:0,s:0,hs:0,gold:0,team:-1,slot:0,am:[],eye:1.62,streak:0,charge:0,over:0,nades:2,sway:V(),bob:0,rec:V(),ads:0,kick:0,lastHit:-9,alive:true,cool:0,stepD:0,spread:0,view:V(),shake:0};this.p.ch=new Character('nomad');}
   // ---------- PARTIDA ----------
-  start(world,def,keep){this.corte=null;this.dispositivos=[];this.hachas=[];this.vuelos=[];this.w=world;this.def=def;this.net=net.on;this.esp=this.net;this.ajeno=this.net&&!net.host;this.gira=0;this.riv=null;this.mode=this.net?net.op.modo:def.mode;this.eqs=porEquipos(this.mode);this.o=null;this.vuelta=this.vueltaT=0;this.caidos=[];this.zfue=new Set();this.val=this.mode!=='zom'&&!!(this.net?net.val:S.set.tiro);this.t=0;this.nades=[];this.quitaFilos();this.state='count';this.count=3.99;this.time=this.net?(net.op.lim?600:net.op.min*60):S.set.min*60;this.scores=[0,0];this.feed=[];this.slow=1;this.killcam=new Killcam();
+  start(world,def,keep){this.cajas=[];this.corte=null;this.dispositivos=[];this.hachas=[];this.vuelos=[];this.w=world;this.def=def;this.net=net.on;this.esp=this.net;this.ajeno=this.net&&!net.host;this.gira=0;this.riv=null;this.mode=this.net?net.op.modo:def.mode;this.eqs=porEquipos(this.mode);this.o=null;this.vuelta=this.vueltaT=0;this.caidos=[];this.zfue=new Set();this.val=this.mode!=='zom'&&!!(this.net?net.val:S.set.tiro);this.t=0;this.nades=[];this.quitaFilos();this.state='count';this.count=3.99;this.time=this.net?(net.op.lim?600:net.op.min*60):S.set.min*60;this.scores=[0,0];this.feed=[];this.slow=1;this.killcam=new Killcam();
     // los rivales se mantienen de un mapa a otro, pero juegan solo los que caben segun el modo
     const az=this.net?dado(net.sm):Math.random;if(!keep||!this.plantilla){const nm=baraja(NAMES,az);this.plantilla=[];for(let i=0;i<BOTW.length;i++)this.plantilla.push({name:nm[i],bi:i,wid:BOTW[i]});}
     const gente=this.gente||(conObjetivo(this.mode)&&(def.gente?16:Math.min(def.half.x,def.half.z)<20||def.half.x<23?8:10))||def.gente||(this.mode==='uno'?0:def.bots)||GENTE[this.mode]||GENTE.ffa;this.ents=this.net?[this.p,this.riv=D.rival(this),...(this.mode==='duelo'?[]:this.plantilla.slice(0,Math.max(0,gente-2)))]:[this.p,...this.plantilla.slice(0,gente-1)];
@@ -100,7 +100,7 @@ export class Game{
     const live=this.state==='play';this.t+=dt;
     this.player(dt,live);if(this.killcam.clip)return;if(live)for(const e of[...this.ents])if(e.qm>0&&e.alive){const a=Math.ceil(e.qm/.3);e.qm-=dt;if(!e.player)this.fx.spark.add(e.pos.x+rand(-.25,.25),e.pos.y+rand(.2,1.5),e.pos.z+rand(-.25,.25),0,rand(1,2.4),0,2.4,.9,.15,.8,rand(.12,.26),rand(.2,.4),0,-.3);if(Math.ceil(e.qm/.3)!==a)this.damage(e,e.qs.fuego*.3,e.qb,false,e.pos,e.qs);}if(this.killcam.clip)return;if(this.z)Z.update(this,dt);if(this.killcam.clip)return;if(this.campo)C.update(this,dt);for(const e of[...this.ents])if(e.z)Z.mueve(this,e,dt,live);else if(e.rem)D.mueve(this,e,dt);else if(e.aj)Co.mueve(this,e,dt);else if(e.tiro)C.mueve(this,e,dt);else if(!e.player)this.bot(e,dt,live&&!(this.o?.fin>0));if(this.net){D.estado(this,dt);if(net.host&&this.mode!=='duelo')Co.foto(this,dt);}
     if(this.killcam.clip)return;
-    avanzaEspeciales(this,dt);this.projectiles(dt);Ta.update(this,dt);Ra.update(this,dt);if(this.killcam.clip)return;Sangre.update(this,dt);this.fx.update(dt);
+    recoge(this);avanzaEspeciales(this,dt);this.projectiles(dt);Ta.update(this,dt);Ra.update(this,dt);if(this.killcam.clip)return;Sangre.update(this,dt);this.fx.update(dt);
     let i=0;this.bl.count=Math.min(this.ents.length,this.bl.instanceMatrix.count);for(const e of this.ents){if(i>=this.bl.count)break;const vis=!(e.player&&!this.third&&e.alive);const k=e.alive?1:.6;v0.set(e.pos.x,(e.gy??e.pos.y)+.03,e.pos.z);M4.makeScale(k,1,k).setPosition(v0);if(!vis)M4.makeScale(.8,1,.8).setPosition(v0);this.bl.setMatrixAt(i++,M4);}this.bl.instanceMatrix.needsUpdate=true;
     for(const c of this.w.anim)c(this.t,dt);}
   finish(){this.state='end';const p=this.p;let win;if(this.net&&net.host)D.fin(this);const rank=[...this.ents].sort((a,b)=>b.k-a.k||a.d-b.d);if(this.eqs)win=this.scores[0]===this.scores[1]?0:this.scores[0]>this.scores[1]?1:-1;else if(this.uno)win=this.scores[0]>this.scores[1]?1:-1;else win=this.mode==='duelo'&&p.k===this.riv.k?0:rank[0]===p?1:-1;if(win>0){S.st.win++;}const bonus=this.uno?U.fin(this):win>0?1000:rank.indexOf(p)<3?500:250;S.gold+=bonus;p.gold+=bonus;S.st.g++;save();
@@ -366,6 +366,7 @@ export class Game{
   enviaClase(k){net.manda({t:'clase',k});}
   recibeClase(k,r){
     if(this.state!=='play'||!r.alive)return;
+    if(k==='apoyo'&&!this.enemies(this.p,r))suministros(this,r);
     if(k==='recon'&&!this.enemies(this.p,r))marca(this,r);
     if(k==='ingeniero')interviene(this,r);
     if(k==='medico'&&!this.enemies(this.p,r))cura(this,r);
