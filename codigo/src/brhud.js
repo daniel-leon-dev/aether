@@ -1,3 +1,4 @@
+import {icono} from './iconos-br.js';
 // Pantalla de la Batalla real: brujula, vivos, zona, escuadra, protecciones, avisos de la tecla F,
 // minimapa con el norte arriba, mapa grande (M) e inventario (Tab).
 import {THREE,clamp} from './util.js';
@@ -7,14 +8,11 @@ import {net} from './duelo.js';
 import {sfx} from './audio.js';
 import {plano} from './isla.js';
 import {BR,REANIMA} from './br.js';
-import {OBJ,MUN,CALIBRE,ACC,NIVEL,PROT,MOCHILA,admite,hay,peso,capacidad,nombreObjeto,textoObjeto,accNombre} from './botin.js';
+import {OBJ,MUN,CALIBRE,ACC,PROT,admite,hay,peso,capacidad,nombreObjeto,textoObjeto,accNombre} from './botin.js';
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0');};
 const RUMBO=['N','NE','E','SE','S','SO','O','NO'];
-const HUECO={optic:'Mira',boca:'Boca',bajo:'Empuñadura',carg:'Cargador'};
 const ORDEN=['venda','botiquin','kit','bebida','analgesico','adrenalina','granada','humo','cegadora','molotov','gasolina'];
-// la tecla de cada cosa de la mochila
-const TECLA={venda:'7',botiquin:'8',kit:'9',bebida:'0',analgesico:'0',adrenalina:'0',granada:'E',humo:'G',cegadora:'X',molotov:'5'};
 const V1=new THREE.Vector3();
 export const BRH={
   start(g){const br=g.br;$('#br')?.remove();$('#hud').classList.add('br');
@@ -133,18 +131,31 @@ export const BRH={
   inv(g,ya){const m=$('#brinv');if(!m||m.hidden&&!ya)return;if(m.hidden)return;const p=g.p,inv=p.inv,caja=g.br.saqueo;
     const cerca=BR.objetos(g).filter(o=>!caja||caja.ids.includes(o.id));
     const firma=JSON.stringify([inv,cerca.map(o=>o.id+':'+o.n)]);if(firma===this.firma&&!ya)return;this.firma=firma;
-    const arma=(a,i,n)=>{if(!a)return`<div class="slot vacio"><small>${n}</small><span>Vacío</span></div>`;const w=WEAPONS[a.id],cal=CALIBRE[a.id];
-      const h=Object.keys(HUECO).filter(k=>Object.keys(ACC).some(x=>ACC[x]===k&&admite(a.id,x)));
-      return`<div class="slot"><small>${n}</small><b>${w.name}</b><em>${a.n} en el cargador${cal?` · ${hay(inv,cal)} ${MUN[cal].n.toLowerCase()}`:''}</em><div class="acc">${h.map(k=>a.cfg[k]?`<button data-q="quita" data-v="${i}:${k}" title="Quitar">${HUECO[k]}: ${accNombre(a.cfg[k])}</button>`:`<span>${HUECO[k]}</span>`).join('')}</div><button class="tira" data-q="arma" data-v="${i}">Soltar</button></div>`;};
-    const pr=(k,o,n)=>o?`<div class="slot"><small>${n}</small><b>${NIVEL[o.lv]}</b>${k!=='mochila'?`<em>${Math.ceil(o.dur)} / ${PROT[k][o.lv-1][1]}</em>`:''}<button class="tira" data-q="prot" data-v="${k}">Soltar</button></div>`:`<div class="slot vacio"><small>${n}</small><span>Nada</span></div>`;
-    const lista=Object.keys(inv.b).sort((a,b)=>(ORDEN.indexOf(a)+99*!!MUN[a]+50*!!ACC[a])-(ORDEN.indexOf(b)+99*!!MUN[b]+50*!!ACC[b]));
-    const usar=k=>OBJ[k]?.t==='cura'||OBJ[k]?.t==='impulso'||k==='gasolina';
-    const pon=k=>ACC[k]?[[0,inv.armas[0]],[1,inv.armas[1]],[6,inv.pistola]].filter(([,a])=>a&&admite(a.id,k)).map(([i,a])=>`<button data-q="pon" data-v="${k}:${i}">Poner en ${WEAPONS[a.id].name}</button>`).join(''):'';
-    const cap=capacidad(inv),pe=peso(inv);
-    m.innerHTML=`<div class="col suelo"><h2>Cerca</h2>${cerca.length?cerca.map(o=>`<button class="it" data-q="coge" data-v="${o.id}"><b>${esc(nombreObjeto(o))}</b><span>${o.k==='arma'||o.n<=1?'':'×'+o.n}${o.k==='casco'||o.k==='chaleco'?Math.ceil(o.dur):''}</span></button>`).join(''):'<p class="note">No hay nada a tu alrededor.</p>'}</div>
-      <div class="col mochila"><h2>Mochila <small>${Math.ceil(pe)} / ${cap}</small></h2><div class="peso"><i style="transform:scaleX(${clamp(pe/cap,0,1)})"></i></div>${lista.length?lista.map(k=>`<div class="it" data-t="${k}:1"><b>${esc(MUN[k]?MUN[k].n:ACC[k]?accNombre(k):OBJ[k]?.n||k)}</b><span>×${inv.b[k]}</span>${TECLA[k]?`<kbd>${TECLA[k]}</kbd>`:''}<div class="ac">${usar(k)?`<button data-q="usa" data-v="${k}">Usar</button>`:''}${pon(k)}<button data-q="tira" data-v="${k}:1">Soltar 1</button>${inv.b[k]>1?`<button data-q="tira" data-v="${k}:todo">Todo</button>`:''}</div></div>`).join(''):'<p class="note">Vacía.</p>'}</div>
-      <div class="col equipo"><h2>Equipo</h2>${arma(inv.armas[0],0,'Principal 1 · tecla 1')}${arma(inv.armas[1],1,'Principal 2 · tecla 2')}${arma(inv.pistola,6,'Pistola · tecla 3')}<div class="prot">${pr('casco',inv.casco,'Casco')}${pr('chaleco',inv.chaleco,'Chaleco')}${inv.mochila?`<div class="slot"><small>Mochila</small><b>${NIVEL[inv.mochila]}</b><em>${MOCHILA[inv.mochila]} de capacidad</em><button class="tira" data-q="prot" data-v="mochila">Soltar</button></div>`:'<div class="slot vacio"><small>Mochila</small><span>Nada</span></div>'}</div>
-      <p class="note">Clic derecho en algo de la mochila: soltar uno · Tab o Esc: cerrar</p></div>`;},
+    const label=n=>`title="${esc(n)}" aria-label="${esc(n)}"`;
+    const boton=(q,v,n,contenido=icono(q))=>`<button data-q="${q}" data-v="${v}" ${label(n)}>${contenido}</button>`;
+    const ficha=(k,n)=>icono(k)+(n>1?`<small>${n}</small>`:'')+(['x4','x8'].includes(k)?`<small>×${k[1]}</small>`:'');
+    const armas=[[0,inv.armas[0]],[1,inv.armas[1]],[6,inv.pistola]];
+    const equipo=armas.map(([i,a],j)=>{
+      if(!a)return `<div class="vacio">${icono(i===6?'pistola':'arma')}</div>`;
+      const cal=CALIBRE[a.id],n=WEAPONS[a.id].name;
+      const acc=Object.entries(a.cfg).filter(([,k])=>ACC[k]).map(([h,k])=>boton('quita',i+':'+h,'Quitar '+accNombre(k),ficha(k))).join('');
+      return `<div class="equipada" ${label(n)}><small>${j+1}</small>${icono(a.id)}<b>${a.n}${cal?' / '+hay(inv,cal):''}</b>${boton('arma',i,'Soltar '+n,icono('tira'))}<div>${acc}</div></div>`;
+    }).join('');
+    const proteccion=['casco','chaleco','mochila'].map(k=>{
+      const o=inv[k];if(!o)return `<div class="vacio">${icono(k)}</div>`;
+      const vida=o.dur!=null?`<meter value="${o.dur}" max="${PROT[k][o.lv-1][1]}"></meter>`:'';
+      return boton('prot',k,'Soltar '+OBJ[k].n,icono(k)+`<small>${o.lv||o}</small>`+vida);
+    }).join('');
+    const objetos=Object.keys(inv.b).sort((a,b)=>ORDEN.indexOf(a)-ORDEN.indexOf(b)).map(k=>{
+      const n=MUN[k]?.n||(ACC[k]?accNombre(k):OBJ[k]?.n)||k;
+      const usar=['cura','impulso'].includes(OBJ[k]?.t)||k==='gasolina';
+      const poner=ACC[k]?armas.filter(([,a])=>a&&admite(a.id,k)).map(([i,a])=>boton('pon',k+':'+i,'Poner en '+WEAPONS[a.id].name,icono('pon')+(i===6?3:i+1))).join(''):'';
+      return `<div class="pieza" data-t="${k}:1" ${label(n)}>${ficha(k,inv.b[k])}<div>${usar?boton('usa',k,'Usar '+n):''}${poner}${boton('tira',k+':1','Soltar uno')}${inv.b[k]>1?boton('tira',k+':todo','Soltar todo',icono('todo')):''}</div></div>`;
+    }).join('');
+    const suelo=cerca.map(o=>boton('coge',o.id,'Recoger '+nombreObjeto(o),ficha(o.a?.id||o.m||o.k,o.n)+(o.lv?`<small>${o.lv}</small>`:''))).join('');
+    m.innerHTML=`<section><header ${label(caja?.n||'Cerca')}>${icono('cerca')}</header><div class="rejilla">${suelo}</div></section>
+      <section><header ${label('Mochila')}>${icono('mochila')}<meter value="${peso(inv)}" max="${capacidad(inv)}"></meter><small>${Math.ceil(peso(inv))} / ${capacidad(inv)}</small></header><div class="rejilla">${objetos}</div></section>
+      <section><header ${label('Equipo')}>${icono('chaleco')}</header>${equipo}<div class="blindaje">${proteccion}</div></section>`;},
   // ---------- municion (sustituye a ui.ammo) ----------
   ammo(ui,p){const g=ui.app.game,a=p.am[p.slot];if(!a||!p.st)return;const id=p.id,cal=CALIBRE[id],inv=p.inv;
     $('#an b').textContent=p.slot===2?'':a.n;$('#an span').textContent=p.slot===2||!cal?'':'/ '+hay(inv,cal);$('#an').className=p.slot!==2&&a.n<=p.st.mag*.25?'lo':'';
