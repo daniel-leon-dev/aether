@@ -743,3 +743,4 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #brfin p {font-weight:600}
 #brfin p.note {margin-top:4px;font-weight:400}
 @media (prefers-reduced-motion:reduce){#brinv .it,#brinv .ac button{transition:none}}
+#brc strong {position:absolute;left:50%;bottom:0;margin-left:-8px;width:16px;text-align:center;color:#f0b45a;font:16px/1 sans-serif;text-shadow:0 1px 3px #000}

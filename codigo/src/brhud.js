@@ -19,14 +19,14 @@ const V1=new THREE.Vector3();
 export const BRH={
   start(g){const br=g.br;$('#br')?.remove();$('#hud').classList.add('br');
     $('#hud').insertAdjacentHTML('beforeend',`<div id="br">
-      <div id="brc" aria-hidden="true"><div class="cinta"></div><i></i><b></b></div>
+      <div id="brc" aria-hidden="true"><div class="cinta"></div><strong hidden></strong><i></i><b></b></div>
       <div id="brv"><span><b>100</b>vivos</span><span><b>0</b>bajas</span></div>
       <div id="brz"></div><div id="brq"></div><div id="brp"></div><div id="bra"></div>
       <div id="brf"></div><div id="brb" hidden><span></span><div class="bar"><i></i></div></div>
       <div id="brmapa" hidden><div class="hoja"><canvas width="900" height="900"></canvas><aside><h2>Isla Ceniza</h2><p class="note">Clic: poner o quitar marca · Rueda: acercar · M o Esc: cerrar</p><ul class="ley"><li><i class="z1"></i>Zona actual</li><li><i class="z2"></i>Siguiente zona</li><li><i class="z3"></i>Zona roja</li><li><i class="z4"></i>Suministro</li><li><i class="z5"></i>Tu marca</li></ul></aside></div></div>
       <div id="brinv" hidden></div><div id="brfin" hidden></div></div>`);
-    // la cinta de la brujula: 720 grados para que nunca se acabe
-    let h='';for(let a=0;a<720;a+=15){const n=a%360;h+=`<span style="left:${a*4}px" class="${n%45?'':'m'}">${n%45?n%90?'':'':RUMBO[n/45]}${n%45?'<i></i>':''}</span>`;}$('#brc .cinta').innerHTML=h;
+    // la cinta de la brujula: 1080 grados para que nunca se acabe
+    let h='';for(let a=0;a<1080;a+=15){const n=a%360;h+=`<span style="left:${a*4}px" class="${n%45?'':'m'}">${n%45?n%90?'':'':RUMBO[n/45]}${n%45?'<i></i>':''}</span>`;}$('#brc .cinta').innerHTML=h;
     br.img=plano(br.G,br.km===4?1024:1536);br.imgK=br.img.width/br.G.S;br.zoom=1;br.centro=null;
     const mapa=$('#brmapa canvas');mapa.addEventListener('click',e=>this.marca(g,e));mapa.addEventListener('wheel',e=>{br.zoom=clamp(br.zoom*(e.deltaY<0?1.25:.8),1,6);if(br.zoom>1&&!br.centro){br.centro={x:g.p.pos.x,z:g.p.pos.z};}if(br.zoom===1)br.centro=null;this.pintaMapa(g);},{passive:true});
     $('#brinv').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;BR.accion(g,b.dataset.q,b.dataset.v);sfx.ui(1);this.inv(g,true);});
@@ -38,6 +38,15 @@ export const BRH={
   update(g,dt){const br=g.br,p=g.p,C=this.c;if(!C)return;const set=(k,v,f)=>{if(C[k]!==v){C[k]=v;f(v);}};
     // brujula
     const deg=((-p.yaw*180/Math.PI)%360+360)%360;$('#brc .cinta').style.transform=`translateX(${-(deg+360)*4}px)`;set('rumbo',Math.round(deg),v=>$('#brc b').textContent=v+'°');
+    const pin=$('#brc strong');
+    pin.hidden=!br.marca;
+    if(br.marca){
+      const rumbo=Math.atan2(br.marca.x-p.pos.x,p.pos.z-br.marca.z)*180/Math.PI;
+      const delta=(rumbo-deg+900)%360-180;
+      const limite=pin.parentNode.clientWidth*.32;
+      pin.style.transform=`translateX(${clamp(delta*4,-limite,limite)}px)`;
+      pin.textContent=Math.abs(delta*4)<=limite?'▼':delta<0?'◀':'▶';
+    }
     // vivos y bajas
     const vivos=g.ents.filter(e=>e.alive&&!e.fuera).length;set('vivos',vivos,v=>$('#brv span b').textContent=v);set('bajas',p.k,v=>$('#brv span:last-child b').textContent=v);
     // zona
