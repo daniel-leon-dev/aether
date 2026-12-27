@@ -35,7 +35,7 @@ import {net,FUERA,MODOS,mapasDe,EQ,tengo} from './duelo.js';
 import {atraviesa} from './materiales.js';
 import {foto} from './mapas.js';
 import {TIPOS,mapasPara,mapaPara,porEquipos,conObjetivo,RONDAS_SD} from './modos.js';
-import {O} from './objetivos.js';
+import {O,PUESTA} from './objetivos.js';
 import {F as Fi,esFiesta} from './fiesta.js';
 import {perfil} from './perfiles.js';
 import avatar from '../recursos/avatar.webp';
@@ -416,9 +416,11 @@ export class UI{
     panel.querySelector('small').hidden=!clip?.final;
   }
   frame(dt){const g=this.g;if(!g||this.cur!==null)return;const clip=g.killcam.clip;this.replay(clip);if(clip)return;const p=g.p,C=this.c,set=(k,v,f)=>{if(C[k]!==v){C[k]=v;f(v);}};
-    if(g.br)BRH.update(g,dt);else if(g.z)this.zom(g,set);else if(g.campo)this.hudCampo(g,set);else set('t',mmss(g.uno?g.uno.t:g.time),v=>$('#tm b').textContent=v);
+    const bomba=g.o?.b?.est===PUESTA;
+    set('mecha',bomba,v=>$('#tm').classList.toggle('mecha',v));
+    if(g.br)BRH.update(g,dt);else if(g.z)this.zom(g,set);else if(g.campo)this.hudCampo(g,set);else set('t',mmss(bomba?g.o.b.t:g.uno?g.uno.t:g.time),v=>$('#tm b').textContent=v);
     if(g.z||g.campo||g.br);else if(g.uno){set('a',g.scores[0],v=>$('#s0').innerHTML=v+'<small>Tú</small>');set('b',g.scores[1]+g.uno.b.name,()=>$('#s1').innerHTML=g.scores[1]+'<small>'+esc(g.uno.b.name)+'</small>');}else if(g.fi){const[a,b]=Fi.marcador(g);set('a',a.join('|'),()=>$('#s0').innerHTML=a[0]+'<small>'+esc(a[1])+'</small>');set('b',b.join('|'),()=>$('#s1').innerHTML=b[0]+'<small>'+esc(b[1])+'</small>');}else if(g.eqs){set('a',g.scores[0],v=>$('#s0').innerHTML=v+'<small>Tu equipo</small>');set('b',g.scores[1],v=>$('#s1').innerHTML=v+'<small>Rivales</small>');}else{let top=null;for(const e of g.ents)if(e!==p&&(!top||e.k>top.k))top=e;set('a',p.k,v=>$('#s0').innerHTML=v+'<small>Tú</small>');set('b',top.k+top.name,()=>$('#s1').innerHTML=top.k+'<small>'+esc(top.name)+'</small>');}
-    if(!g.z&&!g.campo&&!g.br)set('l',g.fi?Fi.meta(g):g.limit,v=>$('#tm small').textContent=g.fi?v:g.uno?'Primero a '+g.uno.meta:g.o?g.o.m==='sd'?'Primero a '+v+' rondas':g.o.m==='dom'?'A '+v+' puntos':'A '+v+' banderas':v===Infinity?'Más bajas gana':'A '+v+' bajas');set('hp',Math.ceil(p.hp),v=>{$('#hpn').textContent=v;const i=$('#hp .bar i');i.style.transform=`scaleX(${v/p.max})`;$('#hp').className=v<p.max*.35?'mal':'';});
+    if(!g.z&&!g.campo&&!g.br)set('l',bomba?'Explosión en':g.fi?Fi.meta(g):g.limit,v=>$('#tm small').textContent=bomba||g.fi?v:g.uno?'Primero a '+g.uno.meta:g.o?g.o.m==='sd'?'Primero a '+v+' rondas':g.o.m==='dom'?'A '+v+' puntos':'A '+v+' banderas':v===Infinity?'Más bajas gana':'A '+v+' bajas');set('hp',Math.ceil(p.hp),v=>{$('#hpn').textContent=v;const i=$('#hp .bar i');i.style.transform=`scaleX(${v/p.max})`;$('#hp').className=v<p.max*.35?'mal':'';});
     const am=p.am[p.slot],seca=p.alive&&g.state==='play'&&p.slot<2&&am&&!p.reload&&!(p.over>0)&&am.n<=p.st.mag*.25&&(!p.st.rocket||p.cohetes>0);
     set('rec',seca?(g.z||g.br)&&!p.st.rocket&&!(am.r>0)?am.n||g.z?.txt?'':'Sin munición':am.n?'Recarga':'Sin balas':'',v=>{$('#rec').innerHTML=v?(v==='Sin munición'?'':'<kbd>R</kbd>')+v:'';});
     set('rol',estadoClase(g),v=>$('#rol').textContent=v);

@@ -90,7 +90,7 @@ export const O={
         const s=Math.ceil(g.time);if(s!==o.seg){o.seg=s;if(s<=10&&s>0&&o.b?.est!==PUESTA)sfx.beep(false);}
         for(const e of g.ents)if(!g.net||net.host||e.player)this.manos(g,e,dt);
         if(h)this[o.m](g,dt);
-        else if(o.b?.est===PUESTA)o.b.t-=dt;
+        else if(o.b?.est===PUESTA)g.time=o.b.t=Math.max(0,o.b.t-dt);
         for(const e of g.ents)if(e.obT&&g.t>e.obT){e.obT=0;if(!e.player&&!e.rem){e.path=null;e.quieto=0;}}
       }
       if(g.net&&h&&g.state==='play'&&(o.ac+=dt)>.1)this.foto(g);
@@ -106,6 +106,8 @@ export const O={
     else e.quiere=a==='pone'?o.Z.some(z=>junto(e,z.p,ZONA*.8))&&(!e.see||g.time<9):a==='quita'&&o.art===e&&(!e.see||b.t<11);
     if(!a||!e.quiere||e.ground===false){e.us=0;e.usa='';return;}
     if(!e.us&&g.cam.position.distanceTo(e.pos)<14)sfx.click(1600,.5,e.player?null:e.pos);
+    // Si ambos plazos vencen en este fotograma, solo vale terminar antes de la explosión.
+    if(a==='quita'&&(1-e.us)*QUITA>=b.t-1e-9&&b.t<=dt+1e-9)return;
     e.usa=a;e.us=Math.min(1,e.us+dt/(a==='pone'?PONE:QUITA));
   },
   // ---------- Buscar y destruir ----------
@@ -118,7 +120,11 @@ export const O={
     if(u?.usa==='pone'){b.est=PUESTA;b.q=null;b.p.copy(u.pos);b.t=g.time=MECHA;u.us=0;this.premio(g,u,'pone','Bomba puesta');this.avisa(g,y=>y===A?'Bomba puesta: defiéndela':'¡Han puesto la bomba! Quítala');sfx.charge();this.cambia(g);}
     else if(u?.usa==='quita'){b.est=FUERA;u.us=0;this.premio(g,u,'quita','Bomba desactivada');return this.gana(g,1-A,'Bomba desactivada');}
     if(b.est===PUESTA){
-      b.t-=dt;g.time=Math.max(0,b.t);
+      if(u?.usa!=='pone'){
+        b.t-=dt;
+        if(b.t<1e-9)b.t=0;
+        g.time=b.t;
+      }
       o.art=df.filter(e=>!e.player&&!e.rem).sort((p,q)=>hip(p.pos,b.p)-hip(q.pos,b.p))[0]||null;
       if(b.t<=0){b.est=FUERA;this.revienta(g);return this.gana(g,A,'La bomba ha explotado');}
       if(!df.length)return this.gana(g,A,'Defensores eliminados');

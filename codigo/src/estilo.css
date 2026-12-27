@@ -377,6 +377,7 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #top small {display:block;font:400 .86rem/1.2 var(--ui);color:var(--mu);white-space:nowrap}
 #tm {background:#1b2540d9}
 #tm b {font-weight:700}
+#tm.mecha {background:#a51d18;color:white;font-variant-numeric:tabular-nums}
 #s0 {color:var(--hielo)}
 #s1 {color:#ff9a8a}
 #mini {position:absolute;left:20px;top:18px;width:clamp(110px,14vw,180px);aspect-ratio:1;overflow:hidden;border:2px solid #0b101e;border-radius:50%;background:#0b101eb0}
