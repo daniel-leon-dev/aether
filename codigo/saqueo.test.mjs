@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {invNuevo,armaNueva,mete} from './src/botin.js';
-import {mejora,saquear} from './src/saqueo.js';
+import {mejora,saquear,comparar} from './src/saqueo.js';
 
 test('La protección debe mejorar incluso con desgaste',()=>{
   const inv=invNuevo();inv.casco={lv:2,dur:100};
@@ -29,4 +29,21 @@ test('Conserva las armas configuradas y respeta el peso disponible',()=>{
   assert.ok(!mejora(inv,{k:'arma',a:armaNueva('awp',5)}));
   mete(inv,'venda',29);
   assert.equal(mejora(inv,{k:'mun',m:'556',n:30}).n,4);
+});
+
+test('Las etiquetas distinguen mejoras, equivalencias y alternativas',()=>{
+  const inv=invNuevo();
+  inv.mochila=2;
+  inv.armas=[armaNueva('m4a1',28),armaNueva('ak47',20)];
+  for(const [o,estado] of [
+    [{k:'mochila',lv:1},'↓ Peor'],
+    [{k:'mochila',lv:3},'↑ Mejor'],
+    [{k:'arma',a:armaNueva('ak47',20)},'= Igual'],
+    [{k:'arma',a:armaNueva('awp',5)},'↔ Alternativa'],
+    [{k:'mun',m:'9mm',n:10},'Incompatible'],
+    [{k:'mun',m:'762',n:10},'＋ Útil']
+  ]){
+    assert.equal(comparar(inv,o),estado);
+    assert.equal(!!mejora(inv,o),/^[↑＋]/.test(estado));
+  }
 });

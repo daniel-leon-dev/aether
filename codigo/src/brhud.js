@@ -1,3 +1,4 @@
+import {mejora,comparar} from './saqueo.js';
 import {icono} from './iconos-br.js';
 // Pantalla de la Batalla real: brujula, vivos, zona, escuadra, protecciones, avisos de la tecla F,
 // minimapa con el norte arriba, mapa grande (M) e inventario (Tab).
@@ -28,7 +29,12 @@ export const BRH={
     let h='';for(let a=0;a<1080;a+=15){const n=a%360;h+=`<span style="left:${a*4}px" class="${n%45?'':'m'}">${n%45?n%90?'':'':RUMBO[n/45]}${n%45?'<i></i>':''}</span>`;}$('#brc .cinta').innerHTML=h;
     br.img=plano(br.G,br.km===4?1024:1536);br.imgK=br.img.width/br.G.S;br.zoom=1;br.centro=null;
     const mapa=$('#brmapa canvas');mapa.addEventListener('click',e=>this.marca(g,e));mapa.addEventListener('wheel',e=>{br.zoom=clamp(br.zoom*(e.deltaY<0?1.25:.8),1,6);if(br.zoom>1&&!br.centro){br.centro={x:g.p.pos.x,z:g.p.pos.z};}if(br.zoom===1)br.centro=null;this.pintaMapa(g);},{passive:true});
-    $('#brinv').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;BR.accion(g,b.dataset.q,b.dataset.v);sfx.ui(1);this.inv(g,true);});
+    $('#brinv').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;
+      if(b.dataset.q==='cerrar'){this.cierra(g);return;}
+      if(b.dataset.q==='mejorar'){
+        const caja=BR.cajaCerca(g);
+        if(caja&&!g.p.cae&&!g.p.veh&&!g.p.fase)BR.saquea(g,caja);
+      }else BR.accion(g,b.dataset.q,b.dataset.v);sfx.ui(1);this.inv(g,true);});
     $('#brinv').addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('[data-t]');if(!b)return;BR.accion(g,'tira',b.dataset.t);sfx.ui(1);this.inv(g,true);});
     $('#brfin').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;if(b.dataset.f==='mira'){$('#brfin').hidden=true;br.mirando=true;}});
     this.c={};},
@@ -120,7 +126,7 @@ export const BRH={
     }},
   // ---------- mapa grande ----------
   mapa(g){const m=$('#brmapa'),abre=m.hidden;this.cierra(g);if(!abre)return;m.hidden=false;g.br.libre='mapa';g.keys={};document.exitPointerLock?.();this.pintaMapa(g);},
-  cierra(g){const br=g.br,ab=br.libre;$('#brmapa').hidden=true;$('#brinv').hidden=true;br.libre=null;br.saqueo=null;if(ab&&g.state==='play')g.ui.app.lock();},
+  cierra(g){const br=g.br,ab=br.libre;$('#brmapa').hidden=true;$('#brinv').hidden=true;br.libre=null;if(ab&&g.state==='play')g.ui.app.lock();},
   pintaMapa(g){const br=g.br,p=g.p,c=$('#brmapa canvas'),x=c.getContext('2d'),L=c.width,G=br.G,Z=br.zoom||1,cen=Z>1?br.centro||{x:p.pos.x,z:p.pos.z}:{x:0,z:0},vis=G.S/Z,s=L/vis;
     const ox=clamp(cen.x-vis/2,-G.half,G.half-vis),oz=clamp(cen.z-vis/2,-G.half,G.half-vis);br.vista={ox,oz,s};
     x.setTransform(1,0,0,1,0,0);x.drawImage(br.img,(ox+G.half)*br.imgK,(oz+G.half)*br.imgK,vis*br.imgK,vis*br.imgK,0,0,L,L);
@@ -137,35 +143,44 @@ export const BRH={
   marca(g,e){const br=g.br,c=e.target,r=c.getBoundingClientRect(),v=br.vista;if(!v)return;const X=v.ox+(e.clientX-r.left)/r.width*c.width/v.s,Z=v.oz+(e.clientY-r.top)/r.height*c.height/v.s;
     if(br.marca&&Math.hypot(br.marca.x-X,br.marca.z-Z)<60/Math.max(1,br.zoom))br.marca=null;else br.marca={x:X,z:Z};sfx.ui(1);this.pintaMapa(g);},
   // ---------- inventario ----------
-  inventario(g,caja=null){const m=$('#brinv'),abre=m.hidden;this.cierra(g);if(!abre||!g.p.alive||g.p.fase==='avion')return;m.hidden=false;g.br.libre='inv';g.br.saqueo=caja;g.keys={};document.exitPointerLock?.();this.inv(g,true);},
-  inv(g,ya){const m=$('#brinv');if(!m||m.hidden&&!ya)return;if(m.hidden)return;const p=g.p,inv=p.inv,caja=g.br.saqueo;
-    const cerca=BR.objetos(g).filter(o=>!caja||caja.ids.includes(o.id));
-    const firma=JSON.stringify([inv,cerca.map(o=>o.id+':'+o.n)]);if(firma===this.firma&&!ya)return;this.firma=firma;
+  inventario(g){const m=$('#brinv'),abre=m.hidden;this.cierra(g);if(!abre||!g.p.alive||g.p.fase==='avion')return;m.hidden=false;g.br.libre='inv';g.keys={};document.exitPointerLock?.();this.inv(g,true);},
+  inv(g,ya){const m=$('#brinv');if(!m||m.hidden&&!ya)return;if(m.hidden)return;const p=g.p,inv=p.inv,caja=BR.cajaCerca(g);
+    const cerca=BR.objetos(g);
+    const firma=JSON.stringify([inv,caja?.ids,p.slot,cerca.map(o=>o.id+':'+o.n)]);if(firma===this.firma&&!ya)return;this.firma=firma;
     const label=n=>`title="${esc(n)}" aria-label="${esc(n)}"`;
     const boton=(q,v,n,contenido=icono(q))=>`<button data-q="${q}" data-v="${v}" ${label(n)}>${contenido}</button>`;
-    const ficha=(k,n)=>icono(k)+(n>1?`<small>${n}</small>`:'')+(['x4','x8'].includes(k)?`<small>×${k[1]}</small>`:'');
+    const ficha=(k,n,nombre=nombreObjeto({k}))=>icono(k)+`<strong>${esc(nombre)}</strong>`+(n>1?`<small>×${n}</small>`:'');
     const armas=[[0,inv.armas[0]],[1,inv.armas[1]],[6,inv.pistola]];
     const equipo=armas.map(([i,a],j)=>{
       if(!a)return `<div class="vacio">${icono(i===6?'pistola':'arma')}</div>`;
       const cal=CALIBRE[a.id],n=WEAPONS[a.id].name;
       const acc=Object.entries(a.cfg).filter(([,k])=>ACC[k]).map(([h,k])=>boton('quita',i+':'+h,'Quitar '+accNombre(k),ficha(k))).join('');
-      return `<div class="equipada" ${label(n)}><small>${j+1}</small>${icono(a.id)}<b>${a.n}${cal?' / '+hay(inv,cal):''}</b>${boton('arma',i,'Soltar '+n,icono('tira'))}<div>${acc}</div></div>`;
+      return `<div class="equipada ${p.slot===i?'activa':''}" ${label(n)}><small>${j+1}</small>${ficha(a.id,1,n)}<b>${a.n}${cal?' / '+hay(inv,cal):''}</b>${boton('arma',i,'Soltar '+n,icono('tira'))}<div>${acc}</div></div>`;
     }).join('');
     const proteccion=['casco','chaleco','mochila'].map(k=>{
-      const o=inv[k];if(!o)return `<div class="vacio">${icono(k)}</div>`;
+      const o=inv[k];if(!o)return `<div class="vacio">${icono(k)}<strong>${OBJ[k].n}</strong></div>`;
       const vida=o.dur!=null?`<meter value="${o.dur}" max="${PROT[k][o.lv-1][1]}"></meter>`:'';
-      return boton('prot',k,'Soltar '+OBJ[k].n,icono(k)+`<small>${o.lv||o}</small>`+vida);
+      return boton('prot',k,'Soltar '+OBJ[k].n,ficha(k,1,OBJ[k].n)+`<small>${o.lv||o}</small>`+vida);
     }).join('');
     const objetos=Object.keys(inv.b).sort((a,b)=>ORDEN.indexOf(a)-ORDEN.indexOf(b)).map(k=>{
       const n=MUN[k]?.n||(ACC[k]?accNombre(k):OBJ[k]?.n)||k;
       const usar=['cura','impulso'].includes(OBJ[k]?.t)||k==='gasolina';
       const poner=ACC[k]?armas.filter(([,a])=>a&&admite(a.id,k)).map(([i,a])=>boton('pon',k+':'+i,'Poner en '+WEAPONS[a.id].name,icono('pon')+(i===6?3:i+1))).join(''):'';
-      return `<div class="pieza" data-t="${k}:1" ${label(n)}>${ficha(k,inv.b[k])}<div>${usar?boton('usa',k,'Usar '+n):''}${poner}${boton('tira',k+':1','Soltar uno')}${inv.b[k]>1?boton('tira',k+':todo','Soltar todo',icono('todo')):''}</div></div>`;
+      const principal=usar?boton('usa',k,'Usar '+n,ficha(k,inv.b[k],n)):`<button ${label(n)}>${ficha(k,inv.b[k],n)}</button>`;
+      return `<div class="pieza" data-t="${k}:1">${principal}<div>${poner}${boton('tira',k+':1','Soltar uno')}${inv.b[k]>1?boton('tira',k+':todo','Soltar todo',icono('todo')):''}</div></div>`;
     }).join('');
-    const suelo=cerca.map(o=>boton('coge',o.id,'Recoger '+nombreObjeto(o),ficha(o.a?.id||o.m||o.k,o.n)+(o.lv?`<small>${o.lv}</small>`:''))).join('');
-    m.innerHTML=`<section><header ${label(caja?.n||'Cerca')}>${icono('cerca')}</header><div class="rejilla">${suelo}</div></section>
-      <section><header ${label('Mochila')}>${icono('mochila')}<meter value="${peso(inv)}" max="${capacidad(inv)}"></meter><small>${Math.ceil(peso(inv))} / ${capacidad(inv)}</small></header><div class="rejilla">${objetos}</div></section>
-      <section><header ${label('Equipo')}>${icono('chaleco')}</header>${equipo}<div class="blindaje">${proteccion}</div></section>`;},
+    const suelo=cerca.map(o=>({o,sube:!!mejora(inv,o)})).sort((a,b)=>b.sube-a.sube).map(({o,sube})=>{
+      const estado=comparar(inv,o),nombre=nombreObjeto(o);
+      const contenido=ficha(o.a?.id||o.m||o.k,o.n,nombre);
+      const clase=sube?'sube':estado.startsWith('↓')?'baja':'neutral';
+      return boton('coge',o.id,nombre+' · '+estado,contenido+`<i class="${clase}">${estado}</i>`);
+    }).join('');
+    const atajo=caja&&!p.cae&&!p.veh&&!p.fase?boton('mejorar','','Recoger mejoras','↑ Mejorar'):'';
+    m.innerHTML=`<section class="botin"><header ${label(caja?.n||'Cerca')}>${icono('cerca')}Botín${atajo}</header>
+      <div class="rejilla">${suelo||'<div class="vacio">'+icono('cerca')+'</div>'}</div></section>
+      <section class="bolsa"><header ${label('Mochila')}>${icono('mochila')}Mochila<meter value="${peso(inv)}" max="${capacidad(inv)}"></meter><small>${Math.ceil(peso(inv))} / ${capacidad(inv)}</small>${boton('cerrar','','Cerrar',icono('quita'))}</header>
+      <div class="blindaje">${proteccion}</div><div class="armas">${equipo}</div>
+      <div class="rejilla">${objetos||'<div class="vacio">'+icono('mochila')+'</div>'}</div></section>`;},
   // ---------- municion (sustituye a ui.ammo) ----------
   ammo(ui,p){const g=ui.app.game,a=p.am[p.slot];if(!a||!p.st)return;const id=p.id,cal=CALIBRE[id],inv=p.inv;
     $('#an b').textContent=p.slot===2?'':a.n;$('#an span').textContent=p.slot===2||!cal?'':'/ '+hay(inv,cal);$('#an').className=p.slot!==2&&a.n<=p.st.mag*.25?'lo':'';

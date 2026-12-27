@@ -46,3 +46,24 @@ export function saquear(inv,lista,recoger){
   }
   return total;
 }
+
+export function comparar(inv,o){
+  const k=o.k,actual=inv[k],plan=mejora(inv,o);
+  if(k==='casco'||k==='chaleco'||k==='mochila'){
+    if(plan)return '↑ Mejor';
+    if(k==='mochila'?actual===o.lv:actual?.lv===o.lv&&actual.dur===o.dur)return '= Igual';
+    return '↓ Peor';
+  }
+  if(k==='arma'){
+    if(plan)return (esPistola(o.a.id)?inv.pistola:inv.armas[plan.slot])?'↑ Mejor':'＋ Hueco libre';
+    const opciones=esPistola(o.a.id)?[inv.pistola]:inv.armas;
+    if(opciones.some(a=>supera(a,o.a)))return '↓ Peor';
+    if(opciones.some(a=>a.id===o.a.id&&a.n===o.a.n&&JSON.stringify(a.cfg)===JSON.stringify(o.a.cfg)))return '= Igual';
+    return '↔ Alternativa';
+  }
+  if(ACC[k])return plan?'＋ Equipar':armas(inv).some(a=>admite(a.id,k))?'↔ Alternativa':'Incompatible';
+  if(k==='mun'&&!armas(inv).some(a=>CALIBRE[a.id]===o.m))return 'Incompatible';
+  if(plan)return '＋ Útil';
+  if(!caben(inv,o.m||k,1))return 'Sin espacio';
+  return reservas[k]||k==='mun'?'Suficiente':'Opcional';
+}
