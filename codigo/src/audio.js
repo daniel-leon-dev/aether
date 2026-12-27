@@ -74,20 +74,48 @@ function cerrojo(o,t,p,g){
 }
 // sonidos continuos (motores, viento, avion): se crean una vez y se ajustan cada fotograma
 // k: 'motor', 'viento' o 'avion'. set(tono 0-1, volumen 0-1, posicion o null)
-export function bucle(k){
+// Frecuencia de encendido al ralentí y a plena carga, y brillo del escape.
+const motores={sedan:[29,192,1],todo:[36,157,.72],buggy:[26,231,1.35],
+  moto:[44,395,1.6],enduro:[22,144,1.42],lancha:[33,205,.84]};
+export function bucle(k,tipo='sedan'){
   if(!ac||ac.state!=='running')return{set(){},stop(){}};
   const g=ac.createGain();g.gain.value=0;const p=ac.createStereoPanner(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
   const fuentes=[];
-  if(k==='viento'){const s=ac.createBufferSource();s.buffer=noise;s.loop=true;const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=600;b.Q.value=.6;s.connect(b);b.connect(f);s.start();fuentes.push(s);g.b=b;}
+  let motor,rodadura,banda;
+  if(k==='motor'){
+    motor=ac.createGain();motor.connect(f);
+    // Pulsos de escape con armónicos y una componente grave del cigüeñal.
+    const real=new Float32Array(9),imag=Float32Array.of(0,1,.46,.32,.19,.14,.09,.06,.04);
+    g.o=ac.createOscillator();g.o.setPeriodicWave(ac.createPeriodicWave(real,imag));
+    g.o2=ac.createOscillator();g.o2.type='triangle';
+    const grave=ac.createGain();grave.gain.value=.42;
+    g.o.connect(motor);g.o2.connect(grave);grave.connect(motor);
+    const s=ac.createBufferSource();s.buffer=noise;s.loop=true;
+    banda=ac.createBiquadFilter();banda.type='bandpass';
+    rodadura=ac.createGain();rodadura.gain.value=0;
+    s.connect(banda);banda.connect(rodadura);rodadura.connect(g);
+    fuentes.push(g.o,g.o2,s);for(const fuente of fuentes)fuente.start();
+  }
+  else if(k==='viento'){const s=ac.createBufferSource();s.buffer=noise;s.loop=true;const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=600;b.Q.value=.6;s.connect(b);b.connect(f);s.start();fuentes.push(s);g.b=b;}
   else{const o=ac.createOscillator(),o2=ac.createOscillator(),s=ac.createBufferSource(),q=ac.createGain(),m=ac.createGain();o.type='sawtooth';o2.type='square';s.buffer=noise;s.loop=true;q.gain.value=k==='avion'?.5:.16;m.gain.value=.35;
     o.connect(m);o2.connect(m);m.connect(f);s.connect(q);q.connect(f);o.start();o2.start();s.start();fuentes.push(o,o2,s);g.o=o;g.o2=o2;}
   f.connect(g);g.connect(p);p.connect(comp);
-  return{set(t,v,pos){if(!ac)return;const T=ac.currentTime;let vol=v,pan=0;
+  return{set(t,v,pos,carga=0,vel=0,patina=0,tierra=false,encendido=true){if(!ac)return;const T=ac.currentTime;let vol=v,pan=0;
       if(pos){const dx=pos.x-L.x,dy=pos.y-L.y,dz=pos.z-L.z,d=Math.hypot(dx,dy,dz);vol=v*14/(14+Math.max(0,d-2)*1.2);pan=d<.5?0:(dx*Math.cos(L.yaw)-dz*Math.sin(L.yaw))/Math.max(d,1);}
       g.gain.setTargetAtTime(clamp(vol,0,1)*.5,T,.08);p.pan.setTargetAtTime(clamp(pan*.8,-1,1),T,.08);
       if(k==='viento'){g.b.frequency.setTargetAtTime(300+t*1400,T,.1);f.frequency.setTargetAtTime(800+t*2600,T,.1);}
       else if(k==='avion'){g.o.frequency.setTargetAtTime(48+t*8,T,.2);g.o2.frequency.setTargetAtTime(97+t*12,T,.2);f.frequency.setTargetAtTime(420,T,.2);}
-      else{g.o.frequency.setTargetAtTime(38+t*120,T,.05);g.o2.frequency.setTargetAtTime(19+t*60,T,.05);f.frequency.setTargetAtTime(380+t*1500,T,.05);}},
+      else{
+        const [min,max,brillo]=motores[tipo],agua=tipo==='lancha';
+        const hz=min+(max-min)*t+Math.sin(T*21)*1.1;
+        g.o.frequency.setTargetAtTime(hz,T,.065);
+        g.o2.frequency.setTargetAtTime(hz*.501,T,.07);
+        motor.gain.setTargetAtTime(encendido?.17+.18*carga+.08*t:0,T,.08);
+        f.frequency.setTargetAtTime((260+hz*3+550*carga)*brillo,T,.08);
+        banda.frequency.setTargetAtTime(agua?1250:tierra?450+vel*370:710+patina*930,T,.06);
+        banda.Q.setTargetAtTime(tierra||agua?.65:1+patina*7,T,.05);
+        rodadura.gain.setTargetAtTime(vel*(agua?.52:tierra?.37:.16)+patina*.58,T,.06);
+      }},
     stop(){try{for(const s of fuentes)s.stop();g.disconnect();}catch{}}};
 }
 export const sfx={
