@@ -1,5 +1,5 @@
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-// Batalla real: coches, buggies, motos y lanchas. Conduccion arcade sobre el terreno, gasolina, daño y explosion.
+// Batalla real: coches, buggies, motos y lanchas. Conduccion sobre el terreno, gasolina, daño y explosion.
 // Quien conduce mueve el vehiculo; el resto de asientos van con el. Los bots tambien conducen.
 import {THREE,clamp,lerp,damp,angDiff,rand} from './util.js';
 import {sfx,bucle} from './audio.js';
@@ -65,6 +65,14 @@ function detalles(g,t,T,c){
   const L=T.largo/2,A=T.ancho/2,alto=t==='todo';
   for(const s of [-1,1]){
     if(t==='sedan'||alto){
+      // Aletines, juntas de puertas y ópticas traseras.
+      for(const z of [L-.85,-L+.8]){
+        const arco=new THREE.Mesh(new THREE.TorusGeometry(T.ruedas+.055,alto?.056:.036,6,16,Math.PI),negro);
+        arco.rotation.y=Math.PI/2;arco.position.set(s*(A+.057),T.ruedas,z);g.add(arco);
+      }
+      for(const z of [-.89,-.46,.79])g.add(caja(.012,alto?.61:.42,.014,negro,s*(A+.05),alto?.8:.63,z));
+      g.add(caja(.22,.045,.04,ambar,s*A*.74,alto?1.04:.79,-L-.065),
+        caja(.21,.045,.04,piloto,s*A*.75,.4,-L-.157));
       const y=alto?1.15:.88,h=alto?1.88:1.43,x=s*(A-.02);
       g.add(tubo([x,y,L-1.23],[x,h,L-(alto?1.6:2)],.052,c),
         tubo([x,y,-.46],[x,h,-.46],.065,negro),
@@ -77,18 +85,23 @@ function detalles(g,t,T,c){
       if(s===1)for(const z of [-L-.08,L+.09])g.add(caja(A*1.95,.15,.13,negro,0,.4,z));
       if(alto)g.add(tubo([s*.72,2,-1.7],[s*.72,2,.56],.045,negro),caja(.16,.09,3.8,acero,s*1.02,.35,0));
     }else if(t==='buggy'){
+      for(let j=0;j<5;j++)g.add(caja(.34,.026,.13,acero,s*.19,.75+j*.05,-1.32));
       g.add(tubo([s*.58,.79,-1.27],[-s*.52,1.52,-.89],.035,acero),
         tubo([s*.57,.76,.82],[s*.57,.76,-1.27],.05,negro),
         disco(.13,.11,negro,s*.46,.74,1.48),disco(.105,.12,faro,s*.46,.74,1.49),
         caja(.18,.09,.08,piloto,s*.43,.68,-1.42));
       for(const z of [-1.05,1.05])g.add(tubo([0,.36,z],[s*.9,.42,z],.085,acero),tubo([s*.46,.96,z*.72],[s*.84,.4,z],.06,ambar));
     }else if(T.moto){
+      g.add(disco(.065,.24,acero,s*.2,.68,-.91),disco(.048,.25,negro,s*.2,.68,-.92),
+        caja(.06,.046,.07,ambar,s*.16,.86,-.87));
       g.add(tubo([s*.12,.34,.78],[s*.12,1.12,.51],.034,acero),
         tubo([s*.13,.34,-.72],[s*.13,.48,.18],.043,negro),
         tubo([s*.2,.45,-.08],[s*.2,.66,-.91],.061,acero),
         tubo([s*.25,1.08,.55],[s*.37,1.27,.53],.014,acero),
         caja(.14,.09,.05,negro,s*.37,1.27,.53));
     }else{
+      g.add(caja(.06,.12,3.54,negro,s*1.065,.53,-.68),
+        caja(.08,.07,.15,s>0?piloto:mt('#17d797',{emissive:'#007949'}),s*.96,1.02,1.1));
       g.add(tubo([s*.96,.91,-2.36],[s*.96,.91,1.16],.1,negro),
         tubo([s*.96,.91,1.16],[0,.91,2.64],.09,negro),
         tubo([s*.85,.91,1.2],[s*.85,1.24,1.2],.03,acero),
@@ -137,7 +150,7 @@ function detalles(g,t,T,c){
 }
 const caja=(w,h,d,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return o;};
 const tubo=(a,b,r,m)=>{const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length(),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,6),m);o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o;};
-function modelo(t,color){const g=new THREE.Group(),c=mt(color),T=TIPOS_V[t],ruedas=[];
+function modelo(t,color){const g=new THREE.Group(),c=mt(color,{roughness:.27,metalness:.48}),T=TIPOS_V[t],ruedas=[];
   const pon=(x,z,r,w)=>{const q=rueda(r,w);q.position.set(x,r,z);g.add(q);ruedas.push(q);return q;};
   if(t==='sedan'||t==='todo'){const a=T.ancho,L=T.largo/2,alto=t==='todo';
     const base=alto?[[-L,.42],[L,.42],[L+.05,.95],[L-.9,1.15],[-L+.1,1.15],[-L,.9]]:[[-L,.32],[L,.32],[L+.05,.72],[L-1.1,.86],[-L+.2,.9],[-L,.7]];
@@ -178,7 +191,7 @@ function modelo(t,color){const g=new THREE.Group(),c=mt(color),T=TIPOS_V[t],rued
 // ---------- vehiculo ----------
 let IDV=1;
 export class Vehiculo{
-  constructor(g,t,x,z,yaw,id){const T=this.T=TIPOS_V[t];this.t=t;this.id=id??IDV++;this.pos=V(x,0,z);this.yaw=yaw;this.v=0;this.vy=0;this.giro=0;this.deriva=0;this.frenando=false;this.pitch=0;this.roll=0;this.hp=T.hp;this.gas=rand(25,85);this.asientos=Array(T.asientos).fill(null);this.cajas=[];this.ard=0;this.roto=false;this.in={th:0,st:0,turbo:false,freno:false};this.lento=0;
+  constructor(g,t,x,z,yaw,id){const T=this.T=TIPOS_V[t];this.t=t;this.id=id??IDV++;this.pos=V(x,0,z);this.yaw=yaw;this.v=0;this.vy=0;this.giro=0;this.marcha=1;this.cabeceo=0;this.deriva=0;this.frenando=false;this.pitch=0;this.roll=0;this.hp=T.hp;this.gas=rand(25,85);this.asientos=Array(T.asientos).fill(null);this.cajas=[];this.ard=0;this.roto=false;this.in={th:0,st:0,turbo:false,freno:false};this.lento=0;
     const col=COLORES[t];this.m=modelo(t,col[(this.id*7)%col.length]);g.w.scene.add(this.m);
     this.pos.y=T.agua?AGUA:g.w.suelo(x,200,z);this.coloca(g);this.cajasPon(g);}
   get conductor(){return this.asientos[0];}
@@ -194,7 +207,7 @@ export class Vehiculo{
   cajasPon(g){const W=g.w;for(const b of this.cajas)W.quita(b);this.cajas.length=0;if(this.hundido)return;const T=this.T,n=T.largo>3?3:2,s=Math.sin(this.yaw),c=Math.cos(this.yaw),tr=T.largo/n;
     for(let i=0;i<n;i++){const f=(i+.5)/n-.5,cx=this.pos.x+s*f*T.largo,cz=this.pos.z+c*f*T.largo,hx=(Math.abs(s)*tr+Math.abs(c)*T.ancho)/2*.92,hz=(Math.abs(c)*tr+Math.abs(s)*T.ancho)/2*.92;
       const b={x0:cx-hx,x1:cx+hx,z0:cz-hz,z1:cz+hz,y0:this.pos.y+.15,y1:this.pos.y+T.cuerpo,m:'metal',veh:this};W.pon(b);this.cajas.push(b);}}
-  coloca(){const m=this.m;m.userData.freno.visible=this.frenando&&!this.roto;m.position.copy(this.pos);m.rotation.set(this.pitch,this.yaw,this.roll,'YXZ');}
+  coloca(){const m=this.m;m.userData.freno.visible=this.frenando&&!this.roto;m.position.copy(this.pos);m.rotation.set(this.pitch+this.cabeceo,this.yaw,this.roll,'YXZ');}
   recibeMovimiento(g,q){
     const objetivo=V(q[1],q[2],q[3]);
     this.v=q[5];
@@ -250,7 +263,8 @@ export class Vehiculo{
     if(agua){const t=W.h(this.pos.x,this.pos.z);enAgua=t<AGUA-.5;objetivo=enAgua?AGUA+Math.sin(g.t*1.7+this.id)*.05:Math.max(t,AGUA);this.pitch=damp(this.pitch,-clamp(this.v/T.vmax,0,1)*.12,3,dt);this.roll=damp(this.roll,-this.giro*.08,4,dt);}
     else{const h=this.ruedas(g);objetivo=(h[0]+h[1]+h[2]+h[3])/4;haySuelo=this.pos.y<=objetivo+.35;if(haySuelo){this.pitch=damp(this.pitch,-Math.atan2((h[0]+h[1])/2-(h[2]+h[3])/2,T.largo*.8),10,dt);this.roll=damp(this.roll,Math.atan2((h[1]+h[3])/2-(h[0]+h[2])/2,T.ancho*.84)+(T.moto?.51:-.075)*this.giro*clamp(Math.abs(this.v)/15,0,1),10,dt);}
       enAgua=objetivo<AGUA-1.1;}
-    const pista=agua||T.todo===1||this.carretera(g);
+    const pista=agua||this.carretera(g);
+    const agarre=pista?1:.48+.4*T.todo;
     const puede=!sinGas&&!!agua===enAgua&&haySuelo;
     const turbo=puede&&I.turbo&&I.th>0&&!I.freno;
     const vmax=T.vmax*(turbo?1.12:1)*(pista?1:T.todo);
@@ -258,19 +272,25 @@ export class Vehiculo{
     this.frenando=!!this.conductor&&(I.freno||opuesto);
     // Frenar hasta cero antes de invertir la marcha, incluso sin combustible.
     if(haySuelo&&(opuesto||I.freno)){
-      const fuerza=opuesto?19:I.th&&I.st?8:23;
+      const fuerza=agua?6:(opuesto?11:I.th&&I.st?6:13)*agarre;
       this.v=Math.sign(this.v)*Math.max(0,Math.abs(this.v)-fuerza*dt);
     }else if(puede&&I.th){
-      this.v+=I.th*T.acel*(turbo?1.35:1)*dt*(I.th<0?.6:1);
+      const par=1-.28*Math.min(1,(this.v/T.vmax)**2);
+      this.v+=par*agarre*I.th*T.acel*(turbo?1.35:1)*dt*(I.th<0?.6:1);
       this.gas=Math.max(0,this.gas-Math.abs(this.v)*dt/(turbo?55:85));
     }
-    this.v=damp(this.v,0,!!agua!==enAgua?3:!haySuelo?.02:I.th?.105:.41,dt);
+    if(!agua&&haySuelo&&!enAgua&&!I.freno&&!opuesto)
+      this.v+=9.81*Math.sin(this.pitch)*dt;
+    const resistencia=agua?.22:(pista?.045:.11)+.058*Math.abs(this.v)/T.vmax;
+    this.v=damp(this.v,0,!!agua!==enAgua?3:!haySuelo?.02:resistencia+(I.th?0:.09),dt);
     // Al salir del asfalto o soltar el turbo, perder velocidad progresivamente.
     this.v=clamp(this.v,Math.min(-vmax*.4,previa+12*dt),Math.max(vmax,previa-12*dt));
+    const aceleracion=(this.v-previa)/Math.max(dt,.001);
+    this.cabeceo=damp(this.cabeceo,agua||!haySuelo?0:clamp(-aceleracion*.004,-.05,.065),7,dt);
     const rapidez=clamp(Math.abs(this.v)/T.vmax,0,1);
     const derrape=!agua&&!T.moto&&I.freno&&Math.abs(this.v)>6;
     this.giro=damp(this.giro,I.st,I.st?9:13,dt);
-    const giro=this.giro*T.giro*clamp(this.v/5,-1,1)*(1-.57*rapidez)*(derrape?1.55:1);
+    const giro=this.giro*T.giro*clamp(this.v/5,-1,1)*agarre*(1-.57*rapidez)*(derrape?1.55:1);
     if(haySuelo){
       this.yaw-=giro*dt;
       this.deriva=damp(this.deriva,giro*rapidez*(derrape?.54:agua?.24:T.moto?.035:pista?.08:.16),derrape?5:9,dt);
@@ -290,11 +310,24 @@ export class Vehiculo{
     if(Math.abs(this.v)>4)this.atropella(g);
     this.coloca();this.lento+=dt;if(this.lento>.06||Math.abs(this.v)>.1){this.lento=0;this.cajasPon(g);}
     this.animaRuedas(dt);
+    this.estela(g,dt,haySuelo&&!enAgua&&!pista,agua&&enAgua);
     this.sonido(g);}
+  estela(g,dt,tierra,agua){
+    if(!g.fx?.smoke||(!agua&&!tierra)||Math.abs(this.v)<5||g.cam.position.distanceTo(this.pos)>100)return;
+    this.particula=(this.particula||0)-dt;
+    if(this.particula>0)return;
+    this.particula=.055;
+    const s=Math.sin(this.yaw),c=Math.cos(this.yaw),z=-this.T.largo*.37;
+    for(const lado of this.T.moto?[0]:[-1,1]){
+      const x=lado*this.T.ancho*.4,u=lado*(agua?2:.55);
+      g.fx.smoke.add(this.pos.x+s*z+c*x,this.pos.y+.14,this.pos.z+c*z-s*x,
+        c*u-s*this.v*.1,agua?1.1:.6,-s*u-c*this.v*.1,agua?.83:.49,agua?.93:.38,agua?1:.23,.36,.35,.55,0,.7);
+    }
+  }
   animaRuedas(dt){
     for(const rueda of this.m.userData.ruedas){
       rueda.children[0].rotation.x+=this.v*dt/this.T.ruedas;
-      if(rueda.position.z>0)rueda.rotation.y=-this.giro*.45;
+      if(rueda.position.z>0)rueda.rotation.y=-this.giro*.45/(1+Math.abs(this.v)*.08);
     }
   }
   carretera(g){
@@ -331,7 +364,21 @@ export class Vehiculo{
       // bajarse en marcha hace daño
       if(Math.abs(this.v)>9)g.damage(e,(Math.abs(this.v)-9)*6,null,false,e.pos.clone(),{name:'Caída'});}}
   sonido(g){const lejos=g.cam.position.distanceTo(this.pos);if(this.roto||lejos>140||(!this.conductor&&Math.abs(this.v)<.5)){if(this.so){this.so.stop();this.so=null;}return;}
-    if(!this.so)this.so=bucle('motor');const dentro=g.p.veh===this;this.so.set(clamp(Math.abs(this.v)/this.T.vmax,0,1)*(this.in.turbo?1.1:1)*.9+(this.in.th?.12:0),dentro?.55:.8,dentro?null:this.pos);}
+    const dentro=g.p.veh===this,vel=Math.abs(this.v)/this.T.vmax;
+    const carga=this.gas>0&&this.conductor&&!this.frenando?Math.abs(this.in.th):0;
+    // Umbrales separados para evitar cambios continuos en una pendiente.
+    const n=this.T.moto?6:5;
+    if(this.v<0||this.T.agua)this.marcha=1;
+    else{
+      while(this.marcha<n&&vel>this.marcha/n)this.marcha++;
+      while(this.marcha>1&&vel<(this.marcha-1)/n-.055)this.marcha--;
+    }
+    const rpm=this.T.agua?vel:vel*n/this.marcha;
+    const patina=this.T.agua?0:clamp(Math.abs(this.deriva)*3+(this.frenando?vel*.55:0),0,1);
+    if(!this.so)this.so=bucle('motor',this.t);
+    this.so.set(clamp(rpm*.89+carga*.11,0,1.15),dentro?.55:.8,dentro?null:this.pos,
+      carga,vel,patina,this.cr===false,this.gas>0&&!!this.conductor);
+  }
   quita(g){for(const b of this.cajas)g.w.quita(b);this.m.removeFromParent();this.so?.stop();}
 }
 const TMP=[];

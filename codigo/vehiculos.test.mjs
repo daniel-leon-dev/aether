@@ -78,3 +78,22 @@ test('Las correcciones de red suavizan la parada y giran por el arco corto',()=>
   v.asientos[0]=null;v.sube({player:true},0);
   assert.equal(v.remoto,0);assert.equal(v.red,null);
 });
+test('La berlina necesita más distancia para frenar en tierra',()=>{
+  function distancia(x){
+    const {v,avanza}=circuito('sedan',x);
+    v.v=20;v.in.th=-1;
+    avanza(5);assert.ok(v.cabeceo>0);
+    for(let i=0;i<200&&v.v>0;i++)avanza(1);
+    assert.equal(v.v,0);return v.pos.z;
+  }
+  assert.ok(distancia(10)>distancia(0)*1.1);
+});
+test('Al subir de marcha bajan las revoluciones y la caja evita cambios repetidos',()=>{
+  const {v}=circuito('sedan'),g={cam:{position:v.pos},p:{veh:v}};
+  let rpm;v.so={set(t){rpm=t;}};
+  const mueve=f=>{v.v=f*v.T.vmax;Vehiculo.prototype.sonido.call(v,g);return rpm;};
+  const antes=mueve(.19);
+  assert.ok(mueve(.21)<antes);assert.equal(v.marcha,2);
+  mueve(.19);assert.equal(v.marcha,2);
+  mueve(.1);assert.equal(v.marcha,1);
+});
