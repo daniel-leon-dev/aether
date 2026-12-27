@@ -169,3 +169,25 @@ ficha('balistico','Aguja','Cuchillo balístico','Clic izquierdo para disparar la
   if(!K.M1||!dispara())return;
   sfx.click(880,.45);lanza(g,s,o,d,48,8,(pos,t)=>impacto(g,t,pos,s));
 },1.09);
+
+function granadero({caja,tubo,proyectil}){
+  if(proyectil){
+    tubo('oro',0,0,0,.026,.076);tubo('verde',0,0,-.045,.025,.037);return;
+  }
+  caja('negro',0,.034,-.064,.06,.082,.164);
+  caja('oro',0,-.014,.016,.047,.085,.12,-.45);
+  caja('oro',0,-.054,.185,.054,.084,.25,-.11);
+  caja('goma',0,-.068,.314,.062,.105,.023);
+  caja('metal',0,-.025,-.056,.012,.013,.072);
+  for(const [z,r,h,c] of [[-.31,.036,.36,'azul'],[-.49,.04,.019,'metal'],[-.501,.032,.006,'negro'],[-.175,.041,.045,'negro']])tubo(c,0,.04,z,r,h);
+  caja('oro',0,.002,-.286,.077,.054,.23);
+  for(let i=0;i<8;i++)caja('goma',0,-.016,-.21-i*.022,.078,.018,.006);
+  for(const x of [-.023,.023])caja('negro',x,.115,-.203,.007,.092,.01);
+  for(let i=0;i<4;i++)caja('metal',0,.094+.021*i,-.203,.05,.004,.008);
+  caja('#ffb844',0,.09,-.465,.006,.034,.008);
+  return {l:.5,y:.066,fore:[0,-.013,-.27]};
+}
+ficha('m79','M79','Lanzagranadas','Dispara en arco. La granada explota al impactar y también puede herirte. Eleva la mira para alcanzar objetivos lejanos.',3,195,1.52,granadero,({g,p,s,K,o,d,dispara})=>{
+  if(!K.M1||!dispara())return;
+  p.loud=g.t;sfx.shot({pitch:.57,body:1.55});lanza(g,s,o,d,24,16,pos=>estalla(g,pos,s,4.6));
+},.85);

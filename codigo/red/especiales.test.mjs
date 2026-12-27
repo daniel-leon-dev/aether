@@ -35,3 +35,8 @@ test('Aguja · la puñalada no gasta proyectiles',()=>{
   usaEspecial(g,{M2:true},.02);assert.equal(g.q,180);assert.equal(g.p.am[4].n,4);
   g.p.cool=0;usaEspecial(g,{M1:true},.02);assert.equal(g.p.am[4].n,3);
 });
+test('M79 · caída y bloqueo entre disparos',()=>{
+  const g=campo('m79');g.trace=()=>({d:Infinity});
+  usaEspecial(g,{M1:true},.01);usaEspecial(g,{M1:true},.01);
+  assert.equal(g.vuelos.length,1);avanzaEspeciales(g,.1);assert.ok(g.vuelos[0].v.y<0);
+});
