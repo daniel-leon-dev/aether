@@ -112,7 +112,7 @@ export class Game{
     if(!p.alive){p.resp-=dt;if(!(this.o&&O.mirando(this,dt)))this.deathCam(dt);p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.dy,pitch:0,vel:v0.set(0,0,0),ground:true,dead:true,deadF:p.df});if(p.resp<=0&&live)this.spawn(p);return;}
     if(p.prot>0)p.prot-=dt;
     const fz=this.state==='count'||this.state==='end'||this.o?.fin>0||!!p.usa,mv=fz?0:1,ix=((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0))*mv,iz=((K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0))*mv;
-    p.runT=p.sprint?1:Math.max(0,(p.runT||0)-dt*4.2);const wantAds=!['balistico','c4'].includes(p.id)&&K.M2&&p.slot!==2&&p.runT<.35&&!p.reload&&p.draw<.4&&!(p.melee>0)&&!fz,ats=p.st.ads*(this.gear('manos')?.75:1);p.ads=clamp(p.ads+(wantAds?dt:-dt)/ats,0,1);
+    p.runT=p.sprint?1:Math.max(0,(p.runT||0)-dt*4.2);const wantAds=!['balistico','c4','duales'].includes(p.id)&&K.M2&&p.slot!==2&&p.runT<.35&&!p.reload&&p.draw<.4&&!(p.melee>0)&&!fz,ats=p.st.ads*(this.gear('manos')?.75:1);p.ads=clamp(p.ads+(wantAds?dt:-dt)/ats,0,1);
     let cr=K.ControlLeft||K.KeyC;if(cr&&!p.cr&&p.sprint&&p.ground&&!(p.slide>0)){p.slide=.75;p.sv=V(p.vel.x,0,p.vel.z).normalize().multiplyScalar(9.6);sfx.step(null,.5,this.def.snow);}p.cr=cr;if(p.slide>0){p.slide-=dt;if(!p.ground&&p.slide<.4)p.slide=0;}
     const low=cr||p.slide>0;if(low)p.h=1.25;else if(p.h<1.8&&this.w.free(p.pos.x,p.pos.y+.1,p.pos.z,p.r,1.7))p.h=1.8;p.crouch=p.h<1.5;
     const shift=K.ShiftLeft||K.ShiftRight;

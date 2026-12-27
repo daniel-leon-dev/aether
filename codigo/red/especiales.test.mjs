@@ -60,3 +60,9 @@ test('Claymore · retardo, orientación y obstáculos',()=>{
   e.pos.z=-2;g.w.los=()=>false;avanzaEspeciales(g,.02);assert.ok(!g.explosion);
   g.w.los=()=>true;avanzaEspeciales(g,.02);assert.equal(g.explosion.id,'claymore');
 });
+test('Géminis · cadencia y munición independientes',()=>{
+  const g=campo('duales');g.p.yaw=g.p.pitch=0;g.fx={flash(){}};g.shoot=()=>{};
+  usaEspecial(g,{M1:true},.01);usaEspecial(g,{M1:true,M2:true},.01);
+  assert.deepEqual(g.p.am[4].manos,[11,11]);g.t+=.2;
+  usaEspecial(g,{M2:true},.01);assert.deepEqual(g.p.am[4].manos,[11,10]);
+});

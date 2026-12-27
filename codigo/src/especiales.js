@@ -109,6 +109,15 @@ ficha('arco','Cénit','Arco compuesto','Mantén el clic izquierdo para tensar y 
 });
 export function animaEspecial(g,H,u){
   const p=g.p;
+  if(p.id==='duales'){
+    H.position.x*=.08;
+    const a=p.am[4];
+    for(const m of g.gun.children){
+      const i=m.position.x>0?1:0;
+      m.userData.z??=m.position.z;
+      m.position.z=m.userData.z+.045*Math.max(0,((a.siguiente?.[i]||0)-g.t)/.19)**2;
+    }
+  }
   if(p.id==='tomahawk')H.rotation.x-=.55*(p.kick||0);
   if(p.id==='arco'){
     const f=p.tension||0;
@@ -292,4 +301,36 @@ ficha('claymore','Claymore','Mina direccional','Coloca delante de ti mirando al 
   if(!Number.isFinite(h)||!g.w.los(o,pos)){p.seco=true;g.ui.toast('Busca suelo libre delante de ti');return;}
   pos.y+=.155-h;
   if(dispara())fija(g,s,pos,dir);
+});
+
+function gemelas({caja,tubo}){
+  for(const k of [-1,1]){
+    const x=k*.157;
+    caja('goma',x,-.043,.005,.038,.129,.054,.21);
+    caja('negro',x,-.106,.02,.043,.018,.059,.21);
+    caja('negro',x,.006,-.066,.046,.039,.2);
+    caja(k<0?'azul':'metal',x,.038,-.078,.044,.036,.232);
+    for(let i=0;i<6;i++)caja('negro',x,.04,.019-i*.01,.046,.023,.004,.28);
+    caja('oro',x,.056,-.083,.022,.005,.041);
+    tubo('oro',x,.038,-.201,.014,.025);tubo('negro',x,.038,-.216,.009,.01);
+    caja('negro',x,-.025,-.054,.014,.009,.066);
+    caja('negro',x,-.006,-.087,.014,.041,.009);
+    caja('negro',x,.061,.012,.036,.012,.014);
+    caja(k<0?'#64eeff':'#ffc059',x,.063,-.176,.007,.015,.008);
+  }
+  return {grip:[.157,-.04,0],fore:[-.157,-.04,0],l:.22,y:.038};
+}
+ficha('duales','Géminis','Pistolas duales','Cada botón controla la pistola de su lado. Alterna los disparos o mantén ambos para disparar a la vez. Doce balas por mano.',24,36,.19,gemelas,({g,p,s,a,K,o,dispara})=>{
+  a.manos??=[12,12];a.siguiente??=[0,0];
+  for(let i=0;i<2;i++){
+    if(!(i?K.M2:K.M1)||a.siguiente[i]>g.t)continue;
+    if(!a.manos[i]){if(!p.seco)g.ui.toast('Pistola '+(i?'derecha':'izquierda')+' vacía');p.seco=true;continue;}
+    if(!dispara(1,0))continue;
+    if(!g.campo)a.manos[i]--;
+    a.siguiente[i]=g.t+s.espera;
+    const k=i?1:-1,d=g.dirFrom(p.yaw,p.pitch,.023,V());
+    const mz=o.clone().addScaledVector(d,.53).add(V(k*.16*Math.cos(p.yaw),-.15,-k*.16*Math.sin(p.yaw)));
+    g.shoot(p,o.clone(),d,s,mz);g.fx.flash(mz,false,1);sfx.shot(s.snd);p.loud=g.t;
+    p.pitch+=.007;g.ui.ammo(p);
+  }
 });
