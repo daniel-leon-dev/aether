@@ -69,6 +69,24 @@ function cerrojo(o,t,p,g){
   nz(o,t+.027,.068,'lowpass',1900*p,310,g);
   tn(o,t+.027,.053,'triangle',690*p,390*p,g*.21);
 }
+// sonidos continuos (motores, viento, avion): se crean una vez y se ajustan cada fotograma
+// k: 'motor', 'viento' o 'avion'. set(tono 0-1, volumen 0-1, posicion o null)
+export function bucle(k){
+  if(!ac||ac.state!=='running')return{set(){},stop(){}};
+  const g=ac.createGain();g.gain.value=0;const p=ac.createStereoPanner(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
+  const fuentes=[];
+  if(k==='viento'){const s=ac.createBufferSource();s.buffer=noise;s.loop=true;const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=600;b.Q.value=.6;s.connect(b);b.connect(f);s.start();fuentes.push(s);g.b=b;}
+  else{const o=ac.createOscillator(),o2=ac.createOscillator(),s=ac.createBufferSource(),q=ac.createGain(),m=ac.createGain();o.type='sawtooth';o2.type='square';s.buffer=noise;s.loop=true;q.gain.value=k==='avion'?.5:.16;m.gain.value=.35;
+    o.connect(m);o2.connect(m);m.connect(f);s.connect(q);q.connect(f);o.start();o2.start();s.start();fuentes.push(o,o2,s);g.o=o;g.o2=o2;}
+  f.connect(g);g.connect(p);p.connect(comp);
+  return{set(t,v,pos){if(!ac)return;const T=ac.currentTime;let vol=v,pan=0;
+      if(pos){const dx=pos.x-L.x,dy=pos.y-L.y,dz=pos.z-L.z,d=Math.hypot(dx,dy,dz);vol=v*14/(14+Math.max(0,d-2)*1.2);pan=d<.5?0:(dx*Math.cos(L.yaw)-dz*Math.sin(L.yaw))/Math.max(d,1);}
+      g.gain.setTargetAtTime(clamp(vol,0,1)*.5,T,.08);p.pan.setTargetAtTime(clamp(pan*.8,-1,1),T,.08);
+      if(k==='viento'){g.b.frequency.setTargetAtTime(300+t*1400,T,.1);f.frequency.setTargetAtTime(800+t*2600,T,.1);}
+      else if(k==='avion'){g.o.frequency.setTargetAtTime(48+t*8,T,.2);g.o2.frequency.setTargetAtTime(97+t*12,T,.2);f.frequency.setTargetAtTime(420,T,.2);}
+      else{g.o.frequency.setTargetAtTime(38+t*120,T,.05);g.o2.frequency.setTargetAtTime(19+t*60,T,.05);f.frequency.setTargetAtTime(380+t*1500,T,.05);}},
+    stop(){try{for(const s of fuentes)s.stop();g.disconnect();}catch{}}};
+}
 export const sfx={
   shot(s,pos,sup,interior=false){
     const family=s.familia, pump=family==='escopetas', heavy=family==='precisión';

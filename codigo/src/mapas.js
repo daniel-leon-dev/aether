@@ -12,4 +12,4 @@ import nieve from '../recursos/mapas/nieve.webp';import ciudadela from '../recur
 import estacion from '../recursos/mapas/estacion.webp';import ruinasz from '../recursos/mapas/ruinasz.webp';import campo from '../recursos/mapas/campo.webp';import patio from '../recursos/mapas/patio.webp';
 import pasillos from '../recursos/mapas/pasillos.webp';import larga from '../recursos/mapas/larga.webp';
 const FOTOS={jardin,fundicion,poligono,mirador,travesia,azoteas,refineria,acueducto,cupula,terminal,zoco,puerto,ruinas,ruinas2,nieve,ciudadela,faro,acuario,estacion,ruinasz,campo,patio,pasillos,larga};
-export const foto=m=>FOTOS[m.id]||FOTOS[m.id.replace(/1$/,'')]||'';
+export const foto=m=>m.img?.()||FOTOS[m.id]||FOTOS[m.id.replace(/1$/,'')]||'';

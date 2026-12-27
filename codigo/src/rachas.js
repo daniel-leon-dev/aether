@@ -94,7 +94,7 @@ export const Ra = {
   start(g) {
     for(const o of g.racha?.obj || [])quita(o);
     Fx.start();
-    g.racha = g.z || g.campo || g.uno ? null : {
+    g.racha = g.z || g.campo || g.uno || g.br ? null : {
       tengo:Object.fromEntries(Object.keys(RACHAS).map(k=>[k,0])),puntos:0,blindaje:0,radar:0,caen:[],obj:[]
     };
   },
