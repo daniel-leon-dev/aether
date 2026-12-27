@@ -11,11 +11,11 @@ const tex=(c,rep,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THRE
 const REC={
   // acero fosfatado o pavonado: grano fino, marcas de fresa a lo largo, roces y huellas
   acero:{n:512,rep:4,ns:.16,f(n){const a=ruido(n,128,2,3),b=ruido(n,6,5,9),R=new Float32Array(n*n),r=rng(4);for(let i=0;i<130;i++){let x=r()*n,y=r()*n;const an=(r()-.5)*(r()<.7?.5:3),l=10+r()*80,p=.2+r()*.8;for(let k=0;k<l;k++){R[((y|0)&n-1)*n+((x|0)&n-1)]=p*Math.sin(k/l*Math.PI);x+=Math.cos(an);y+=Math.sin(an);}}const L=new Float32Array(n);for(let i=0;i<n;i++)L[i]=r();
-    return(x,y,i)=>({h:a[i]*.5+L[y]*.18-R[i]*.35,r:.72+b[i]*.5-R[i]*.3+a[i]*.08,w:b[i]});}},
+    return(x,y,i)=>({h:a[i]*.5+L[y]*.18-R[i]*.35,r:.72+b[i]*.5-R[i]*.3+a[i]*.08,w:b[i],raya:R[i]});}},
   // polimero inyectado: piel rugosa de granitos
   polimero:{n:256,rep:9,ns:.3,f(n){const a=ruido(n,64,2,21),b=ruido(n,5,4,8);return(x,y,i)=>({h:Math.pow(a[i],1.5)*1.6,r:.82+b[i]*.32,w:b[i]});}},
   // pintura ceramica mate (cerakote) y anodizado
-  ceramica:{n:512,rep:3,ns:.1,f(n){const a=ruido(n,128,2,33),b=ruido(n,5,5,12),R=new Float32Array(n*n),r=rng(14);for(let i=0;i<60;i++){let x=r()*n,y=r()*n;const an=(r()-.5)*2,l=8+r()*40;for(let k=0;k<l;k++){R[((y|0)&n-1)*n+((x|0)&n-1)]=.8;x+=Math.cos(an);y+=Math.sin(an);}}return(x,y,i)=>({h:a[i]*.55-R[i]*.3,r:.74+b[i]*.45-R[i]*.25,w:b[i]});}},
+  ceramica:{n:512,rep:3,ns:.1,f(n){const a=ruido(n,128,2,33),b=ruido(n,5,5,12),R=new Float32Array(n*n),r=rng(14);for(let i=0;i<60;i++){let x=r()*n,y=r()*n;const an=(r()-.5)*2,l=8+r()*40;for(let k=0;k<l;k++){R[((y|0)&n-1)*n+((x|0)&n-1)]=.8;x+=Math.cos(an);y+=Math.sin(an);}}return(x,y,i)=>({h:a[i]*.55-R[i]*.3,r:.74+b[i]*.45-R[i]*.25,w:b[i],raya:R[i]});}},
   // metal cepillado
   cepillado:{n:512,rep:2.4,ns:.045,f(n){const b=ruido(n,6,5,41),r=rng(6),L=new Float32Array(n*n);for(let y=0;y<n;y++){let v=r();for(let x=0;x<n;x++){if(r()<.03)v=r();L[y*n+x]=v;}}return(x,y,i)=>({h:L[i]*.5,r:.7+L[i]*.1+b[i]*.4,w:b[i]});}},
   // nogal aceitado: vetas a lo largo, poros y anillos
@@ -32,7 +32,7 @@ const REC={
   piel:{n:256,rep:5,ns:.3,f(n){const a=ruido(n,64,2,95),b=ruido(n,6,4,96);return(x,y,i)=>({h:a[i]*.8,r:.8+b[i]*.35,w:b[i]});}},
 };
 export function acabado(k){if(cache[k])return cache[k];const q=REC[k],n=q.n,f=q.f(n),H=new Float32Array(n*n),O=new Uint8ClampedArray(n*n*4),K=new Uint8ClampedArray(n*n*4);let col=false;
-  for(let y=0,i=0;y<n;y++)for(let x=0;x<n;x++,i++){const p=f(x,y,i);H[i]=p.h;O[i*4]=clamp(p.w,0,1)*255;O[i*4+1]=clamp(p.r*.8,0,1)*255;O[i*4+2]=255;O[i*4+3]=255;if(p.c){col=true;K[i*4]=p.c[0];K[i*4+1]=p.c[1];K[i*4+2]=p.c[2];K[i*4+3]=255;}}
+  for(let y=0,i=0;y<n;y++)for(let x=0;x<n;x++,i++){const p=f(x,y,i);H[i]=p.h;O[i*4]=clamp(p.w,0,1)*255;O[i*4+1]=clamp(p.r*.8,0,1)*255;O[i*4+2]=(p.raya??0)*255;O[i*4+3]=255;if(p.c){col=true;K[i*4]=p.c[0];K[i*4+1]=p.c[1];K[i*4+2]=p.c[2];K[i*4+3]=255;}}
   const cn=lienzo(n,d=>{for(let y=0,i=0;y<n;y++)for(let x=0;x<n;x++,i++){const dx=(H[y*n+((x+1)&n-1)]-H[y*n+((x-1)&n-1)])*3,dy=(H[((y+1)&n-1)*n+x]-H[((y-1)&n-1)*n+x])*3,l=1/Math.sqrt(dx*dx+dy*dy+1);d[i*4]=(-dx*l*.5+.5)*255;d[i*4+1]=(dy*l*.5+.5)*255;d[i*4+2]=(l*.5+.5)*255;d[i*4+3]=255;}});
   return cache[k]={normal:tex(cn,q.rep),orm:tex(lienzo(n,d=>d.set(O)),q.rep),map:col?tex(lienzo(n,d=>d.set(K)),q.rep,true):null,ns:q.ns};}
 // Pone relieve, brillo desigual, sombra de contacto y desgaste a un material. gasta: color del metal que asoma en las aristas
@@ -42,7 +42,9 @@ export function acabar(m,k,o={}){const A=acabado(k);m.normalMap=A.normal;m.norma
   m.onBeforeCompile=(s,r)=>{antes.call(m,s,r);s.uniforms.uGas=G;s.uniforms.uGf=F;
     s.vertexShader='attribute vec2 dt;varying vec2 vDt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDt=dt;');
     s.fragmentShader='varying vec2 vDt;uniform vec3 uGas;uniform float uGf;float gasto;\n'+s.fragmentShader
-      .replace('#include <roughnessmap_fragment>',`float manch=texture2D(roughnessMap,vRoughnessMapUv*.19).r;gasto=0.;${g?`{float n=texture2D(roughnessMap,vRoughnessMapUv*.55).r;gasto=smoothstep(.56,.8,vDt.x*n+(manch-.5)*.45)*.62*uGf;}diffuseColor.rgb=mix(diffuseColor.rgb*(.9+manch*.2),uGas,gasto);`:''}\n#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*(.78+manch*.44),.06,1.);${g?'roughnessFactor=mix(roughnessFactor,.34,gasto);':''}`)
+      .replace('#include <roughnessmap_fragment>',`float manch=texture2D(roughnessMap,vRoughnessMapUv*.19).r;gasto=0.;${g?`{float n=texture2D(roughnessMap,vRoughnessMapUv*.55).r;float raya=texture2D(roughnessMap,vRoughnessMapUv).b;
+      float canto=smoothstep(.32,.74,vDt.x*(.22+n)+(manch-.5)*.46);
+      gasto=clamp((canto*.58+raya*.48)*(1.-vDt.y)*uGf,0.,1.);}diffuseColor.rgb=mix(diffuseColor.rgb*(.9+manch*.2),uGas,gasto);`:''}\n#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*(.78+manch*.44),.06,1.);${g?'roughnessFactor=mix(roughnessFactor,.25,gasto);':''}`)
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,1.,gasto);')
       .replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float t=1.-vDt.y;reflectedLight.indirectDiffuse*=t;reflectedLight.indirectSpecular*=t*t;reflectedLight.directDiffuse*=.45+.55*t;reflectedLight.directSpecular*=.3+.7*t;}');};
   m.customProgramCacheKey=()=>llave+'|ac'+(g?1:0);return m;}
