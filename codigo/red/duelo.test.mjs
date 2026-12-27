@@ -6,7 +6,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {WebSocket} from 'ws';
 import {networkInterfaces} from 'node:os';
 
-test('un corte reserva la plaza y conserva la partida', {timeout:15000}, async t=>{
+test('un corte reserva la plaza y conserva la partida', {timeout:65000}, async t=>{
   const ip=Object.values(networkInterfaces()).flat().find(a=>a.family==='IPv4'&&!a.internal)?.address;
   if(!ip)return t.skip('Se necesita una interfaz de red');
   const port=30000+Math.floor(Math.random()*20000);
@@ -22,7 +22,7 @@ test('un corte reserva la plaza y conserva la partida', {timeout:15000}, async t
     const cola=[];
     ws.on('message',data=>{
       const m=JSON.parse(data);
-      if(m.s!=='latido')cola.push(m);
+      if(m.s==='latido')ws.latidos=(ws.latidos||0)+1;else cola.push(m);
     });
     ws.recibe=async s=>{
       while(!cola.length){
@@ -48,7 +48,10 @@ test('un corte reserva la plaza y conserva la partida', {timeout:15000}, async t
   // Un corte sin cierre TCP pausa ambos juegos y se recupera en el mismo canal.
   await casa.recibe('pausa');
   await rival.recibe('pausa');
-  rival.pong();
+  const latidos=rival.latidos;
+  await delay(1200);
+  assert.equal(rival.latidos,latidos,'la bajada no debe ocultar la pérdida de subida');
+  rival.send('{"s":"eco"}');
   await casa.recibe('reanuda');
   assert.equal((await rival.recibe('reanuda')).clave,clave);
   // Un lote grande debe llegar sin cerrar la sala.
@@ -60,6 +63,15 @@ test('un corte reserva la plaza y conserva la partida', {timeout:15000}, async t
     rival.send(texto.slice(i,i+512),{fin:i+512>=texto.length});
   }
   assert.deepEqual(await casa.recibe(),lote);
+  // Superar el umbral de 30 s sin pong automático, con tráfico real en ambos sentidos.
+  for(let i=0;i<(process.env.AETHER_PRUEBA_LARGA?36:1);i++){
+    const estado=[{t:'p',i}];
+    casa.send(JSON.stringify(estado));
+    rival.send(JSON.stringify(estado));
+    assert.deepEqual(await casa.recibe(),estado);
+    assert.deepEqual(await rival.recibe(),estado);
+    await delay(1000);
+  }
   rival.terminate();
   await casa.recibe('pausa');
   casa.send('[{"t":"listo"}]');
@@ -97,4 +109,26 @@ test('al volver se recuperan el mapa y la orden de empezar sin reiniciar la part
   invitado.recibe(enviados[0]);
   invitado.recibe(enviados[0]);
   assert.equal(inicios,1);
+});
+
+test('los latidos de bajada no aplazan la reconexión tras una pausa',async t=>{
+  const anterior=globalThis.location;
+  t.after(()=>{globalThis.location=anterior;});
+  globalThis.location={protocol:'file:'};
+  await import('../src/duelo.js');
+  globalThis.location={protocol:'http:'};
+  const {net}=await import('../src/duelo.js?invitado');
+  t.mock.timers.enable({apis:['setTimeout']});
+  let cierres=0,reintentos=0;
+  const invitado={__proto__:net,clave:'sesión',app:{ui:()=>({toast(){}})},
+    ws:{readyState:1,send(){},close(){cierres++;}},conecta(){reintentos++;}};
+  invitado.control({s:'pausa'});
+  for(let i=0;i<9;i++){
+    invitado.control({s:'latido'});
+    t.mock.timers.tick(1000);
+  }
+  assert.equal(cierres,1);
+  t.mock.timers.tick(750);
+  assert.equal(reintentos,1);
+  invitado.limpiaRed();
 });

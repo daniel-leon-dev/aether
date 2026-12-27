@@ -13,24 +13,32 @@ const direccion=()=>new Promise(r=>{if(process.env.AETHER_IP)return r(process.en
 // ---------- mensajes (WebSocket sin librerias) ----------
 function marco(op,b){const n=b.length,h=n<126?Buffer.from([128|op,n]):n<65536?Buffer.from([128|op,126,n>>8,n&255]):(()=>{const q=Buffer.alloc(10);q[0]=128|op;q[1]=127;q.writeBigUInt64BE(BigInt(n),2);return q;})();return Buffer.concat([h,b]);}
 const MAX_MENSAJE=1024*1024;
+// Solo eventos de conexión, sin direcciones, claves ni contenido de la partida.
+function registra(c,motivo){
+  const lado=c===casa?'anfitrión':c.clave?'invitado':'entrada';
+  const linea=new Date().toISOString()+' '+lado+' '+motivo+' silencio_ms='+ (Date.now()-c.vivo)+'\n';
+  fs.appendFile(path.join(os.tmpdir(),'aether-red-'+process.pid+'.log'),linea,{mode:0o600},()=>{});
+}
 class Canal{
   constructor(so,al,fin){this.so=so;this.vivo=Date.now();let buf=Buffer.alloc(0),mensaje=Buffer.alloc(0),total=0,cerrado=false;so.setNoDelay(true);so.setTimeout(0);
-    const ya=()=>{if(cerrado)return;cerrado=true;clearInterval(this.lat);so.destroy();fin(this);};this.cierra=()=>{try{so.write(marco(8,Buffer.alloc(0)));}catch{}ya();};
-    so.on('error',ya);so.on('close',ya);so.on('end',ya);// Si el wifi se queda mudo, pausa pronto al anfitrión y reserva la plaza.
+    const ya=(motivo='trama no válida')=>{if(cerrado)return;cerrado=true;registra(this,motivo);clearInterval(this.lat);so.destroy();fin(this);};this.cierra=()=>{try{so.write(marco(8,Buffer.alloc(0)));}catch{}ya('cierre del servidor');};
+    so.on('error',e=>ya(e.code||'error TCP'));so.on('close',()=>ya('cierre TCP'));so.on('end',()=>ya('fin TCP'));// Si el wifi se queda mudo, pausa pronto al anfitrión y reserva la plaza.
     // Tras una suspensión del servidor, deja procesar los datos pendientes antes de decidir.
     let ultimo=Date.now(),pausado=false;
     this.lat=setInterval(()=>{
       const ahora=Date.now();
       if(ahora-ultimo>4000)this.vivo=ahora;
       ultimo=ahora;
-      if(ahora-this.vivo>30000)return ya();
+      if(ahora-this.vivo>30000)return ya('sin respuesta');
       if(this===rival&&!pausado&&ahora-this.vivo>5000){
         pausado=true;
+        registra(this,'pausa');
         casa?.envia({s:'pausa'});
         this.envia({s:'pausa'});
       }
       so.write(marco(9,Buffer.alloc(0)));
-      if(this.clave)this.envia({s:'latido'});
+      // Si falla la subida, los latidos de bajada impedirían que el invitado reconecte.
+      if(this.clave&&!pausado)this.envia({s:'latido'});
     },1000);
     so.on('data',d=>{
       this.vivo=Date.now();
@@ -49,7 +57,7 @@ class Canal{
         if(op>2&&op!==8&&op!==9&&op!==10)return ya();if(op<8&&total+n>MAX_MENSAJE)return ya();
         if(buf.length<p+4+n)return;
         const k=buf.subarray(p,p+4),b=Buffer.from(buf.subarray(p+4,p+4+n));for(let i=0;i<n;i++)b[i]^=k[i&3];buf=buf.subarray(p+4+n);
-        if(op===8)return ya();if(op===9){so.write(marco(10,b));continue;}if(op===10)continue;
+        if(op===8)return ya('cierre WebSocket '+(n>=2?b.readUInt16BE(0):1005));if(op===9){so.write(marco(10,b));continue;}if(op===10)continue;
         // Acotar por bytes, sin depender de cómo fragmente el navegador.
         if(!total&&f)al(b);
         else{
@@ -113,6 +121,7 @@ function admite(so,clave){
   viejo?.cierra();
   c.clave=clave||randomUUID();
   const s=clave?'reanuda':'entra';
+  registra(c,s);
   c.envia({s,clave:c.clave});
   for(const m of reserva?.cola||[])c.envia(m);
   libera();
