@@ -58,7 +58,7 @@ function escombro(W,L,tint=[.8,.77,.72]){for(const[x,z,s]of L){W.G(GEO.rock,x,s*
 function barrera(W,x,z,r){W.push(x,z,r);W.B(0,0,0,2.4,1.05,.4,H,{tint:[1.05,1.02,.96]});W.B(0,0,0,2.42,.32,.72,H,{nc:1,tint:[1,.97,.9]});for(const a of[-.8,0,.8])W.B(a,.62,0,.4,.2,.42,'blanco',{nc:1,tint:[.62,.14,.08]});W.pop();}
 function arbolSeco(W,x,z,h=5){const t=[.42,.36,.32];W.G(GEO.cyl,x,h/2,z,'madera',{s:[.17,h,.17],tint:t});W.B(x,0,z,.42,h,.42,'madera',{nv:1});
   for(let i=0;i<7;i++){const a=i*2.4,l=1.3+(i%3)*.5,y=h*(.55+i*.06),k=.75;W.G(GEO.cyl,x+Math.cos(a)*l*.36,y+l*.32,z-Math.sin(a)*l*.36,'madera',{s:[.055,l,.055],ry:a,rz:-k,tint:t});}}
-function bidonFuego(W,x,z){{const[X,Z]=W.tp(x,z);(W.fuegos||(W.fuegos=[])).push([X,.95+W.T[W.T.length-1].y,Z]);}W.barrel(x,z,[.45,.24,.16]);W.G(GEO.sph,x,1.02,z,'luz',{s:[.23,.2,.23],tint:[3,1.2,.3]});W.light(x,1.7,z,'#ff8a3a',2,9,1.2);}
+function bidonFuego(W,x,z){{const[X,Z]=W.tp(x,z);(W.fuegos||(W.fuegos=[])).push([X,.95+W.T[W.T.length-1].y,Z]);}W.barrel(x,z,[.45,.24,.16],0,true);W.G(GEO.sph,x,1.02,z,'luz',{s:[.23,.2,.23],tint:[3,1.2,.3]});W.light(x,1.7,z,'#ff8a3a',2,9,1.2);}
 // boca de metro: hueco de 4.2 x 2.6 m; la escalera sube hacia dir (0:+x, 2:-x) y llega a la calle en x
 function boca(W,x,z,dir){const s=dir?-1:1,c=x-s*2.1,P={tint:[.9,.88,.84]};
   W.stairs(x-s*5.5,z,dir,2.6,4.6,11,.5,'piedra',-4.6,{tint:[.95,.93,.9]});
