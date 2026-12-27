@@ -95,7 +95,7 @@ export const BR={
       const dentro=g.ents.some(e=>e.fase==='avion'&&(e.player||e.rem));if(!a.son)a.son=bucle('avion');a.son.set(.5,dentro?.9:1,dentro?null:a.pos);
       if(a.t>=a.dur){for(const e of g.ents)if(e.fase==='avion'&&!e.rem&&!e.aj)this.salta(g,e);if(a.t>a.dur+25){a.m.removeFromParent();a.son?.stop();a.m=null;}}}
     if(live&&br.zona)br.zona.update(dt);
-    for(const v of br.veh){if(v.remoto>g.t)continue;if(v.conductor||Math.abs(v.v)>.05||v.vy||v.ard>0)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
+    for(const v of br.veh){v.aviso(g,dt);if(v.remoto>g.t)continue;if(v.conductor||Math.abs(v.v)>.05||v.vy||v.ard>0)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
     if(live){this.fuegos(g,dt);Bots.paso(g,dt);}
     // curas, impulso, caidas, derribados
     for(const e of g.ents){if(!e.alive)continue;this.estado(g,e,dt,live);}
