@@ -221,7 +221,7 @@ function casa(W,w,d,pisos,o){
   return{sp,wp:[[px,0,d2+1.6],[px,0,d2-1.3],...wp],puerta:[px,0,d2+1.6]};
 }
 function cabana(W,o){const w=6,d=5,w2=3,d2=2.5,m='madera',fr={tint:o.tint};
-  W.wall('x',-w2,d2-T/2,w,2.8,T,[[2,1.2,0,2.1],[4.5,1.35,.8,1.72]],m,0,fr);W.wall('x',-w2,-d2+T/2,w,2.8,T,[[3,1.35,.8,1.72]],m,0,fr);W.wall('z',-w2+T/2,-d2+T,d-2*T,2.8,T,[],m,0,fr);W.wall('z',w2-T/2,-d2+T,d-2*T,2.8,T,[[2.2,1.35,.8,1.72]],m,0,fr);
+  W.wall('x',-w2,d2-T/2,w,2.8,T,[[2,1.2,0,2.1],[4.5,1.35,.72,1.8]],m,0,fr);W.wall('x',-w2,-d2+T/2,w,2.8,T,[[3,1.35,.72,1.8]],m,0,fr);W.wall('z',-w2+T/2,-d2+T,d-2*T,2.8,T,[],m,0,fr);W.wall('z',w2-T/2,-d2+T,d-2*T,2.8,T,[[2.2,1.35,.72,1.8]],m,0,fr);
   W.B(0,2.6,0,w,.2,d,m,{tint:o.tint});tejado(W,w,d,2.8,'tejas',[.55,.5,.48]);W.B(1.6,0,-1.4,1.2,.75,.7,'madera',{tint:[.6,.5,.4]});
   return{sp:[aMundo(W,-1.6,0,-1.4),aMundo(W,1.6,.75,-1.4),aMundo(W,1.8,0,1.2)],wp:[[-1,0,d2+1.5],[-1,0,d2-1.1],[0,0,0]],puerta:[-1,0,d2+1.5]};}
 function nave(W,w,d,h,o){const w2=w/2,d2=d/2,m=o.mat||'chapa',fr={tint:o.tint};
@@ -349,6 +349,8 @@ export class Isla extends World{
         // Recoger las piernas solo si cabe el cuerpo entero agachado.
         if(block&&e.player&&!e.ground&&h>1.25&&this.free(p.x,p.y,p.z,r,1.25)){
           h=e.h=1.25;e.crouch=true;block=false;
+          // Al superar el alféizar, recuperar el impulso perdido contra la pared.
+          if(v.y>=-1)v[ax]=Math.sign(dl)*Math.max(4.5,Math.abs(v[ax]));
         }
         if(!block&&up>0){if(this.free(p.x,p.y+up+.002,p.z,r,h)){p.y+=up+.001;e.stepUp=(e.stepUp||0)+up;if(v.y<0)v.y=0;}else{p[ax]-=dl;v[ax]=0;}}
         else if(block){const back=p[ax]-dl;p[ax]=dl>0?Math.max(back-.2,Math.min(lim,back+.0001)):Math.min(back+.2,Math.max(lim,back-.0001));v[ax]=0;}
