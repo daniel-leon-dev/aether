@@ -169,9 +169,9 @@ export const Bots={
     if(e.veh){this.enCoche(g,e,dt);return;}
     if(g.t>=e.next){e.next=g.t+rand(.18,.32)*(D.ojo||1);this.mira(g,e,eye);}
     const T=e.target;let see=T&&T.alive&&e.see,mx=0,mz=0,spd=0,wantY=e.yaw,wantP=0;e.crouch=false;
-    const a=this.mano(e);
-    // sin arma solo pelea cuerpo a cuerpo: lo primero es encontrar una
-    if(see&&(!a||(!a.n&&!hay(e.inv,CALIBRE[a.id])))&&D2(T.pos,e.pos)>9)see=false;
+    let a=this.mano(e);
+    // sin arma (o sin balas) solo pelea cuerpo a cuerpo: lo primero es encontrar una, salvo que tenga al rival encima
+    const sinB=!a||(!a.n&&!hay(e.inv,CALIBRE[a.id]));if(see&&sinB){if(this.aCuchillo(g,e,T))a=null;else see=false;}
     // derribado: se arrastra hacia los suyos
     if(e.cae){e.refugio=null;e.rescateId=null;const q=br.equipos[e.team],s=q?.m.filter(x=>x!==e&&x.alive&&!x.cae).sort((a,b)=>D2(a.pos,e.pos)-D2(b.pos,e.pos))[0];if(s&&D2(s.pos,e.pos)>2){const dx=s.pos.x-e.pos.x,dz=s.pos.z-e.pos.z,d=Math.hypot(dx,dz);mx=dx/d;mz=dz/d;spd=1.1;wantY=Math.atan2(-dx,-dz);}else if(see){const dx=e.pos.x-T.pos.x,dz=e.pos.z-T.pos.z,d=Math.hypot(dx,dz);mx=dx/d;mz=dz/d;spd=1.1;wantY=Math.atan2(dx,dz);}
       e.cura=null;this.mueve(g,e,dt,mx,mz,spd,wantY,0);return;}
@@ -184,7 +184,7 @@ export const Bots={
       if(!e.escapando){e.ruta=null;e.refugio=null;}
       if(!see)this.cogeCoche(g,e,salida);
       plan=this.ve(g,e,salida,5.6);
-    }else plan=maniobra(g,e,see,a,alcance(a));
+    }else plan=see&&!a?null:maniobra(g,e,see,a,alcance(a));
     e.escapando=!!salida;
     if(plan||see){e.reviveT=0;e.rescateId=null;}
     if(see){e.seenT+=dt;e.ultimaVez=g.t;const dx=T.pos.x-e.pos.x,dz=T.pos.z-e.pos.z,d=Math.max(.01,Math.hypot(dx,dz));e.nz+=dt;
@@ -236,6 +236,8 @@ export const Bots={
     if(e.acude&&g.t<e.acude.hasta&&D2(e.acude,e.pos)>6)return this.ve(g,e,e.acude,5.2);e.acude=null;
     // si oyo algo, mira por ahi
     if(e.last&&g.t-e.lastT<6&&e.agr>.4&&this.mejor(e,30)&&e.hp>=48&&D2(e.pos,e.last)>5)return this.ve(g,e,e.last,4.6);
+    // ha visto a una persona y va armado: la caza (cuanto mas dificil, mas tiempo la sigue) en vez de volver a rebuscar
+    const T=e.target;if(T&&T.alive&&(T.player||T.rem)&&g.t-e.lastT<8+7*NIV&&e.hp>=45&&this.mejor(e,D2(e.pos,T.pos))&&D2(e.pos,e.last)>5&&D2(e.pos,e.last)<160&&br.zona.dentro(e.last.x,e.last.z,0))return this.ve(g,e,e.last,NIV>=2?5:4.6);
     // botin
     return this.botin(g,e,dt);},
   // camino hacia un punto: directo, con rodeo si se atasca
@@ -243,15 +245,23 @@ export const Bots={
     if(e.rodeo&&e.rodeo.t>g.t)return{x:e.pos.x+e.rodeo.x*5,z:e.pos.z+e.rodeo.z*5,sp};return{x:p.x,z:p.z,y:p.y,sp};},
   botin(g,e,dt){const br=g.br,W=g.w;
     if(e.item&&!br.suelo.todos.has(e.item.id)){e.item=null;e.ruta=null;}
-    if(e.item){const o=e.item,d=D2(o,e.pos);if(d<1.5&&Math.abs(o.y-e.pos.y)<1.7){BR.coge(g,e,o);this.arma(g,e);e.item=null;e.ruta=null;return null;}if(g.t>e.itemT){e.negro.add(o.id);e.item=null;e.ruta=null;return null;}return this.ve(g,e,o,3.9);}
-    if((e.lootT-=dt)>0)return e.paseo?this.ve(g,e,e.paseo,3.6):null;e.lootT=rand(.8,1.6);
-    let b=null,bs=0;for(const o of br.suelo.cerca(e.pos.x,e.pos.z,30,o=>Math.abs(o.y-e.pos.y)<7&&!e.negro.has(o.id))){const v=valor(e,o);if(v<=0)continue;const s=v/(4+D2(o,e.pos)+Math.abs(o.y-e.pos.y)*4);if(s>bs){bs=s;b=o;}}
-    if(b){e.item=b;e.itemT=g.t+22;e.ruta=this.rutaA(g,e,b);e.ri=0;e.paseo=null;return this.ve(g,e,b,3.9);}
+    if(e.item){const o=e.item,d=D2(o,e.pos);if(d<2&&Math.abs(o.y-e.pos.y)<1.7){BR.coge(g,e,o);this.monton(g,e,o);this.arma(g,e);e.item=null;e.ruta=null;return null;}
+      // atascado contra una pared o un mueble: prueba por la puerta y las escaleras y, si tampoco, lo deja
+      if(d<e.itemD-.6){e.itemD=d;e.itemP=g.t;}else if(g.t-e.itemP>2.5){e.itemP=g.t;e.itemD=d;if(!e.itemR){e.itemR=1;e.ruta=this.rutaA(g,e,o,true);e.ri=0;}else{e.negro.add(o.id);e.item=null;e.ruta=null;return null;}}
+      if(g.t>e.itemT){e.negro.add(o.id);e.item=null;e.ruta=null;return null;}return this.ve(g,e,o,e.sinArma?5.2:3.9);}
+    if((e.lootT-=dt)>0)return e.paseo?this.ve(g,e,e.paseo,3.6):null;e.lootT=rand(.5,1.1);
+    e.sinArma=!this.mejor(e,30);let b=null,bs=0;for(const o of br.suelo.cerca(e.pos.x,e.pos.z,e.sinArma?45:30,o=>Math.abs(o.y-e.pos.y)<7&&!e.negro.has(o.id))){const v=valor(e,o);if(v<=0)continue;const s=v/(4+D2(o,e.pos)+Math.abs(o.y-e.pos.y)*4);if(s>bs){bs=s;b=o;}}
+    if(b){e.item=b;e.itemT=g.t+22;e.itemD=1e9;e.itemP=g.t;e.itemR=0;e.ruta=this.rutaA(g,e,b);e.ri=0;e.paseo=null;return this.ve(g,e,b,3.9);}
     // a la casa sin mirar mas cercana
     if(this.falta(e)>0){const c=this.casa(g,e,e.pos);if(c&&D2(c,e.pos)<600){e.visto.add(c.id);e.paseo={x:c.x,y:c.y,z:c.z};e.ruta=c.wp.map(w=>({x:w[0],y:w[1],z:w[2]})).filter(w=>w.y<=c.wp[1][1]+.5);e.ri=0;e.lootT=12;return this.ve(g,e,e.paseo,3.6);}}
     const z=br.zona.meta();e.paseo={x:lerp(e.pos.x,z.x,.15)+rand(-40,40),z:lerp(e.pos.z,z.z,.15)+rand(-40,40)};e.lootT=rand(8,15);return this.ve(g,e,e.paseo,3.6);},
+  // al coger algo se lleva tambien lo que le sirva del mismo monton (el arma con su municion)
+  monton(g,e,o){for(const q of g.br.suelo.cerca(o.x,o.z,2.5,q=>Math.abs(q.y-o.y)<1))if(valor(e,q)>0)BR.coge(g,e,q);},
+  // sin arma: va a por el rival a cuchillo si lo tiene cerca y no hay un arma mas a mano
+  aCuchillo(g,e,T){const d=D2(T.pos,e.pos);if(d<9)return true;if(d>6+5*NIV||Math.abs(T.pos.y-e.pos.y)>3)return false;
+    if(e.item&&e.item.k==='arma'&&D2(e.item,e.pos)<d*.8)return false;return true;},
   // por la puerta y las escaleras hasta un objeto de dentro de una casa
-  rutaA(g,e,o){const W=g.w;v0.set(e.pos.x,e.pos.y+1,e.pos.z);v1.set(o.x,o.y+.4,o.z);if(Math.abs(o.y-e.pos.y)<1&&W.los(v0,v1))return null;
+  rutaA(g,e,o,forzada){const W=g.w;v0.set(e.pos.x,e.pos.y+1,e.pos.z);v1.set(o.x,o.y+.4,o.z);if(!forzada&&Math.abs(o.y-e.pos.y)<1&&W.los(v0,v1))return null;
     let b=null,bd=20;for(const E of W.edificios){if(Math.abs(E.x-o.x)>16||Math.abs(E.z-o.z)>16)continue;const d=D2(E,o);if(d<bd){bd=d;b=E;}}if(!b)return null;
     const P=b.wp.map(w=>({x:w[0],y:w[1],z:w[2]})),dentro=D2(e.pos,b)<D2(P[0],b)-.5;const L=dentro?[]:[P[0],P[1]];for(const w of P.slice(2))if(w.y<=o.y+.6&&w.y>=Math.min(e.pos.y,o.y)-.6)L.push(w);return L;},
   // mover con fisica, girar y pintar
