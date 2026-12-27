@@ -8,6 +8,7 @@ import {GEO,hex} from './world.js';
 import {CAMPO} from './campo.js';
 import {NUEVOS} from './mapas2.js';
 import {RUINAS,RUINAS_EQ,RUINAS_Z} from './ciudad.js';
+import {Isla,isla,plano} from './isla.js';
 const PI=Math.PI;
 const cloth=(w,d)=>{const g=new THREE.PlaneGeometry(w,d,6,5);g.rotateX(-PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i)/d+.5,x=p.getX(i)/w;p.setY(i,-z*.7-Math.sin(z*PI)*.16+Math.cos(x*PI*6)*.03);}g.computeVertexNormals();const b=g.clone();const ix=b.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t;}b.computeVertexNormals();b.translate(0,-.02,0);return[g,b];};
 const CL=cloth(3.2,2.2);
@@ -206,6 +207,13 @@ const M=[
 ];
 // orden de la rotacion: alterna siempre todos contra todos y equipos
 const m=id=>M.find(q=>q.id===id);
-export const MAPS=[m('zoco'),m('puerto'),RUINAS,m('nieve'),m('ciudadela'),...NUEVOS,RUINAS_EQ,CUPULA,TERMINAL,REFINERIA,ACUEDUCTO,...SEIS,RUINAS_Z,CAMPO,...ARENAS];
+// Batalla real: la isla se genera con su semilla al cargar (isla.js); km lo pone main.js segun lo elegido
+let fotoIsla=null;
+export const ISLA={id:'isla',name:'Isla Ceniza',mode:'br',desc:'Isla de 8 × 8 km · pueblos, base militar, río y carreteras',Mundo:Isla,semilla:4207,km:8,half:{x:4096,z:4096},
+ sky:{sun:[.5,.62,.38],top:[70,128,196],hor:[214,212,200],gnd:[110,112,96],sunCol:[255,240,212],cloudCol:[255,250,240],clouds:.75,cover:.45,glow:1},
+ sunI:3.4,sunC:'#fff0d4',envI:.7,luz:['#dfe8ff','#9aa07a',.75],fog:['#c3cfd9',.0011],exp:1.0,part:['polvo','#ffffff'],thumb:['#7a9a5a','#2f4a5a'],
+ img(){return fotoIsla||(fotoIsla=plano(isla(this.semilla,8),360).toDataURL('image/webp',.85));}};
+export const MAPS=[m('zoco'),m('puerto'),RUINAS,m('nieve'),m('ciudadela'),...NUEVOS,RUINAS_EQ,CUPULA,TERMINAL,REFINERIA,ACUEDUCTO,...SEIS,RUINAS_Z,CAMPO,...ARENAS,ISLA];
+export const BRM=MAPS.indexOf(ISLA);
 // de zombis en adelante (zombis, campo de tiro y arenas del duelo) no entran en la rotacion
 export const ZOM=MAPS.indexOf(RUINAS_Z),TIRO=ZOM+1,ARENA=ZOM+2;

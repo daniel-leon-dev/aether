@@ -3,7 +3,8 @@ import {Ra,RACHAS} from './rachas.js';
 import {THREE,clamp,lerp} from './util.js';
 import {initNoise,pbr,skyTexture,canvasTex,glowTex} from './textures.js';
 import {World,glowMat,clearMats,GEO} from './world.js';
-import {MAPS,ZOM,TIRO,ARENA} from './maps.js';
+import {MAPS,ZOM,TIRO,ARENA,BRM} from './maps.js';
+import {BR} from './br.js';
 import {Game} from './game.js';
 import {FX,weather} from './fx.js';
 import {UI} from './ui.js';
@@ -76,7 +77,7 @@ function startDrag(e){if(!studio)return;studio.drag=true;studio.lx=e.clientX;stu
 async function loadMap(i){
   app.mi=i;const modo=i<ZOM&&(net.on?net.op.modo:S.tipo),d=app.def=modo?{...MAPS[i],mode:modo}:MAPS[i];loading(true);setLoad('Construyendo '+d.name,.15);await wait();await wait();
   if(world){fx.root.removeFromParent();for(const e of game.ents)e.ch?.root.removeFromParent();world.dispose();sun?.shadow.map?.dispose();world.env?.dispose();world.sky?.dispose();}
-  const w=world=new World(d,S.set.q);w.build();setLoad('Calculando la luz',.45);await wait();for(const k in w.groups)if(k!=='luz'&&k!=='agua'){pbr(k);}await wait();w.finish();setLoad('Enseñando el mapa a los rivales',.7);await wait();w.nav();
+  if(d.Mundo)d.km=(net.on?net.op.km:S.set.brKm)===4?4:8;const w=world=d.Mundo?new d.Mundo(d,S.set.q):new World(d,S.set.q);w.build();setLoad('Calculando la luz',.45);await wait();for(const k in w.groups)if(k!=='luz'&&k!=='agua'){pbr(k);}await wait();w.finish();setLoad('Enseñando el mapa a los rivales',.7);await wait();w.nav();
   const s=w.scene,k=d.sky;w.sky=skyTexture(k);w.env=pm.fromEquirectangular(w.sky);s.background=w.sky;s.environment=w.env.texture;s.environmentIntensity=d.envI;game.vm.environment=w.env.texture;s.fog=new THREE.FogExp2(d.fog[0],d.fog[1]*.8);
   const v=w.sunDir=new THREE.Vector3(...k.sun).normalize();sun=new THREE.DirectionalLight(d.sunC,d.sunI);sun.position.copy(v).multiplyScalar(80);sun.castShadow=true;const c=sun.shadow.camera,H=Math.hypot(d.half.x,d.half.z)+2;c.left=-H;c.right=H;c.top=H;c.bottom=-H;c.near=1;c.far=160;const ms=[1024,2048,4096][S.set.q];sun.shadow.mapSize.set(ms,ms);sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;sun.shadow.radius=2;s.add(sun,sun.target);const hemi=d.luz&&new THREE.HemisphereLight(d.luz[0],d.luz[1],d.luz[2]);if(hemi)s.add(hemi);
   // de dia el sol manda: menos relleno de cielo y mas luz directa, para que las sombras tengan peso
@@ -90,7 +91,7 @@ async function loadMap(i){
 app.duelo=async i=>{initAudio();app.net=net;await begin(i,false,true);};
 app.despausa=()=>{paused=false;};
 // el rival se ha ido a mitad de partida, o el anfitrion vuelve a la sala
-app.aSala=()=>{if(game.z)Z.cobra(game);app.running=false;paused=false;ui.g=null;game.net=null;net.estado='sala';net.rival&&(net.listo=net.elListo=false);document.exitPointerLock?.();menuGun();ui.duelo();};
+app.aSala=()=>{if(game.br)BR.limpia(game);if(game.z)Z.cobra(game);app.running=false;paused=false;ui.g=null;game.net=null;net.estado='sala';net.rival&&(net.listo=net.elListo=false);document.exitPointerLock?.();menuGun();ui.duelo();};
 app.cortado=()=>{net.motivo='ido';app.aSala();};
 let cargando=false;
 async function begin(i,keep,duelo){
@@ -142,16 +143,16 @@ function drawGame(){
 }
 // ---------- flujo ----------
 const lock=()=>{try{const p=canvas.requestPointerLock({unadjustedMovement:true});p?.catch?.(()=>{try{canvas.requestPointerLock()?.catch?.(()=>needClick());}catch{needClick();}});}catch{needClick();}};
-const needClick=()=>{if(app.running&&!document.pointerLockElement&&!paused&&game.state!=='end'&&!app.test){paused=true;ui.pause();}};
+const needClick=()=>{if(app.running&&!document.pointerLockElement&&!paused&&game.state!=='end'&&!app.test&&!game.br?.libre){paused=true;ui.pause();}};
 app.play=i=>{if(net.sala)net.sal();if(i<ZOM)i=mapaPara(S.tipo,i);initAudio();document.documentElement.requestFullscreen?.().catch(()=>{});begin(i,false);};app.next=()=>app.mi===ZOM?begin(ZOM,false):begin(app.siguiente(),true);app.repite=()=>begin(app.mi,true);app.siguiente=()=>{const L=mapasPara(S.tipo),i=L.findIndex(([j])=>j===app.mi);return L[(i+1)%L.length][0];};
 app.resume=()=>{paused=false;ui.show(null);suspend(false);lock();};
 // menu del campo de tiro: elegir prueba y ver marcas
-app.campo=()=>{paused=true;game.keys={};document.exitPointerLock?.();ui.campo();};app.tiro=()=>app.play(TIRO);app.uno=()=>app.play(ARENA+uno().map);app.prueba=m=>{C.modo(game,m);game.campo.res=null;app.resume();};
-app.quit=()=>{if(net.sala)net.sal();if(game.z)Z.cobra(game);app.running=false;paused=false;ui.g=null;menuGun();studio.yaw=.35;ui.menu();document.exitPointerLock?.();};
+app.campo=()=>{paused=true;game.keys={};document.exitPointerLock?.();ui.campo();};app.tiro=()=>app.play(TIRO);app.br=()=>app.play(BRM);app.uno=()=>app.play(ARENA+uno().map);app.prueba=m=>{C.modo(game,m);game.campo.res=null;app.resume();};
+app.quit=()=>{if(game.br)BR.limpia(game);if(net.sala)net.sal();if(game.z)Z.cobra(game);app.running=false;paused=false;ui.g=null;menuGun();studio.yaw=.35;ui.menu();document.exitPointerLock?.();};
 app.openArmory=()=>{app.from=!app.running?(ui.cur==='duelo'?'duelo':'menu'):game.state==='end'?'end':'game';if(app.running){paused=true;game.keys={};document.exitPointerLock?.();}ui.pr=ui.clase=null;ui.tab='armas';ui.sel=app.running?game.eq()[game.p.slot]||game.eq()[0]:EQ()[0];if(ui.sel==='cuchillo')ui.sel=game.eq()[0];app.profile();ui.armory();};
 app.closeArmory=()=>{if(app.dirty&&app.running){game.equip(false);}app.dirty=false;if(app.from==='menu'){menuGun();studio.yaw=.35;ui.menu();}else if(app.from==='duelo'){menuGun();studio.yaw=.35;ui.duelo();}else if(app.from==='uno'){menuGun();studio.yaw=.35;ui.duelobot();}else if(app.from==='end'){ui.show('end');}else app.resume();};
 app.applySettings=()=>{setVol(S.set.vol);size();};
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&app.running&&!paused&&game.state!=='end'&&!app.test){paused=true;game.keys={};ui.pause();}});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&app.running&&!paused&&game.state!=='end'&&!app.test&&!game.br?.libre){paused=true;game.keys={};ui.pause();}});
 addEventListener('blur',()=>{if(game)game.keys={};});
 addEventListener('mousemove',e=>{if(document.pointerLockElement&&app.running&&!paused&&Math.abs(e.movementX)<400&&Math.abs(e.movementY)<400)game.look(e.movementX,e.movementY);});
 addEventListener('mousedown',e=>{if(!app.running||paused||!document.pointerLockElement)return;if(e.button===1){e.preventDefault();game.habilidad();}if(e.button===0)game.keys.M1=true;if(e.button===2)game.keys.M2=true;});addEventListener('mouseup',e=>{if(!game)return;if(e.button===0)game.keys.M1=false;if(e.button===2)game.keys.M2=false;});addEventListener('contextmenu',e=>e.preventDefault());
@@ -159,6 +160,7 @@ addEventListener('mousedown',e=>{if(!app.running||paused||!document.pointerLockE
 let rueda=-1e9;addEventListener('wheel',e=>{const seguido=e.timeStamp-rueda<150;rueda=e.timeStamp;if(!seguido&&e.deltaY&&app.running&&!paused)game.swap(game.p.slot===2?game.p.ant||0:game.p.slot===1||game.p.slot===5?0:1);},{passive:true});
 addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code)&&app.running)e.preventDefault();if(app.running&&e.ctrlKey&&e.code!=='ControlLeft')e.preventDefault();if(!app.running&&ui&&ui.cur!=='arm')return ui.tecla(e);if(e.repeat)return;
   if(ui?.cur==='arm'){if(e.code==='KeyB'||e.code==='Escape')app.closeArmory();return;}if(!app.running||paused)return;game.keys[e.code]=true;
+  if(game.br&&BR.tecla(game,e.code))return;
   if(game.z&&/^Digit[4567]$/.test(e.code)){if(!game.p.caido)Astral.tecla(game,+e.code[5]);return;}
   const racha=Object.keys(RACHAS).find(k=>e.code==='Digit'+RACHAS[k].tecla);if(racha)return Ra.usa(game,racha);
   switch(e.code){case'Digit1':game.swap(0);break;case'Digit2':game.swap(1);break;case'Digit3':game.swap(2);break;case'KeyE':game.pideNade();break;case'KeyV':game.melee();break;case'KeyQ':game.overload();break;case'KeyY':if(game.p.alive)game.tacto.inspecciona();break;case'KeyT':game.setThird(!game.third);break;case'KeyF':game.usa();break;case'KeyG':if(game.z)Fa.cambia(game);else game.pideNade('humo');break;case'KeyX':if(!game.z)game.pideNade('ciega');break;case'KeyZ':Se.tira(game);break;case'KeyB':if(game.z)ui.toast('En zombis, las armas se compran en los puestos');else if(game.state!=='end')app.openArmory();break;}});

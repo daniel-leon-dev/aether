@@ -101,7 +101,7 @@ export const Co={
     b(g,R,m){
       if(net.host||!Array.isArray(m.l)||!fin(m.a)||g.state==='end')return;
       const a=m.a/1000,vistos=new Set();
-      for(const q of m.l.slice(0,64)){
+      for(const q of m.l.slice(0,g.br?128:64)){
         if(!Array.isArray(q)||!q.every(fin))continue;
         let e=de(g,q[0]);
         const p=V(q[1],q[2],q[3]),t=TZ[q[6]];

@@ -1,0 +1,335 @@
+// Batalla real: 100 jugadores en Isla Ceniza. Avion, caida, botin, zona, derribos y el ultimo equipo en pie.
+// La partida normal (game.js) llama aqui en los puntos clave; los bots de este modo van en brbots.js,
+// la zona y los suministros en zona.js, la pantalla en brhud.js y lo de jugar entre dos en brred.js.
+import {THREE,clamp,lerp,damp,rand,pick,rng,angDiff} from './util.js';
+import {WEAPONS,stats,makeWeapon} from './weapons.js';
+import {Character} from './character.js';
+import {sfx,listener,bucle} from './audio.js';
+import {S,save} from './save.js';
+import {Ra} from './rachas.js';
+import {Ta} from './tacticas.js';
+import {O} from './objetivos.js';
+import {F} from './fiesta.js';
+import {net} from './duelo.js';
+import {dado} from './coop.js';
+import {AGUA} from './isla.js';
+import {Vehiculo,TIPOS_V} from './vehiculos.js';
+import {Suelo,siembra,invNuevo,OBJ,MUN,CALIBRE,ACC,PROT,MOCHILA,NIVEL,admite,caben,mete,saca,hay,pesoDe,peso,capacidad,armaNueva,esPistola,nombreObjeto,textoObjeto,accNombre,suministro} from './botin.js';
+import {Zona} from './zona.js';
+import {Bots} from './brbots.js';
+import {BRH} from './brhud.js';
+import {Red} from './brred.js';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V(0,1,0),CERO=V();
+export const TOTAL=100;
+// tiempos de curas, reanimar y aguantar en el suelo
+export const REANIMA=10,DESANGRA=30;
+const ALT={8:620,4:430},VEL_AVION=78;
+
+// nombres de los bots: silabas sorteadas con la semilla de la partida
+const SIL=['Ka','Ro','Ve','Ma','Da','Ox','Bra','Nyx','Tor','Hie','Lin','Za','Cor','Ga','Sa','Ony','Ri','Va','Lu','Ter','Ki','Mo','Zu','Fe','Al','Ny','Ju','Pe','So','Ta'];
+const FIN=['ra','no','lio','ta','mir','vo','ss','ka','nte','ro','x','th','ne','sa','di','ko'];
+function nombres(n,r){const s=new Set();while(s.size<n){let x=SIL[r()*SIL.length|0]+FIN[r()*FIN.length|0];if(r()<.35)x+=(r()*99|0);if(r()<.15)x=x.toUpperCase();s.add(x);}return[...s];}
+
+// ---------- modelos: avion y paracaidas ----------
+function avionModelo(){const g=new THREE.Group(),m=c=>new THREE.MeshStandardMaterial({color:c,roughness:.5,metalness:.4}),C='#8a9098',O='#5a6068';
+  const f=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.3,34,16),m(C));f.rotation.x=Math.PI/2;g.add(f);
+  const n=new THREE.Mesh(new THREE.SphereGeometry(2.6,16,10,0,6.3,0,1.6),m(C));n.rotation.x=Math.PI/2;n.position.z=17;g.add(n);
+  const t=new THREE.Mesh(new THREE.ConeGeometry(2.3,9,16),m(C));t.rotation.x=-Math.PI/2;t.position.set(0,.9,-21);g.add(t);
+  const ala=new THREE.Mesh(new THREE.BoxGeometry(44,.6,6),m(O));ala.position.set(0,1.8,2);g.add(ala);
+  const tim=new THREE.Mesh(new THREE.BoxGeometry(.5,7,4.5),m(O));tim.position.set(0,5,-22);g.add(tim);const est=new THREE.Mesh(new THREE.BoxGeometry(14,.4,3.5),m(O));est.position.set(0,2,-22);g.add(est);
+  const H=[];for(const x of[-14,-7.5,7.5,14]){const e=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.1,4.5,12),m('#3a3e44'));e.rotation.x=Math.PI/2;e.position.set(x,1.2,4.4);g.add(e);const h=new THREE.Mesh(new THREE.BoxGeometry(.3,4.6,.2),m('#222'));h.position.set(x,1.2,6.8);g.add(h);H.push(h);}
+  const v=new THREE.Mesh(new THREE.BoxGeometry(3.4,1,2),new THREE.MeshStandardMaterial({color:'#1a2128',roughness:.1,metalness:.6}));v.position.set(0,1.4,15);g.add(v);
+  for(let i=0;i<6;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(.05,.5,.9),new THREE.MeshBasicMaterial({color:'#ffd9a0'}));s.position.set(2.62,.8,10-i*4);g.add(s);const s2=s.clone();s2.position.x=-2.62;g.add(s2);}
+  g.userData.helices=H;g.traverse(o=>{if(o.isMesh)o.userData.keep=1;});return g;}
+function paracaidas(col){const g=new THREE.Group(),c=new THREE.Mesh(new THREE.SphereGeometry(3.2,18,6,0,Math.PI*2,0,1.05),new THREE.MeshStandardMaterial({color:col,roughness:.8,side:THREE.DoubleSide}));c.scale.set(1.2,.55,.8);c.position.y=4.6;g.add(c);
+  const lm=new THREE.LineBasicMaterial({color:'#222'}),P=[];for(const[x,z]of[[-3.2,-1.8],[3.2,-1.8],[-3.2,1.8],[3.2,1.8],[0,-2.4],[0,2.4]])P.push(0,1.6,0,x*.9,4.2,z*.75);const l=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3)),lm);g.add(l);g.traverse(o=>{o.userData.keep=1;});return g;}
+function cajaModelo(col='#5a4a32'){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:col,roughness:.8});const b=new THREE.Mesh(new THREE.BoxGeometry(.9,.55,.6),m);b.position.y=.275;g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(.95,.08,.65),new THREE.MeshStandardMaterial({color:'#2e2a22'}));t.position.y=.58;g.add(t);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.userData.keep=1;}});return g;}
+
+export const BR={
+  // ---------- empezar ----------
+  start(g){
+    const op=g.net?net.op:{tam:S.set.brTam||4,km:S.set.brKm||8},km=op.km===4?4:8,tam=clamp(op.tam|0||4,1,4),sem=g.net?net.sm:Math.random()*1e6|0,r=dado(sem+7);
+    const w=g.w,G=w.gen,br=g.br={km,tam,sem,G,t:0,fin:false,fuera:false,vivosEq:0,puesto:0,muertos:0,cajas:[],marca:null,dist:{pie:0,veh:0},dano:0,cura:0,ultimoPos:null,
+      suelo:new Suelo(w.scene),veh:[],equipos:[],avion:null,flota:[],aviso:[],r};
+    // la camara ve lejos y la niebla deja ver el horizonte
+    g.cam.far=6000;g.cam.updateProjectionMatrix();
+    for(const o of siembra(w.botinSitios,G.seed))br.suelo.pon(o);
+    G.vehiculos.forEach((v,i)=>br.veh.push(new Vehiculo(g,v.t,v.x,v.z,v.yaw,i+1)));
+    // jugadores: tu, tu hermano (si jugais por wifi) y bots hasta 100, por escuadras
+    const nEq=Math.ceil(TOTAL/tam),N=nombres(TOTAL,r),p=g.p;g.ents=[p];
+    p.ni=!g.net||net.host?1:2;if(g.riv){g.riv.ni=3-p.ni;g.ents.push(g.riv);}
+    const humanos=[{e:net.host||!g.net?p:g.riv,eq:0},...(g.net?[{e:net.host?g.riv:p,eq:net.sep?1:0}]:[])];
+    for(const h of humanos){h.e.team=h.eq;}
+    const plazas=Array.from({length:nEq},(_,i)=>tam-humanos.filter(h=>h.eq===i).length);let bi=0;
+    for(let q=0;q<nEq;q++)for(let k=0;k<plazas[q]&&g.ents.length<TOTAL;k++){const e=Bots.crea(g,bi,N[bi],q);bi++;g.ents.push(e);}
+    for(let q=0;q<nEq;q++)br.equipos.push({id:q,m:g.ents.filter(e=>e.team===q),fuera:false,puesto:0});
+    br.vivosEq=br.equipos.filter(q=>q.m.length).length;
+    // tu y los tuyos
+    for(const e of g.ents)e.inv=null;
+    for(const e of g.ents){Object.assign(e,{k:0,d:0,s:0,hs:0,as:0,ob:0,gold:0,streak:0,multi:0,lastK:-9,dmg:0,inv:e.inv||invNuevo(),cae:0,caeN:0,fase:'avion',fuera:false,veh:null,asi:-1,resp:Infinity,alive:true,hp:100,max:100,lastHit:-9,dmgBy:new Map(),prot:0,qm:0});}
+    g.val=false;g.brDif=g.net?net.op.diff|0:S.set.brDif??1;p.inv=invNuevo();g.spawn(p,true);p.fase='avion';p.slot=2;p.hp=p.max=100;p.caido=0;p.brVel=1;p.principal=0;p.secundaria=1;p.especial=p.especial2=null;p.nades=0;p.tac={humo:0,ciega:0};p.cohetes=0;p.rol='libre';p.paraca=null;p.alive=true;p.pos.set(0,500,0);p.vel.set(0,0,0);p.dt=0;
+    if(g.riv)Object.assign(g.riv,{inv:invNuevo(),fase:'avion'});
+    this.avion(g);
+    g.brCaja=(c,L)=>this.dejaCaja(g,c,L,'Suministro','#b8432e',3e6+(c.id%1e5)*32);
+    Bots.start(g);
+    // lo que la partida normal pone en marcha, sin rachas ni objetivos
+    Ra.start(g);Ta.start(g);O.start(g);F.start(g);
+    g.blob();for(const e of g.ents)if(e.brb&&e.ch)e.ch.enemigo(g.enemies(p,e));
+    g.equip(true);g.setThird(false);g.ui.newMatch(g);BRH.start(g);if(g.net)Red.start(g);
+    // la luz del sol: su sombra sigue al jugador
+    w.scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)br.sol=o;});if(br.sol){const c=br.sol.shadow.camera;c.left=c.bottom=-95;c.right=c.top=95;c.near=1;c.far=600;c.updateProjectionMatrix();}
+    br.zona=new Zona(g);sfx.beep(true);
+  },
+  // ruta del avion: una linea que cruza la isla
+  avion(g){const br=g.br,S2=br.G.S,r=br.r,a=r()*Math.PI*2,off=(r()-.5)*S2*.5,dx=Math.cos(a),dz=Math.sin(a),px=-dz,pz=dx,L=S2*.62;
+    const A=V(-dx*L+px*off,ALT[br.km],-dz*L+pz*off),B=V(dx*L+px*off,ALT[br.km],dz*L+pz*off);const m=avionModelo();m.position.copy(A);m.lookAt(B);g.w.scene.add(m);
+    br.avion={A,B,dir:V().subVectors(B,A).normalize(),dur:A.distanceTo(B)/VEL_AVION,t:0,m,pos:A.clone(),son:null};},
+  // tiempo de vuelo en el que el avion pasa mas cerca de un punto
+  cuandoPasa(g,x,z){const a=g.br.avion;const t=clamp(((x-a.A.x)*a.dir.x+(z-a.A.z)*a.dir.z)/VEL_AVION,0,a.dur);return t;},
+  sobreMapa(g,p){const h=g.br.G.half;return Math.abs(p.x)<h-40&&Math.abs(p.z)<h-40;},
+  // ---------- cada fotograma ----------
+  update(g,dt){const br=g.br;if(!br)return;const p=g.p,live=g.state==='play';
+    if(live)br.t+=dt;
+    // avion
+    const a=br.avion;if(a&&a.m){if(live)a.t+=dt;a.pos.lerpVectors(a.A,a.B,clamp(a.t/a.dur,0,1));a.m.position.copy(a.pos);for(const h of a.m.userData.helices)h.rotation.z+=dt*40;
+      const dentro=g.ents.some(e=>e.fase==='avion'&&(e.player||e.rem));if(!a.son)a.son=bucle('avion');a.son.set(.5,dentro?.9:1,dentro?null:a.pos);
+      if(a.t>=a.dur){for(const e of g.ents)if(e.fase==='avion'&&!e.rem&&!e.aj)this.salta(g,e);if(a.t>a.dur+25){a.m.removeFromParent();a.son?.stop();a.m=null;}}}
+    if(live&&br.zona)br.zona.update(dt);
+    for(const v of br.veh){if(v.remoto>g.t)continue;if(v.conductor||Math.abs(v.v)>.05||v.vy||v.ard>0)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
+    if(live){this.fuegos(g,dt);Bots.paso(g,dt);}
+    // curas, impulso, caidas, derribados
+    for(const e of g.ents){if(!e.alive)continue;this.estado(g,e,dt,live);}
+    if(p.alive&&live)this.jugador(g,dt);
+    br.suelo.pinta(g.cam.position,dt);this.cajas(g,dt);
+    // el mundo: terreno cercano, edificios que se montan al acercarse y la sombra del sol
+    g.w.lento=br.t<1;g.w.actualiza(g.cam.position);this.sol(g,dt);
+    if(g.net)Red.update(g,dt);
+    BRH.update(g,dt);},
+  sol(g,dt){const s=g.br.sol;if(!s)return;const c=g.cam.position,d=g.w.sunDir;const q=g.br.solP||(g.br.solP=V(1e9,0,0));if(q.distanceTo(c)>22||(g.br.solT=(g.br.solT||0)+dt)>1.2){g.br.solT=0;q.copy(c);s.target.position.set(Math.round(c.x/4)*4,Math.round(c.y),Math.round(c.z/4)*4);s.position.copy(s.target.position).addScaledVector(d,300);s.target.updateMatrixWorld();s.updateMatrixWorld();g.R.shadowMap.needsUpdate=true;}},
+  // ---------- salto, caida libre y paracaidas (sirve para todos) ----------
+  salta(g,e){if(e.fase!=='avion')return;const a=g.br.avion;e.fase='caida';e.alive=true;e.pos.copy(a.pos).addScaledVector(a.dir,-12).add(v0.set(rand(-2,2),-4,rand(-2,2)));e.vel.copy(a.dir).multiplyScalar(VEL_AVION*.35);e.vel.y=-8;e.caidaT=0;if(!e.dir)e.dir={x:0,z:0};
+    if(e.ch){e.ch.root.visible=true;e.ch.root.rotation.order='YXZ';}if(e.player){sfx.whiz(null);g.ui.toast('Pulsa F para abrir el paracaídas');}
+    // los bots de tu escuadra saltan detras de ti y te siguen
+    if(e.player||e.rem)for(const x of g.br.equipos[e.team]?.m||[])if(x.brb&&x.fase==='avion'){x.salto=a.t+rand(.4,1.8);x.sigue=e;}if(g.net&&(e.player||!e.aj))Red.salta(g,e);},
+  abre(g,e){if(e.fase!=='caida')return;e.fase='para';const m=e.paraca=paracaidas(e.team===g.p.team?'#4f9dff':['#d8412d','#e0a030','#6a8a4a','#8a5ab0','#e8e6e0'][e.team%5]);g.w.scene.add(m);if(e.player)sfx.click(900,.8);},
+  cae(g,e,dt,mando){// mando: {x,z dir deseada horizontal (0..1), w,s} o null para bots (se les da e.meta)
+    const W=g.w,suelo=W.suelo(e.pos.x,e.pos.y,e.pos.z),agl=e.pos.y-Math.max(suelo,AGUA-1.25);e.caidaT=(e.caidaT||0)+dt;let hx=0,hz=0,vy;
+    if(e.fase==='caida'){const k=mando?mando.dive:e.dive||0,vmax=mando?(mando.w?lerp(34,16,k):mando.s?3:7):e.hv??30;vy=-lerp(44,66,k);hx=mando?mando.x*vmax:e.dir.x*vmax;hz=mando?mando.z*vmax:e.dir.z*vmax;
+      if(agl<(e.player?135:150+(e.alto||0)))this.abre(g,e);}
+    else{const v=mando?(mando.w?17:mando.s?5:11):e.hv??14;vy=-(mando?(mando.w?7.5:mando.s?4:5.5):e.vy??6);hx=(mando?mando.x:e.dir.x)*v;hz=(mando?mando.z:e.dir.z)*v;}
+    e.vel.x=damp(e.vel.x,hx,e.fase==='caida'?1.2:1.8,dt);e.vel.z=damp(e.vel.z,hz,e.fase==='caida'?1.2:1.8,dt);e.vel.y=damp(e.vel.y,vy,1.5,dt);
+    e.pos.addScaledVector(e.vel,dt);const h=g.br.G.half-5;e.pos.x=clamp(e.pos.x,-h,h);e.pos.z=clamp(e.pos.z,-h,h);
+    const s2=W.suelo(e.pos.x,e.pos.y+.5,e.pos.z);if(e.pos.y<=Math.max(s2,AGUA-1.25)+.02){e.pos.y=Math.max(s2,AGUA-1.25);this.aterriza(g,e);}
+    if(e.ch&&e.ch.root.visible!==false){const hy=Math.hypot(e.vel.x,e.vel.z)>1?Math.atan2(-e.vel.x,-e.vel.z):e.yaw;e.yaw=hy;}},
+  aterriza(g,e){if(e.fase==='caida'&&e.vel.y<-20&&e.player){}e.fase=null;e.vel.set(e.vel.x*.2,0,e.vel.z*.2);e.ground=true;if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}if(e.ch)e.ch.root.rotation.x=0;if(e.player){sfx.step(null,.7);g.ui.toast('¡A por botín!');}if(e.brb)Bots.aterriza(g,e);},
+  // postura en el aire
+  pinta(g,e,dt){const c=e.ch;if(!c)return;c.root.visible=!(e.player&&!g.third&&e.fase!=='caida'&&e.fase!=='para')||e.fase==='caida'||e.fase==='para';
+    if(e.fase==='caida'){c.update(dt,{pos:e.pos,yaw:e.yaw,pitch:0,vel:CERO,ground:false});c.root.rotation.x=-1.25;}
+    else if(e.fase==='para'){c.update(dt,{pos:e.pos,yaw:e.yaw,pitch:0,vel:CERO,ground:false});c.root.rotation.x=0;if(e.paraca){e.paraca.position.copy(e.pos);e.paraca.rotation.y=e.yaw;}}},
+  // ---------- el jugador en fases especiales: devuelve true si se encarga del fotograma ----------
+  controla(g,dt,live){const p=g.p,br=g.br;g.vmShow=false;
+    if(!p.alive)return this.espectador(g,dt);
+    if(p.fase==='avion'){p.pos.copy(br.avion.pos);p.ch.root.visible=false;this.orbita(g,br.avion.pos,48,dt,8);
+      if(!this.sobreMapa(g,br.avion.pos))br.aviso='El avión aún no está sobre la isla';else br.aviso='';return true;}
+    if(p.fase==='caida'||p.fase==='para'){const K=g.keys,sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),ix=(K.KeyD?1:0)-(K.KeyA?1:0),fw=K.KeyW?1:K.KeyS?-.2:0;let x=-sy*Math.max(0,fw)-cy*-ix*.35,z=-cy*Math.max(0,fw)+sy*-ix*.35;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}
+      if(live)this.cae(g,p,dt,{x,z,w:!!K.KeyW,s:!!K.KeyS,dive:clamp(-(p.pitch+.2)/1.1,0,1)});this.pinta(g,p,dt);
+      if(!br.viento)br.viento=bucle('viento');br.viento.set(p.fase==='caida'?Math.min(1,-p.vel.y/60):.25,p.fase==='caida'?.8:.35,null);
+      if(p.fase)this.orbita(g,v0.copy(p.pos).setY(p.pos.y+1),p.fase==='para'?9:5.5,dt,p.fase==='para'?2.5:0);else{br.viento?.stop();br.viento=null;p.yaw=Math.atan2(-p.vel.x||-Math.sin(p.yaw),-p.vel.z||-Math.cos(p.yaw));p.pitch=0;g.equip();}
+      return !!p.fase;}
+    if(br.viento){br.viento.stop();br.viento=null;}
+    if(p.veh){this.enCoche(g,dt);return true;}
+    return false;},
+  // camara en tercera persona alrededor de un punto
+  orbita(g,o0,dist,dt,alto=0){const o=OR.copy(o0),p=g.p,c=g.cam,pit=clamp(p.pitch,-1.35,.6),d=v1.set(Math.sin(p.yaw)*Math.cos(pit),-Math.sin(pit),Math.cos(p.yaw)*Math.cos(pit));
+    const t=v2.copy(o).addScaledVector(d,dist).add(v0.set(0,alto,0));const h=g.w.ray(o.x,o.y,o.z,d.x,d.y,d.z,dist);if(h<dist)t.copy(o).addScaledVector(d,h-.4);const s=g.w.suelo(t.x,t.y+50,t.z);if(t.y<s+.5)t.y=s+.5;
+    c.position.copy(t);c.lookAt(o.x,o.y+alto*.4,o.z);c.fov=S.set.fov||80;c.updateProjectionMatrix();c.updateMatrixWorld();listener(c.position,p.yaw,g.w);g.view={x:c.position.x,y:c.position.y,z:c.position.z};g.scoped=false;},
+  // ---------- vehiculos ----------
+  enCoche(g,dt){const p=g.p,v=p.veh,K=g.keys;
+    if(p.asi===0&&g.state==='play'){v.in.th=(K.KeyW?1:0)-(K.KeyS?1:0);v.in.st=(K.KeyD?1:0)-(K.KeyA?1:0);v.in.turbo=!!(K.ShiftLeft||K.ShiftRight);v.in.freno=!!K.Space;if(v.in.th&&v.gas<=0&&!g.br.sinGasT){g.br.sinGasT=1;g.ui.toast('Sin gasolina · usa un bidón desde el inventario');}if(v.gas>0)g.br.sinGasT=0;}
+    v.asiento(p.asi,p.pos);p.pos.y-=.35;p.vel.set(Math.sin(v.yaw)*v.v,0,Math.cos(v.yaw)*v.v);g.br.dist.veh+=Math.abs(v.v)*dt;
+    p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:v.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});
+    this.orbita(g,v0.copy(v.pos).setY(v.pos.y+1.6),v.T.largo*1.25+3,dt,.6);},
+  vehiculoCerca(g,e,r=3.6){let b=null,bd=r;for(const v of g.br.veh){if(v.roto)continue;const d=Math.hypot(v.pos.x-e.pos.x,v.pos.z-e.pos.z);if(d<bd+v.T.largo*.3&&Math.abs(v.pos.y-e.pos.y)<2.5&&v.libre()>=0){bd=d;b=v;}}return b;},
+  monta(g,e,v,i){if(i==null){i=v.libre();if(i<0)return false;}if(!v.sube(e,i))return false;e.vel.set(0,0,0);if(e.player){e.cura=null;g.ui.toast(i===0?`${v.T.n} · W/S acelerar, A/D girar, Mayús turbo, Espacio freno, F bajar`:'De pasajero · F bajar · 1-4 cambiar de asiento');}if(g.net)Red.coche(g,e,v,i);return true;},
+  desmonta(g,e){const v=e.veh;if(!v)return;v.baja(g,e);if(v.asientos[0]==null)v.in={th:0,st:0,turbo:false,freno:true};if(e.player){g.equip();}if(g.net)Red.coche(g,e,v,-1);},
+  // ---------- el jugador a pie ----------
+  jugador(g,dt){const p=g.p,br=g.br,K=g.keys;
+    if(!p.veh&&p.ground&&!p.fase){const s=Math.hypot(p.vel.x,p.vel.z);br.dist.pie+=s*dt;}
+    // mantener F: levantar al compañero
+    const caido=this.compaCaido(g,p);br.reanima=caido&&K.KeyF&&!p.cae&&!p.veh?(br.reanima||0)+dt:0;if(caido&&br.reanima>=REANIMA){this.levanta(g,caido,p);br.reanima=0;}
+    if(caido&&br.reanima>0){p.vel.x=p.vel.z=0;}
+    // curarse lleva tiempo; disparar o subir a un coche lo corta
+    const c=p.cura;if(c){c.t+=dt;p.draw=Math.max(p.draw,.9);p.cool=Math.max(p.cool,.1);if(K.M1&&p.slot!==2){p.cura=null;g.ui.toast('Cura cancelada');}else if(c.t>=c.dur){p.cura=null;this.aplica(g,p,c.k);}}
+    p.brVel=c?.45:p.cae?1:(p.inv.imp>=60?1.06:1);
+    // municion de reserva del arma en la mano
+    const am=p.am[p.slot],a=this.armaEn(g,p.slot);if(am&&a){const cal=CALIBRE[a.id];am.r=cal?hay(p.inv,cal):0;}
+    // derribado: sin armas
+    if(p.cae){p.draw=1;p.cool=1;}
+    // la pistola de bengalas pide un suministro donde se dispara
+    if(p.id==='bengala'&&am){if(br.beng!=null&&am.n<br.beng){const f=v0.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw)),x=p.pos.x+f.x*25,z=p.pos.z+f.z*25;if(!g.net||net.host)br.zona.suministro(x,z);else Red.pideCaja(g,x,z);g.ui.toast('¡Suministro pedido!');}br.beng=am.n;}else br.beng=null;
+  },
+  // ---------- estado de cada uno: impulso, caidas, desangrarse ----------
+  estado(g,e,dt,live){const br=g.br,inv=e.inv;
+    if(!live)return;
+    if(e.fase==='caida'||e.fase==='para'){if(!e.player&&!e.rem&&!e.aj)this.cae(g,e,dt,null);if(!e.player)this.pinta(g,e,dt);return;}
+    if(e.fase==='avion')return;
+    if(e.golpeCaida){const v=e.golpeCaida;e.golpeCaida=0;if(v>13.5&&!e.veh&&!e.rem&&!e.aj)g.damage(e,(v-13.5)*(v-13.5)*.9,null,false,e.pos.clone(),{name:'Caída'});}
+    if(inv&&inv.imp>0){inv.imp=Math.max(0,inv.imp-dt*100/170);const t=inv.imp<20?.125:inv.imp<60?.25:inv.imp<90?.375:.5;if(!e.cae&&e.hp<e.max){e.hp=Math.min(e.max,e.hp+t*dt);}}
+    if(e.cae&&!e.rem&&!e.aj){e.hp-=dt*100/DESANGRA*Math.pow(1.6,(e.caeN||1)-1)*(e.salva?0:1);if(e.hp<=0){e.hp=0;e.cae=0;e.prot=0;const by=e.derriba||null;g.kill(e,by&&by.alive!==undefined?by:e,false,e.pos.clone(),{name:'Desangrado'});}}},
+  // ---------- curas ----------
+  cura(g,e,k){const inv=e.inv,o=OBJ[k];if(!o||!hay(inv,k))return false;if(e.cae||e.fase||e.veh&&e.asi===0)return false;
+    if(o.t==='cura'&&e.hp>=o.hasta){if(e.player)g.ui.toast(o.hasta<100?'Con vendas y botiquines solo se llega a 75':'Ya tienes toda la vida');return false;}
+    if(e.player){if(e.cura?.k===k)return false;e.cura={k,t:0,dur:o.dura};sfx.click(1200,.5);}else e.cura={k,t:0,dur:o.dura};return true;},
+  aplica(g,e,k){const inv=e.inv,o=OBJ[k];if(!saca(inv,k,1))return;if(o.t==='cura'){e.hp=Math.min(e.max,o.pone?Math.max(e.hp,o.pone):Math.min(o.hasta,e.hp+o.suma));if(e.hp>=e.max)e.dmgBy.clear();}if(o.t==='impulso')inv.imp=Math.min(100,inv.imp+o.imp);if(e.player){sfx.coin();this.sincroniza(g);}if(g.net&&e.player)Red.vida(g);},
+  // ---------- protecciones ----------
+  // daño recibido con casco y chaleco
+  dano(g,e,q,by,head,s){const inv=e.inv;if(!inv||e.fase==='avion')return 0;if(e.veh&&s?.name==='Atropello')return 0;
+    const parte=g.parte;let pr=null;if(head&&inv.casco)pr=inv.casco;else if(!head&&parte!=='leg'&&inv.chaleco)pr=inv.chaleco;
+    if(pr&&s?.name!=='Zona'&&s?.name!=='Caída'&&s?.name!=='Desangrado'){const k=pr===inv.casco?'casco':'chaleco',red=PROT[k][pr.lv-1][0];pr.dur-=q*(1-red*.5);q*=1-red;if(pr.dur<=0){inv[k]=null;if(e.player){g.ui.toast((k==='casco'?'Casco':'Chaleco')+' roto');sfx.click(500,.8);}}}
+    if(by?.player&&e!==by)g.br.dano+=Math.min(q,e.hp);
+    if(e.cura&&!e.player&&q>0)e.cura=null;
+    return q;},
+  // ---------- derribos ----------
+  // true si en vez de morir se queda en el suelo
+  derribaYo(){},
+  derriba(g,e,by,head,from,s){if(e.cae||g.br.tam<2||e.fase)return false;const eq=g.br.equipos[e.team];if(!eq||!eq.m.some(x=>x!==e&&x.alive&&!x.cae))return false;
+    if(e.rem||e.aj)return true;
+    e.cae=1;e.caeN=(e.caeN||0)+1;e.hp=100;e.max=100;e.derriba=by;e.cura=null;e.salva=null;e.prot=0;e.reload=0;e.vel.set(0,0,0);
+    if(e.veh)this.desmonta(g,e);
+    if(e.player){Object.assign(e,{caido:1,sprint:false,ads:0,slide:0,melee:0,toss:0,nq:0,cu:null});sfx.hurt();g.ui.toast('¡Te han derribado! Arrástrate hasta un compañero');g.setThird(g.third);}
+    g.ui.feed(by,e,{name:(s?.name||'')+' · derribo'},head);if(by?.player&&by!==e){g.ui.punto('Derribo · '+e.name,0,1,0);sfx.hit(true);}
+    if(g.net)Red.derribo(g,e,by,head,s);return true;},
+  compaCaido(g,p){for(const e of g.ents)if(e!==p&&e.alive&&e.cae&&e.team===p.team&&Math.hypot(e.pos.x-p.pos.x,e.pos.z-p.pos.z)<2.2&&Math.abs(e.pos.y-p.pos.y)<1.6)return e;return null;},
+  levanta(g,e,quien,remoto){e.cae=0;e.caido=0;e.hp=12;e.max=100;e.salva=null;e.prot=1;e.derriba=null;if(e.player){g.equip();g.ui.toast('Te han levantado');}if(quien?.player)g.ui.toast('Has levantado a '+e.name);sfx.charge();if(g.net&&!remoto)Red.levanta(g,e);},
+  // ---------- muerte: caja con todo y fuera de la partida ----------
+  muere(g,e,by){const br=g.br;e.fuera=true;e.resp=Infinity;e.cae=0;e.caido=0;e.cura=null;if(e.veh)this.desmonta(g,e);if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}
+    br.muertos++;
+    if(!e.rem&&!e.aj)this.cajaMuerte(g,e);
+    // si cae el ultimo en pie de un equipo, los derribados mueren
+    const eq=br.equipos[e.team];if(eq&&!eq.fuera&&!eq.m.some(x=>x.alive&&!x.cae)){for(const x of eq.m)if(x.alive&&x.cae&&!x.rem&&!x.aj){x.cae=0;g.kill(x,x.derriba||by||x,false,x.pos.clone(),{name:'Sin equipo'});}}
+    this.recuenta(g);
+    if(e.player){br.fuera=true;br.tVivo=br.t;br.puesto=br.puesto||this.puestoDe(g,e.team);BRH.muerto(g,by);}
+  },
+  recuenta(g){const br=g.br;let vivos=0;for(const q of br.equipos){if(!q.m.length)continue;const v=q.m.some(x=>x.alive);if(!v&&!q.fuera){q.fuera=true;q.puesto=br.equipos.filter(o=>o.m.length&&!o.fuera).length+1;}if(v)vivos++;}br.vivosEq=vivos;
+    const gente=br.equipos.some(q=>!q.fuera&&q.m.some(x=>(x.player||x.rem)));
+    if((vivos<=1||!gente)&&!br.fin&&g.state==='play'&&(!g.net||net.host))this.fin(g);},
+  puestoDe(g,t){const q=g.br.equipos[t];return q?.puesto||g.br.equipos.filter(o=>o.m.length&&!o.fuera).length;},
+  cajaMuerte(g,e){const inv=e.inv;if(!inv)return;const L=[],add=o=>L.push({n:1,...o});
+    for(const a of[...inv.armas,inv.pistola])if(a)add({k:'arma',a});if(inv.casco)add({k:'casco',lv:inv.casco.lv,dur:inv.casco.dur});if(inv.chaleco)add({k:'chaleco',lv:inv.chaleco.lv,dur:inv.chaleco.dur});if(inv.mochila)add({k:'mochila',lv:inv.mochila});
+    for(const k in inv.b){const n=inv.b[k];if(n<=0)continue;if(MUN[k])add({k:'mun',m:k,n});else add({k,n});}
+    e.inv=invNuevo();if(!L.length)return;this.dejaCaja(g,e.pos,L,e.name);},
+  dejaCaja(g,pos,L,nombre,col,base){const br=g.br,y=g.w.suelo(pos.x,pos.y+1,pos.z),c={x:pos.x,y,z:pos.z,ids:[],m:cajaModelo(col),n:nombre};c.m.position.set(c.x,c.y,c.z);g.w.scene.add(c.m);
+    L.forEach((o,i)=>{const it=br.suelo.pon({...o,id:base!=null?base+i:Red.id(g),x:c.x,y:c.y+.62,z:c.z,caja:1});c.ids.push(it.id);});br.cajas.push(c);if(g.net&&base==null)Red.caja(g,c,L);return c;},
+  cajaRemota(g,pos,L,nombre){const br=g.br,c={x:pos.x,y:pos.y,z:pos.z,ids:[],m:cajaModelo(),n:nombre};c.m.position.set(c.x,c.y,c.z);g.w.scene.add(c.m);for(const o of L){br.suelo.pon(o);c.ids.push(o.id);}br.cajas.push(c);},
+  cajas(g){const br=g.br;for(let i=br.cajas.length;i--;){const c=br.cajas[i];if(!c.ids.some(id=>br.suelo.todos.has(id))){c.m.removeFromParent();br.cajas.splice(i,1);}}},
+  // ---------- final ----------
+  fin(g,w){const br=g.br;if(br.fin)return;br.fin=true;const p=g.p,vivos=br.equipos.filter(q=>q.m.length&&!q.fuera),gana=w!=null?br.equipos[w]||null:vivos.length===1?vivos[0]:null,win=!!gana&&gana.id===p.team;
+    br.ganador=gana;br.puesto=win?1:br.puesto||this.puestoDe(g,p.team);
+    if(g.net&&net.host)Red.fin(g,gana?gana.id:-1);br.tVivo=br.tVivo??br.t;
+    g.state='end';const bonus=Math.round(win?2500:Math.max(150,1600-br.puesto*60));S.gold+=bonus;p.gold+=bonus;if(win)S.st.win++;S.st.g++;save();
+    sfx.horn(win);g.slow=.4;BRH.fin(g,{win,bonus});},
+  // ---------- inventario del jugador (desde las teclas y la pantalla de inventario) ----------
+  armaEn(g,i){const v=g.p.inv;return i===0||i===1?v.armas[i]:i===6?v.pistola:null;},
+  en(g,i){const a=this.armaEn(g,i);return a?a.id:'cuchillo';},
+  eq(g){const v=g.p.inv;return[v.armas[0]?.id||'cuchillo',v.armas[1]?.id||'cuchillo'];},
+  cf(g,id){const a=this.armaEn(g,g.p.slot);if(a&&a.id===id)return a.cfg;for(const x of[...g.p.inv.armas,g.p.inv.pistola])if(x&&x.id===id)return x.cfg;return{};},
+  ammo(g){const p=g.p,v=p.inv;p.am=[v.armas[0]||{n:0},v.armas[1]||{n:0},{n:1},{n:1},{n:1},{n:1},v.pistola||{n:0}];p.principal=0;p.secundaria=1;p.especial=p.especial2=null;p.cargasEspeciales=new Map();},
+  // mete en el cargador lo que haya en la mochila (hasta n)
+  mete(g,am,st,n){const a=am,cal=CALIBRE[st.id],inv=g.p.inv;if(!cal){a.n=Math.max(a.n,n);return;}const q=saca(inv,cal,Math.max(0,n-a.n));a.n+=q;a.r=hay(inv,cal);this.sincroniza(g);},
+  guarda(g,am,n){const id=am.id,cal=CALIBRE[id];if(cal&&n>0)mete(g.p.inv,cal,n);},
+  // granadas de la mochila a las teclas
+  sincroniza(g){const p=g.p,b=p.inv.b;p.nades=b.granada|0;p.tac={humo:b.humo|0,ciega:b.cegadora|0};g.ui.ammo(p);BRH.inv(g);},
+  gasta(g,k){const inv=g.p.inv,m={humo:'humo',ciega:'cegadora'}[k]||'granada';saca(inv,m,1);this.sincroniza(g);},
+  // coger un objeto del suelo
+  coge(g,e,o,cambia){const br=g.br,inv=e.inv;if(!br.suelo.todos.has(o.id))return false;let ok=false;const suelta=[];
+    if(o.k==='arma'){const a=o.a,pis=esPistola(a.id);
+      if(pis){if(inv.pistola)suelta.push({k:'arma',a:inv.pistola});inv.pistola=a;ok=true;}
+      else{let i=inv.armas[0]?inv.armas[1]?-1:1:0;if(i<0)i=e.player&&g.p.slot<2?g.p.slot:0;if(inv.armas[i])suelta.push({k:'arma',a:inv.armas[i]});inv.armas[i]=a;ok=true;if(e.player){g.p.slot=i;}}
+      // accesorios de la mochila que le valen
+      for(const k of Object.keys(inv.b))if(ACC[k]&&admite(a.id,k)&&!a.cfg[ACC[k]]){a.cfg[ACC[k]]=k;saca(inv,k,1);}}
+    else if(o.k==='casco'||o.k==='chaleco'){if(inv[o.k])suelta.push({k:o.k,lv:inv[o.k].lv,dur:inv[o.k].dur});inv[o.k]={lv:o.lv,dur:o.dur};ok=true;}
+    else if(o.k==='mochila'){if(inv.mochila)suelta.push({k:'mochila',lv:inv.mochila});inv.mochila=o.lv;ok=true;}
+    else if(ACC[o.k]){// directo al arma si tiene el hueco libre
+      const L=[...inv.armas,inv.pistola].filter(Boolean),a=L.find(x=>admite(x.id,o.k)&&!x.cfg[ACC[o.k]]);if(a){a.cfg[ACC[o.k]]=o.k;ok=true;}
+      else if(caben(inv,o.k,1)){mete(inv,o.k,1);ok=true;}}
+    else{const k=o.k==='mun'?o.m:o.k,n=caben(inv,k,o.n);if(n>0){mete(inv,k,n);if(n<o.n){o.n-=n;if(e.player)g.ui.toast('Mochila llena · coges '+n);if(g.net)Red.cuenta(g,o);this.objetos(g);return true;}ok=true;}else if(e.player)g.ui.toast('No cabe en la mochila');}
+    if(!ok)return false;
+    br.suelo.quita(o.id);if(g.net)Red.quita(g,o.id);
+    for(const s of suelta)this.suelta(g,e,s);
+    if(e.player){sfx.click(2200,.6);if(o.k==='arma'||ACC[o.k]){g.ammo();g.equip();}this.sincroniza(g);}
+    return true;},
+  // tirar algo al suelo a los pies
+  suelta(g,e,o){const br=g.br,a=rand(6.28),it={n:1,...o,id:Red.id(g),x:e.pos.x+Math.cos(a)*.5,y:g.w.suelo(e.pos.x,e.pos.y+.5,e.pos.z)+.02,z:e.pos.z+Math.sin(a)*.5};br.suelo.pon(it);if(g.net)Red.pon(g,it);return it;},
+  // acciones desde la pantalla de inventario
+  accion(g,que,arg){const p=g.p,inv=p.inv;if(!p.alive||p.fase)return;
+    if(que==='coge'){const o=g.br.suelo.todos.get(+arg);if(o&&Math.hypot(o.x-p.pos.x,o.z-p.pos.z)<3.2)this.coge(g,p,o);}
+    else if(que==='usa'){const k=arg;if(OBJ[k]?.t==='cura'||OBJ[k]?.t==='impulso')this.cura(g,p,k);else if(k==='gasolina')this.reposta(g);}
+    else if(que==='tira'){const[k,n]=String(arg).split(':'),q=saca(inv,k,n==='todo'?1e9:Math.max(1,+n||1));if(q){this.suelta(g,p,MUN[k]?{k:'mun',m:k,n:q}:{k,n:q});this.sincroniza(g);}}
+    else if(que==='arma'){const i=+arg,a=i===6?inv.pistola:inv.armas[i];if(!a)return;if(i===6)inv.pistola=null;else inv.armas[i]=null;this.suelta(g,p,{k:'arma',a});if(p.slot===i)p.slot=inv.armas[0]?0:inv.armas[1]?1:inv.pistola?6:2;g.ammo();g.equip();}
+    else if(que==='prot'){const k=arg;if(k==='mochila'){if(!inv.mochila)return;const lv=inv.mochila;inv.mochila=0;this.suelta(g,p,{k:'mochila',lv});}else if(inv[k]){this.suelta(g,p,{k,lv:inv[k].lv,dur:inv[k].dur});inv[k]=null;}}
+    else if(que==='quita'){const[i,h]=String(arg).split(':'),a=+i===6?inv.pistola:inv.armas[+i];if(!a||!a.cfg[h])return;const k=a.cfg[h];delete a.cfg[h];if(caben(inv,k,1))mete(inv,k,1);else this.suelta(g,p,{k,n:1});g.ammo();g.equip();}
+    else if(que==='pon'){const[k,i]=String(arg).split(':'),a=+i===6?inv.pistola:inv.armas[+i];if(!a||!hay(inv,k)||!admite(a.id,k))return;const h=ACC[k];saca(inv,k,1);if(a.cfg[h])mete(inv,a.cfg[h],1);a.cfg[h]=k;g.ammo();g.equip();}
+    this.sincroniza(g);},
+  reposta(g){const p=g.p,v=p.veh||this.vehiculoCercaAny(g,p);if(!v){g.ui.toast('Acércate a un vehículo para echarle gasolina');return;}if(!saca(p.inv,'gasolina',1))return;v.gas=Math.min(100,v.gas+60);sfx.click(700,.8);g.ui.toast('Depósito: '+Math.round(v.gas)+' %');this.sincroniza(g);if(g.net)Red.gas(g,v);},
+  vehiculoCercaAny(g,e){for(const v of g.br.veh)if(!v.roto&&Math.hypot(v.pos.x-e.pos.x,v.pos.z-e.pos.z)<4.5)return v;return null;},
+  // lo que hay alrededor (para la pantalla de inventario)
+  objetos(g){const p=g.p;return g.br.suelo.cerca(p.pos.x,p.pos.z,3,o=>Math.abs(o.y-p.pos.y)<1.8);},
+  // el objeto que se mira para cogerlo con F
+  mirado(g){const p=g.p,c=g.cam,f=v0.set(0,0,-1).applyQuaternion(c.quaternion);let b=null,bs=1e9;
+    for(const o of g.br.suelo.cerca(p.pos.x,p.pos.z,2.6,o=>Math.abs(o.y-p.pos.y)<1.9)){v1.set(o.x-c.position.x,o.y+.12-c.position.y,o.z-c.position.z);const d=v1.length();v1.divideScalar(d);const a=Math.acos(clamp(v1.dot(f),-1,1));const s=a*3+d*.25;if(a<.55&&s<bs){bs=s;b=o;}}
+    if(!b){// lo mas cerca de los pies
+      let bd=1.2;for(const o of g.br.suelo.cerca(p.pos.x,p.pos.z,1.2,o=>Math.abs(o.y-p.pos.y)<1.2)){const d=Math.hypot(o.x-p.pos.x,o.z-p.pos.z);if(d<bd){bd=d;b=o;}}}
+    return b;},
+  // ---------- teclas propias del modo: true si la tecla ya esta usada ----------
+  tecla(g,code){const p=g.p,br=g.br;if(!br)return false;
+    if(code==='Escape'&&br.libre){BRH.cierra(g);return true;}
+    if(code==='Tab'){BRH.inventario(g);return true;}
+    if(code==='KeyM'){BRH.mapa(g);return true;}
+    if(code==='KeyB'){g.ui.toast('En Batalla real solo vale lo que encuentres');return true;}
+    if(!p.alive){if(code==='Space'||code==='KeyF'){BRH.siguiente(g);return true;}return true;}
+    if(g.state!=='play')return true;
+    if(code==='KeyF'){
+      if(p.fase==='avion'){if(this.sobreMapa(g,br.avion.pos)){this.salta(g,p);p.fase='caida';}else g.ui.toast('Espera a estar sobre la isla');return true;}
+      if(p.fase==='caida'){if(p.caidaT>1.5)this.abre(g,p);return true;}
+      if(p.fase)return true;
+      if(p.veh){this.desmonta(g,p);return true;}
+      if(p.cae)return true;
+      if(this.compaCaido(g,p))return true; // se mantiene pulsada
+      const o=this.mirado(g),v=this.vehiculoCerca(g,p);
+      if(v&&(!o||Math.hypot(o.x-p.pos.x,o.z-p.pos.z)>1.4)){this.monta(g,p,v);return true;}
+      if(o){this.coge(g,p,o);return true;}
+      if(v){this.monta(g,p,v);return true;}
+      return true;}
+    if(p.veh){const i={Digit1:0,Digit2:1,Digit3:2,Digit4:3}[code];if(i!=null&&i<p.veh.asientos.length&&!p.veh.asientos[i]){const v=p.veh;v.asientos[p.asi]=null;v.asientos[i]=p;p.asi=i;if(i===0)v.ultimoConductor=p;else if(!v.asientos[0])v.in={th:0,st:0,turbo:false,freno:true};if(g.net)Red.coche(g,p,v,i);}
+      if(code==='KeyH'){sfx.beep(true);}return true;}
+    if(p.fase)return true;
+    if(code==='Digit1'||code==='Digit2'){const i=code==='Digit1'?0:1;if(p.inv.armas[i]&&!p.cae){p.cura=null;g.swap(i);}return true;}
+    if(code==='Digit3'){if(p.inv.pistola&&!p.cae){p.cura=null;g.swap(6);}return true;}
+    if(code==='Digit4'){if(!p.cae){p.cura=null;g.swap(2);}return true;}
+    if(code==='Digit5'){if(hay(p.inv,'molotov'))this.molotov(g,p);else g.ui.toast('No llevas cócteles incendiarios');return true;}
+    const cura={Digit7:'venda',Digit8:'botiquin',Digit9:'kit',Digit0:null}[code];
+    if(code in{Digit7:1,Digit8:1,Digit9:1,Digit0:1}){let k=cura;if(code==='Digit0')k=['adrenalina','analgesico','bebida'].find(x=>hay(p.inv,x))||null;if(!k||!hay(p.inv,k)){g.ui.toast('No llevas '+(k?OBJ[k].n.toLowerCase():'potenciadores'));return true;}this.cura(g,p,k);return true;}
+    if(code==='KeyR'&&p.cura)return true;
+    return false;},
+  // ---------- coctel incendiario ----------
+  molotov(g,e){if(!saca(e.inv,'molotov',1))return;if(e.player)this.sincroniza(g);const o=v0.set(e.pos.x,e.pos.y+(e.player?e.eye:1.5),e.pos.z).clone(),d=g.dirFrom(e.yaw,e.pitch+.15,0,V());
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.22,8),new THREE.MeshStandardMaterial({color:'#6a8a4a'}));m.position.copy(o);g.w.scene.add(m);
+    (g.br.fuegosV||(g.br.fuegosV=[])).push({m,p:o,v:d.multiplyScalar(15).add(v1.set(e.vel.x*.5,2,e.vel.z*.5)),by:e,t:0});if(e.player)e.toss=1;sfx.whiz(null);},
+  fuegos(g,dt){const br=g.br;for(let i=(br.fuegosV||[]).length;i--;){const n=br.fuegosV[i];n.t+=dt;n.v.y-=15*dt;const sp=n.v.length(),d=v0.copy(n.v).divideScalar(sp),h=g.w.ray(n.p.x,n.p.y,n.p.z,d.x,d.y,d.z,sp*dt+.1);
+      if(h<sp*dt+.1||n.t>4){n.p.addScaledVector(d,Math.min(h,sp*dt));n.m.removeFromParent();br.fuegosV.splice(i,1);(br.fuegos||(br.fuegos=[])).push({p:n.p.clone(),t:9,by:n.by,tick:0});sfx.boom(n.p);continue;}n.p.addScaledVector(n.v,dt);n.m.position.copy(n.p);n.m.rotation.x+=dt*8;}
+    for(let i=(br.fuegos||[]).length;i--;){const f=br.fuegos[i];f.t-=dt;for(let k=0;k<5;k++)g.fx.spark.add(f.p.x+rand(-2.6,2.6),f.p.y+rand(0,.4),f.p.z+rand(-2.6,2.6),rand(-.3,.3),rand(1.5,3.5),rand(-.3,.3),3,1.1,.2,1,rand(.2,.45),rand(.25,.5),0,-.4);if(Math.random()<.4)g.fx.smoke.add(f.p.x+rand(-2,2),f.p.y+1,f.p.z+rand(-2,2),0,1.4,0,1.6,.2,.18,.16,.8,1.4,0,.3);
+      if((f.tick-=dt)<=0){f.tick=.5;for(const e of g.ents)if(e.alive&&!e.fase&&Math.hypot(e.pos.x-f.p.x,e.pos.z-f.p.z)<3.2&&Math.abs(e.pos.y-f.p.y)<2)g.damage(e,6,f.by,false,f.p.clone(),{name:'Fuego'});}
+      if(f.t<=0)br.fuegos.splice(i,1);}},
+  // explosiones que tocan vehiculos
+  explosion(g,p,s){for(const v of g.br.veh){const d=v.pos.distanceTo(p);const R=s.rad||6.2;if(d<R)v.dano(g,(s.dmg||150)*(1-d/R)*2.2,null);}},
+  // disparos a un coche: cada uno cuenta los suyos y se lo dice al otro
+  tiroCoche(g,v,s,by,p){if(!by||by.rem||by.aj)return;const q=(s.dmg||20)*(s.pel?s.pel*.6:1);v.dano(g,q,by);g.fx.spark.add(p.x,p.y,p.z,0,1.5,0,3,1.6,.5,1,.12,.2);sfx.impact?.(p,'metal');if(g.net)Red.danoCoche(g,v,q);},
+  // al salir de la partida: sonidos, modelos y pantalla
+  limpia(g){const br=g.br;if(!br)return;br.avion?.son?.stop();br.avion?.m?.removeFromParent();br.viento?.stop();for(const v of br.veh){v.so?.stop();v.so=null;}br.zona?.quita();br.suelo.limpia();for(const c of br.cajas)c.m.removeFromParent();
+    for(const e of g.ents){if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.veh=null;e.cae=0;e.fase=null;e.caido=0;if(e.ch)e.ch.root.rotation.x=0;}
+    for(const f of br.fuegosV||[])f.m.removeFromParent();BRH.limpia();g.p.brVel=1;g.p.inv=null;g.brCaja=null;g.br=null;},
+  // ---------- espectador ----------
+  espectador(g,dt){const p=g.p,br=g.br;p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:p.df||1});const L=g.ents.filter(e=>e.alive&&e.team===p.team&&e!==p);let t=L.find(e=>e===br.mira)||L[0];
+    if(!t&&g.riv?.alive)t=g.riv;if(!t&&p.killer?.alive)t=p.killer;if(!t){p.dt=(p.dt||0)+dt;g.deathCam(dt);return true;}br.mira=t;
+    const yaw=t.player?t.yaw:t.yaw;p.yaw=damp(p.yaw,yaw,3,dt);this.orbita(g,v0.set(t.pos.x,t.pos.y+1.5,t.pos.z),4.5,dt,.4);return true;}
+};
