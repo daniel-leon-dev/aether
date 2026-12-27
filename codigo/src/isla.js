@@ -80,7 +80,7 @@ export function isla(seed,km=8){
   const sobreTierra=(a,b)=>{const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/40);for(let i=1;i<n;i++){const t=i/n;if(alto(lerp(a.x,b.x,t),lerp(a.z,b.z,t))<1.2&&lejosRio(lerp(a.x,b.x,t),lerp(a.z,b.z,t),anchoRio*1.1))return false;}return true;};
   const aristas=[];for(let i=0;i<pueblos.length;i++)for(let j=i+1;j<pueblos.length;j++){const a=pueblos[i],b=pueblos[j],d=Math.hypot(a.x-b.x,a.z-b.z);if(d<S*.55&&sobreTierra(a,b))aristas.push([d,i,j]);}
   aristas.sort((a,b)=>a[0]-b[0]);const grupo=pueblos.map((_,i)=>i),raiz=i=>grupo[i]===i?i:(grupo[i]=raiz(grupo[i]));const usa=[];
-  for(const[d,i,j]of aristas){const a=raiz(i),b=raiz(j);if(a!==b){grupo[a]=b;usa.push([i,j]);}else if(R()<.12&&d<S*.25)usa.push([i,j]);}
+  for(const[d,i,j]of aristas){const a=raiz(i),b=raiz(j);if(a!==b){grupo[a]=b;usa.push([i,j]);}else if(R()<.26&&d<S*.28)usa.push([i,j]);}
   const carreteras=usa.map(([i,j])=>{const a=pueblos[i],b=pueblos[j],d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(2,Math.ceil(d/16)),ox=-(b.z-a.z)/d,oz=(b.x-a.x)/d,cu=(R()-.5)*d*.22,P=[];
     for(let k=0;k<=n;k++){const t=k/n,w=Math.sin(t*Math.PI)*cu+Math.sin(t*Math.PI*3)*d*.02*(R()-.5);P.push([lerp(a.x,b.x,t)+ox*w,lerp(a.z,b.z,t)+oz*w]);}return{P,a:i,b:j};});
   // perfil suave: la carretera sigue el terreno pero sin baches
@@ -212,6 +212,18 @@ export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
     case'hangar':out=nave(W,24,16,8,{tint:[.55,.62,.55]});break;
     case'barracon':out=casa(W,16,8,1,{mat:'hormigon',tint:[.82,.88,.8],plana:1});break;
     case'torre':out=torre(W);break;
+  }
+  if(e.pueblo>=0&&!W.gen.pueblos[e.pueblo].mil&&['casa','casagrande','bloque'].includes(e.tipo)){
+    // Farola y banco junto a la entrada, dejando libre el paso de la puerta.
+    const z=out.puerta[2]+.65;
+    W.B(3,0,z,.14,4,.14,'metal');
+    W.B(3,3.94,z+.42,.18,.15,1,'metal');
+    W.B(3,3.8,z+.79,.45,.14,.56,'blanco',{nc:1});
+    if(e.id%2===0){
+      for(const x of [.3,1.7])W.B(x,0,z,.15,.44,.46,'metal');
+      W.B(1,.44,z,2,.1,.56,'madera');
+      W.B(1,.54,z-.24,2,.45,.09,'madera');
+    }
   }
   const wp=out.wp.map(([x,y,z])=>aMundo(W,x,y,z)),pu=aMundo(W,...out.puerta);W.pop();
   return{sp:out.sp,wp,puerta:pu};
@@ -370,10 +382,24 @@ export class Isla extends World{
   carreteras(){const G=this.gen,P=[],U=[],Ix=[],Cc=[];
     const cinta=(L,ancho,col,sube=.07)=>{const b=P.length/3;let acc=0;for(let k=0;k<L.length;k++){const a=L[Math.max(0,k-1)],c=L[Math.min(L.length-1,k+1)],dx=c[0]-a[0],dz=c[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,[x,z]=L[k];if(k)acc+=Math.hypot(x-L[k-1][0],z-L[k-1][1]);
       for(const s of[-1,1]){const X=x+nx*ancho/2*s,Z=z+nz*ancho/2*s;let y=this.h(X,Z);const mid=this.h(x,z);y=Math.max(y,mid)+sube;P.push(X,y,Z);U.push(s<0?0:1,acc/ancho);Cc.push(...col);}
-      if(k){const i=b+(k-1)*2;Ix.push(i,i+2,i+1,i+1,i+2,i+3);}}};
+      if(k){const i=b+(k-1)*2;Ix.push(i,i+1,i+2,i+1,i+3,i+2);}}};
     // las carreteras se trocean donde pasan por un puente (alli hay tablero)
     for(const c of G.carreteras){let L=[];for(const q of c.P){const enP=G.puentes.some(b=>Math.hypot(b.x-q[0],b.z-q[1])<b.L/2+2);if(enP){if(L.length>1)cinta(L,7.5,[.36,.37,.39]);L=[];}else L.push(q);}if(L.length>1)cinta(L,7.5,[.36,.37,.39]);}
-    for(const L of G.calles){const pts=[];const n=Math.ceil(Math.hypot(L[1][0]-L[0][0],L[1][1]-L[0][1])/8);for(let i=0;i<=n;i++)pts.push([lerp(L[0][0],L[1][0],i/n),lerp(L[0][1],L[1][1],i/n)]);cinta(pts,6,[.42,.42,.43],.09);}
+    for(const L of G.calles){const pts=[];const n=Math.ceil(Math.hypot(L[1][0]-L[0][0],L[1][1]-L[0][1])/8);for(let i=0;i<=n;i++)pts.push([lerp(L[0][0],L[1][0],i/n),lerp(L[0][1],L[1][1],i/n)]);// Aceras a ambos lados y marcas discontinuas en el centro.
+      const nivel=L[0][0]===L[1][0]?.11:.13;
+      cinta(pts,10.4,[.72,.69,.62],.08);
+      cinta(pts,7.2,[.31,.33,.36],nivel);
+      for(let j=1;j<pts.length;j++){
+        const [x,z]=pts[j-1],[u,v]=pts[j];
+        cinta([[x,z],[lerp(x,u,.42),lerp(z,v,.42)]],.16,[1,.86,.54],.16);
+      }
+    }
+    for(const e of this.edificios){
+      if(e.pueblo<0||G.pueblos[e.pueblo].mil)continue;
+      const [x,,z]=e.puerta,p=G.pueblos[e.pueblo],dir=e.r===2?-1:1;
+      const borde=p.z+36*Math.round((e.z-p.z)/36)+dir*18;
+      cinta([[x,z-dir*2],[x,borde-dir*4]],1.85,[.76,.66,.49],.06);
+    }
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.setIndex(Ix);g.computeVertexNormals();
     const t=pbr('asfalto'),m=new THREE.MeshStandardMaterial({map:t.map,roughness:.92,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});m.onBeforeCompile=s=>sombraPersonajes(s);
     const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.matrixAutoUpdate=false;this.scene.add(me);}
@@ -416,5 +442,7 @@ export function plano(G,lado=512){const c=document.createElement('canvas');c.wid
     if(y<AGUA){const p=clamp(-y/22,0,1);d.data[q]=lerp(70,22,p);d.data[q+1]=lerp(130,64,p);d.data[q+2]=lerp(150,96,p);}
     else{const a=G.alto(X-k,Z),b=G.alto(X,Z-k),sh=clamp(1+(a-y+b-y)*.06/Math.max(1,k/8),.7,1.25);colorTerreno(G,X,Z,y,.95,col);d.data[q]=col[0]*255*sh*1.25;d.data[q+1]=col[1]*255*sh*1.25;d.data[q+2]=col[2]*255*sh*1.25;}d.data[q+3]=255;}
   x.putImageData(d,0,0);x.lineCap='round';x.strokeStyle='#d9d2c0';x.lineWidth=Math.max(1,lado/400);for(const r of G.carreteras){x.beginPath();r.P.forEach(([X,Z],i)=>{const u=(X+G.half)/k,v=(Z+G.half)/k;i?x.lineTo(u,v):x.moveTo(u,v);});x.stroke();}
+  x.lineWidth=Math.max(.65,6/k);x.strokeStyle='#b9b29f';
+  for(const [[a,b],[u,v]] of G.calles){x.beginPath();x.moveTo((a+G.half)/k,(b+G.half)/k);x.lineTo((u+G.half)/k,(v+G.half)/k);x.stroke();}
   x.fillStyle='#3a3632';for(const e of G.edificios){const s=Math.max(1.2,(e.tipo==='hangar'||e.tipo==='nave'?18:10)/k);x.fillRect((e.x+G.half)/k-s/2,(e.z+G.half)/k-s/2,s,s);}
   return c;}
