@@ -62,6 +62,7 @@ export const BRH={
       $('#brp').innerHTML=k('Casco',inv.casco,'casco')+k('Chaleco',inv.chaleco,'chaleco')+(inv.mochila?`<span><b>Mochila ${inv.mochila}</b></span>`:'')+(inv.imp>0?`<span class="imp"><b>Impulso</b><i style="--q:${inv.imp/100}"></i></span>`:'');});
     // avion y altura
     let alt='';if(p.fase==='avion')alt=`<b>En el avión</b>${br.aviso||'Pulsa F para saltar'} · quedan ${mmss(br.avion.dur-br.avion.t)}`;else if(p.fase==='caida'||p.fase==='para'){const h=p.pos.y-g.w.suelo(p.pos.x,p.pos.y,p.pos.z);alt=`<b>${Math.round(h)} m</b>${Math.round(-p.vel.y*3.6)} km/h${p.fase==='caida'?' · W: picar · mira abajo para caer más rápido':''}`;}else if(p.veh){alt=`<b>${Math.round(Math.abs(p.veh.v)*3.6)} km/h</b>${p.veh.T.n} · vida ${Math.ceil(p.veh.hp/p.veh.T.hp*100)} % · gasolina ${Math.ceil(p.veh.gas)} %`;}
+    if(p.veh?.ard>0)alt=`<b style="color:#ff714d">⚠ Explosión en ${Math.ceil(p.veh.ard)} s</b><kbd>F</kbd> Sal y aléjate`;
     set('alt',alt,v=>{$('#bra').innerHTML=v;$('#bra').style.display=v?'':'none';});
     // aviso de la F y barra de progreso
     set('f',this.aviso(g),v=>{$('#brf').innerHTML=v;$('#brf').style.display=v?'':'none';});

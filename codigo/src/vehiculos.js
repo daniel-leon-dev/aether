@@ -69,10 +69,24 @@ export class Vehiculo{
   // altura del suelo bajo cada rueda
   ruedas(g){const T=this.T,s=Math.sin(this.yaw),c=Math.cos(this.yaw),L=T.largo*.4,A=T.ancho*.42,W=g.w,y=this.pos.y+1.2;
     const h=(f,l)=>W.suelo(this.pos.x+s*f+c*l,y,this.pos.z+c*f-s*l);return[h(L,-A),h(L,A),h(-L,-A),h(-L,A)];}
-  dano(g,q,by){if(this.roto||q<=0)return;this.hp-=q;this.ultimo=by;if(this.hp<=0){this.hp=0;this.ard=3.2;sfx.boom?.(this.pos);}}
+  dano(g,q,by){if(this.roto||this.ard>0||q<=0)return;this.hp-=q;this.ultimo=by;if(this.hp<=0){this.hp=0;this.ard=6;}}
+  aviso(g,dt){
+    if(this.roto||this.hp>this.T.hp*.35||g.cam.position.distanceTo(this.pos)>350)return;
+    const fuego=this.ard>0&&this.ard<=4;
+    if(this.ard>0&&g.p.veh===this&&this.segundo!==Math.ceil(this.ard)){
+      this.segundo=Math.ceil(this.ard);sfx.beep(true);
+    }
+    this.emision=(this.emision||0)-dt;
+    if(this.emision>0)return;
+    this.emision=fuego?.04:this.ard?.07:.16;
+    const d=this.T.largo*.29,x=this.pos.x+Math.sin(this.yaw)*d+rand(-.32,.32),
+      z=this.pos.z+Math.cos(this.yaw)*d+rand(-.32,.32),y=this.pos.y+this.T.cuerpo;
+    g.fx.smoke.add(x,y,z,0,2,0,.09,.08,.075,.84,1,2.4,0,.8);
+    if(fuego)g.fx.fuego.add(x,y,z,0,2.6,0,3,1,.12,1,1.35,.65,0,-.8);
+  }
   update(g,dt){const T=this.T,W=g.w;
     if(this.roto){return;}
-    if(this.ard>0){this.ard-=dt;g.fx.smoke.add(this.pos.x+rand(-.5,.5),this.pos.y+1.2,this.pos.z+rand(-.5,.5),rand(-.3,.3),1.6,rand(-.3,.3),2.2,.25,.22,.2,.9,1.4,0,.3);if(Math.random()<.5)g.fx.spark.add(this.pos.x,this.pos.y+.9,this.pos.z,rand(-1,1),rand(1,3),rand(-1,1),3,1.2,.3,1,.2,.3);if(this.ard<=0)this.explota(g);}
+    if(this.ard>0&&(this.ard-=dt)<=0){this.explota(g);return;}
     const I=this.conductor?this.in:{th:0,st:0,turbo:false,freno:true},agua=T.agua,sinGas=this.gas<=0;
     const s=Math.sin(this.yaw),c=Math.cos(this.yaw);
     // suelo
