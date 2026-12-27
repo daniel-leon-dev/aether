@@ -51,6 +51,10 @@ function lanza(g,s,o,d,vel,gravedad,impacto){
   g.vuelos.push({m,o,v:d.multiplyScalar(vel),gravedad,impacto,t:6});
 }
 export function avanzaEspeciales(g,dt){
+  if(g.corte&&g.t>=g.corte.t){
+    const n=g.corte;g.corte=null;
+    if(g.p.alive&&g.p.id==='katana')corta(g,n);
+  }
   for(const n of [...(g.dispositivos||[])]){
     if(!g.p.alive||g.t-n.t>90){n.m.removeFromParent();g.dispositivos.splice(g.dispositivos.indexOf(n),1);continue;}
     if(n.s.id==='claymore'&&g.t-n.t>.8&&detecta(g,n))detona(g,n);
@@ -109,6 +113,11 @@ ficha('arco','Cénit','Arco compuesto','Mantén el clic izquierdo para tensar y 
 });
 export function animaEspecial(g,H,u){
   const p=g.p;
+  if(p.id==='katana'){
+    const a=p.am[4],f=clamp((g.t-(a.ultimo??-1))/.33,0,1),k=Math.sin(pi*f),lado=a.combo===1?-1:1;
+    H.rotation.x+=.39-.45*k;H.rotation.y+=lado*k*1.35-.26;H.rotation.z+=.45-lado*k*1.1;
+    H.position.z-=.12*k;H.position.x-=.18*k;
+  }
   if(p.id==='duales'){
     H.position.x*=.08;
     const a=p.am[4];
@@ -358,4 +367,39 @@ export function paraliza(e,t){
   if(e.inmune>t)return false;
   e.paralisis=t+1.25;e.inmune=e.paralisis+3;e.slide=0;e.vel.x=e.vel.z=0;
   return true;
+}
+
+function katana({caja,tubo,barra}){
+  tubo('goma',0,0,.033,.019,.285);
+  for(let i=0;i<11;i++)for(const k of [-1,1])caja('rojo',0,0,.15-i*.022,.035,.038,.007,k*.55);
+  tubo('oro',0,0,.18,.022,.021);
+  tubo('negro',0,0,-.116,.057,.015);
+  tubo('oro',0,0,-.124,.049,.008);
+  tubo('oro',0,0,-.15,.016,.046);
+  for(let i=0;i<14;i++){
+    const t=i/14,y=t*t*.077,z=-.17-i*.049,w=1-t*.27;
+    caja('metal',0,y,z,.009,.038*w,.053,.22*t);
+    caja('azul',0,y+.008,z,.01,.018*w,.053,.22*t);
+    caja('#b2ecff',0,y-.017*w,z,.01,.004,.053,.22*t);
+  }
+  barra('metal',[0,.065,-.81],[0,.096,-.893],.007);
+  return {grip:[0,0,-.04],fore:[0,0,.125],l:.89,y:.085};
+}
+ficha('katana','Alba','Katana','Encadena tres cortes con el botón izquierdo. El tercero remata. El derecho consume una de tres embestidas y requiere suelo firme.',3,68,.34,katana,({g,p,s,a,K,d,dispara})=>{
+  const salto=K.M2&&p.ground;
+  if(!(K.M1||salto))return;
+  a.combo=g.t-(a.ultimo??-2)<.82?(a.combo+1)%3:0;
+  if(!dispara(salto?1:0,salto?.88:a.combo===2?.62:.34))return;
+  a.ultimo=g.t;sfx.whiz(null);
+  if(salto){p.impulso=g.t+.18;p.rumbo=V(-Math.sin(p.yaw),0,-Math.cos(p.yaw));}
+  g.corte={t:g.t+(salto?.14:.08),d,q:salto?130:a.combo===2?125:68,s};
+},1.13);
+function corta(g,n){
+  const p=g.p,o=p.pos.clone().add(V(0,p.eye,0));
+  for(const e of g.ents){
+    if(!e.alive||!g.enemies(p,e))continue;
+    const c=e.pos.clone().add(V(0,e.h*.65,0)),r=c.clone().sub(o);
+    if(r.length()>2.45||r.normalize().dot(n.d)<.59||!g.w.los(o,c))continue;
+    impacto(g,{e,part:'body'},c,n.s,n.q);
+  }
 }

@@ -61,7 +61,7 @@ export class Game{
     this.initPlayer();}
   initPlayer(){this.p={player:true,name:'Tú',pos:V(),vel:V(),yaw:0,pitch:0,r:.36,h:1.8,hp:100,max:100,k:0,d:0,s:0,hs:0,gold:0,team:-1,slot:0,am:[],eye:1.62,streak:0,charge:0,over:0,nades:2,sway:V(),bob:0,rec:V(),ads:0,kick:0,lastHit:-9,alive:true,cool:0,stepD:0,spread:0,view:V(),shake:0};this.p.ch=new Character('nomad');}
   // ---------- PARTIDA ----------
-  start(world,def,keep){this.dispositivos=[];this.hachas=[];this.vuelos=[];this.w=world;this.def=def;this.net=net.on;this.esp=this.net;this.ajeno=this.net&&!net.host;this.gira=0;this.riv=null;this.mode=this.net?net.op.modo:def.mode;this.eqs=porEquipos(this.mode);this.o=null;this.vuelta=this.vueltaT=0;this.caidos=[];this.zfue=new Set();this.val=this.mode!=='zom'&&!!(this.net?net.val:S.set.tiro);this.t=0;this.nades=[];this.quitaFilos();this.state='count';this.count=3.99;this.time=this.net?(net.op.lim?600:net.op.min*60):S.set.min*60;this.scores=[0,0];this.feed=[];this.slow=1;this.killcam=new Killcam();
+  start(world,def,keep){this.corte=null;this.dispositivos=[];this.hachas=[];this.vuelos=[];this.w=world;this.def=def;this.net=net.on;this.esp=this.net;this.ajeno=this.net&&!net.host;this.gira=0;this.riv=null;this.mode=this.net?net.op.modo:def.mode;this.eqs=porEquipos(this.mode);this.o=null;this.vuelta=this.vueltaT=0;this.caidos=[];this.zfue=new Set();this.val=this.mode!=='zom'&&!!(this.net?net.val:S.set.tiro);this.t=0;this.nades=[];this.quitaFilos();this.state='count';this.count=3.99;this.time=this.net?(net.op.lim?600:net.op.min*60):S.set.min*60;this.scores=[0,0];this.feed=[];this.slow=1;this.killcam=new Killcam();
     // los rivales se mantienen de un mapa a otro, pero juegan solo los que caben segun el modo
     const az=this.net?dado(net.sm):Math.random;if(!keep||!this.plantilla){const nm=baraja(NAMES,az);this.plantilla=[];for(let i=0;i<BOTW.length;i++)this.plantilla.push({name:nm[i],bi:i,wid:BOTW[i]});}
     const gente=this.gente||(conObjetivo(this.mode)&&(def.gente?16:Math.min(def.half.x,def.half.z)<20||def.half.x<23?8:10))||def.gente||(this.mode==='uno'?0:def.bots)||GENTE[this.mode]||GENTE.ffa;this.ents=this.net?[this.p,this.riv=D.rival(this),...(this.mode==='duelo'?[]:this.plantilla.slice(0,Math.max(0,gente-2)))]:[this.p,...this.plantilla.slice(0,gente-1)];
@@ -78,7 +78,7 @@ export class Game{
   cf(id){const c=cfg(id);if(this.net&&net.justo){const{skin,optic,charm}=c;return{skin,optic,charm};}const piel=this.z&&Astral.piel(this.z,id);return piel?{...c,skin:piel,legendaria:['eclipse','mandibula','ciclon'].includes(id)}:c;}
   blob(){const g=new THREE.PlaneGeometry(1.15,1.15).rotateX(-PI/2),m=new THREE.MeshBasicMaterial({map:glowTex(),color:'#000',transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});this.bl=new THREE.InstancedMesh(g,m,Math.max(this.ents.length,this.z?64:0));this.bl.frustumCulled=false;this.w.scene.add(this.bl);}
   enemies(a,b){return a!==b&&(a.team<0||a.team!==b.team);}
-  spawn(e,first){e.inmune=e.paralisis=0;if(this.z&&!first)return;const fijo=(first&&this.mode==='duelo'&&D.nace(this))||(this.campo&&C.nace())||(this.uno&&U.nace(this,e)),best=fijo||(this.z?pick(this.w.nodes):nace(this,e,first));
+  spawn(e,first){e.impulso=e.inmune=e.paralisis=0;if(this.z&&!first)return;const fijo=(first&&this.mode==='duelo'&&D.nace(this))||(this.campo&&C.nace())||(this.uno&&U.nace(this,e)),best=fijo||(this.z?pick(this.w.nodes):nace(this,e,first));
     e.pos.set(best.x,best.y+.02,best.z);e.vel.set(0,0,0);e.alive=true;e.tag=0;e.caza=e.meta=null;e.hp=e.max=vidaBase(this.val)+(e.player&&this.gear('chaleco')?25:0);e.prot=first?0:e.player||e.rem||!this.val?1.8:.6;e.qm=0;if(!e.player)e.ch.root.visible=true;e.yaw=best.yaw??Math.atan2(best.x,best.z);e.pitch=0;e.path=null;e.target=null;e.seenT=0;e.reload=0;e.crouch=false;e.h=1.8;e.last=null;e.hist=[];e.dmgBy=new Map();e.streak=0;
     if(e.player){if(this.z)Z.nace(this);e.eye=1.62;e.stepUp=0;e.nades=this.gear('granadas4')?4:2;e.tac=Ta.lleva(this);e.ciega=0;e.ads=0;e.melee=0;e.filo=null;e.toss=0;e.thr=0;e.nq=0;e.cohetes=COHETES;e.runT=0;e.slide=0;e.rec.set(0,0,0);e.si=e.rv=e.rh=e.rhT=0;this.ammo(true);if(e.slot>=2&&!first){e.slot=e.ant||0;this.equip();}this.setThird(this.third);this.ui.spawned();}else{e.cub=null;e.cuT=0;e.ciega=0;e.ammo=e.st.mag;e.next=this.t+rand(.2);}}
   // lo que hay en cada hueco: 0 y 1 las armas, 2 el cuchillo
@@ -112,7 +112,7 @@ export class Game{
     if(!p.alive){p.resp-=dt;if(!(this.o&&O.mirando(this,dt)))this.deathCam(dt);p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.dy,pitch:0,vel:v0.set(0,0,0),ground:true,dead:true,deadF:p.df});if(p.resp<=0&&live)this.spawn(p);return;}
     if(p.prot>0)p.prot-=dt;
     const fz=this.state==='count'||this.state==='end'||this.o?.fin>0||!!p.usa,mv=fz?0:1,ix=((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0))*mv,iz=((K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0))*mv;
-    p.runT=p.sprint?1:Math.max(0,(p.runT||0)-dt*4.2);const wantAds=!['balistico','c4','duales'].includes(p.id)&&K.M2&&p.slot!==2&&p.runT<.35&&!p.reload&&p.draw<.4&&!(p.melee>0)&&!fz,ats=p.st.ads*(this.gear('manos')?.75:1);p.ads=clamp(p.ads+(wantAds?dt:-dt)/ats,0,1);
+    p.runT=p.sprint?1:Math.max(0,(p.runT||0)-dt*4.2);const wantAds=!['balistico','c4','duales','katana'].includes(p.id)&&K.M2&&p.slot!==2&&p.runT<.35&&!p.reload&&p.draw<.4&&!(p.melee>0)&&!fz,ats=p.st.ads*(this.gear('manos')?.75:1);p.ads=clamp(p.ads+(wantAds?dt:-dt)/ats,0,1);
     let cr=K.ControlLeft||K.KeyC;if(cr&&!p.cr&&p.sprint&&p.ground&&!(p.slide>0)){p.slide=.75;p.sv=V(p.vel.x,0,p.vel.z).normalize().multiplyScalar(9.6);sfx.step(null,.5,this.def.snow);}p.cr=cr;if(p.slide>0){p.slide-=dt;if(!p.ground&&p.slide<.4)p.slide=0;}
     const low=cr||p.slide>0;if(low)p.h=1.25;else if(p.h<1.8&&this.w.free(p.pos.x,p.pos.y+.1,p.pos.z,p.r,1.7))p.h=1.8;p.crouch=p.h<1.5;
     const shift=K.ShiftLeft||K.ShiftRight;
@@ -123,6 +123,9 @@ export class Game{
     if(p.slide>0){const f=.35+p.slide*.9;tx=p.sv.x*Math.min(1,f);tz=p.sv.z*Math.min(1,f);}
     const ac=p.ground?(ix||iz?13:15):2.2;p.vel.x=damp(p.vel.x,tx,ac,dt);p.vel.z=damp(p.vel.z,tz,ac,dt);
     p.jumped=false;if(K.Space&&p.ground&&mv&&!p.jl){p.vel.y=7;p.ground=false;p.jumped=true;p.slide=0;p.jl=true;sfx.step(null,.4,this.def.snow);}if(!K.Space)p.jl=false;p.snap=!p.jumped;
+    if(p.impulso>this.t&&!fz&&!(p.paralisis>this.t)){
+      p.vel.x=p.rumbo.x*14;p.vel.z=p.rumbo.z*14;
+    }
     const wasG=p.ground;if(this.z?.director?.atrapado)p.vel.x=p.vel.z=0;this.w.move(p,dt);p.gy=p.pos.y;if(!p.ground){const d=this.w.ray(p.pos.x,p.pos.y+.1,p.pos.z,0,-1,0,12);p.gy=p.pos.y+.1-(d===Infinity?50:d);}
     p.stepUp=damp(p.stepUp||0,0,14,dt);if(p.land&&!wasG){p.dip=Math.min(.16,p.land*.013);if(p.land>4)sfx.step(null,.7,this.def.snow);}p.land=0;p.dip=damp(p.dip||0,0,8,dt);
     const hs=Math.hypot(p.vel.x,p.vel.z);if(p.ground&&hs>1&&!(p.slide>0)){p.stepD+=hs*dt;p.bob+=hs*dt*(p.sprint?1.25:1.5);if(p.stepD>(p.sprint?2.5:2)){p.stepD=0;if(!sig)sfx.step(null,p.crouch?.1:p.sprint?.42:.26,this.def.snow);}}p.bobA=damp(p.bobA||0,p.ground&&!(p.slide>0)?clamp(hs/5,0,1.4):0,9,dt);

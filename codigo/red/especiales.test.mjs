@@ -71,3 +71,11 @@ test('Pulso · frena sin encadenar la parálisis',async()=>{
   assert.ok(paraliza(e,1));assert.deepEqual(e.vel.toArray(),[0,1,0]);
   assert.ok(!paraliza(e,3));assert.ok(paraliza(e,5.3));
 });
+test('Alba · combo frontal con remate y embestida limitada',()=>{
+  const g=campo('katana');Object.assign(g.p,{ground:true,alive:true,yaw:0,eye:1.6});
+  g.ents=[{alive:true,h:1.8,pos:new Vector3(0,0,-1)},{alive:true,h:1.8,pos:new Vector3(0,0,1)}];
+  const daños=[];g.damage=(e,q)=>daños.push(q);g.enemies=()=>true;
+  for(let i=0;i<3;i++){g.p.cool=0;usaEspecial(g,{M1:true},.01);g.t+=.4;avanzaEspeciales(g,.01);}
+  assert.deepEqual(daños,[68,68,125]);g.p.cool=0;usaEspecial(g,{M2:true},.01);
+  assert.ok(g.p.impulso>g.t);assert.equal(g.p.am[4].n,2);
+});
