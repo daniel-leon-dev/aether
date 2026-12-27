@@ -48,3 +48,33 @@ test('Soltar el turbo conserva la inercia a 30 y 120 FPS',()=>{
     assert.ok(v.v<punta&&v.v>v.T.vmax);avanza(hz,hz);assert.equal(v.v,v.T.vmax);
   }
 });
+test('El copiloto avanza entre paquetes y la predicción se detiene si se pierde la red',()=>{
+  for(const hz of [30,60,120]){
+    const {v}=circuito('sedan'),g={t:0,w:{pon(){},quita(){}}};
+    v.asientos[0]={rem:true};
+    const p={pos:v.pos.clone(),vel:v.pos.clone()};
+    v.sube(p,1);
+    for(let i=0;i<hz;i++){
+      g.t=i/hz;
+      if(i%(hz/15)===0)v.recibeMovimiento(g,[1,0,2,24*g.t,0,24,0,0]);
+      v.avanzaRemoto(g,1/hz);v.colocaOcupante(p);
+      assert.ok(Math.abs(v.pos.z-24*(i+1)/hz)<1e-6);
+      assert.equal(p.pos.z,v.asiento(1).z);
+    }
+    for(let i=0;i<hz;i++)v.avanzaRemoto(g,1/hz);
+    assert.ok(Math.abs(v.pos.z-24*(14/15+.15))<1e-6);
+  }
+});
+test('Las correcciones de red suavizan la parada y giran por el arco corto',()=>{
+  const {v}=circuito('moto'),g={t:1,w:{pon(){},quita(){}}};
+  v.asientos[0]={rem:true};
+  v.recibeMovimiento(g,[1,0,2,0,3.13,10,0,0]);
+  v.recibeMovimiento(g,[1,0,2,-1,-3.13,0,.1,.2]);
+  assert.equal(v.pos.z,0);
+  v.avanzaRemoto(g,1/60);
+  assert.ok(v.pos.z<0&&v.pos.z>-1&&v.yaw>3.13);
+  for(let i=0;i<60;i++)v.avanzaRemoto(g,1/60);
+  assert.ok(Math.abs(v.pos.z+1)<1e-5);
+  v.asientos[0]=null;v.sube({player:true},0);
+  assert.equal(v.remoto,0);assert.equal(v.red,null);
+});

@@ -195,6 +195,33 @@ export class Vehiculo{
     for(let i=0;i<n;i++){const f=(i+.5)/n-.5,cx=this.pos.x+s*f*T.largo,cz=this.pos.z+c*f*T.largo,hx=(Math.abs(s)*tr+Math.abs(c)*T.ancho)/2*.92,hz=(Math.abs(c)*tr+Math.abs(s)*T.ancho)/2*.92;
       const b={x0:cx-hx,x1:cx+hx,z0:cz-hz,z1:cz+hz,y0:this.pos.y+.15,y1:this.pos.y+T.cuerpo,m:'metal',veh:this};W.pon(b);this.cajas.push(b);}}
   coloca(){const m=this.m;m.userData.freno.visible=this.frenando&&!this.roto;m.position.copy(this.pos);m.rotation.set(this.pitch,this.yaw,this.roll,'YXZ');}
+  recibeMovimiento(g,q){
+    const objetivo=V(q[1],q[2],q[3]);
+    this.v=q[5];
+    // Primera muestra o salto grande: evitar recorrer de golpe todo el trayecto.
+    if(!(this.remoto>g.t)||this.pos.distanceToSquared(objetivo)>100){
+      this.pos.copy(objetivo);this.yaw=q[4];this.pitch=q[6];this.roll=q[7];
+      this.coloca();this.cajasPon(g);
+    }
+    this.remoto=g.t+1.2;
+    this.red={objetivo,yaw:q[4],pitch:q[6],roll:q[7],restante:.15};
+  }
+  avanzaRemoto(g,dt){
+    const r=this.red;
+    if(!r||this.roto)return;
+    // Avanzar ambos puntos a la misma velocidad y amortiguar solo el error de red.
+    const paso=Math.min(dt,r.restante);
+    r.restante-=paso;
+    const dx=Math.sin(r.yaw)*this.v*paso,dz=Math.cos(r.yaw)*this.v*paso;
+    for(const p of [this.pos,r.objetivo]){p.x+=dx;p.z+=dz;}
+    const f=1-Math.exp(-16*dt);
+    this.pos.lerp(r.objetivo,f);
+    this.yaw+=angDiff(r.yaw,this.yaw)*f;
+    this.pitch=lerp(this.pitch,r.pitch,f);this.roll=lerp(this.roll,r.roll,f);
+    this.coloca();
+    this.lento+=dt;
+    if(this.lento>=.06){this.lento=0;this.cajasPon(g);}
+  }
   // altura del suelo bajo cada rueda
   ruedas(g){const T=this.T,s=Math.sin(this.yaw),c=Math.cos(this.yaw),L=T.largo*.4,A=T.ancho*.42,W=g.w,y=this.pos.y+1.2;
     const h=(f,l)=>W.suelo(this.pos.x+s*f+c*l,y,this.pos.z+c*f-s*l);return[h(L,-A),h(L,A),h(-L,-A),h(-L,A)];}
@@ -295,7 +322,7 @@ export class Vehiculo{
     for(let i=0;i<this.asientos.length;i++){const e=this.asientos[i];if(e){this.baja(g,e);if(e.alive)g.damage(e,999,this.ultimo||null,false,this.pos.clone(),{name:'Explosión de vehículo'});}}
     this.m.traverse(o=>{if(o.isMesh)o.material=mt('#1c1a18',{roughness:.95,metalness:.1});});this.so?.stop();this.so=null;}
   // subir y bajar
-  sube(e,i){if(this.roto||e.veh||!Number.isInteger(i)||i<0||i>=this.asientos.length||this.asientos[i])return false;this.asientos[i]=e;e.veh=this;e.asi=i;if(i===0)this.ultimoConductor=e;return true;}
+  sube(e,i){if(this.roto||e.veh||!Number.isInteger(i)||i<0||i>=this.asientos.length||this.asientos[i])return false;this.asientos[i]=e;e.veh=this;e.asi=i;if(i===0){this.ultimoConductor=e;if(e.player||!e.rem&&!e.aj){this.remoto=0;this.red=null;}}return true;}
   baja(g,e,fuera){const i=this.asientos.indexOf(e);if(i<0)return;this.asientos[i]=null;e.veh=null;e.asi=-1;
     if(fuera!==false){// a un lado, donde haya sitio
       const s=Math.sin(this.yaw),c=Math.cos(this.yaw),side=i%2?1:-1;for(const d of[side,-side]){const x=this.pos.x+c*d*(this.T.ancho/2+.7),z=this.pos.z-s*d*(this.T.ancho/2+.7),y=Math.max(g.w.suelo(x,this.pos.y+2,z),this.T.agua?AGUA-1.25:-99);
