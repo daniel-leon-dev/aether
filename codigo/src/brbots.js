@@ -21,6 +21,8 @@ import {invNuevo,OBJ,MUN,CALIBRE,ACC,admite,caben,saca,hay,esPistola} from './bo
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V(),CERO=V();
 // a cuantos metros de alguien de verdad un bot pasa a moverse con todo detalle
 const CERCA=300,LEJOS=340,VISTA=520;
+// cuanto pegan las peleas que se resuelven por sorteo entre bots lejanos (ahora que llevan municion, para que no se vacie la isla al principio)
+const DUELO=.27;
 // BASE: la dificultad elegida; NIV: la de ahora, que sube con la zona (brritmo.js)
 let BASE=1,NIV=1,FASE=null,DMIX=null;const dif=()=>DMIX||DIFF[BASE];
 // alcance al que se atreve a disparar segun el arma
@@ -67,6 +69,17 @@ export const Bots={
       if(Math.random()>ganas(NIV,e.agr))continue;
       const m=acercamiento(e,r);if(!br.zona.dentro(m.x,m.z,10))continue;e.acude={...m,hasta:g.t+50};
       if(e.lejos){e.meta={x:m.x,z:m.z};e.metaT=g.t+40;e.corre=true;e.casa=null;e.espera=0;}else{e.ruta=null;e.item=null;e.paseo=null;}}},
+  // le han dado: siempre se entera de quien y de donde, deja lo que hacia y avisa a los suyos
+  // (antes, si ya tenia un blanco de antes, el 60 % de los impactos no le cambiaba nada)
+  herido(g,e,by){if(!e.alive||e.fase||e.aj||!by?.pos)return;const t=g.t,d=D2(by.pos,e.pos),err=d>40?Math.min(8,d*.03):0;
+    e.atacante=by;e.atacadoT=t;e.alert=t;e.lastT=t;e.last=(e.last||V()).set(by.pos.x+rand(-err,err),by.pos.y,by.pos.z+rand(-err,err));
+    // cambia de blanco salvo que este peleando con otro que tiene mucho mas cerca
+    const otro=e.see&&e.target&&e.target!==by&&e.target.alive&&D2(e.target.pos,e.pos)<d*.5;
+    if(!otro){if(e.target!==by){e.target=by;e.see=false;e.seenT=0;}e.next=Math.min(e.next,t);}
+    e.item=null;e.paseo=null;e.casa=null;e.ruta=null;e.espera=0;e.lootT=0;if(e.cura&&e.hp>25)e.cura=null;
+    // si quien dispara es una persona, pasa a moverse y mirar de verdad aunque este lejos
+    if(e.lejos&&!e.veh&&(by.player||by.rem)){e.lejos=false;e.meta=null;e.vel.set(0,0,0);this.empuja(g,e);}
+    const q=g.br.equipos[e.team];if(q)for(const x of q.m)if(x!==e&&x.brb&&x.alive&&!x.cae&&!x.fase&&!x.see&&D2(x.pos,e.pos)<90){x.last=(x.last||V()).copy(e.last);x.lastT=t;x.avisoT=t;}},
   distRuta(a,x,z){const dx=x-a.A.x,dz=z-a.A.z,t=dx*a.dir.x+dz*a.dir.z;return Math.abs(dx*a.dir.z-dz*a.dir.x)+(t<0?-t:0);},
   // ---------- cada fotograma, por bot (solo en el ordenador que los lleva) ----------
   update(g,e,dt,live){const br=g.br;
@@ -93,7 +106,7 @@ export const Bots={
   // ---------- global: quien esta cerca, peleas lejanas, levantar a los suyos lejos de la vista ----------
   paso(g,dt){if(g.net&&!net.host)return;const br=g.br;this.paseT=(this.paseT||0)-dt;if(this.paseT>0)return;this.paseT=.5;
     const H=g.ents.filter(x=>(x.player||x.rem)&&(x.alive||x===g.p)),P=H.map(x=>x.alive?x.pos:g.cam.position);
-    for(const e of g.ents){if(!e.brb||!e.alive||e.fase)continue;let d=1e9;for(const p of P)d=Math.min(d,D2(e.pos,p));const antes=e.lejos;e.lejos=d>(e.lejos?CERCA:LEJOS);
+    for(const e of g.ents){if(!e.brb||!e.alive||e.fase)continue;let d=1e9;for(const p of P)d=Math.min(d,D2(e.pos,p));const antes=e.lejos;e.lejos=d>(e.lejos?CERCA:LEJOS)&&!(g.t-(e.atacadoT??-99)<20&&(e.atacante?.player||e.atacante?.rem));
       if(antes&&!e.lejos){this.empuja(g,e);e.ruta=null;e.meta=null;e.vel.set(0,0,0);}}
     // peleas entre bots lejanos: rejilla de 60 m
     this.duelos=(this.duelos||0)+1;if(this.duelos%2)return;this.acuden(g);const M=new Map(),k=(x,z)=>(Math.floor(x/60)+200)*1000+Math.floor(z/60)+200;
@@ -105,7 +118,7 @@ export const Bots={
       const a=this.mejor(e,bd),st=a?stats(a.id,a.cfg,false):null;if(!a||!st||a.n<=0&&!this.recarga(e,a,true)){if(bd<2.5&&Math.random()<.3){e.pelea=g.t;g.damage(b,15,e,false,e.pos.clone(),{name:'Cuchillo'});}continue;}
       e.pelea=g.t;b.pelea=g.t;e.loud=g.t;e.meta={x:b.pos.x,z:b.pos.z};
       const balas=Math.min(a.n,Math.ceil(st.rof/60*1*(st.auto?.5:.8)));a.n-=balas;const acierto=clamp(.2-bd/(alcance(a)*3),.025,.22)/e.skill*(b.cae?1.6:1)*(st.pel?st.pel*.4:1);
-      const q=danoClasico(st,bd)*balas*acierto*rand(.6,1.3);if(q>.5)g.damage(b,q,e,Math.random()<.12,e.pos.clone(),{name:WEAPONS[a.id].name,id:a.id,snd:WEAPONS[a.id].snd});}},
+      const q=danoClasico(st,bd)*balas*acierto*rand(.6,1.3)*DUELO;if(q>.5)g.damage(b,q,e,Math.random()<.12,e.pos.clone(),{name:WEAPONS[a.id].name,id:a.id,snd:WEAPONS[a.id].snd});}},
   // ---------- lejos de todos: moverse sin fisica ----------
   lejos(g,e,dt){const br=g.br,W=g.w;e.pinT=(e.pinT||0)-dt;
     if(e.veh){if(e.asi===0){const m=this.destino(g,e);conduce(g,e.veh,m,dt);if(D2(e.veh.pos,m)<60||e.veh.gas<=0||e.veh.roto)BR.desmonta(g,e);}this.pinta(g,e,dt,false);return;}
@@ -126,7 +139,8 @@ export const Bots={
     // paseo hacia el centro de la zona
     const c=z?.meta()||{x:0,z:0,r:1500};const a=rand(6.28),d=Math.sqrt(Math.random())*c.r*.6;e.meta={x:c.x+Math.cos(a)*d,z:c.z+Math.sin(a)*d};},
   llega(g,e){const b=e.casa;e.meta=null;if(b){e.visto.add(b.id);e.espera=g.t+rand(6,16);// se lleva lo que le sirva de esa casa
-      const L=g.br.suelo.cerca(b.x,b.z,14,()=>true).map(o=>[valor(e,o),o]).filter(q=>q[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,6);for(const[,o]of L)if(valor(e,o)>0){BR.coge(g,e,o);}this.arma(g,e);e.casa=null;}
+      // en dos pasadas: la municion solo le vale si ya lleva el arma (antes se quedaba con armas vacias)
+      for(let k=0;k<2;k++){const L=g.br.suelo.cerca(b.x,b.z,14,()=>true).map(o=>[valor(e,o),o]).filter(q=>q[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,6);for(const[,o]of L)if(valor(e,o)>0){BR.coge(g,e,o);}this.arma(g,e);}e.casa=null;}
     else e.espera=g.t+rand(1,6);},
   casa(g,e,c){let best=null,bd=1e9;const E=g.w.edificios;for(let i=0;i<40;i++){const b=E[Math.random()*E.length|0];if(e.visto.has(b.id))continue;const d=D2(b,c);if(d<bd&&d<900&&g.br.zona.dentro(b.x,b.z,-50)){bd=d;best=b;}}
     // la mas cercana de verdad entre las de alrededor
@@ -167,7 +181,7 @@ export const Bots={
       if(!e.escapando){e.ruta=null;e.refugio=null;}
       if(!see)this.cogeCoche(g,e,salida);
       plan=this.ve(g,e,salida,5.6);
-    }else plan=maniobra(g,e,see,a);
+    }else plan=maniobra(g,e,see,a,alcance(a));
     e.escapando=!!salida;
     if(plan||see){e.reviveT=0;e.rescateId=null;}
     if(see){e.seenT+=dt;e.ultimaVez=g.t;const dx=T.pos.x-e.pos.x,dz=T.pos.z-e.pos.z,d=Math.max(.01,Math.hypot(dx,dz));e.nz+=dt;
@@ -191,7 +205,7 @@ export const Bots={
     }else{e.seenT=0;e.cool-=dt;
       if(a&&!e.reload&&a.n<e.st.mag*.5&&g.t-(e.lastT||0)>2)this.recarga(e,a);
       if(plan?.sp===0&&!e.reload&&e.hp<75)this.curaLejos(g,e,0);
-      const obj=plan||this.objetivoCerca(g,e,dt);if(obj){const dx=obj.x-e.pos.x,dz=obj.z-e.pos.z,d=Math.hypot(dx,dz);if(d>.3){mx=dx/d;mz=dz/d;spd=obj.sp||4.8;}wantY=e.last&&g.t-e.lastT<3?Math.atan2(-(e.last.x-e.pos.x),-(e.last.z-e.pos.z)):Math.atan2(-dx,-dz)+Math.sin(g.t*1.3+e.nz)*.3;}
+      const obj=plan||this.objetivoCerca(g,e,dt);if(obj){const dx=obj.x-e.pos.x,dz=obj.z-e.pos.z,d=Math.hypot(dx,dz);if(d>.3){mx=dx/d;mz=dz/d;spd=obj.sp||4.8;}wantY=e.last&&g.t-e.lastT<(g.t-(e.atacadoT??-99)<8?7:3)?Math.atan2(-(e.last.x-e.pos.x),-(e.last.z-e.pos.z)):Math.atan2(-dx,-dz)+Math.sin(g.t*1.3+e.nz)*.3;}
       else wantY=e.yaw+Math.sin(g.t*.7+e.nz)*.01;}
     if(plan){
       const dx=plan.x-e.pos.x,dz=plan.z-e.pos.z,d=Math.hypot(dx,dz)||1;
@@ -210,6 +224,9 @@ export const Bots={
     if(tranquilo&&this.curaLejos(g,e,0))return null;
     // ir a la zona
     const z=this.zonaDe(g,e);if(z){this.cogeCoche(g,e,z);return this.ve(g,e,z,5.6);}
+    // le estan disparando (a el o a los suyos): va hacia el tirador con el arma lista
+    const tiroteo=g.t-(e.atacadoT??-99)<15||g.t-(e.avisoT??-99)<10;
+    if(tiroteo&&e.last&&e.hp>=40&&this.mejor(e,D2(e.pos,e.last))&&D2(e.pos,e.last)>6)return this.ve(g,e,e.last,4.8);
     // seguir al lider
     const L=this.lider(g,e);if(L&&L!==e&&D2(L.pos,e.pos)>30)return this.ve(g,e,L.pos,5.6);
     // tiros lejanos: se acerca con cuidado
@@ -245,10 +262,10 @@ export const Bots={
     this.pinta(g,e,dt,see);},
   // ve a alguien?
   mira(g,e,eye){const a=this.mano(e),R=Math.max(60,alcance(a)*1.15);let best=null,bs=1e9;
-    for(const o of g.ents){if(!o.alive||o.fase||!g.enemies(e,o)||o.prot>.2)continue;const dx=o.pos.x-e.pos.x,dz=o.pos.z-e.pos.z,d=Math.hypot(dx,dz);if(d>R)continue;const ang=Math.abs(angDiff(Math.atan2(-dx,-dz),e.yaw)),known=e.target===o&&e.see;
-      if(ang>(known?2.6:1.15)&&d>4&&!(e.alert&&g.t-e.alert<1.5&&e.target===o))continue;
+    for(const o of g.ents){if(!o.alive||o.fase||!g.enemies(e,o)||o.prot>.2)continue;const dx=o.pos.x-e.pos.x,dz=o.pos.z-e.pos.z,d=Math.hypot(dx,dz),atk=o===e.atacante&&g.t-(e.atacadoT??-99)<8;if(d>(atk?Math.max(R,VISTA):R))continue;const ang=Math.abs(angDiff(Math.atan2(-dx,-dz),e.yaw)),known=e.target===o&&e.see;
+      if(ang>(known?2.6:1.15)&&d>4&&!(atk&&g.t-e.atacadoT<2.5||e.alert&&g.t-e.alert<1.5&&e.target===o))continue;
       // de lejos se ve peor a quien va agachado o tumbado entre la hierba
-      if(!known&&d>80&&(o.crouch||o.cae)&&Math.random()<.6)continue;
+      if(!known&&!atk&&d>80&&(o.crouch||o.cae)&&Math.random()<.6)continue;
       const ty=o.pos.y+(o.cae?.35:o.h*.66);if(!g.w.los(eye,v0.set(o.pos.x,ty,o.pos.z))&&!g.w.los(eye,v0.setY(o.pos.y+(o.cae?.4:o.h-.12))))continue;
       const s=amenaza(o,e,g.t,d,ang,known);if(s<bs){bs=s;best=o;}}
     if(best){if(e.target!==best){e.refugio=null;e.ruta=null;e.seenT=0;e.aimH=Math.random()<[.05,.12,.22,.36][Math.round(NIV)];}e.target=best;e.see=true;e.last=(e.last||V()).copy(best.pos);e.lastT=g.t;this.elige(g,e,D2(best.pos,e.pos));
