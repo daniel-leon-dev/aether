@@ -148,7 +148,7 @@ export const Z={
     if(Historia.update(g,dt)||Noche.update(g,dt))return;
     const ruta=rutas.find(r=>r.puntos.some(q=>Math.abs(p.pos.y-q.y)<.15&&Math.hypot(p.pos.x-q.x,p.pos.z-q.z)<1.3));
     if(ruta&&p.ground&&p.alive){
-      const texto=ruta.nombre+(refugio(W,p.pos)?' · Vigila la franja roja, pueden subir': ' · Sigue las flechas y salta con Espacio');
+      const texto=ruta.nombre+(refugio(W,p.pos)?' · Vigila la escalera, por ahí suben': ' · Sigue los trapos blancos y salta con Espacio');
       if(z.avisoRuta!==texto){g.ui.toast(texto);z.avisoRuta=texto;}
     }else if(p.ground&&p.pos.y<.2)z.avisoRuta=null;
     Horda.paso(g,dt);Astral.paso(g,dt);
