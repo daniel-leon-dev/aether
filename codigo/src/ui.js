@@ -198,10 +198,10 @@ export class UI{
     if(this.tab==='roles')el.innerHTML=head+panelClases();
     else if(this.tab==='especial'){
       const sel=especiales[S.especial]||especiales.arco,x=especiales[this.verEspecial]||sel;
-      el.innerHTML=head+`<div class="li">${Object.values(especiales).map(q=>`<button class="wp ${q===x?'on':''}" data-a="verEspecial" data-v="${q.id}"><b>${q.name}</b><small>${q===sel?'Equipada':q.tipo}</small></button>`).join('')}</div>
+      el.innerHTML=head+`<div class="li">${Object.values(especiales).map(q=>`<button class="wp extra ${q===x?'on':''}" data-a="verEspecial" data-v="${q.id}" aria-pressed="${q===x}">${foto(q.id)}<b>${q.name}<small>${q.tipo}</small></b><small>${q===sel?'✓':''}</small></button>`).join('')}</div>
         <div class="ce"><h1>${x.name}</h1><p>${x.tipo}</p><div class="visor"></div><div class="giro">Arrastra para girar <button data-a="perfil">Vista lateral</button></div>
         <div class="ft"><button class="pri" data-a="especial" data-v="${x.id}" ${x===sel?'disabled':''}>${x===sel?'Equipada · J':'Equipar · J'}</button></div></div>
-        <div class="cu"><h2>Manejo</h2><p>${x.uso}</p><p class="note">Pulsa J para sacar o guardar. ${x.mag} cargas por vida. Los cambios se aplican al reaparecer o inmediatamente en el campo de tiro. Fuera de Zombis.</p></div>`;
+        <div class="cu"><h2>Manejo</h2><p>${x.uso}</p><p class="note">Pulsa J para sacar o guardar. ${x.mag} ${x.id==='katana'?'embestidas':'cargas'} por vida. Los cambios se aplican al reaparecer o inmediatamente en el campo de tiro. Fuera de Zombis.</p></div>`;
       this.app.preview(x.id,{});
       if(['claymore','duales','c4','balistico'].includes(x.id))this.app.studio().yaw=-.72;
     }else if(this.tab==='gear'){el.innerHTML=head+list+`<div class="gear"><h2>Equipamiento</h2><p class="note">Lo compras una vez y funciona en todas las partidas.</p><div class="gr">${Object.entries(GEAR).map(([k,g])=>{const o=S.gear.includes(k);return`<button class="it ${o?'on':''} ${pr&&pr.a==='gear'&&pr.v===k?'pv':''} ${!o&&S.gold<g.price?'no':''}" data-a="gear" data-v="${k}">${g.name}<small>${g.note}</small>${o?'<span class="ok">Activo siempre</span>':`<span class="pr">${$$(g.price)}</span>`}</button>`;}).join('')}</div>${pr?this.compra():''}</div>`;}

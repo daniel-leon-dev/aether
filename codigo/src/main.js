@@ -55,14 +55,17 @@ app.preview=(id,c)=>{const P=studio.pv;
   P.clear();const g=makeWeapon(id,c);const b=new THREE.Box3().setFromObject(g),ce=b.getCenter(new THREE.Vector3());g.position.sub(ce);P.add(g);P.userData.size=b.getSize(new THREE.Vector3());P.userData.g=g;};
 function menuGun(){const id=S.eq[0];studio.ch.setGun(makeWeapon(id,cfg(id),true));}
 function thumbs(){const sc=studio.sc,T=studio.pv,cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,10),o=[canvas.width,canvas.height];R.setPixelRatio(1);R.setSize(336,124,false);studio.st.visible=false;studio.modo(true);R.setClearColor(0,0);
-  const cv=document.createElement('canvas');cv.width=336;cv.height=124;const cx=cv.getContext('2d');for(const id in WEAPONS){T.clear();const g=makeWeapon(id,{});const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3());g.position.sub(c);T.add(g);const l=Math.max(b.max.z-b.min.z,(b.max.y-b.min.y)*2.71)*.53;cam.left=-l;cam.right=l;cam.top=l*.369;cam.bottom=-l*.369;cam.position.set(-3,.0,0);cam.lookAt(0,0,0);cam.updateProjectionMatrix();T.rotation.set(0,0,0);R.toneMappingExposure=2.6;R.clear();R.render(sc,cam);cx.clearRect(0,0,336,124);cx.drawImage(canvas,0,0);app.thumbs[id]=cv.toDataURL();}
+  const cv=document.createElement('canvas');cv.width=336;cv.height=124;const cx=cv.getContext('2d');for(const id of Object.getOwnPropertyNames(WEAPONS)){T.clear();const g=makeWeapon(id,{});
+    if(['duales','claymore','balistico','c4'].includes(id))g.rotation.y=.72;
+    if(id==='arco')g.rotation.x=1.1;
+    const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3());g.position.sub(c);T.add(g);const l=Math.max(b.max.z-b.min.z,(b.max.y-b.min.y)*2.71)*.53;cam.left=-l;cam.right=l;cam.top=l*.369;cam.bottom=-l*.369;cam.position.set(-3,.0,0);cam.lookAt(0,0,0);cam.updateProjectionMatrix();T.rotation.set(0,0,0);R.toneMappingExposure=2.6;R.clear();R.render(sc,cam);cx.clearRect(0,0,336,124);cx.drawImage(canvas,0,0);app.thumbs[id]=cv.toDataURL();}
   T.clear();R.toneMappingExposure=1;studio.st.visible=true;size();}
 function drawStudio(dt){const s=studio,arm=ui.cur==='arm';s.st.visible=!arm;s.pv.visible=arm;R.setClearColor('#0b101e',1);R.clear();const w=innerWidth,h=innerHeight;s.modo(arm);R.toneMappingExposure=arm?1.55:1.05;
   if(!s.drag){s.yaw+=s.vy;s.vy*=.94;}
   if(arm){if(ui.tab!=='armas'&&ui.tab!=='especial')return;const e=$('#arm .visor');if(!e)return;const r=e.getBoundingClientRect();if(!r.width||!r.height)return;R.setViewport(r.left,h-r.bottom,r.width,r.height);R.setScissor(r.left,h-r.bottom,r.width,r.height);R.setScissorTest(true);R.setClearColor('#0b101e',1);R.clear();s.cam.aspect=r.width/r.height;s.cam.clearViewOffset();s.cam.near=.02;s.cam.far=30;s.cam.fov=28;const {x,y,z}=s.pv.userData.size;
     const depth=x+z*Math.abs(Math.sin(s.yaw));
     const height=y+depth*Math.abs(Math.sin(s.pit));
-    s.cam.position.set(0,0,Math.max(z/s.cam.aspect,height)*2.36+depth*.45);
+    s.cam.position.set(0,0,Math.max((z*Math.abs(Math.cos(s.yaw))+x*Math.abs(Math.sin(s.yaw)))/s.cam.aspect,height)*2.36+depth*.45);
     s.cam.lookAt(0,0,0);s.cam.updateProjectionMatrix();s.pv.rotation.set(s.pit,s.yaw+Math.PI/2,0,'XYZ');const c=s.pv.userData.g?.userData.charm;if(c)c.rotation.z=Math.sin(performance.now()*.002)*.12-s.vy*6;R.render(s.sc,s.cam);R.setScissorTest(false);R.setViewport(0,0,w,h);}
   else{s.ch.root.rotation.y=0;s.ch.update(dt,{pos:ZV,yaw:s.yaw-.1,pitch:0,vel:ZV,ground:true,menu:true});s.po.update(dt,s.cam,w,h,ui.vista,ui.tono,s.luces);R.render(s.sc,s.cam);}}
 const ZV=new THREE.Vector3();

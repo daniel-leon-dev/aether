@@ -620,3 +620,6 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #arm .roles svg {width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 #arm .roles .it span {margin-top:auto;color:var(--rol)}
 #arm .roles progress {height:5px;width:100%;accent-color:var(--rol)}
+#arm .wp.extra b small {display:block;font-weight:400;line-height:1.2;white-space:normal}
+#arm .wp.extra>small {color:var(--hielo);font-size:1.1rem}
+#arm .wp.extra {min-height:60px}

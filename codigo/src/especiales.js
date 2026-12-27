@@ -34,7 +34,9 @@ export function equipaEspecial(g,id){
 }
 export function usaEspecial(g,K,dt){
   const p=g.p,s=p.st,a=p.am[4];
+  if(p.paralisis>g.t){p.tension=0;return;}
   if(p.draw>.15||p.cool>0||p.melee>0||p.toss>0||p.slide>0)return;
+  if(!K.M1&&!K.M2&&!p.tension){p.seco=false;return;}
   const o=V(g.view.x,g.view.y,g.view.z);
   const d=g.dirFrom(p.yaw,p.pitch,0,V());
   const dispara=(coste=1,espera=s.espera)=>{
@@ -372,7 +374,7 @@ ficha('taser','Pulso','Táser','Inmoviliza durante 1,25 s hasta 9 m. Tras una de
   const t=g.trace(o,d,p,9),fin=o.clone().addScaledVector(d,Math.min(t.d,9));
   if(g.net)g.avisaEspecial('rayo',fin,s.id);
   g.fx.bolt(g.muzV(),fin);sfx.arc(fin);
-  if(t.d<=9)impacto(g,t,fin,s);
+  if(t.hit&&t.d<=9)impacto(g,t,fin,s);
 });
 export function paraliza(e,t){
   if(e.inmune>t)return false;

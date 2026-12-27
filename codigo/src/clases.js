@@ -20,7 +20,7 @@ export function acredita(g){
 }
 export function naceClase(g){
   const p=g.p;
-  p.rol=clases[S.rol]?S.rol:'libre';
+  p.rol=clases[S.rol]?S.rol:'libre';p.silencio=false;
   p.poder=p.listo=p.coraza=0;
   const c=clases[p.rol];
   if(g.aL){
@@ -144,7 +144,7 @@ export function recoge(g){
       if(g.z)p.am[i].r+=s.mag;
     }
     if(!g.z&&p.am[4]){
-      const a=p.am[4];a.n=g.est(p.especial).mag;
+      const a=p.am[4];a.n=Math.max(a.n,g.est(p.especial).mag);
       if(a.manos)a.manos=[12,12];
     }
     p.reload=0;g.ui.ammo(p);sfx.click();g.ui.toast('Suministros recogidos');
