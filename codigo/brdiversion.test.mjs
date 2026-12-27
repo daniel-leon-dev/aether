@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ruido,oye,ganas,acercamiento,rampa,nivelBots,mezcla,OIDO} from './src/brritmo.js';
+import {sitiosTorres,junto,activa,apagadas,consola,TORRE} from './src/brtorres.js';
+import {isla} from './src/isla.js';
+// zona.js, game.js y coop.js tiran del navegador: aquí van copias mínimas
+const DIFF=[{n:'Recluta',err:.07,dmg:.42},{n:'Regular',err:.043,dmg:.6},{n:'Veterano',err:.027,dmg:.82},{n:'Élite',err:.017,dmg:1,mueve:1}];
+const dado=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+
+const bot=(x,z,team=1)=>({pos:{x,y:0,z},team});
+
+test('Los bots oyen tiros lejanos de otros equipos, pero no los suyos ni los que ya han valorado',()=>{
+  const L=[];
+  ruido(L,0,0,10,OIDO.tiro,0);
+  assert.equal(oye(bot(200,0),L,11)?.x,0);
+  assert.equal(oye(bot(200,0,0),L,11),null,'su propio equipo');
+  assert.equal(oye(bot(500,0),L,11),null,'demasiado lejos');
+  assert.equal(oye(bot(10,0),L,11),null,'tan cerca ya lo ve');
+  assert.equal(oye(bot(200,0),L,30),null,'el ruido ya se ha apagado');
+  const e=bot(200,0);e.oidos=new Set([L[0].id]);
+  assert.equal(oye(e,L,11),null);
+});
+
+test('Se acercan sin ir derechos al tirador y con más ganas en dificultades altas',()=>{
+  const r={x:0,z:0},e=bot(300,0);
+  for(let i=0;i<20;i++){
+    const m=acercamiento(e,r);const d=Math.hypot(m.x,m.z);
+    assert.ok(d>=34&&d<=56,'se queda a 35-55 m: '+d);
+    assert.ok(m.x>0,'por su lado');
+  }
+  assert.ok(ganas(3,.5)>ganas(0,.5));
+  assert.ok(ganas(1,1)>ganas(1,0));
+});
+
+test('Los bots empiezan un nivel por debajo y acaban casi uno por encima',()=>{
+  assert.equal(rampa(-1),-1);
+  assert.ok(rampa(2)>rampa(0));
+  assert.equal(nivelBots(0,-1),0);
+  assert.equal(nivelBots(3,8),3);
+  assert.ok(Math.abs(nivelBots(2,-1)-1)<1e-9);
+  assert.ok(nivelBots(1,6)>1.7);
+  const m=mezcla(DIFF,1.5);
+  assert.ok(m.err<DIFF[1].err&&m.err>DIFF[2].err);
+  assert.ok(m.dmg>DIFF[1].dmg&&m.dmg<DIFF[2].dmg);
+  // lo que solo tiene Élite entra a partir de la mitad
+  assert.equal(mezcla(DIFF,2.2).mueve,undefined);
+  assert.equal(mezcla(DIFF,2.6).mueve,1);
+});
+
+test('Las torres de radio salen en tierra, separadas y lejos de casas; se apagan con la zona',()=>{
+  const G=isla(4207,4),T=sitiosTorres(G,dado(9),5,900);
+  assert.ok(T.length>=3,'torres: '+T.length);
+  for(const t of T){
+    assert.ok(G.alto(t.x,t.z)>1);
+    assert.ok(!G.edificios.some(e=>Math.abs(e.x-t.x)<28&&Math.abs(e.z-t.z)<28));
+    for(const o of T)if(o!==t)assert.ok(Math.hypot(o.x-t.x,o.z-t.z)>=900);
+  }
+  assert.deepEqual(sitiosTorres(G,dado(9),5,900).map(t=>t.x),T.map(t=>t.x),'igual en los dos ordenadores');
+  const t=T[0],c=consola(t);
+  assert.ok(junto(t,{x:c.x,y:t.y+.3,z:c.z}));
+  assert.ok(!junto(t,{x:c.x+5,y:t.y,z:c.z}));
+  assert.ok(activa(t,{fase:0}));
+  assert.ok(!activa(t,{fase:TORRE.apagado}));
+  assert.ok(apagadas({fase:TORRE.apagado}));
+  assert.ok(!activa({...t,usada:true},{fase:0}));
+});

@@ -28,7 +28,7 @@ export const Red={
   update(g,dt){const br=g.br,p=g.p;
     // mi estado propio de este modo
     if((br.envT-=dt)<=0||br.ultimaAyuda!==br.ayudando){br.ultimaAyuda=br.ayudando;br.envT=.1;const marca=br.marca&&g.riv?.team===p.team?[r2(br.marca.x),r2(br.marca.z)]:null;
-      net.manda({t:'bp',marca,ayuda:br.ayudando||0,f:faseN(p.fase),c:p.cae?1:0,v:p.veh?p.veh.id:0,a:p.asi??-1,h:Math.ceil(p.hp)});}
+      net.manda({t:'bp',marca,rg:p.regreso?1:0,ayuda:br.ayudando||0,f:faseN(p.fase),c:p.cae?1:0,v:p.veh?p.veh.id:0,a:p.asi??-1,h:Math.ceil(p.hp)});}
     // el anfitrion cuenta como van los bots
     if(net.host&&(br.botT-=dt)<=0){br.botT=.25;const l=[];for(const e of g.ents)if(e.brb&&e.alive)l.push([e.ni,faseN(e.fase),e.cae?1:0,e.veh?e.veh.id:0,e.asi??-1,ARMAS.indexOf(e.wid),e.ayudando||0]);net.manda({t:'bb',l});}
     // los coches que muevo yo
@@ -47,6 +47,7 @@ export const Red={
   gas(g,v){net.manda({t:'bg',i:v.id,g:Math.round(v.gas)});},
   danoCoche(g,v,q){net.manda({t:'bd',i:v.id,q:Math.round(q)});},
   explota(g,v){net.manda({t:'bx',i:v.id});},
+  torre(g,i,e){net.manda({t:'btr',i,u:e.ni});},
   fin(g,w){net.manda({t:'bf',w});},
   pideCaja(g,x,z){net.manda({t:'bpc',x:Math.round(x),z:Math.round(z)});},
   puerta(g,d){net.manda({t:'bpu',i:d.id,a:d.ab?1:0});},
@@ -72,12 +73,14 @@ export const Red={
   rx:{
     bp(g,R,m){if(!g.br)return;
       recibirAyuda(R,m.ayuda,g.br.t,.4);
+      // regreso guardado en una torre de radio; y si ya ha vuelto, vuelve a contar
+      R.regreso=!!m.rg;if(R.alive&&R.fuera){R.fuera=false;R.vuelve=0;BR.recuenta(g);}
       const a=m.marca;
       g.br.marcaAliada=R.team===g.p.team&&Array.isArray(a)&&a.length===2&&a.every(v=>fin(v)&&Math.abs(v)<=g.br.G.half)
         ?{x:a[0],z:a[1]}:null;
       const f=FASE[m.f|0]??null;if(R.fase!==f){if(f==='para'&&!R.paraca){R.fase='caida';BR.abre(g,R);}R.fase=f;}R.cae=m.c?1:0;R.caido=R.cae;
       const v=m.v?g.br.veh.find(x=>x.id===m.v):null;if(v!==R.veh||v&&R.asi!==m.a){if(R.veh)R.veh.baja(g,R,false);if(v&&m.a>=0&&!v.asientos[m.a])v.sube(R,m.a|0);}},
-    bb(g,R,m){if(!g.br||net.host||!Array.isArray(m.l))return;for(const q of m.l.slice(0,128)){if(!Array.isArray(q)||!q.every(fin))continue;const e=de(g,q[0]);if(!e?.aj)continue;recibirAyuda(e,q[6],g.br.t,.75);const f=FASE[q[1]|0]??null;
+    bb(g,R,m){if(!g.br||net.host||!Array.isArray(m.l))return;for(const q of m.l.slice(0,128)){if(!Array.isArray(q)||!q.every(fin))continue;const e=de(g,q[0]);if(!e?.aj)continue;if(e.fuera){e.fuera=false;BR.recuenta(g);}recibirAyuda(e,q[6],g.br.t,.75);const f=FASE[q[1]|0]??null;
         if(f!==e.fase){if(f==='para'&&!e.paraca){e.fase='caida';BR.abre(g,e);}e.fase=f;if(!f&&e.paraca){e.paraca.removeFromParent();e.paraca=null;}}e.cae=q[2]?1:0;
         const v=q[3]?g.br.veh.find(x=>x.id===q[3]):null;if(v!==e.veh||v&&e.asi!==q[4]){if(e.veh)e.veh.baja(g,e,false);if(v&&q[4]>=0&&!v.asientos[q[4]])v.sube(e,q[4]|0);}
         const id=ARMAS[q[5]];if(id&&id!==e.wid){e.wid=id;e.st=stats(id,{},false);e.ch.setGun(makeWeapon(id,{},true));}}},
@@ -93,6 +96,7 @@ export const Red={
     bg(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v)v.gas=clamp(+m.g||0,0,100);},
     bd(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&fin(m.q))v.dano(g,clamp(m.q,0,5000),null);},
     bx(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&!v.roto)v.explota(g);},
+    btr(g,R,m){const t=g.br?.torres?.[m.i|0];if(t&&!t.usada)BR.activaTorre(g,t,de(g,m.u)||R,true);},
     bf(g,R,m){if(!g.br||net.host)return;BR.fin(g,m.w|0);},
     bpu(g,R,m){const d=g.br&&g.w.puertas?.[m.i|0];if(d&&!!m.a!==d.ab)Puertas.alterna(g,d,null,true);},
     bpc(g,R,m){if(g.br&&net.host&&[m.x,m.z].every(fin))g.br.zona.suministro(m.x,m.z);},
