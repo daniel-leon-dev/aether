@@ -76,6 +76,12 @@ export function isla(seed,km=8){
   // dos pueblos especiales con mejor botin: la escuela y la central
   pueblos.filter(p=>!p.mil).slice(0,2).forEach((p,i)=>{p.esp=i?'central':'escuela';p.tier=2;p.n=i?'Central de '+p.n:'Escuela de '+p.n;});
 
+  const distritos=pueblos.filter(p=>!p.mil&&!p.esp);
+  for(const [i,tipo] of ['terminal','radar'].entries()){
+    const p=distritos[i];
+    if(p){p.esp=tipo;p.n=tipo==='terminal'?'Terminal Cobre':'Radar Boreal';p.tier=2;}
+  }
+
   // ---------- carreteras: arbol minimo entre pueblos y algun atajo ----------
   const sobreTierra=(a,b)=>{const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/40);for(let i=1;i<n;i++){const t=i/n;if(alto(lerp(a.x,b.x,t),lerp(a.z,b.z,t))<1.2&&lejosRio(lerp(a.x,b.x,t),lerp(a.z,b.z,t),anchoRio*1.1))return false;}return true;};
   const aristas=[];for(let i=0;i<pueblos.length;i++)for(let j=i+1;j<pueblos.length;j++){const a=pueblos[i],b=pueblos[j],d=Math.hypot(a.x-b.x,a.z-b.z);if(d<S*.55&&sobreTierra(a,b))aristas.push([d,i,j]);}
@@ -144,7 +150,9 @@ export function isla(seed,km=8){
       ocupado.push([p.x,p.z,p.R*1.1]);continue;}
     for(let a=-nb;a<=nb;a++)for(let b=-nb;b<=nb;b++){const cx=p.x+a*paso,cz=p.z+b*paso;if(Math.hypot(a*paso,b*paso)>p.R)continue;if(R()<.24&&(a||b))continue;
       const q=R(),esp=p.esp&&!a&&!b;
-      if(esp)pon(p.esp==='escuela'?'escuela':'central',cx,cz,0,p);
+      if(esp)pon(p.esp,cx,cz,0,p,{tier:p.esp==='terminal'||p.esp==='radar'?3:p.tier});
+      else if(Math.abs(a)<=1&&Math.abs(b)<=1&&p.esp==='terminal')pon(a&&b?'hangar':'terminal',cx,cz,b<0?2:0,p);
+      else if(Math.abs(a)<=1&&Math.abs(b)<=1&&p.esp==='radar')pon(a&&b?'torre':'barracon',cx,cz,b<0?2:0,p);
       else if(q<.42){pon('casa',cx,cz-7,2,p);pon(R()<.5?'casa':'casagrande',cx,cz+7,0,p);}
       else if(q<.58)pon('casagrande',cx,cz,R()<.5?0:2,p);
       else if(q<.68)pon('nave',cx,cz,R()<.5?0:2,p);
@@ -236,9 +244,47 @@ function torre(W,o){const h=7.5,m='madera';for(const a of[-1.8,1.8])for(const b 
   W.stairs(-.6,2.2+16*.46,1,1.1,h,16,.46,m,0,{open:1});
   return{sp:[aMundo(W,.8,h+.22,-.8)],wp:[[-.6,0,2.2+16*.46+1.4],[-.6,0,2.2+16*.46+.2],[-.6,h,1.6],[.6,h,-.6]],puerta:[-.6,0,2.2+16*.46+1.4]};}
 const MATS_CASA=[['adobe',[1,.95,.88]],['ladrillo',[1,1,1]],['adobe',[.92,.97,1.04]],['piedra',[1,.98,.94]],['adobe',[1.05,.92,.8]],['hormigon',[1.05,1.05,1.02]]];
+// Patios de carga con carriles de combate y grúa pórtico.
+function terminal(W){
+  const sp=[],wp=[],ocre={tint:[1.5,.87,.23]};
+  for(const s of [-1,1]){
+    for(const z of [-8,8])W.B(s*11,0,z,1,13,1,'metal',ocre);
+    W.B(s*11,12.5,0,1.3,1,19,'metal',ocre);
+    for(const z of [-6,6]){
+      for(const x of [3.4,8]){
+        const tint=x===8?[.35,.67,1.2]:[1.35,.42,.25],h=x===8?5.4:2.7;
+        W.B(s*x,0,z,2.6,h,9,'chapa',{tint});
+        for(const y of [0,h-.14])W.B(s*x,y,z,2.72,.14,9.1,'metal',{nc:1});
+        for(const lado of [-1,1])W.B(s*x+lado*.65,0,z-Math.sign(z)*4.53,.08,2.7,.09,'metal',{nc:1});
+      }
+      sp.push(aMundo(W,s*5.7,0,z));wp.push([s*5.7,0,z]);
+    }
+    W.crate(s*1.1,3*s,1.25);
+    sp.push(aMundo(W,s*1.1,0,5*s),aMundo(W,s*8,0,0));
+  }
+  W.B(0,13,0,26,1.4,1.8,'metal',ocre);
+  W.B(6,10.6,0,2.3,2.4,2.2,'chapa',{tint:[.35,.48,.56]});
+  W.B(0,6,0,.12,7,.12,'metal');W.B(0,5.5,0,1,.6,.7,'metal',ocre);
+  return {sp,wp,puerta:[0,0,12]};
+}
+const radomo=new THREE.IcosahedronGeometry(5,2);
+function radar(W){
+  const out=nave(W,20,16,6,{mat:'hormigon'});
+  W.B(0,6,0,7,6,7,'hormigon');
+  W.B(0,11.5,0,9,.65,9,'metal');
+  W.G(radomo,0,16,0,'blanco',{tint:[.96,1,1.1]});
+  for(const s of [-1,1]){
+    for(let i=0;i<8;i++)W.B(s*12,i*3,-6,.62,3,.62,'blanco',{tint:i%2?[1.3,.16,.09]:[1,1,1]});
+    for(const y of [14,18,22])W.B(s*12,y,-6,3,.18,.22,'metal');
+    W.crate(s*7,10,1.35);out.sp.push(aMundo(W,s*5,0,10));
+  }
+  return out;
+}
 export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
   W.push(e.x,e.z,e.r,e.y);const c=MATS_CASA[(r()*MATS_CASA.length)|0];let out;
   switch(e.tipo){
+    case'terminal':out=terminal(W);break;
+    case'radar':out=radar(W);break;
     case'casa':out=casa(W,10,8,2,{mat:c[0],tint:c[1],ttint:[.8+r()*.3,.7+r()*.2,.65]});break;
     case'casagrande':out=casa(W,12,10,2,{mat:c[0],tint:c[1],ttint:[.9,.75,.7]});break;
     case'bloque':out=casa(W,14,10,2,{mat:r()<.5?'hormigon':'ladrillo',tint:[1,1,1],plana:1});break;
@@ -296,7 +342,7 @@ export class Isla extends World{
     this.index();this.groups={...this.mats};return this;}
   edificio(e){const o=construye(this,e,this.def.semilla);const E={...e,...o,id:this.edificios.length};this.edificios.push(E);for(const p of o.sp)this.botinSitios.push({x:p[0],y:p[1],z:p[2],e:E.id,tier:e.tier});
     // silueta para verla de lejos
-    if(this.trozo.lod){const dim={casa:[10,8,6.4],casagrande:[12,10,6.4],bloque:[14,10,9.6],escuela:[24,14,6.4],central:[26,18,9],cabana:[6,5,2.8],nave:[18,12,6],hangar:[24,16,8],barracon:[16,8,3.2],torre:[4,4,10]}[e.tipo];let[w,d,h]=dim;if(e.r&1)[w,d]=[d,w];this.trozo.lod.push([e.x,e.y,e.z,w,h,d,e.tipo]);}}
+    if(this.trozo.lod){const dim={terminal:[23,13,17],radar:[10,21,10],casa:[10,8,6.4],casagrande:[12,10,6.4],bloque:[14,10,9.6],escuela:[24,14,6.4],central:[26,18,9],cabana:[6,5,2.8],nave:[18,12,6],hangar:[24,16,8],barracon:[16,8,3.2],torre:[4,4,10]}[e.tipo];let[w,d,h]=dim;if(e.r&1)[w,d]=[d,w];this.trozo.lod.push([e.x,e.y,e.z,w,h,d,e.tipo]);}}
   muroBase(p){const s=p.muro,h=3.2;for(const[ax,x,z]of[['x',p.x-s,p.z-s],['x',p.x-s,p.z+s],['z',p.x-s,p.z-s],['z',p.x+s,p.z-s]])this.wall(ax,x,z,s*2,h,.5,[[s,9,0,h],[s*.4,4,0,h]],'hormigon',p.y,{tint:[.8,.82,.78]});}
   puente(b){const L=b.L,y=b.y,w=9;this.push(b.x,b.z,b.eje==='x'?1:0,0);
     this.B(0,y-.6,0,w,.6,L,'hormigon',{tint:[.8,.8,.78]});for(const s of[-1,1]){this.B(s*(w/2-.2),y,0,.4,1,L,'hormigon',{tint:[.75,.75,.72]});}

@@ -30,7 +30,7 @@ export const BRH={
       <div id="brv"><span><b>100</b>vivos</span><span><b>0</b>bajas</span></div>
       <div id="brz"></div><div id="brq"></div><div id="brp"></div><div id="bra"></div>
       <div id="brf"></div><div id="brb" hidden><span></span><div class="bar"><i></i></div></div>
-      <div id="brmapa" hidden><div class="hoja"><canvas width="900" height="900"></canvas><aside><h2>Isla Ceniza</h2><p class="note">Clic: poner o quitar marca · P para marcar desde la mira · Rueda: acercar · M o Esc: cerrar</p><ul class="ley"><li><i class="z1"></i>Zona actual</li><li><i class="z2"></i>Siguiente zona</li><li><i class="z3"></i>Zona roja</li><li><i class="z4"></i>Suministro</li><li><i class="z5"></i>Tu marca</li>${g.riv?.team===g.p.team?'<li style="color:#67dfff">◆ Marca del compañero</li>':''}</ul></aside></div></div>
+      <div id="brmapa" hidden><div class="hoja"><canvas width="900" height="900"></canvas><aside><h2>Isla Ceniza</h2><p class="note">Clic: poner o quitar marca · P para marcar desde la mira · Rueda: acercar · M o Esc: cerrar</p><ul class="ley"><li><i class="z1"></i>Zona actual</li><li><i class="z2"></i>Siguiente zona</li><li><i class="z3"></i>Zona roja</li><li style="color:#ffce79">★ Botín de alto nivel</li><li><i class="z4"></i>Suministro</li><li><i class="z5"></i>Tu marca</li>${g.riv?.team===g.p.team?'<li style="color:#67dfff">◆ Marca del compañero</li>':''}</ul></aside></div></div>
       <div id="brinv" hidden></div><div id="brfin" hidden></div></div>`);
     // la cinta de la brujula: 1080 grados para que nunca se acabe
     let h='';for(let a=0;a<1080;a+=15){const n=a%360;h+=`<span style="left:${a*4}px" class="${n%45?'':'m'}">${n%45?n%90?'':'':RUMBO[n/45]}${n%45?'<i></i>':''}</span>`;}$('#brc .cinta').innerHTML=h;
@@ -118,6 +118,13 @@ export const BRH={
     x.fillStyle='#eef2fa';x.font='700 13px "Saira Condensed",sans-serif';x.textAlign='center';x.fillText('N',95,13);},
   // circulos de la zona, zona roja, suministros y avion
   zonas(g,x,P,s,lw){const br=g.br,z=br.zona;
+    for(const sitio of br.G.pueblos){
+      if(!['terminal','radar'].includes(sitio.esp))continue;
+      const [a,b]=P(sitio.x,sitio.z);
+      x.save();x.fillStyle='#ffae372a';x.strokeStyle='#ffce79';x.lineWidth=lw;
+      x.beginPath();x.arc(a,b,78*s,0,Math.PI*2);x.fill();x.stroke();
+      x.textAlign='center';x.fillStyle='#ffce79';x.font='bold 17px sans-serif';x.fillText('★',a,b+9);x.restore();
+    }
     if(z&&z.modo!=='antes'){const[a,b]=P(z.c.x,z.c.z);x.strokeStyle='#4f8dff';x.lineWidth=lw*1.6;x.beginPath();x.arc(a,b,z.c.r*s,0,7);x.stroke();
       // fuera de la zona, en azul
       x.save();x.fillStyle='#2a5ad855';x.beginPath();x.rect(-1e4,-1e4,3e4,3e4);x.arc(a,b,z.c.r*s,0,7,true);x.fill('evenodd');x.restore();
