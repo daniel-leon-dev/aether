@@ -119,7 +119,7 @@ export class Game{
     const shift=K.ShiftLeft||K.ShiftRight;
     p.sprint=!!(shift&&iz>0&&!p.crouch&&!K.M2&&p.ads<.2&&!(K.M1&&p.cool>0&&!p.reload));
     const sig=this.val&&p.crouch;p.tag=Math.max(0,(p.tag||0)-dt/.6);
-    const base=(this.val?this.vmax()*(p.crouch?.5:p.sprint?(p.slot===2?1.1:1.3):1)*(1-.6*p.tag):(p.crouch?2.7:p.sprint?7.3:5)*p.st.mv)*(this.gear('botas')?1.08:1)*(this.z&&this.z.per.pies?1.14:1)*(activo(this,'asalto')?1.22:1)*(p.caido?.38:1)*lerp(1,p.slot===3?.52:this.val?.95:.62,p.ads);
+    const base=(this.val?this.vmax()*(p.crouch?.5:p.sprint?(p.slot===2?1.1:1.3):1)*(1-.6*p.tag):(p.crouch?2.7:p.sprint?7.3:5)*p.st.mv)*(this.gear('botas')?1.08:1)*(this.z&&this.z.per.pies?1.14:1)*(p.rol==='juggernaut'&&p.coraza>0?.85:1)*(activo(this,'asalto')?1.22:1)*(p.caido?.38:1)*lerp(1,p.slot===3?.52:this.val?.95:.62,p.ads);
     const sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),l=Math.hypot(ix,iz)||1;let tx=(ix*cy-iz*sy)/l*base,tz=(-ix*sy-iz*cy)/l*base;
     if(p.slide>0){const f=.35+p.slide*.9;tx=p.sv.x*Math.min(1,f);tz=p.sv.z*Math.min(1,f);}
     const ac=p.ground?(ix||iz?13:15):2.2;p.vel.x=damp(p.vel.x,tx,ac,dt);p.vel.z=damp(p.vel.z,tz,ac,dt);

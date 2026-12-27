@@ -154,3 +154,6 @@ clase('apoyo','Apoyo','#f2ca78','M4 10H28V26H4ZM4 15H28M10 10V6H22V10M10 20H22',
   suministros(g,p);if(g.net)g.enviaClase('apoyo');
   return 'Suministros · 18 s';
 });
+clase('juggernaut','Juggernaut','#b5a4ff','M16 3 28 8V16Q27 24 16 29Q5 24 4 16V8ZM16 9V23M10 15H22','Blindaje','Absorbe hasta 75 de daño. Mientras quede blindaje, te mueves un 15 % más despacio. No se acumula.',45,(g,p)=>{
+  p.coraza=75;return 'Blindaje · 75 puntos';
+});

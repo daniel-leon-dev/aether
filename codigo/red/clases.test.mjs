@@ -38,3 +38,8 @@ test('Apoyo · una recarga por caja y retirada a los 18 segundos',async()=>{
   g.p.am[0].n=3;recoge(g);assert.equal(g.p.am[0].n,3);
   g.t+=19;recoge(g);assert.equal(g.cajas.length,0);
 });
+test('Juggernaut · consume el blindaje antes de quitar vida',async()=>{
+  const {absorbeClase}=await import('../src/clases.js'),g=partida('juggernaut');
+  activaClase(g);assert.equal(absorbeClase(g.p,60),0);assert.equal(absorbeClase(g.p,40),25);
+  assert.equal(g.p.coraza,0);
+});
