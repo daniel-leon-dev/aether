@@ -31,7 +31,7 @@ export function montaVidrios(w,t){const L=(w.ventanas||[]).filter(v=>v.t===t);t.
   const m=new THREE.InstancedMesh(PLANO.clone(),vidrio,L.length);L.forEach((v,i)=>{v.i=i;m.setMatrixAt(i,matrizVidrio(v));});
   m.computeBoundingSphere();m.renderOrder=3;m.matrixAutoUpdate=false;t.det.add(m);t.vidrio=m;}
 function rompeUna(g,v,golpe){if(v.rota)return;v.rota=true;const m=v.t?.vidrio;if(m){m.setMatrixAt(v.i,matrizVidrio(v));m.instanceMatrix.needsUpdate=true;}
-  const c=V.set(v.x,v.y,v.z);sfx.hielo(c);if(c.distanceToSquared(g.cam.position)>90*90)return;
+  const c=V.set(v.x,v.y,v.z);sfx.vidrio(c);if(c.distanceToSquared(g.cam.position)>90*90)return;
   // los trozos caen hacia donde iba el golpe
   const gx=golpe?.x||0,gz=golpe?.z||0;
   for(let j=0;j<16;j++){const a=rand(-.5,.5);g.fx.trozo(1,[v.x+(v.giro?0:a*v.w),v.y+rand(-.45,.45)*v.h,v.z+(v.giro?a*v.w:0)],[gx*rand(1,3)+rand(-1,1),rand(-.5,2),gz*rand(1,3)+rand(-1,1)],rand(.02,.07),1.6,'#bfe9f5',v.y-v.h/2-1.1);}}
