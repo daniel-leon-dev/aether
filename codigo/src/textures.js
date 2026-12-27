@@ -71,3 +71,24 @@ export function skyTexture(o){
       const i=(y*w+x)*4;d.data[i]=c0[0]+sc[0]*gl;d.data[i+1]=c0[1]+sc[1]*gl;d.data[i+2]=c0[2]+sc[2]*gl;d.data[i+3]=255;}}
   g.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.mapping=THREE.EquirectangularReflectionMapping;return t;}
 const w0=(x,y)=>w(x*7+(x>>9)*31,y*5+(x>>8)*17);
+
+// Un solo mapa lineal compartido por los escenarios. Cada canal contiene
+// una escala distinta de ruido periódico, sin costuras al repetirlo.
+let desgaste;
+export function texturaDesgaste(){
+  if(desgaste)return desgaste;
+  const pixels=new Uint8Array(N*N*4);
+  for(let i=0;i<N*N;i++){
+    pixels[4*i]=A[i]*255;
+    pixels[4*i+1]=B[i]*255;
+    pixels[4*i+2]=W[i]*255;
+    pixels[4*i+3]=255;
+  }
+  desgaste=new THREE.DataTexture(pixels,N,N);
+  desgaste.wrapS=desgaste.wrapT=THREE.RepeatWrapping;
+  desgaste.generateMipmaps=true;
+  desgaste.minFilter=THREE.LinearMipmapLinearFilter;
+  desgaste.magFilter=THREE.LinearFilter;
+  desgaste.needsUpdate=true;
+  return desgaste;
+}
