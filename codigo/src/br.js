@@ -307,6 +307,14 @@ export const BR={
     if(code==='Digit3'){if(p.inv.pistola&&!p.cae){p.cura=null;g.swap(6);}return true;}
     if(code==='Digit4'){if(!p.cae){p.cura=null;g.swap(2);}return true;}
     if(code==='Digit5'){if(hay(p.inv,'molotov'))this.molotov(g,p);else g.ui.toast('No llevas cócteles incendiarios');return true;}
+    if(code==='Digit6'){
+      if(p.cura)return true;
+      const orden=p.hp<50?['kit','botiquin','venda']:p.hp<65?['botiquin','venda','kit']:['venda','botiquin','kit'];
+      const k=orden.find(k=>hay(p.inv,k)&&p.hp<OBJ[k].hasta);
+      if(k)this.cura(g,p,k);
+      else g.ui.toast(p.hp>=100?'Salud completa':'Sin curas disponibles para tu nivel de salud');
+      return true;
+    }
     const cura={Digit7:'venda',Digit8:'botiquin',Digit9:'kit',Digit0:null}[code];
     if(code in{Digit7:1,Digit8:1,Digit9:1,Digit0:1}){let k=cura;if(code==='Digit0')k=['adrenalina','analgesico','bebida'].find(x=>hay(p.inv,x))||null;if(!k||!hay(p.inv,k)){g.ui.toast('No llevas '+(k?OBJ[k].n.toLowerCase():'potenciadores'));return true;}this.cura(g,p,k);return true;}
     if(code==='KeyR'&&p.cura)return true;
