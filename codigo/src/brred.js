@@ -31,7 +31,7 @@ export const Red={
     if(net.host&&(br.botT-=dt)<=0){br.botT=.25;const l=[];for(const e of g.ents)if(e.brb&&e.alive)l.push([e.ni,faseN(e.fase),e.cae?1:0,e.veh?e.veh.id:0,e.asi??-1,ARMAS.indexOf(e.wid),e.ayudando||0]);net.manda({t:'bb',l});}
     // los coches que muevo yo
     if((br.vehT-=dt)<=0){br.vehT=.06;const l=[];for(const v of br.veh){if(v.roto||v.remoto>g.t)continue;const mio=v.conductor?(v.conductor.player||!v.conductor.rem&&!v.conductor.aj):v.dueno===(net.host?1:2);if(!mio)continue;
-        if(Math.abs(v.v)<.05&&!v.vy&&v.quieto&&!v.ard)continue;v.quieto=Math.abs(v.v)<.05&&!v.vy;v.dueno=net.host?1:2;l.push([v.id,r2(v.pos.x),r2(v.pos.y),r2(v.pos.z),r2(v.yaw),r2(v.v),r2(v.pitch),r2(v.roll),Math.round(v.hp),Math.round(v.gas),r2(v.ard)]);}
+        if(Math.abs(v.v)<.05&&!v.vy&&v.quieto&&!v.ard&&v.luzEnviada===v.frenando&&v.giroEnviado===r2(v.giro))continue;v.luzEnviada=v.frenando;v.giroEnviado=r2(v.giro);v.quieto=Math.abs(v.v)<.05&&!v.vy;v.dueno=net.host?1:2;l.push([v.id,r2(v.pos.x),r2(v.pos.y),r2(v.pos.z),r2(v.yaw),r2(v.v),r2(v.pitch),r2(v.roll),Math.round(v.hp),Math.round(v.gas),r2(v.ard),v.giroEnviado,+v.frenando]);}
       if(l.length)net.manda({t:'bv',l});}},
   // ---------- avisos ----------
   salta(){},vida(){},
@@ -79,7 +79,7 @@ export const Red={
         const v=q[3]?g.br.veh.find(x=>x.id===q[3]):null;if(v!==e.veh||v&&e.asi!==q[4]){if(e.veh)e.veh.baja(g,e,false);if(v&&q[4]>=0&&!v.asientos[q[4]])v.sube(e,q[4]|0);}
         const id=ARMAS[q[5]];if(id&&id!==e.wid){e.wid=id;e.st=stats(id,{},false);e.ch.setGun(makeWeapon(id,{},true));}}},
     bv(g,R,m){if(!g.br||!Array.isArray(m.l))return;for(const q of m.l.slice(0,120)){if(!Array.isArray(q)||!q.every(fin))continue;const v=g.br.veh.find(x=>x.id===q[0]);if(!v||v.roto)continue;
-        const c=v.conductor;if(c&&(c.player||!c.rem&&!c.aj))continue;v.remoto=g.t+1.2;v.dueno=net.host?2:1;v.pos.set(q[1],q[2],q[3]);v.yaw=q[4];v.v=q[5];v.pitch=q[6];v.roll=q[7];v.hp=q[8];v.gas=q[9];if(q[10]>0)v.ard=q[10];v.coloca();v.mueveT=(v.mueveT||0)+1;if(v.mueveT%4===0)v.cajasPon(g);v.sonido(g);}},
+        const c=v.conductor;if(c&&(c.player||!c.rem&&!c.aj))continue;v.remoto=g.t+1.2;v.dueno=net.host?2:1;v.pos.set(q[1],q[2],q[3]);v.yaw=q[4];v.v=q[5];v.pitch=q[6];v.roll=q[7];v.hp=q[8];v.gas=q[9];v.giro=q[11]||0;v.frenando=!!q[12];if(q[10]>0)v.ard=q[10];v.coloca();v.mueveT=(v.mueveT||0)+1;if(v.mueveT%4===0)v.cajasPon(g);v.sonido(g);}},
     bs(g,R,m){if(!g.br)return;const e=de(g,m.e),v=g.br.veh.find(x=>x.id===m.v);if(!e||!v||e.player)return;if(m.i<0){if(e.veh)e.veh.baja(g,e,false);}else{if(e.veh)e.veh.baja(g,e,false);if(!v.asientos[m.i|0])v.sube(e,m.i|0);}},
     bq(g,R,m){if(g.br)g.br.suelo.quita(m.i);},
     bn(g,R,m){const o=g.br?.suelo.todos.get(m.i);if(o)o.n=clamp(m.n|0,1,999);},
