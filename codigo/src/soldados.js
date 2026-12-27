@@ -33,6 +33,19 @@ export function soldado(b,{limbs,torso,cabeza},i,team){
   lad((s,q)=>{b.concha('sh'+q,D,'#1d1e20',s*.11,.5,-.05,.064,.082,.058,-1);b.concha('sh'+q,D,CO,s*.11,.503,-.057,.045,.056,.062,-1);for(const y of[.535,.462])b.tor('sh'+q,N,CO,s*.111,y,.004,.092,.006);b.concha('fa'+q,D,'#1d1e20',s*.216,1.115,.022,.046,.056,.048,1);
     b.loft([[1.275,s*.211,0,.0745,.079,'ua'+q],[1.28,s*.211,0,.0765,.081,'ua'+q],[1.312,s*.21,0,.0775,.082,'ua'+q],[1.317,s*.21,0,.0755,.08,'ua'+q]],N,DI,{s:18});b.box('ua'+q,N,CO,s*.283,1.37,0,.01,.062,.056);b.box('fa'+q,G,'#121315',s*.222,.925,-.0,.098,.022,.1);});
   b.box('faL',D,'#17181a',-.222,.925,-.056,.044,.036,.014);b.box('faL','lente','#2b3f55',-.222,.925,-.0645,.034,.026,.004);
+  // ---------- bolsillos, costuras y equipo menudo ----------
+  // bolsillos de carga en el lateral del muslo (tapa con dos broches) y de manga con cierre de velcro
+  lad((s,q)=>{if(!(s>0&&v%3===1)){b.box('th'+q,'camo',UN,s*.198,.645,-.012,.026,.13,.112,0,0,s*.04);b.box('th'+q,'camo',mez(UN,'#000',.12).getStyle(),s*.212,.712,-.012,.02,.036,.118,0,0,s*.04);for(const z of[-.042,.018])b.sph('th'+q,G,'#1a1a1a',s*.223,.706,z,.0055,.0055,.0035);}
+    b.box('ua'+q,'camo',UN,s*.279,1.29,-.004,.016,.074,.07);b.box('ua'+q,N,mez(UN,'#000',.2).getStyle(),s*.285,1.318,-.004,.008,.022,.072);
+    // costura lateral del pantalon y pliegue del tobillo
+    b.box('sh'+q,'camo',mez(UN,'#000',.25).getStyle(),s*.188,.38,0,.006,.16,.008);});
+  // torniquete en la hombrera izquierda, asa de arrastre y cuchillo de cinturon
+  b.cyl('chest',G,'#141516',-.104,1.452,-.122,.017,.078,.32,0,.018,14);b.box('chest',D,'#2a2a2a',-.104,1.47,-.138,.03,.01,.012,.3);
+  b.tubo('chest',N,CO,[[-.06,1.43,.17],[-.045,1.47,.175],[.045,1.47,.175],[.06,1.43,.17]],.009);
+  b.box('hips',G,'#121314',-.118,.93,-.126,.03,.13,.016,0,.45,.12);b.box('hips',D,'#232527',-.118,1.005,-.127,.022,.03,.02,0,.45,.12);
+  // bolsa de descarga plegada atras y cinchas del faldon
+  b.box('hips',N,CO,0,.925,.142,.13,.07,.035,-.1);for(const x of[-.09,.09])b.box('hips',D,'#18191b',x,.963,-.13,.03,.012,.008,0,-x*3);
+  if(v!==1&&v!==3){b.box('head',D,'#16171a',.05,1.79,.06,.022,.026,.022,.6,0,-.4);b.box('head','lente','#3a2220',.05,1.805,.068,.014,.006,.014,.6,0,-.4);}
   // ---------- cuello y cabeza ----------
   const SK=PIEL[(i*3+1)%5],MA=['#2b2a28','#1b1c1f','#7a6a4e','#33372e','#26211f'][v],ojos=(y0,y1,piel=SK,m=MA)=>cabeza(b,(x,y,z)=>y>y0&&y<y1&&z<.02?piel:m);
   b.loft([[1.45,0,.006,.105,.09,'chest'],[1.49,0,.01,.08,.078,'chest','neck',.5],[1.525,0,.012,.07,.072,'neck'],[1.555,0,.01,.066,.07,'neck','head',.5],[1.575,0,.008,.06,.064,'head']],'tela',MA,{s:18,wr:.06});

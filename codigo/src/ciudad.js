@@ -167,7 +167,7 @@ export function construir(W){
     W.pop();}
   if(W.def.mode==='zom'){colocar(W);andamios(W);}
   // horizonte: torres partidas
-  for(let i=0;i<30;i++){const a=i/30*PI*2+.07,R=84+(i*7%4)*17,h=20+(i*11%7)*7,x=Math.cos(a)*R,z=Math.sin(a)*R,w=11+(i%3)*4;W.G(GEO.box,x,h/2-3,z,H,{s:[w,h,w],ry:a,tint:[.6,.6,.64]});W.G(GEO.box,x,h-3,z,H,{s:[w*.55,h*.3,w*.6],ry:a,rz:.12,tint:[.55,.55,.6]});}
+  for(let i=0;i<30;i++){const a=i/30*PI*2+.07,R=84+(i*7%4)*17,h=20+(i*11%7)*7,x=Math.cos(a)*R,z=Math.sin(a)*R,w=11+(i%3)*4;W.G(GEO.box,x,h/2-3,z,'fachada',{s:[w,h,w],ry:a,tint:[.78,.78,.8]});W.G(GEO.box,x,h-3,z,H,{s:[w*.55,h*.3,w*.6],ry:a,rz:.12,tint:[.55,.55,.6]});}
 }
 const base={name:'Ciudad en Ruinas',half:{x:52,z:52},seed:77,amb:.36,build:construir,
   sky:{sun:[-.55,.5,.5],top:[74,96,128],hor:[226,196,160],gnd:[92,86,80],sunCol:[255,214,160],cloudCol:[222,206,192],clouds:.9,cover:.44,glow:1.1},
