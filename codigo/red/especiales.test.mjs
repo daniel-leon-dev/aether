@@ -46,3 +46,9 @@ test('Atlas · sin tiro bajo techo ni a quemarropa',()=>{
   assert.equal(g.vuelos.length,0);g.w.ray=()=>Infinity;g.p.seco=false;
   usaEspecial(g,{M1:true},.02);assert.equal(g.vuelos[0].v.y,-15);
 });
+test('C4 · no explota hasta que el dueño pulsa el detonador',()=>{
+  const g=campo('c4');g.p.alive=true;g.p.am[4].n=1;
+  usaEspecial(g,{M1:true},.01);avanzaEspeciales(g,.02);assert.ok(!g.explosion);
+  g.p.cool=0;usaEspecial(g,{M2:true},.01);
+  assert.equal(g.explosion.id,'c4');assert.equal(g.dispositivos.length,0);
+});

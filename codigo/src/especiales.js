@@ -35,7 +35,7 @@ export function equipaEspecial(g,id){
 export function usaEspecial(g,K,dt){
   const p=g.p,s=p.st,a=p.am[4];
   if(p.draw>.15||p.cool>0||p.melee>0||p.toss>0||p.slide>0)return;
-  const o=p.view?.isVector3&&p.view===g.view?p.view.clone():V(g.view.x,g.view.y,g.view.z);
+  const o=V(g.view.x,g.view.y,g.view.z);
   const d=g.dirFrom(p.yaw,p.pitch,0,V());
   const dispara=(coste=1,espera=s.espera)=>{
     if(a.n<coste){if(!p.seco){g.ui.toast('Sin cargas · cambia de arma');sfx.dry();}p.seco=true;return false;}
@@ -51,6 +51,9 @@ function lanza(g,s,o,d,vel,gravedad,impacto){
   g.vuelos.push({m,o,v:d.multiplyScalar(vel),gravedad,impacto,t:6});
 }
 export function avanzaEspeciales(g,dt){
+  for(const n of [...(g.dispositivos||[])]){
+    if(!g.p.alive||g.t-n.t>90){n.m.removeFromParent();g.dispositivos.splice(g.dispositivos.indexOf(n),1);continue;}
+  }
   for(const m of g.hachas||[]){
     if(!g.p.alive||g.p.especial!=='tomahawk'){m.removeFromParent();continue;}
     if(m.position.distanceTo(g.p.pos.clone().add(V(0,.8,0)))<1.5&&g.w.los(g.view,m.position)){
@@ -221,3 +224,41 @@ ficha('mortero','Atlas','Mortero portátil','Apunta a una superficie a 8–65 m 
   sfx.shot({pitch:.46,body:1.75});p.loud=g.t;g.ui.toast('Atlas · impacto en 1,6 s');
   lanza(g,s,pos.add(V(0,24,0)),V(0,-1,0),15,0,x=>estalla(g,x,s,6));
 },.72);
+
+function carga({caja,tubo,barra,proyectil}){
+  for(const z of [-.185,-.11,-.035])caja('verde',0,.01,z,.135,.087,.069);
+  for(const x of [-.044,.044])caja('negro',x,.01,-.11,.023,.093,.23);
+  caja('goma',0,.068,-.113,.092,.032,.106);
+  caja('#ff7132',0,.086,-.113,.065,.005,.028);
+  for(const k of [-1,1]){
+    barra(k===1?'rojo':'oro',[k*.02,.074,-.15],[k*.024,.087,-.2],.004);
+    barra(k===1?'rojo':'oro',[k*.024,.087,-.2],[k*.026,.05,-.2],.004);
+  }
+  if(!proyectil){
+    caja('negro',.087,.015,.05,.05,.134,.043);
+    tubo('rojo',.087,.09,.05,.015,.022,0);
+    tubo('metal',.1,.139,.034,.004,.119,0);
+  }
+  return {grip:[.087,0,.05],fore:[0,-.041,-.137],l:.23};
+}
+function fija(g,s,pos,dir){
+  const m=modeloEspecial(s.id,true);m.position.copy(pos);m.rotation.y=Math.atan2(-dir.x,-dir.z);
+  g.w.scene.add(m);
+  (g.dispositivos??=[]).push({m,s,dir,t:g.t});
+  sfx.click(1300,.6);
+}
+function detona(g,n){
+  n.m.removeFromParent();g.dispositivos.splice(g.dispositivos.indexOf(n),1);
+  estalla(g,n.m.position.clone(),n.s,n.s.id==='c4'?5.4:3.9);
+}
+ficha('c4','C4','Carga remota','Clic izquierdo para lanzar una carga adhesiva. Clic derecho para detonar todas las que hayas fijado, incluso sin cargas en mano.',2,205,.57,carga,({g,p,s,K,o,d,dispara})=>{
+  if(K.M2){
+    const activas=g.dispositivos?.filter(n=>n.s.id==='c4');
+    if(activas?.length&&dispara(0))for(const n of activas)detona(g,n);
+    return;
+  }
+  if(K.M1&&dispara()){
+    sfx.whiz(null);
+    const dir=d.clone();lanza(g,s,o,d,13,16,pos=>{if(p.alive)fija(g,s,pos,dir);});
+  }
+});
