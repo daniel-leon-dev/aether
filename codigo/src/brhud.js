@@ -79,6 +79,8 @@ export const BRH={
     if(p.veh)return '<kbd>F</kbd>Bajar';
     if(p.cae)return'Derribado · arrástrate hacia tu escuadra';
     const c=BR.compaCaido(g,p);if(c)return`Mantén <kbd>F</kbd> para levantar a ${esc(c.name)}`;
+    const caja=BR.cajaCerca(g);
+    if(caja)return `<kbd>F</kbd>Saquear · ${esc(caja.n)}`;
     const o=BR.mirado(g),v=BR.vehiculoCerca(g,p);
     if(v&&(!o||Math.hypot(o.x-p.pos.x,o.z-p.pos.z)>1.4))return`<kbd>F</kbd>Subir · ${v.T.n}`;
     if(o)return`<kbd>F</kbd>${esc(textoObjeto(o))}`;if(v)return`<kbd>F</kbd>Subir · ${v.T.n}`;return'';},
@@ -110,7 +112,7 @@ export const BRH={
     const av=br.avion;if(av?.m&&av.t<av.dur){const[a,b]=P(av.A.x,av.A.z),[c,d]=P(av.B.x,av.B.z);x.strokeStyle='#ffffffaa';x.setLineDash([6,6]);x.lineWidth=lw;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.setLineDash([]);const[e,f]=P(av.pos.x,av.pos.z);x.fillStyle='#fff';x.beginPath();x.arc(e,f,4,0,7);x.fill();}},
   // ---------- mapa grande ----------
   mapa(g){const m=$('#brmapa'),abre=m.hidden;this.cierra(g);if(!abre)return;m.hidden=false;g.br.libre='mapa';g.keys={};document.exitPointerLock?.();this.pintaMapa(g);},
-  cierra(g){const br=g.br,ab=br.libre;$('#brmapa').hidden=true;$('#brinv').hidden=true;br.libre=null;if(ab&&g.state==='play')g.ui.app.lock();},
+  cierra(g){const br=g.br,ab=br.libre;$('#brmapa').hidden=true;$('#brinv').hidden=true;br.libre=null;br.saqueo=null;if(ab&&g.state==='play')g.ui.app.lock();},
   pintaMapa(g){const br=g.br,p=g.p,c=$('#brmapa canvas'),x=c.getContext('2d'),L=c.width,G=br.G,Z=br.zoom||1,cen=Z>1?br.centro||{x:p.pos.x,z:p.pos.z}:{x:0,z:0},vis=G.S/Z,s=L/vis;
     const ox=clamp(cen.x-vis/2,-G.half,G.half-vis),oz=clamp(cen.z-vis/2,-G.half,G.half-vis);br.vista={ox,oz,s};
     x.setTransform(1,0,0,1,0,0);x.drawImage(br.img,(ox+G.half)*br.imgK,(oz+G.half)*br.imgK,vis*br.imgK,vis*br.imgK,0,0,L,L);
@@ -127,8 +129,9 @@ export const BRH={
   marca(g,e){const br=g.br,c=e.target,r=c.getBoundingClientRect(),v=br.vista;if(!v)return;const X=v.ox+(e.clientX-r.left)/r.width*c.width/v.s,Z=v.oz+(e.clientY-r.top)/r.height*c.height/v.s;
     if(br.marca&&Math.hypot(br.marca.x-X,br.marca.z-Z)<60/Math.max(1,br.zoom))br.marca=null;else br.marca={x:X,z:Z};sfx.ui(1);this.pintaMapa(g);},
   // ---------- inventario ----------
-  inventario(g){const m=$('#brinv'),abre=m.hidden;this.cierra(g);if(!abre||!g.p.alive||g.p.fase==='avion')return;m.hidden=false;g.br.libre='inv';g.keys={};document.exitPointerLock?.();this.inv(g,true);},
-  inv(g,ya){const m=$('#brinv');if(!m||m.hidden&&!ya)return;if(m.hidden)return;const p=g.p,inv=p.inv,cerca=BR.objetos(g);
+  inventario(g,caja=null){const m=$('#brinv'),abre=m.hidden;this.cierra(g);if(!abre||!g.p.alive||g.p.fase==='avion')return;m.hidden=false;g.br.libre='inv';g.br.saqueo=caja;g.keys={};document.exitPointerLock?.();this.inv(g,true);},
+  inv(g,ya){const m=$('#brinv');if(!m||m.hidden&&!ya)return;if(m.hidden)return;const p=g.p,inv=p.inv,caja=g.br.saqueo;
+    const cerca=BR.objetos(g).filter(o=>!caja||caja.ids.includes(o.id));
     const firma=JSON.stringify([inv,cerca.map(o=>o.id+':'+o.n)]);if(firma===this.firma&&!ya)return;this.firma=firma;
     const arma=(a,i,n)=>{if(!a)return`<div class="slot vacio"><small>${n}</small><span>Vacío</span></div>`;const w=WEAPONS[a.id],cal=CALIBRE[a.id];
       const h=Object.keys(HUECO).filter(k=>Object.keys(ACC).some(x=>ACC[x]===k&&admite(a.id,x)));
