@@ -207,12 +207,14 @@ function hastial(w,d,h){const s=new THREE.Shape();s.moveTo(-d/2,0);s.lineTo(d/2,
 const BOX=new THREE.BoxGeometry(1,1,1);
 // casa de una o varias plantas, puerta al sur (+z local) y escalera junto al muro oeste
 function casa(W,w,d,pisos,o){
-  const w2=w/2,d2=d/2,m=o.mat,fr={tint:o.tint},sp=[],wp=[],px=-w2+w*.32;
+  const w2=w/2,d2=d/2,m=o.mat,sp=[],wp=[],px=-w2+w*.32,de=o.deco||{};
   for(let f=0;f<pisos;f++){const y=f*PISO;
-    W.wall('x',-w2,d2-T/2,w,PISO,T,f?[[w*.32,1.4,.8,1.72],[w*.72,1.4,.8,1.72]]:[[w*.32,1.3,0,2.3],[w*.74,1.4,.8,1.72]],m,y,fr);
-    W.wall('x',-w2,-d2+T/2,w,PISO,T,f?[[w*.5,1.4,.8,1.72]]:[[w*.7,1.2,0,2.3],[w*.28,1.4,.8,1.72]],m,y,fr);
-    W.wall('z',-w2+T/2,-d2+T,d-2*T,PISO,T,[[(d-2*T)*.42,1.3,.8,1.72]],m,y,fr);
-    W.wall('z',w2-T/2,-d2+T,d-2*T,PISO,T,f?[[(d-2*T)*.5,1.3,.8,1.72]]:[[(d-2*T)*.55,1.3,.8,1.72]],m,y,fr);
+    // marcos, alfeizares, contraventanas, zocalo en la planta baja e imposta entre plantas: solo adorno, sin choque
+    const fr=s=>({tint:o.tint,frame:de.frame,ftint:de.ftint,shut:de.shut,out:s,plinth:f?null:de.plinth,corn:de.corn});
+    W.wall('x',-w2,d2-T/2,w,PISO,T,f?[[w*.32,1.4,.8,1.72],[w*.72,1.4,.8,1.72]]:[[w*.32,1.3,0,2.3],[w*.74,1.4,.8,1.72]],m,y,fr(1));
+    W.wall('x',-w2,-d2+T/2,w,PISO,T,f?[[w*.5,1.4,.8,1.72]]:[[w*.7,1.2,0,2.3],[w*.28,1.4,.8,1.72]],m,y,fr(-1));
+    W.wall('z',-w2+T/2,-d2+T,d-2*T,PISO,T,[[(d-2*T)*.42,1.3,.8,1.72]],m,y,fr(-1));
+    W.wall('z',w2-T/2,-d2+T,d-2*T,PISO,T,f?[[(d-2*T)*.5,1.3,.8,1.72]]:[[(d-2*T)*.55,1.3,.8,1.72]],m,y,fr(1));
     if(f){// forjado con hueco de escalera
       const hx0=-w2+T,hx1=hx0+1.35,hz1=d2-T,hz0=hz1-4.55;
       W.B((hx1+w2-T)/2,y-.22,0,w2-T-hx1,.22,d-2*T,o.suelo||'madera');W.B((hx0+hx1)/2,y-.22,(-d2+T+hz0)/2,hx1-hx0,.22,hz0+d2-T,o.suelo||'madera');
@@ -226,7 +228,7 @@ function casa(W,w,d,pisos,o){
     wp.push([1,y,0]);}
   W.B(0,-.02,0,w-2*T+.02,.04,d-2*T+.02,o.suelo||'madera',{nc:1,tint:[.75,.68,.6]});
   const y=pisos*PISO;W.B(0,y-.22,0,w,.24,d,m,{tint:o.tint});
-  if(o.plana){W.B(0,y,-d2+.1,w,.5,.2,m,{tint:o.tint});W.B(0,y,d2-.1,w,.5,.2,m,{tint:o.tint});W.B(-w2+.1,y,0,.2,.5,d,m,{tint:o.tint});W.B(w2-.1,y,0,.2,.5,d,m,{tint:o.tint});}
+  if(o.plana){W.B(0,y,-d2+.1,w,.5,.2,m,{tint:o.tint});W.B(0,y,d2-.1,w,.5,.2,m,{tint:o.tint});W.B(-w2+.1,y,0,.2,.5,d,m,{tint:o.tint});W.B(w2-.1,y,0,.2,.5,d,m,{tint:o.tint});if(de.corn){const c={nc:1,tint:de.corn};W.B(0,y+.42,-d2+.1,w+.16,.1,.36,'piedra',c);W.B(0,y+.42,d2-.1,w+.16,.1,.36,'piedra',c);W.B(-w2+.1,y+.42,0,.36,.1,d+.16,'piedra',c);W.B(w2-.1,y+.42,0,.36,.1,d+.16,'piedra',c);}}
   else tejado(W,w,d,y,o.tejado||'tejas',o.ttint);
   return{sp,wp:[[px,0,d2+1.6],[px,0,d2-1.3],...wp],puerta:[px,0,d2+1.6]};
 }
@@ -282,20 +284,27 @@ function radar(W){
   }
   return out;
 }
+// adornos de fachada segun el material: madera y contraventanas de color en las encaladas y de piedra,
+// piedra clara en las de ladrillo y metal en las de hormigon
+const PORTICOS=[[.22,.36,.3],[.2,.3,.44],[.48,.2,.16],[.36,.42,.26],[.55,.45,.3]];
+function deco(mat,r){const sh=PORTICOS[(r()*PORTICOS.length)|0];
+  if(mat==='adobe'||mat==='piedra')return{frame:'madera',ftint:[.5,.4,.32],shut:r()<.7?sh:null,plinth:[.62,.58,.54],corn:[.92,.88,.82]};
+  if(mat==='ladrillo')return{frame:'piedra',ftint:[.95,.92,.86],plinth:[.55,.52,.5],corn:[.9,.87,.82]};
+  return{frame:'metal',ftint:[.55,.57,.6],plinth:[.5,.5,.5],corn:[.78,.78,.76]};}
 export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
   W.push(e.x,e.z,e.r,e.y);const c=MATS_CASA[(r()*MATS_CASA.length)|0];let out;
   switch(e.tipo){
     case'terminal':out=terminal(W);break;
     case'radar':out=radar(W);break;
-    case'casa':out=casa(W,10,8,2,{mat:c[0],tint:c[1],ttint:[.8+r()*.3,.7+r()*.2,.65]});break;
-    case'casagrande':out=casa(W,12,10,2,{mat:c[0],tint:c[1],ttint:[.9,.75,.7]});break;
-    case'bloque':out=casa(W,14,10,2,{mat:r()<.5?'hormigon':'ladrillo',tint:[1,1,1],plana:1});break;
-    case'escuela':out=casa(W,24,14,2,{mat:'ladrillo',tint:[1.05,.95,.9],plana:1});break;
+    case'casa':out=casa(W,10,8,2,{mat:c[0],tint:c[1],ttint:[.8+r()*.3,.7+r()*.2,.65],deco:deco(c[0],r)});break;
+    case'casagrande':out=casa(W,12,10,2,{mat:c[0],tint:c[1],ttint:[.9,.75,.7],deco:deco(c[0],r)});break;
+    case'bloque':{const m=r()<.5?'hormigon':'ladrillo';out=casa(W,14,10,2,{mat:m,tint:[1,1,1],plana:1,deco:deco(m,r)});break;}break;
+    case'escuela':out=casa(W,24,14,2,{mat:'ladrillo',tint:[1.05,.95,.9],plana:1,deco:deco('ladrillo',r)});break;
     case'central':out=nave(W,26,18,9,{mat:'hormigon'});W.B(9,9,-5,3,14,3,'hormigon',{tint:[.85,.85,.85]});W.B(-9,9,-5,3,10,3,'hormigon',{tint:[.85,.85,.85]});break;
     case'cabana':out=cabana(W,{tint:[.9+r()*.2,.85,.8]});break;
     case'nave':out=nave(W,18,12,6,{tint:[.6+r()*.5,.7+r()*.3,.7+r()*.3]});break;
     case'hangar':out=nave(W,24,16,8,{tint:[.55,.62,.55]});break;
-    case'barracon':out=casa(W,16,8,1,{mat:'hormigon',tint:[.82,.88,.8],plana:1});break;
+    case'barracon':out=casa(W,16,8,1,{mat:'hormigon',tint:[.82,.88,.8],plana:1,deco:deco('hormigon',r)});break;
     case'torre':out=torre(W);break;
   }
   if(e.pueblo>=0&&!W.gen.pueblos[e.pueblo].mil&&['casa','casagrande','bloque'].includes(e.tipo)){
@@ -473,9 +482,20 @@ export class Isla extends World{
   agua(){const g=new THREE.PlaneGeometry(40000,40000,1,1).rotateX(-Math.PI/2);const m=new THREE.MeshStandardMaterial({color:'#226578',roughness:.19,metalness:.08,transparent:true,opacity:.82,normalMap:pbr('roca').normalMap,normalScale:new THREE.Vector2(.18,.18)});m.normalMap=m.normalMap.clone();m.normalMap.repeat.set(1600,1600);m.normalMap.needsUpdate=true;
     // Reflejo del cielo rasante y dos frentes de ondas de distinta longitud.
     const tiempo={value:0};this.anim.push(t=>tiempo.value=t);
+    // fondo bajo el agua: el relieve en una textura pequeña (altura de -8 a 8 m en un byte) para aclarar
+    // la orilla, dejar ver el fondo donde cubre poco y pintar la espuma que rompe contra la costa
+    const G=this.gen,M=G.N+1,F=new Uint8Array(M*M);for(let k=0;k<M*M;k++)F[k]=clamp((G.H[k]-AGUA+8)/16*255,0,255);
+    const fondo=new THREE.DataTexture(F,M,M,THREE.RedFormat,THREE.UnsignedByteType);fondo.minFilter=fondo.magFilter=THREE.LinearFilter;fondo.needsUpdate=true;this.fondoAgua=fondo;
     m.onBeforeCompile=shader=>{
-      shader.uniforms.brTiempo=tiempo;
-      shader.fragmentShader='uniform float brTiempo;\n'+shader.fragmentShader
+      shader.uniforms.brTiempo=tiempo;shader.uniforms.brFondo={value:fondo};shader.uniforms.brIsla={value:new THREE.Vector2(G.half+G.res/2,G.res*M)};
+      shader.vertexShader='varying vec2 vAguaW;\n'+shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvAguaW=(modelMatrix*vec4(transformed,1.)).xz;');
+      shader.fragmentShader='uniform float brTiempo;uniform sampler2D brFondo;uniform vec2 brIsla;varying vec2 vAguaW;\n'+shader.fragmentShader
+        .replace('#include <color_fragment>',`#include <color_fragment>
+          vec2 uvF=(vAguaW+brIsla.x)/brIsla.y;float hondo=8.;
+          if(uvF.x>0.&&uvF.y>0.&&uvF.x<1.&&uvF.y<1.)hondo=8.-texture2D(brFondo,uvF).r*16.;
+          float poco=1.-smoothstep(0.,5.,hondo);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.52,.5),poco*.75);
+          diffuseColor.a*=mix(.5,1.,smoothstep(0.,3.,hondo));`)
         .replace('#include <normal_fragment_maps>',`
           #include <normal_fragment_maps>
           vec2 uvAgua=vNormalMapUv;
@@ -484,6 +504,11 @@ export class Isla extends World{
         `).replace('#include <opaque_fragment>',`
           float reflejo=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
           outgoingLight=mix(outgoingLight,vec3(.39,.64,.78),.08+.68*reflejo);
+          // espuma: una franja pegada a la orilla y olas que llegan y se deshacen
+          float rizo=texture2D(normalMap,vAguaW*.06+vec2(.02,.013)*brTiempo).g;
+          float ola=smoothstep(.55,1.,sin(hondo*4.2-brTiempo*1.6+rizo*3.)*.5+.5)*(1.-smoothstep(.2,1.6,hondo));
+          float espuma=clamp((1.-smoothstep(0.,.35,hondo))+ola*.8,0.,1.)*smoothstep(.3,.62,rizo+.18)*step(0.,hondo);
+          outgoingLight=mix(outgoingLight,vec3(.86,.9,.9),espuma*.75);
           #include <opaque_fragment>
         `);
     };

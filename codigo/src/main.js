@@ -18,6 +18,7 @@ import {uno} from './duelobot.js';
 import {mapasPara,mapaPara} from './modos.js';
 import {noche,acabado} from './atmosfera.js';
 import {sombrasPersonajes} from './sombras.js';
+import {oclusion} from './oclusion.js';
 import {Fa} from './faros.js';
 import {Se} from './senuelo.js';
 import {net,FUERA,EQ,CAMPOS} from './duelo.js';
@@ -134,12 +135,13 @@ function drawGame(){
   fx.root.visible=!clip||clip.played||clip.final;
   sombrasPersonajes(R,world.scene,game.cam,world.sunDir);
   R.render(world.scene,game.cam);
+  if(game.br)oclusion(R,world.scene,game.cam,{radio:1.1,lejos:90});
   fx.root.visible=true;
   if(!clip&&game.vmShow&&game.p.alive){
     R.clearDepth();
     R.render(game.vm,game.vmCam);
   }
-  if(game.z)acabado(R,game.t);
+  if(game.z)acabado(R,game.t);else if(game.br)acabado(R,game.t,1);
 }
 // ---------- flujo ----------
 const lock=()=>{try{const p=canvas.requestPointerLock({unadjustedMovement:true});p?.catch?.(()=>{try{canvas.requestPointerLock()?.catch?.(()=>needClick());}catch{needClick();}});}catch{needClick();}};
