@@ -126,7 +126,40 @@ export class World{
     else this.B(0,y,0,L,H,Wd,'chapa',o);
     const f=tint.map(v=>v*.55);for(const a of[-1,1])for(const b of[-1,1]){this.B(a*(L/2-.06),y,b*(Wd/2-.06),.2,H+.02,.2,'metal',{nc:1,tint:f});}
     for(const b of[-1,1])for(const yy of[0,H-.16])this.B(0,y+yy,b*(Wd/2-.03),L,.18,.12,'metal',{nc:1,tint:f});
-    if(!open)for(const b of[-.6,-.25,.25,.6])this.B(L/2+.03,y+.15,b,.05,H-.3,.05,'metal',{nc:1,tint:[.8,.8,.8]});this.pop();}
+    const pieza=(x0,h,z0,s,mat,color)=>this.G(GEO.box,x0,y+h,z0,mat,{s,tint:color});
+    const acero=[1.25,1.28,1.3],goma=[.14,.16,.17],ambar=[1,.52,.055];
+    for(const lado of [-1,1]){
+      const z0=lado*Wd/2;
+      if(this.q>0)for(let i=-9;i<=9;i++)
+        pieza(i*.3,H/2,z0,[.115,H-.36,.074],'chapa',tint);
+      // Placa de carga y bandas reflectantes en las esquinas.
+      pieza(2.27,1.91,z0*1.034,[.84,.52,.032],'metal',goma);
+      for(let i=0;i<3;i++)pieza(2.15+i*.035,2.04-i*.12,z0*1.05,
+        [.48-i*.07,.047,.018],'blanco',i?acero:ambar);
+      for(const extremo of [-1,1]){
+        pieza(extremo*2.99,2.34,z0*1.04,[.16,.33,.02],'blanco',ambar);
+        pieza(extremo*2.99,2.34,z0*1.053,[.16,.075,.02],'blanco',goma);
+      }
+      if(open){
+        pieza(lado*L/2,H-.09,0,[.08,.16,Wd],'metal',f);
+        for(let i=-3;i<=3;i++)pieza(lado*(L/2+.05),H-.09,i*.31,[.025,.12,.16],'blanco',ambar);
+      }
+    }
+    if(!open){
+      const frente=L/2;
+      pieza(frente,H/2,0,[.065,H-.04,.055],'metal',goma);
+      for(const lado of [-1,1]){
+        for(const h of [.4,1.35,2.3])
+          pieza(frente+.04,h,lado*1.12,[.08,.105,.32],'metal',acero);
+        for(const z0 of [.25,.78]){
+          pieza(frente+.04,H/2,lado*z0,[.065,H-.3,.065],'metal',acero);
+          for(const h of [.24,1.02,2.46])
+            pieza(frente+.07,h,lado*z0,[.065,.11,.14],'metal',f);
+          pieza(frente+.11,1.02,lado*(z0+.11),[.055,.052,.32],'metal',acero);
+        }
+      }
+    }
+    this.pop();}
   lamp(x,z,col='#ffc27a',h=3.8,int=1.3){{const[X,Z]=this.tp(x,z);(this.farolas||(this.farolas=[])).push([X,h-.26,Z]);}this.G(GEO.pole,x,h/2,z,'metal',{s:[1,h,1],tint:[.35,.35,.38]});this.B(x,0,z,.2,h,.2,'metal',{nv:1});this.B(x,h,z,.42,.12,.42,'metal',{nc:1,tint:[.3,.3,.32]});this.B(x,h-.26,z,.26,.26,.26,'luz',{nc:1,tint:hex(col)});this.light(x,h-.4,z,col,int,11,1);}
   ground(mat,y=0,tint){const h=this.half;this.B(0,y-1,0,h.x*2+2,1,h.z*2+2,mat,{seg:1.3,tint,fijo:1});}
   border(h=30){const a=this.half;for(const[x,z,w,d]of[[a.x+.5,0,1,a.z*2+2],[-a.x-.5,0,1,a.z*2+2],[0,a.z+.5,a.x*2+2,1],[0,-a.z-.5,a.x*2+2,1]])this.B(x,-1,z,w,h,d,'blanco',{nv:1,fijo:1});}
