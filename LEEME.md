@@ -2,6 +2,38 @@
 
 Shooter en primera persona contra bots, estilo Call of Duty, con mi personaje (el Nómada Astral) y sus dos armas: el rifle **Aether** y la pistola **Vectra**.
 
+## Especiales y clases
+
+Abre la **Armería** con B o desde el menú. Elige una especial y, si quieres, una clase. Son gratuitas y se guardan por separado. Puedes usar cualquier arma principal o secundaria con cualquier clase. Los cambios se aplican al reaparecer o al empezar una partida. En el campo de tiro se aplican al instante, las especiales tienen cargas ilimitadas y las bajas no dan rango.
+
+**J** saca o guarda la especial. Las cargas vuelven al reaparecer. Las especiales y Bastión están disponibles fuera de Zombis.
+
+| Especial | Cómo se usa |
+| --- | --- |
+| Cénit · arco compuesto | Mantén el botón izquierdo para tensar hasta 0,95 s. Suelta para lanzar una flecha explosiva. |
+| Gavilán · tomahawk | Lanza con el izquierdo y acércate al punto de impacto para recogerlo. |
+| Aguja · cuchillo balístico | El izquierdo dispara la hoja. El derecho apuñala sin gastar munición. |
+| M79 · lanzagranadas | Eleva la mira para compensar la caída. La explosión también te daña. |
+| Atlas · mortero | Marca una superficie a cielo abierto entre 8 y 65 m. El proyectil cae tras 1,6 s. |
+| C4 | Lanza con el izquierdo. Vuelve a sacar el detonador y pulsa el derecho para detonar tus cargas. |
+| Claymore | Coloca en suelo firme. Se arma tras 0,8 s y solo se activa hacia delante. |
+| Géminis · pistolas duales | Cada botón controla una pistola con 12 balas. Puedes mantener ambos. |
+| Pulso · táser | Inmoviliza a un enemigo a 9 m o menos durante 1,25 s. Tras soltarse queda inmune 3 s. |
+| Alba · katana | Encadena tres cortes con el izquierdo. Con el derecho, embiste desde suelo firme hasta tres veces por vida. |
+
+**L** activa la habilidad de tu clase. El indicador sobre el arma muestra cuánto falta para volver a usarla. En Armería → Clases puedes quitar la clase o consultar cada mejora.
+
+- **Asalto** recupera vida y acelera durante unos segundos.
+- **Médico** cura al equipo en 6 m y levanta al compañero caído en Zombis.
+- **Ingeniero** repara armadura, prolonga drones y torretas aliados y desactiva dispositivos enemigos cercanos.
+- **Reconocimiento** marca en el minimapa a los enemigos cercanos durante 8 s.
+- **Apoyo** deja una caja durante 18 s. Cada jugador aliado puede usarla una vez.
+- **Juggernaut** absorbe daño con una armadura que reduce la velocidad mientras dure.
+- **Infiltrado** silencia los pasos al correr. Los disparos todavía se oyen.
+- **Demoliciones** repone granadas y una carga de especial explosiva.
+
+Cada clase tiene su propio contador de bajas. Empiezas en Bronce. A las 10 bajas llegas a Plata, a las 20 a Oro (10 % menos de espera), a las 30 a Platino (mejora de habilidad) y a las 40 a Élite (brazalete luminoso).
+
 ## Cómo se juega
 
 - **Bastión · escudo antidisturbios** disponible fuera de Zombis. Pulsa H para sacarlo y otra vez para recuperar el arma. De frente para las balas al torso. Mantén el botón derecho para ampliar la cobertura y proteger la cabeza. Agáchate en guardia para tapar también las piernas.
