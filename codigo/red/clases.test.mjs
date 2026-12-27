@@ -5,7 +5,7 @@ globalThis.location={protocol:'file:'};
 const {clases,grado,activaClase,activo}=await import('../src/clases.js');
 function partida(rol){
   const p={rol,pos:new Vector3(),hp:60,max:100,alive:true,am:[],nades:1};
-  return {p,t:3,ents:[p],enemies:(a,b)=>!!b.rival,state:'play',ui:{toast(){}},w:{los:()=>true}};
+  return {p,t:3,ents:[p],enemies:(a,b)=>!!b.rival,state:'play',ui:{toast(){},ammo(){}},w:{los:()=>true}};
 }
 test('rangos independientes con límite de cinco',()=>{
   const cuenta={historialClase:{asalto:51}};
@@ -46,4 +46,9 @@ test('Juggernaut · consume el blindaje antes de quitar vida',async()=>{
 test('Infiltrado · silencio de 12 segundos sin renovar antes de tiempo',()=>{
   const g=partida('infiltrado');activaClase(g);g.t+=11;
   assert.ok(activo(g,'infiltrado'));activaClase(g);g.t+=1;assert.ok(!activo(g,'infiltrado'));
+});
+test('Demoliciones · respeta límites y no repone pistolas',()=>{
+  const g=partida('demoliciones');g.p.nades=5;g.p.especial='duales';g.p.am[4]={n:1};
+  activaClase(g);assert.equal(g.p.nades,6);assert.equal(g.p.am[4].n,1);
+  g.t+=40;g.p.especial='c4';g.est=()=>({mag:2});activaClase(g);assert.equal(g.p.am[4].n,2);
 });

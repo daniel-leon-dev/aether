@@ -160,3 +160,8 @@ clase('juggernaut','Juggernaut','#b5a4ff','M16 3 28 8V16Q27 24 16 29Q5 24 4 16V8
 clase('infiltrado','Infiltrado','#8ad2a0','M4 20 10 7 16 4 22 7 28 20 23 27H9ZM9 16 14 18M23 16 18 18','Paso fantasma','Durante 12 s puedes correr sin que te oigan los bots ni los demás jugadores. Disparar sigue delatándote.',29,(g,p)=>{
   p.poder=g.t+12;return 'Paso fantasma · 12 s';
 });
+clase('demoliciones','Demoliciones','#ff886e','M19 3 6 18H15L12 29 26 13H17Z','Reserva explosiva','Recibe dos granadas, hasta seis, y una carga extra si llevas arco, M79, mortero, C4 o Claymore.',38,(g,p)=>{
+  const a=p.am[4],explosiva=['arco','m79','mortero','c4','claymore'].includes(p.especial);
+  if(!g.z&&a&&explosiva)a.n=Math.min(a.n+1,g.est(p.especial).mag+1);
+  p.nades=Math.min(6,p.nades+2);g.ui.ammo(p);return 'Reserva explosiva · '+p.nades+' granadas';
+});
