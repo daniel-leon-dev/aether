@@ -163,8 +163,9 @@ export function recoge(g){
       const s=g.est(id);p.am[i].n=s.mag;
       if(g.z)p.am[i].r+=s.mag;
     }
-    if(!g.z&&p.am[4]){
-      const a=p.am[4];a.n=Math.max(a.n,g.est(p.especial).mag);
+    if(!g.z)for(const [i,id] of [[4,p.especial],[5,p.especial2]]){
+      const a=p.am[i];if(!a||!id)continue;
+      a.n=Math.max(a.n,g.est(id).mag);
       if(a.manos)a.manos=[12,12];
     }
     p.reload=0;g.ui.ammo(p);sfx.click();g.ui.toast('Suministros recogidos');
@@ -183,7 +184,9 @@ clase('infiltrado','Infiltrado','#8ad2a0','M4 20 10 7 16 4 22 7 28 20 23 27H9ZM9
   const duracion=plus?16:12;p.poder=g.t+duracion;return 'Paso fantasma · '+duracion+' s';
 });
 clase('demoliciones','Demoliciones','#ff886e','M19 3 6 18H15L12 29 26 13H17Z','Reserva explosiva','Recibe dos granadas, hasta seis, y una carga extra si llevas arco, M79, mortero, C4 o Claymore.',38,(g,p,plus)=>{
-  const a=p.am[4],explosiva=['arco','m79','mortero','c4','claymore'].includes(p.especial);
-  if(!g.z&&a&&explosiva)a.n=Math.min(a.n+1,g.est(p.especial).mag+1);
+  if(!g.z)for(const [i,id] of [[4,p.especial],[5,p.especial2]]){
+    const a=p.am[i];
+    if(a&&['arco','m79','mortero','c4','claymore'].includes(id))a.n=Math.min(a.n+1,g.est(id).mag+1);
+  }
   p.nades=Math.min(6,p.nades+(plus?3:2));g.ui.ammo(p);return 'Reserva explosiva · '+p.nades+' granadas';
 });

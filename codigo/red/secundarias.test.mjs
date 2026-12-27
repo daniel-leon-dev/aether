@@ -50,3 +50,24 @@ test('Filo mata de un golpe a cualquiera, tambien a zombis con coraza y jefes',(
     for(const vida of [100,2500,40000])assert.ok(danoFilo(s,{z:1,hp:vida,max:vida},parte)*.42>=vida);
   }
 });
+
+test('Matador, Avispa y Bengala son secundarias con un papel propio',()=>{
+  for(const val of [true,false]){
+    const vida=val?150:75,[mat,avi,ben,p19]=['matador','avispa','bengala','p19'].map(id=>stats(id,{},val));
+    assert.ok([mat,avi,ben].every(s=>s.slot===2));
+    // el revolver mata de un tiro a la cabeza y de dos al cuerpo a media distancia, y atraviesa
+    assert.ok(danoImpacto(mat,20,'head')>=vida&&2*danoImpacto(mat,20,'body')>=vida&&mat.perf===1);
+    // la pistola ametralladora remata antes que la P-19 de cerca
+    const ttk=(s,d)=>(Math.ceil(vida/danoImpacto(s,d,'body'))-1)*60/s.rof;
+    assert.ok(avi.auto&&ttk(avi,6)<ttk(p19,6));
+    assert.ok(ben.virote&&ben.fuego>0&&ben.rad>0);
+  }
+});
+
+test('la explosión de la Bengala deja ardiendo a los rivales, no a quien dispara',()=>{
+  const g=Object.create(Game.prototype),dueño={alive:true,player:true,pos:new THREE.Vector3(9,0,0),team:-1},rival={alive:true,pos:new THREE.Vector3(0,0,0),team:-1};
+  Object.assign(g,{ents:[dueño,rival],p:{shake:0},cam:{position:new THREE.Vector3(30,0,0)},fx:{boom(){}},mancha(){},w:{los:()=>true},damage(){}});
+  g.explode(new THREE.Vector3(0,1,0),dueño,stats('bengala',{},false));
+  assert.ok(rival.qm>0&&rival.qb===dueño&&rival.qs.fuego>0);
+  assert.ok(!dueño.qm);
+});

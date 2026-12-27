@@ -8,6 +8,8 @@ export const S=(()=>{const d=DEF();try{const s=JSON.parse(localStorage.getItem(K
   // sensibilidad en la escala de Valorant (0,07 grados por punto del raton), sacada de la que hubiera puesta
   if(!(d.set.sv>0))d.set.sv=+(d.set.sens*1.7189).toFixed(3);
   delete d.set.corre;
+  // las especiales de mano antes ocupaban la principal: ahora van en la secundaria
+  const vieja=WEAPONS[d.principalExtra];if(vieja?.especial&&vieja.hueco===2){d.secundariaExtra??=d.principalExtra;d.principalExtra=null;}
   if(!['ffa','tdm','dom','sd','ctf'].includes(d.tipo))d.tipo='ffa';
   return d;})();
 // lo que tiene cada arma: p piezas, s camuflajes, c amuletos, k bajas hechas con ella

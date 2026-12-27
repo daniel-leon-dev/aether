@@ -11,7 +11,7 @@ const tiempo=(s,d,val,ads)=>{
   return (impactos-1)*60/(s.rof*(ads&&s.v?s.v.ar:1))+Math.floor((impactos-1)/s.mag)*s.rel;
 };
 test('todas las armas, ópticas y piezas especiales en ambos modos',()=>{
-  assert.equal(ids.length,30);
+  assert.equal(ids.length,33);
   for(const id of ids)for(const val of [true,false]){
     for(const esp of [undefined,...Object.keys(ESP[id]||{})]){
       const s=stats(id,{esp},val);
