@@ -19,7 +19,7 @@ import {dado} from './coop.js';
 import {AGUA} from './isla.js';
 import {Vehiculo,TIPOS_V} from './vehiculos.js';
 import {Suelo,siembra,invNuevo,OBJ,MUN,CALIBRE,ACC,PROT,MOCHILA,NIVEL,admite,caben,mete,saca,hay,pesoDe,peso,capacidad,armaNueva,esPistola,nombreObjeto,textoObjeto,accNombre,suministro,modeloObjeto} from './botin.js';
-import {Zona} from './zona.js';
+import {Zona,cajaSuministro} from './zona.js';
 import {Bots} from './brbots.js';
 import {BRH} from './brhud.js';
 import {Red} from './brred.js';
@@ -40,7 +40,11 @@ function nombres(n,r){const s=new Set();while(s.size<n){let x=SIL[r()*SIL.length
 // ---------- modelos: avion y paracaidas ----------
 function paracaidas(col){const g=new THREE.Group(),c=new THREE.Mesh(new THREE.SphereGeometry(3.2,18,6,0,Math.PI*2,0,1.05),new THREE.MeshStandardMaterial({color:col,roughness:.8,side:THREE.DoubleSide}));c.scale.set(1.2,.55,.8);c.position.y=4.6;g.add(c);
   const lm=new THREE.LineBasicMaterial({color:'#222'}),P=[];for(const[x,z]of[[-3.2,-1.8],[3.2,-1.8],[-3.2,1.8],[3.2,1.8],[0,-2.4],[0,2.4]])P.push(0,1.6,0,x*.9,4.2,z*.75);const l=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3)),lm);g.add(l);g.traverse(o=>{o.userData.keep=1;});return g;}
-function cajaModelo(col='#5a4a32'){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:col,roughness:.8});const b=new THREE.Mesh(new THREE.BoxGeometry(.9,.55,.6),m);b.position.y=.275;g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(.95,.08,.65),new THREE.MeshStandardMaterial({color:'#2e2a22'}));t.position.y=.58;g.add(t);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.userData.keep=1;}});return g;}
+// caja de botin de un caido: cajon de madera con tapa, refuerzos metalicos y asas
+function cajaModelo(col='#5a4a32'){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:col,roughness:.85}),h=new THREE.MeshStandardMaterial({color:'#2e2a22',roughness:.5,metalness:.5}),B=(w,y0,d,x,y,z,mat)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,y0,d),mat);q.position.set(x,y,z);g.add(q);};
+  B(.9,.5,.6,0,.25,0,m);B(.94,.09,.64,0,.545,0,m);for(const a of[-1,1]){B(.04,.52,.62,a*.38,.26,0,h);B(.04,.06,.2,a*.47,.38,0,h);}B(.12,.06,.03,0,.5,.315,h);
+  for(const a of[-1,1])for(const b of[-1,1])B(.05,.5,.05,a*.43,.25,b*.28,h);
+  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.userData.keep=1;}});return g;}
 
 export const BR={
   // ---------- empezar ----------
@@ -310,7 +314,7 @@ export const BR={
     for(const a of[...inv.armas,inv.pistola])if(a)add({k:'arma',a});if(inv.casco)add({k:'casco',lv:inv.casco.lv,dur:inv.casco.dur});if(inv.chaleco)add({k:'chaleco',lv:inv.chaleco.lv,dur:inv.chaleco.dur});if(inv.mochila)add({k:'mochila',lv:inv.mochila});
     for(const k in inv.b){const n=inv.b[k];if(n<=0)continue;if(MUN[k])add({k:'mun',m:k,n});else add({k,n});}
     e.inv=invNuevo();if(!L.length)return;this.dejaCaja(g,e.pos,L,e.name);},
-  dejaCaja(g,pos,L,nombre,col,base){const br=g.br,y=g.w.suelo(pos.x,pos.y+1,pos.z),c={x:pos.x,y,z:pos.z,ids:[],m:cajaModelo(col),n:nombre};c.m.position.set(c.x,c.y,c.z);g.w.scene.add(c.m);
+  dejaCaja(g,pos,L,nombre,col,base){const br=g.br,y=g.w.suelo(pos.x,pos.y+1,pos.z),c={x:pos.x,y,z:pos.z,ids:[],m:nombre==='Suministro'?cajaSuministro():cajaModelo(col),n:nombre};c.m.position.set(c.x,c.y,c.z);g.w.scene.add(c.m);
     L.forEach((o,i)=>{const it=br.suelo.pon({...o,id:base!=null?base+i:Red.id(g),x:c.x,y:c.y+.62,z:c.z,caja:1});c.ids.push(it.id);});br.cajas.push(c);if(g.net&&base==null)Red.caja(g,c,L);return c;},
   cajaRemota(g,pos,L,nombre){const br=g.br,c={x:pos.x,y:pos.y,z:pos.z,ids:[],m:cajaModelo(),n:nombre};c.m.position.set(c.x,c.y,c.z);g.w.scene.add(c.m);for(const o of L){br.suelo.pon(o);c.ids.push(o.id);}br.cajas.push(c);},
   cajas(g){const br=g.br;for(let i=br.cajas.length;i--;){const c=br.cajas[i];if(!c.ids.some(id=>br.suelo.todos.has(id))){c.m.removeFromParent();br.cajas.splice(i,1);}}},

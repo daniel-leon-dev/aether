@@ -260,6 +260,22 @@ const CAJA=new THREE.BoxGeometry(1,1,1).toNonIndexed(),CIL=new THREE.CylinderGeo
 const rgb=(c,k=1)=>{const q=new THREE.Color(c);return[q.r*k,q.g*k,q.b*k];};
 const PINTURA=['#7d2f22','#3f5a6e','#cfc8b8','#4b5a3a','#8a6a2e'].map(c=>rgb(c));
 
+// coche de adorno con forma de turismo de verdad: carroceria, capo y maletero, habitaculo con lunas inclinadas,
+// montantes, paragolpes, faros, matriculas, retrovisores y ruedas con tapacubos. viejo: oxidado y sin cristales; furgo: furgoneta
+function cocheDeco(L,x,y,z,a,col,o){const r=o.r,ox=Math.sin(a),oz=Math.cos(a),v=o.volcado,Y=v?1.5:0,gris=[.16,.16,.17],cromo=[.62,.63,.65],luna=o.viejo?[.05,.055,.06]:[.12,.16,.2];
+  const put=(lx,ly,lz,w,h,d,mat,c,rx=0)=>{const yy=v?Y-ly-h:ly;L.caja(mat,x+ox*lz+oz*lx,y+yy,z+oz*lz-ox*lx,w,h,d,a,c,{rx:v?-rx:rx});};
+  put(0,.24,0,1.76,.5,4.28,'pintura',col);// carroceria baja
+  if(o.furgo){put(0,.74,-.45,1.72,1.05,3.3,'pintura',col);put(0,.95,1.22,1.62,.62,.06,'liso',luna,-.25);lados(s=>{put(s*.865,1.05,-.2,.02,.42,1.6,'liso',luna);});put(0,1.79,-.45,1.5,.05,3,'pintura',col.map(c=>c*.9));}
+  else{put(0,.74,1.42,1.7,.06,1.42,'pintura',col,.05);put(0,.74,-1.72,1.7,.06,.82,'pintura',col,-.03);// capo y maletero
+    put(0,.8,-.24,1.6,.06,2.2,'pintura',col);put(0,.86,.72,1.5,.62,.05,'liso',luna,-.95);put(0,.86,-1.18,1.5,.52,.05,'liso',luna,.85);// lunas delantera y trasera
+    lados(s=>{put(s*.79,.86,-.22,.03,.44,1.75,'liso',luna);put(s*.79,.86,-.22,.05,.44,.07,'pintura',col);});// ventanillas y montante central
+    put(0,1.31,-.25,1.48,.06,1.5,'pintura',col);}// techo
+  put(0,.22,2.17,1.8,.26,.14,'pintura',gris);put(0,.22,-2.17,1.8,.26,.14,'pintura',gris);put(0,.48,2.15,.8,.18,.04,'liso',[.05,.05,.05]);// paragolpes y rejilla
+  lados(s=>{put(s*.62,.52,2.15,.32,.13,.05,'liso',o.viejo?[.35,.33,.3]:[.95,.93,.82]);put(s*.66,.55,-2.15,.3,.12,.05,'liso',[.6,.06,.05]);put(s*.92,.9,.55,.1,.08,.18,'pintura',gris);// faros, pilotos, retrovisores
+    for(const t of[-1.38,1.38]){L.cil('liso',x+ox*t+oz*s*.8,y+(v?1.17:.33),z+oz*t-ox*s*.8,.33,.24,a,[.05,.05,.05],{rz:Math.PI/2});L.cil('metal',x+ox*t+oz*s*.92,y+(v?1.17:.33),z+oz*t-ox*s*.92,.2,.02,a,o.viejo?[.3,.22,.15]:cromo,{rz:Math.PI/2});}});
+  put(0,.34,2.25,.5,.11,.02,'liso',[.92,.92,.9]);put(0,.34,-2.25,.5,.11,.02,'liso',[.92,.92,.9]);// matriculas
+  if(o.viejo){for(let i=0;i<3;i++)put((r()-.5)*1.2,o.furgo?1.83:1.35,(r()-.5)*1.4,.3+r()*.5,.012,.3+r()*.5,'liso',[.36,.18,.08]);put((r()-.5)*.8,.78,1.4,.5,.012,.5,'liso',[.4,.2,.09]);}}
+const lados=f=>{f(1);f(-1);};
 function pieza(L,tipo,q,r){
   const[x,y,z]=q;
   if(tipo==='valla'){// a: giro que pone el eje x de la pieza a lo largo de la valla
@@ -271,15 +287,7 @@ function pieza(L,tipo,q,r){
       for(let i=0;i<5;i++){const fila=i<3?0:1,o=fila?(i-3.5)*1.25:(i-1)*1.25,col=rgb('#cdb06a',.85+r()*.25);L.caja('liso',x+Math.cos(a)*o,y+fila*.55,z-Math.sin(a)*o,1.2,.55,.6,a,col);}return;}
     L.cil('liso',x,y+.72,z,.75,1.3,a,rgb('#c9a95c',.82+r()*.25),{rz:Math.PI/2});
     for(const s of[-1,1])L.cil('liso',x+Math.cos(a)*.655*s,y+.72,z-Math.sin(a)*.655*s,.6,.02,a,rgb('#a8873f'),{rz:Math.PI/2});return;}
-  if(tipo==='coche'){const a=q[3],pin=PINTURA[q[4]],v=q[5],k=.55+r()*.35,col=pin.map(c=>c*k),ox=Math.sin(a),oz=Math.cos(a);
-    const rz=v?Math.PI*.92:0,Y=v?1.45:0;// volcado: del reves y algo hundido
-    const put=(lx,ly,lz,w,h,d,mat,c)=>{const yy=v?Y-ly-h:ly;L.caja(mat,x+ox*lz+oz*lx,y+yy,z+oz*lz-ox*lx,w,h,d,a,c,{rz:v?0:0});};
-    put(0,.32,0,1.78,.62,4.2,'metal',col);put(0,.94,-.25,1.6,.56,2.1,'metal',col);
-    put(0,.98,-.25,1.62,.44,2.12,'liso',[.08,.09,.1]);// cristales rotos, oscuros
-    put(0,.62,2.05,1.7,.2,.12,'metal',[.35,.3,.26]);put(0,.62,-2.05,1.7,.2,.12,'metal',[.35,.3,.26]);
-    for(const s of[-1,1])for(const t of[-1.35,1.35])L.cil('liso',x+ox*t+oz*s*.8,y+(v?1.15:.22),z+oz*t-ox*s*.8,.34,.26,a,[.06,.06,.06],{rz:Math.PI/2});
-    // oxido en el capo y el techo
-    put(0,.95,1.3,1.5,.02,1.1,'liso',[.36,.18,.08]);return;}
+  if(tipo==='coche'){const pin=PINTURA[q[4]],k=.55+r()*.35;cocheDeco(L,x,y,z,q[3],pin.map(c=>c*k),{viejo:1,volcado:q[5],r});return;}
   if(tipo==='ruina'){const[,,,w,h,d,a]=q;const col=rgb('#9a9286',.8+r()*.3);L.caja('piedra',x,y-.3,z,w,h+.3,d,a,col,{tile:2.5});
     if(h>1.2&&r()<.4)L.caja('piedra',x,y+h,z,w*.6,.2,d,a,col.map(c=>c*.9),{tile:2.5});return;}
   if(tipo==='arbusto'){const s=q[3],t=q[4],col=rgb(t<.3?'#4e6a2e':t<.7?'#5d7a34':'#6f7f3a',.8+r()*.3);
@@ -333,12 +341,7 @@ function pieza(L,tipo,q,r){
     L.caja('liso',x+fx*2.1,y+2.22,z+fz*2.1,.46,.07,.01,a,[.95,.95,.95]);return;}
   if(tipo==='hidrante'){const c=[.72,.12,.08];L.cil('metal',x,y+.32,z,.13,.64,0,c);L.cil('metal',x,y+.68,z,.16,.08,0,c);L.geo(CUPULA,'metal',x,y+.72,z,.12,.1,.12,E.set(0,0,0),c);
     L.cil('metal',x,y+.45,z,.06,.42,0,c.map(v=>v*.8),{rz:Math.PI/2});return;}
-  if(tipo==='aparcado'){const a=q[3],k=q[4],pin=['#b8352b','#2d5f9a','#e8e4da','#2a2c30','#7a8288','#3f6b45','#c9a23a','#6b2f5a'][k],col=rgb(pin,.9+r()*.15),ox=Math.sin(a),oz=Math.cos(a);
-    const put=(lx,ly,lz,w,h,d,mat,c)=>L.caja(mat,x+ox*lz+oz*lx,y+ly,z+oz*lz-ox*lx,w,h,d,a,c),fur=k%3===2;// alguna furgoneta
-    put(0,.3,0,1.78,.66,4.25,'metal',col);if(fur){put(0,.96,-.35,1.74,1,3.4,'metal',col);put(0,1.05,1.25,1.66,.62,.25,'liso',[.1,.12,.15]);}
-    else{put(0,.96,-.3,1.62,.56,2.2,'metal',col);put(0,1.02,-.3,1.64,.42,2.22,'liso',[.1,.12,.15]);}
-    put(0,.5,2.13,1.5,.14,.04,'liso',[.95,.93,.82]);put(0,.5,-2.13,1.5,.12,.04,'liso',[.7,.08,.06]);
-    for(const s of[-1,1])for(const t of[-1.38,1.38])L.cil('liso',x+ox*t+oz*s*.82,y+.33,z+oz*t-ox*s*.82,.33,.24,a,[.06,.06,.06],{rz:Math.PI/2});return;}
+  if(tipo==='aparcado'){const k=q[4],pin=['#b8352b','#2d5f9a','#e8e4da','#2a2c30','#7a8288','#3f6b45','#c9a23a','#6b2f5a'][k];cocheDeco(L,x,y,z,q[3],rgb(pin,.9+r()*.15),{furgo:k%3===2,r});return;}
   if(tipo==='arbolcalle'){const s=q[3],h=2.3*s,v=rgb('#4f7a32',.8+r()*.3);L.caja('liso',x,y-.2,z,1.3,.27,1.3,0,[.32,.26,.2]);L.caja('liso',x,y-.2,z,1.45,.29,.12,0,[.62,.6,.56]);
     L.cil('liso',x,y+h/2,z,.09*s,h,0,[.36,.28,.21],{lados:6});
     for(let i=0;i<5;i++){const b=i*1.37+r()*.8,d=i?.5*s:0;L.geo(BOLA,'liso',x+Math.cos(b)*d,y+h+.35*s+(i?r()*.5*s:.55*s),z+Math.sin(b)*d,.8*s*(i?.8:1),.75*s,.8*s*(i?.8:1),E.set(r(),b,0),v.map(c=>c*(.85+r()*.25)));}return;}
@@ -424,7 +427,9 @@ export function montaPaisaje(w){
   // chapa galvanizada para silos, depositos y coches: el metal de los edificios sale casi negro a la luz del dia
   const ch=pbr('chapa'),metal=new THREE.MeshStandardMaterial({vertexColors:true,map:ch.map,normalMap:ch.normalMap,roughness:.62,metalness:.18});metal.onBeforeCompile=s=>sombraPersonajes(s);
   const luz=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
-  const mats=k=>k==='liso'?liso:k==='metal'?metal:k==='luz'?luz:w.mat(k);
+  // pintura de coche: lisa y con algo de brillo (la chapa ondulada de los silos no vale para carrocerias)
+  const pintura=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.35});pintura.onBeforeCompile=s=>sombraPersonajes(s);
+  const mats=k=>k==='liso'?liso:k==='metal'?metal:k==='luz'?luz:k==='pintura'?pintura:w.mat(k);
   const lista=[];for(const t of trozos.values()){t.cerca=new THREE.Group();t.alto=new THREE.Group();for(const m of t.L.mallas(mats))t.cerca.add(m);for(const m of t.lejos.mallas(mats))t.alto.add(m);t.L=t.lejos=null;
     w.scene.add(t.cerca,t.alto);t.cerca.visible=t.alto.visible=false;lista.push(t);}
   // aspas de los molinos (giran) y luz roja del repetidor (parpadea)
