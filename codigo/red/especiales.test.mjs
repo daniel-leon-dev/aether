@@ -30,3 +30,8 @@ test('Gavilán · una sola recogida tras el impacto',()=>{
   assert.equal(g.p.am[4].n,1);
   avanzaEspeciales(g,.02);assert.equal(g.p.am[4].n,2);assert.equal(g.hachas.length,0);
 });
+test('Aguja · la puñalada no gasta proyectiles',()=>{
+  const g=campo('balistico');g.trace=()=>({e:{},d:1});g.damage=(e,q)=>g.q=q;
+  usaEspecial(g,{M2:true},.02);assert.equal(g.q,180);assert.equal(g.p.am[4].n,4);
+  g.p.cool=0;usaEspecial(g,{M1:true},.02);assert.equal(g.p.am[4].n,3);
+});

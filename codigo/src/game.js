@@ -112,7 +112,7 @@ export class Game{
     if(!p.alive){p.resp-=dt;if(!(this.o&&O.mirando(this,dt)))this.deathCam(dt);p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.dy,pitch:0,vel:v0.set(0,0,0),ground:true,dead:true,deadF:p.df});if(p.resp<=0&&live)this.spawn(p);return;}
     if(p.prot>0)p.prot-=dt;
     const fz=this.state==='count'||this.state==='end'||this.o?.fin>0||!!p.usa,mv=fz?0:1,ix=((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0))*mv,iz=((K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0))*mv;
-    p.runT=p.sprint?1:Math.max(0,(p.runT||0)-dt*4.2);const wantAds=K.M2&&p.slot!==2&&p.runT<.35&&!p.reload&&p.draw<.4&&!(p.melee>0)&&!fz,ats=p.st.ads*(this.gear('manos')?.75:1);p.ads=clamp(p.ads+(wantAds?dt:-dt)/ats,0,1);
+    p.runT=p.sprint?1:Math.max(0,(p.runT||0)-dt*4.2);const wantAds=p.id!=='balistico'&&K.M2&&p.slot!==2&&p.runT<.35&&!p.reload&&p.draw<.4&&!(p.melee>0)&&!fz,ats=p.st.ads*(this.gear('manos')?.75:1);p.ads=clamp(p.ads+(wantAds?dt:-dt)/ats,0,1);
     let cr=K.ControlLeft||K.KeyC;if(cr&&!p.cr&&p.sprint&&p.ground&&!(p.slide>0)){p.slide=.75;p.sv=V(p.vel.x,0,p.vel.z).normalize().multiplyScalar(9.6);sfx.step(null,.5,this.def.snow);}p.cr=cr;if(p.slide>0){p.slide-=dt;if(!p.ground&&p.slide<.4)p.slide=0;}
     const low=cr||p.slide>0;if(low)p.h=1.25;else if(p.h<1.8&&this.w.free(p.pos.x,p.pos.y+.1,p.pos.z,p.r,1.7))p.h=1.8;p.crouch=p.h<1.5;
     const shift=K.ShiftLeft||K.ShiftRight;
@@ -390,7 +390,7 @@ export class Game{
       H.rotation.x+=-.45+arma*1.05-suelta*1.05-abajo*.5;H.rotation.y+=.12+suelta*.35;H.rotation.z+=.22-arma*.3+suelta*.45;
       g.visible=f<SUELTA||(rl?rl>.6:n>0&&f>.34);
     }
-    this.aL.hand.visible=this.aL.arm.visible=(!p.st.hoja&&p.slot!==2&&p.id!=='tomahawk')||p.toss>0;if(p.toss>0){const m=Math.sin(p.toss*PI);H.rotation.z-=m*.3;H.position.y-=m*.05;}
+    this.aL.hand.visible=this.aL.arm.visible=(!p.st.hoja&&p.slot!==2&&!['tomahawk','balistico'].includes(p.id))||p.toss>0;if(p.toss>0){const m=Math.sin(p.toss*PI);H.rotation.z-=m*.3;H.position.y-=m*.05;}
     const ft=t-(p.fireT??-9);if(u.slide&&p.st.giro){u.slide.rotation.z+=p.gir*dt*30;this.slz=0;}else if(u.slide){let z=0,r=0;if(p.st.bolt){const k=clamp((ft-.25)/.85,0,1);z=Math.sin(smooth(k)*PI)*.09;r=Math.sin(Math.min(1,k*1.15)*PI)>0?Math.min(1,Math.sin(k*PI)*2.4)*.75:0;u.slide.rotation.z=0;if(k>0&&k<1){H.rotation.z+=Math.sin(k*PI)*.16;H.rotation.x+=Math.sin(k*PI)*.05;}if(k>.2&&!p.bs&&k<1){p.bs=1;sfx.click(1700,.6);}if(k>.65&&p.bs===1){p.bs=2;sfx.click(2500,.6);}if(k>=1||k<=0)p.bs=0;}else if(p.st.pump){const k=clamp((ft-.18)/.42,0,1);z=Math.sin(k*PI)*.085;if(k>.1&&k<.6&&!p.bs){p.bs=1;sfx.click(1500,.7);}if(k>.65&&p.bs===1){p.bs=2;sfx.click(2100,.7);}if(k>=1||k<=0)p.bs=0;}else{z=ft<.09?Math.sin(ft/.09*PI)*.03:p.am[p.slot].n===0?.028:0;}u.slide.position.z=z;this.slz=z;}else this.slz=0;
     // cargador
     let mo=0;if(u.mag){const m=u.mag;m.visible=!(p.st.virote&&p.am[p.slot]?.n<=0&&!(rl>.42));m.position.set(0,0,0);m.rotation.set(0,0,0);if(rl){if(rl<.36){mo=smooth((rl-.18)/.18);if(p.st.rocket)mo=1;}else if(rl<.6)mo=1-smooth((rl-.4)/.2);m.position.y=-mo*.24;m.position.z=mo*.03;m.position.x=-mo*.05;m.rotation.x=mo*.3;if(mo>.97)m.visible=false;}if(p.st.rocket){m.visible=p.am[p.slot]?.n>0&&!rl||rl>.42;if(rl>.42){const q=1-smooth((rl-.42)/.24);m.position.set(-q*.05,-q*.1,-q*.16);}}}

@@ -147,3 +147,25 @@ ficha('tomahawk','Gavilán','Tomahawk','Lanza con clic izquierdo. Mata de un imp
     (g.hachas??=[]).push(n.m);
   });
 },1.08);
+
+function aguja({caja,tubo,proyectil}){
+  if(!proyectil){
+    tubo('goma',0,0,-.015,.026,.22);
+    for(let i=0;i<8;i++)tubo('negro',0,0,.063-i*.018,.028,.008);
+    for(const z of [.09,-.124])tubo('metal',0,0,z,.032,.024);
+    caja('rojo',.019,.022,-.076,.023,.02,.048);
+    caja('negro',0,0,-.14,.095,.028,.014);
+  }
+  caja('metal',0,0,-.24,.037,.008,.2);
+  caja('azul',0,.005,-.221,.015,.004,.15);
+  for(const x of [-1,1])caja('marfil',x*.009,0,-.367,.018,.006,.071,0,x*.25);
+  caja('oro',0,.008,-.18,.006,.003,.045);
+  return {grip:[0,0,0],fore:[-.11,-.1,-.16],l:.4,y:0};
+}
+ficha('balistico','Aguja','Cuchillo balístico','Clic izquierdo para disparar la hoja sin ruido. El derecho apuñala a menos de dos metros sin gastar hojas.',4,180,.83,aguja,({g,p,s,K,o,d,dispara})=>{
+  if(K.M2&&dispara(0,.52)){
+    sfx.whiz(null);const t=g.trace(o,d,p,1.9);if(t.d<=1.9)impacto(g,t,o,s);return;
+  }
+  if(!K.M1||!dispara())return;
+  sfx.click(880,.45);lanza(g,s,o,d,48,8,(pos,t)=>impacto(g,t,pos,s));
+},1.09);
