@@ -19,6 +19,54 @@ function palm(W,x,z,h=6){const lean=.5;for(let i=0;i<8;i++)W.G(GEO.cyl,x+lean*(i
 function pine(W,x,z,h=6,solid=true){const b=solid?2.15:h*.16,H=h+(solid?1:0)-b;W.G(GEO.cyl,x,b*.5+.4,z,'madera',{s:[.24,b+.8,.24],tint:[.5,.4,.35]});if(solid)W.B(x,0,z,.46,b+.2,.46,'madera',{nv:1});for(let i=0;i<4;i++){const r=h*.26*(1-i*.21),y=b+H*(.19+i*.205),q=H*.38;W.G(GEO.cone,x,y,z,'blanco',{s:[r,q,r],ry:i,tint:[.06,.15,.11]});W.G(GEO.cone,x,y+q*.33,z,'nieve',{s:[r*.6,q*.62,r*.6],ry:i+.3,tint:[.82,.88,.95]});if(solid)W.B(x,y-q*.5+.05,z,r*1.25,q*.6,r*1.25,'madera',{nv:1});}}
 const rocks=(W,L,mat='roca',tint)=>{for(const[x,z,s,y=0]of L){W.G(GEO.rock,x,y+s*.35,z,mat,{s:[s,s*.8,s],ry:x*3+z,tint});W.round(x,z,s*.92,s*.95,y);}};
 
+// Dovelas de perfil elíptico. El intradós deja libre el paso de la plaza.
+function arcoZoco(w){
+  const punto=(a,r)=>[Math.cos(a)*(2.15+r),2.72+Math.sin(a)*(1.18+r)];
+  for(let i=0;i<17;i++){
+    const a=PI*i/17,b=PI*(i+1)/17;
+    const perfil=new THREE.Shape();
+    perfil.moveTo(...punto(a,0));
+    perfil.lineTo(...punto(a,.24));
+    perfil.lineTo(...punto(b,.24));
+    perfil.lineTo(...punto(b,0));
+    const g=new THREE.ExtrudeGeometry(perfil,{depth:1.04,bevelSize:.008,bevelThickness:.012,bevelSegments:1});
+    w.G(g,0,0,-9.12,'piedra',{tint:i%2?[1.24,1.14,.96]:[.78,.53,.36]});
+  }
+  // Relleno entre el arco y el dintel, retranqueado respecto a las dovelas.
+  for(const lado of [-1,1]){
+    const enjuta=new THREE.Shape();
+    enjuta.moveTo(2.15,3.91);
+    for(let i=0;i<=16;i++)enjuta.lineTo(...punto(i*PI/32,0));
+    const g=new THREE.ExtrudeGeometry(enjuta,{depth:.88,bevelEnabled:false});
+    w.G(g,0,0,-8.6-lado*.44,'adobe',{ry:lado<0?PI:0});
+  }
+  for(const x of [-2.6,2.6]){
+    for(const y of [.08,2.57,3.8])w.B(x,y,-8.6,1.09,.15,1.1,'piedra',{nc:1});
+    w.B(x,2.46,-8.6,.98,.11,.99,'laton',{nc:1});
+  }
+  w.B(0,4.59,-8.6,6.52,.14,1.18,'adobe',{nc:1});
+  for(const lado of [-1,1]){
+    const z=-8.6+lado*.54;
+    w.B(0,4.19,z,6.35,.27,.04,'blanco',{nc:1,tint:[.025,.18,.21]});
+    for(let i=-9;i<=9;i++)w.G(GEO.box,i*.32,4.325,z+lado*.024,'blanco',
+      {rz:PI/4,s:[.14,.14,.026],tint:i%2?[.95,.68,.26]:[.63,.88,.79]});
+  }
+  for(const y of [3.4,3.77])w.G(GEO.cyl,0,y,-8.6,'laton',{s:[.21,.08,.21]});
+  w.G(GEO.cone,0,3.85,-8.6,'laton',{s:[.22,.16,.22]});
+}
+
+function mosaicoFuente(w){
+  for(let i=0;i<48;i++){
+    const a=i*PI/24;
+    w.G(GEO.box,2.65*Math.sin(a),.48,2.65*Math.cos(a),'blanco',
+      {ry:a,s:[.339,.24,.055],tint:i%2?[.025,.31,.32]:[.035,.13,.26]});
+  }
+  for(const y of [.34,.62]){
+    const aro=new THREE.TorusGeometry(2.65,.042,6,48);
+    w.G(aro,0,y,0,'laton',{rx:PI/2});
+  }
+}
+
 const M=[
 {id:'zoco',name:'Zoco Dorado',mode:'ffa',desc:'Mercado del desierto · terrazas y callejones',half:{x:27,z:27},seed:3,amb:.36,
  sky:{sun:[.55,.72,.42],top:[62,118,190],hor:[226,206,176],gnd:[150,124,92],sunCol:[255,232,190],cloudCol:[255,248,236],clouds:.7,cover:.52,glow:1},
@@ -40,8 +88,9 @@ const M=[
   W.push(-14,14,0);W.house(12,10,{...cm,tint:[1.06,.98,.86],shut:[.22,.38,.56],rug:[.12,.28,.2],pergola:[.16,.34,.46],top:'terrace',f1:{n:[[8.5,1.7,0,2.35],[3.5,1.4,1.05,1.1]],e:[[4,1.7,0,2.35]],w:[[4,1.4,1.05,1.1]],s:[[9,1.4,1.05,1.1]]},f2:{}});W.crate(3,-3,1.1,3.3);W.crate(-4,-3.2,1.1);W.crate(-4,-3.2,.8,1.1);W.pop();
   // fuente
   W.G(new THREE.CylinderGeometry(2.6,2.7,.75,24),0,.375,0,'piedra',{tint:[1.1,1.05,.95]});W.round(0,0,2.68,.75);W.G(new THREE.CylinderGeometry(2.3,2.3,.05,24),0,.76,0,'agua');W.G(GEO.cyl,0,1.3,0,'piedra',{s:[.35,1.6,.35]});W.B(0,.7,0,.9,2.3,.9,'piedra',{nv:1});W.G(new THREE.CylinderGeometry(1.2,.4,.4,20),0,2.1,0,'piedra',{tint:[1.1,1.05,.95]});W.G(new THREE.CylinderGeometry(1.08,1.08,.04,20),0,2.31,0,'agua');W.G(GEO.sph,0,2.75,0,'laton',{s:[.3,.42,.3]});
+  mosaicoFuente(W);
   // arcos de la plaza
-  for(let r=0;r<4;r++){W.push(0,0,r);for(const a of[-2.6,2.6])W.B(a,0,-8.6,.9,3.9,.9,'piedra');W.B(0,3.9,-8.6,6.4,.9,1.05,'piedra',{tint:[1.05,.98,.86]});for(const a of[-1,1])W.G(GEO.box,a*1.85,3.65,-8.6,'piedra',{s:[1.1,.4,.85],rz:a*.7});W.light(0,3.4,-8.6,'#ffb45e',.8,7,.6);W.B(0,3.45,-8.6,.22,.32,.22,'luz',{nc:1,tint:hex('#ffc06a')});W.pop();}
+  for(let r=0;r<4;r++){W.push(0,0,r);for(const a of[-2.6,2.6])W.B(a,0,-8.6,.9,3.9,.9,'piedra');W.B(0,3.9,-8.6,6.4,.9,1.05,'piedra',{tint:[1.05,.98,.86]});arcoZoco(W);W.light(0,3.4,-8.6,'#ffb45e',.8,7,.6);W.B(0,3.45,-8.6,.22,.32,.22,'luz',{nc:1,tint:hex('#ffc06a')});W.pop();}
   stall(W,5.2,-5.6,0,'#b23a2e');stall(W,-5.4,5.6,2,'#2f6f8f');stall(W,-6,-4.6,1,'#d59a35');stall(W,6,4.8,3,'#3f7a4a');stall(W,-20.5,0,1,'#b23a2e');stall(W,20.5,.4,3,'#d59a35');stall(W,.3,21,2,'#7b3f7a');
   for(const[x,z,s,y]of[[10,2.6,1.2],[10.2,-2.5,1],[-10,-2.4,1.2],[-10.2,2.8,1],[3.2,14,1.2],[3.4,15.3,.9],[-3,-12.6,1.1],[2.9,-21,1.2],[-21,-3.5,1.1],[22,5,1.2],[-3.2,19,1.1],[-3.2,19,.8,1.1],[22,-6.5,1.1]])W.crate(x,z,s,y||0);
   for(const[x,z]of[[9,8.2],[-8.8,-8.2],[8.4,-8],[-8.2,8.4],[22.6,-21.5],[-22.5,21.5]])W.barrel(x,z,[.3,.42,.45]);
