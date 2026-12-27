@@ -25,3 +25,8 @@ test('Ingeniero · distingue torretas aliadas y enemigas',()=>{
   g.racha={obj:[o,{...o,by:{rival:true}}]};activaClase(g);
   assert.deepEqual(g.racha.obj.map(x=>x.fin),[20,g.t]);assert.equal(g.p.coraza,25);
 });
+test('Reconocimiento · solo marca enemigos dentro del alcance',()=>{
+  const g=partida('recon'),e={alive:true,rival:true,pos:new Vector3(39,0,0)};
+  g.ents.push(e,{...e,pos:new Vector3(43,0,0)});activaClase(g);
+  assert.equal(e.marca,11);assert.ok(!g.ents[2].marca&&!g.p.marca);
+});

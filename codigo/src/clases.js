@@ -102,3 +102,12 @@ export function absorbeClase(p,q){
   const gasto=Math.min(p.coraza||0,Math.max(0,q));
   p.coraza=(p.coraza||0)-gasto;return q-gasto;
 }
+
+export function marca(g,origen){
+  for(const e of g.ents)if(e.alive&&g.enemies(origen,e)&&e.pos.distanceTo(origen.pos)<=42)e.marca=g.t+8;
+}
+clase('recon','Reconocimiento','#69d9ff','M3 16Q16 -3 29 16Q16 35 3 16ZM11 16A5 5 0 1 0 21 16A5 5 0 1 0 11 16','Barrido','Marca en el minimapa del equipo durante 8 s a los enemigos que estén a 42 m o menos.',34,(g,p)=>{
+  marca(g,p);p.poder=g.t+8;
+  if(g.net)g.enviaClase('recon');
+  return 'Barrido · 8 s';
+});
