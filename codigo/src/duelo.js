@@ -177,9 +177,9 @@ export const D={
   lanza(g,n){n.id=net.nid=(net.nid||0)+1;net.manda({t:'g',i:n.by.ni,n:n.id,r:n.k?TACTICAS[n.k].r:n.r||0,p:A3(n.p),v:A3(n.v)});},
   estalla(g,n){net.manda({t:'x',i:(n.by||g.p).ni,n:n.id,r:n.k?TACTICAS[n.k].r:n.r,p:A3(n.p)});},
   dano(g,e,q,by,head,from,s,b){net.manda({t:'d',i:e.ni,u:by.ni,q:+q.toFixed(1),h:head?1:0,o:A3(from),n:s.name,w:s.id,b:b||undefined});},
-  muerto(g,e,by,head,from,s){net.manda({t:'m',i:e.ni,u:(by||e).ni,h:head?1:0,o:A3(from),n:s.name,w:s.id,b:e.falta||undefined});},
+  muerto(g,e,by,head,from,s,L=[]){net.manda({t:'m',i:e.ni,u:(by||e).ni,h:head?1:0,o:A3(from),n:s.name,w:s.id,b:e.falta||undefined,as:L.length?L.map(x=>x.ni):undefined});},
   racha(k,p){net.manda({t:'k',k,p:p?A3(p):undefined});},
-  fin(g){net.manda({t:'z',l:g.ents.map(e=>[e.ni,e.k,e.d,e.hs,e.ob|0]),sc:g.scores});},
+  fin(g){net.manda({t:'z',l:g.ents.map(e=>[e.ni,e.k,e.d,e.hs,e.ob|0,e.as|0]),sc:g.scores});},
   // ---------- recibir ----------
   e(g,R,m){const p=F3(m.p),v=F3(m.v);if(!p||!v||!Number.isFinite(m.a))return;const t=performance.now()/1000,a=m.a/1000,d=t-a;R.off=d<R.off?d:lerp(R.off,d,.004);
     const viv=!!(m.f&1);if(viv&&!R.alive&&(g.esp||g.state==='count'||t-(R.tm||0)>.5)){R.alive=true;R.sn.length=0;R.pos.copy(p);R.qm=0;R.ch.root.visible=true;}
@@ -194,7 +194,7 @@ export const D={
     const by=de(g,m.u)||{name:'Zombi',team:1,aj:true,pos:o,k:0,hs:0,gold:0,streak:0},s={name:String(m.n||'').slice(0,40),id:m.w,dmg:0};
     if(e.player&&g.z&&by.jefe&&!(e.prot>0))Z.empuje(e,by,s.name);
     g.miem=[1,2,4,8].includes(m.b)?m.b:0;g.damage(e,clamp(num(m.q),0,e.player?999:1e6),by,!!m.h,o,s,true);},
-  m(g,R,m){const o=F3(m.o),e=de(g,m.i),by=de(g,m.u)||e;if(!o||!e?.alive||!(e.rem||e.aj))return;e.tm=performance.now()/1000;if(e.z&&m.b)Mu.corta(g,e,m.b|0);const s=m.w&&Object.hasOwn(WEAPONS,m.w)?m.w:undefined;if(by===g.p){g.ui.hit(!!m.h,true);sfx.hit(!!m.h);}g.kill(e,by,!!m.h,o,{name:String(m.n||'').slice(0,40),id:s,snd:s&&WEAPONS[s].snd,muro:by===g.p&&performance.now()-(e.muro||0)<1500});},
+  m(g,R,m){const o=F3(m.o),e=de(g,m.i),by=de(g,m.u)||e;if(!o||!e?.alive||!(e.rem||e.aj))return;e.tm=performance.now()/1000;if(e.z&&m.b)Mu.corta(g,e,m.b|0);const s=m.w&&Object.hasOwn(WEAPONS,m.w)?m.w:undefined;if(by===g.p){g.ui.hit(!!m.h,true);sfx.hit(!!m.h);}g.kill(e,by,!!m.h,o,{name:String(m.n||'').slice(0,40),id:s,snd:s&&WEAPONS[s].snd,muro:by===g.p&&performance.now()-(e.muro||0)<1500},Array.isArray(m.as)?g.ents.filter(x=>x!==e&&x!==by&&m.as.includes(x.ni)):[]);},
   k(g,R,m){
     if(!Object.hasOwn(AVISOS,m.k))return;
     const [yo,el]=AVISOS[m.k];
@@ -202,7 +202,7 @@ export const D={
     g.ui.toast(net.juntos?R.name+' '+yo:el);
     Ra.ajena(g,R,m.k,F3(m.p));
   },
-  z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.l))return;for(const q of m.l){const e=Array.isArray(q)&&de(g,q[0]);if(e){e.k=q[1]|0;e.d=q[2]|0;e.hs=q[3]|0;e.ob=q[4]|0;}}if(Array.isArray(m.sc))g.scores=giro(g,m.sc.map(x=>x|0));g.finish();},
+  z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.l))return;for(const q of m.l){const e=Array.isArray(q)&&de(g,q[0]);if(e){e.k=q[1]|0;e.d=q[2]|0;e.hs=q[3]|0;e.ob=q[4]|0;e.as=q[5]|0;}}if(Array.isArray(m.sc))g.scores=giro(g,m.sc.map(x=>x|0));g.finish();},
   // ---------- mover al rival en pantalla: se le pinta unas centesimas atras para que vaya suave ----------
   mueve(g,e,dt){if(!e.alive){e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});return;}
     const L=e.sn;if(!L.length)return;const u=L[L.length-1],now=performance.now()/1000-e.off;if(now-e.ret>u.a)e.ret=Math.min(.14,e.ret+dt*.35);else e.ret=Math.max(RET,e.ret-dt*.004);const t=now-e.ret;let i=L.length-1;while(i>0&&L[i].a>t)i--;const a=L[i],b=L[i+1];

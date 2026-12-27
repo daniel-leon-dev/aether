@@ -1,4 +1,4 @@
-// Rachas sin morir: suman las bajas y los objetivos (cuánto da cada uno está en objetivos.js). Las cargas se guardan hasta que se usan, aunque te maten.
+// Rachas sin morir: suman las bajas, las asistencias y los objetivos (cuánto da cada uno está en objetivos.js). Las cargas se guardan hasta que se usan, aunque te maten.
 // No hay en zombis, en el campo de tiro ni en el duelo por rondas.
 import {THREE,rand,damp,angDiff} from './util.js';
 import {sfx} from './audio.js';
@@ -29,6 +29,8 @@ const SOLAS = {
 const NOVA = {name:'Supernova',sil:1};
 // Sus bajas suman en el marcador, pero no alargan la racha: si no, una traería la siguiente sin hacer nada.
 const SIN_RACHA = new Set(['Torreta','Dron','Supernova']);
+// Lo que hay que quitarle a un enemigo para que cuente como asistencia si lo remata otro.
+const ASISTE = 20;
 // Qué puede traer el paquete y con qué peso.
 const PREMIOS = [['blindaje',35],['mortero',28],['torreta',20],['dron',14],['supernova',3]];
 
@@ -98,6 +100,17 @@ export const Ra = {
   },
 
   cuenta:s => !SIN_RACHA.has(s.name),
+
+  // quién le ha hecho daño en esta vida; se olvida al reaparecer o al curarse del todo
+  hiere(e, by, dano, s) {
+    if(by && by !== e && this.cuenta(s))e.dmgBy.set(by,(e.dmgBy.get(by)||0)+dano);
+  },
+
+  // quienes se llevan la asistencia: solo si lo elimina otro
+  ayudan(g, e, by) {
+    if(!by || by === e || g.z || g.campo)return [];
+    return g.ents.filter(x=>x !== by && x !== e && g.enemies(x,e) && (e.dmgBy.get(x)||0) >= ASISTE);
+  },
 
   // un objetivo puede dar varios puntos de golpe y saltarse un escalón: se dan todos los que cruza
   suma(g, n=1) {
