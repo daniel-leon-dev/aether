@@ -1,4 +1,4 @@
-import {amenaza,lateral} from './amenaza.js';
+import {amenaza,lateral,agresor} from './amenaza.js';
 // Bots de la Batalla real. Saltan del avion con su escuadra, buscan botin, se curan, van a la zona,
 // cogen coches, levantan a los suyos y pelean. Solo los que estan cerca de alguien de verdad se mueven
 // con fisica, vista y disparos de verdad; los lejanos van por el mapa de forma simplificada y sus peleas se resuelven por sorteo.
@@ -77,12 +77,12 @@ export const Bots={
   herido(g,e,by){if(!e.alive||e.fase||e.aj||!by?.pos)return;const t=g.t,d=D2(by.pos,e.pos),err=d>40?Math.min(8,d*.03):0;
     e.atacante=by;e.atacadoT=t;e.alert=t;e.lastT=t;e.last=(e.last||V()).set(by.pos.x+rand(-err,err),by.pos.y,by.pos.z+rand(-err,err));
     // cambia de blanco salvo que este peleando con otro que tiene mucho mas cerca
-    const otro=e.see&&e.target&&e.target!==by&&e.target.alive&&D2(e.target.pos,e.pos)<d*.5;
+    const otro=!(by.player||by.rem)&&e.see&&e.target&&e.target!==by&&e.target.alive&&D2(e.target.pos,e.pos)<d*.5;
     if(!otro){if(e.target!==by){e.target=by;e.see=false;e.seenT=0;}e.next=Math.min(e.next,t);}
     e.item=null;e.paseo=null;e.casa=null;e.ruta=null;e.espera=0;e.lootT=0;if(e.cura&&e.hp>25)e.cura=null;
     // si quien dispara es una persona, pasa a moverse y mirar de verdad aunque este lejos
     if(e.lejos&&!e.veh&&(by.player||by.rem)){e.lejos=false;e.meta=null;e.vel.set(0,0,0);this.empuja(g,e);}
-    const q=g.br.equipos[e.team];if(q)for(const x of q.m)if(x!==e&&x.brb&&x.alive&&!x.cae&&!x.fase&&!x.see&&D2(x.pos,e.pos)<90){x.last=(x.last||V()).copy(e.last);x.lastT=t;x.avisoT=t;}},
+    const q=g.br.equipos[e.team];if(q)for(const x of q.m)if(x!==e&&x.brb&&x.alive&&!x.cae&&!x.fase&&!x.see&&D2(x.pos,e.pos)<90){x.last=(x.last||V()).copy(e.last);x.lastT=t;x.avisoT=t;x.next=t;x.atacante=by;x.atacadoT=t;}},
   distRuta(a,x,z){const dx=x-a.A.x,dz=z-a.A.z,t=dx*a.dir.x+dz*a.dir.z;return Math.abs(dx*a.dir.z-dz*a.dir.x)+(t<0?-t:0);},
   // ---------- cada fotograma, por bot (solo en el ordenador que los lleva) ----------
   update(g,e,dt,live){const br=g.br;
@@ -198,7 +198,7 @@ export const Bots={
       // dispara
       e.cool-=dt;const dy=angDiff(wantY,e.yaw);
       if(!a){if(d<1.8&&e.cool<=0&&Math.abs(T.pos.y-e.pos.y)<1.6){e.cool=.8;e.ch.kick=1;sfx.patada(e.pos);g.damage(T,35,e,false,e.pos.clone(),{name:'Cuchillo'});}}
-      else if(!e.reload&&e.seenT>D.react*.88*e.skill&&Math.abs(dy)<.12&&e.cool<=0&&a.n>0&&!(T.prot>0)&&d<alcance(a)){const st=e.st;if(e.burst<=0)e.burst=st.auto?(d<10?12:d<30?rand(4,8):d<80?rand(2,4):1)|0:1;
+      else if(!e.reload&&e.seenT>D.react*(agresor(e,T,g.t)?.53:.88)*e.skill&&Math.abs(dy)<.12&&e.cool<=0&&a.n>0&&!(T.prot>0)&&d<alcance(a)*(agresor(e,T,g.t)?1.25:1)){const st=e.st;if(e.burst<=0)e.burst=st.auto?(d<10?12:d<30?rand(4,8):d<80?rand(2,4):1)|0:1;
         e.prot=0;e.burst--;a.n--;e.cool=60/(st.rof*(st.auto?1:D.rof))+(e.burst<=0?(st.auto?rand(.2,.5)+(d>80?.4:0):rand(.15,.4)):0)+(WEAPONS[a.id].cls==='precisión'?rand(.4,1):0);
         const m=g.muzW(e),ds=[],sp=st.pel?.055:(.004+.005*e.skill)*(WEAPONS[a.id].cls==='precisión'?.5:1);for(let i=0;i<(st.pel||1);i++){const q=g.dirFrom(e.yaw,e.pitch,sp,V());ds.push(q);g.shoot(e,eye.clone(),q,st,m,i<3);}
         if(g.net)Co.tiro(g,eye,ds,e);sfx.shot(st.snd,m,st.sup);if(!st.sup)g.fx.flash(m,false,1);e.ch.kick=1;e.loud=g.t;}
@@ -276,7 +276,7 @@ export const Bots={
       const q=g.br.equipos[e.team];if(q)for(const x of q.m)if(x!==e&&x.brb&&x.alive&&!x.see&&D2(x.pos,e.pos)<60){x.last=(x.last||V()).copy(best.pos);x.lastT=g.t;}return;}
     e.see=false;
     // oye disparos
-    if(!e.last||g.t-e.lastT>3)for(const o of g.ents)if(o.alive&&g.enemies(e,o)&&g.t-(o.loud??-9)<.5){const d=D2(o.pos,e.pos);if(d<(o.st?.sup?25:110)&&Math.random()<.5){e.last=o.pos.clone();
+    if(!e.last||g.t-e.lastT>3)for(const o of g.ents)if(o.alive&&g.enemies(e,o)&&g.t-(o.loud??-9)<.5){const d=D2(o.pos,e.pos);if(d<(o.st?.sup?25:110)&&(o.player||o.rem||Math.random()<.5)){e.last=o.pos.clone();
       const error=d*.12;e.last.x+=rand(-error,error);e.last.z+=rand(-error,error);e.lastT=g.t;e.ruta=null;break;}}},
   // el arma en la mano
   mano(e){const inv=e.inv,i=e.manoI;const a=i===6?inv.pistola:i!=null?inv.armas[i]:null;return a||null;},

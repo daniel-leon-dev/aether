@@ -101,3 +101,40 @@ test('El trackpad permite pasos pequeños y el zoom respeta los límites',()=>{
   zoomMapa(br,.5,.5,-1000);
   assert.equal(br.zoom,6);
 });
+
+import {amenaza,roza} from './src/amenaza.js';
+import {PerspectiveCamera} from 'three';
+import {marcaMira,marcaRecibida} from './src/marcas.js';
+
+test('La marca conserva la altura y solo la recibe la escuadra',()=>{
+  assert.deepEqual(marcaRecibida([14,21,-4],true,2000),{x:14,y:21,z:-4});
+  assert.equal(marcaRecibida([14,21,-4],false,2000),null);
+  for(const a of [null,[0,0],[1,NaN,0],[2100,0,0]])assert.equal(marcaRecibida(a,true,2000),null);
+});
+test('Una bala avisa al bot al pasar cerca, pero no detrás del impacto',()=>{
+  const e={pos:{x:1,y:0,z:30},h:1.8},o={x:0,y:1,z:0},d={x:0,y:0,z:1};
+  assert.ok(roza(e,o,d,40));
+  assert.ok(!roza(e,o,d,28));
+  assert.ok(!roza(e,o,{...d,z:-1},40));
+  e.pos.x=4;
+  assert.ok(!roza(e,o,d,40));
+});
+test('El bot prioriza al jugador que dispara a su espalda y luego pierde el interés',()=>{
+  for(const atacante of [{player:true},{rem:true}]){
+    const e={atacante,atacadoT:5},actual=amenaza({},e,6,20,0,true);
+    assert.ok(amenaza(atacante,e,6,40,Math.PI,false)<actual);
+    assert.ok(amenaza(atacante,e,11,40,Math.PI,false)>actual);
+  }
+});
+test('La mira marca el primer impacto, permite quitarlo y descarta el cielo',()=>{
+  const cam=new PerspectiveCamera();
+  cam.position.set(1,20,3);
+  const g={cam,br:{G:{half:2000}},trace:()=>({hit:true,d:15})};
+  g.br.marca=marcaMira(g);
+  assert.deepEqual(g.br.marca,{x:1,y:20,z:-12});
+  assert.equal(marcaMira(g),null);
+  cam.position.y+=5;
+  assert.equal(marcaMira(g).y,25);
+  g.trace=()=>({hit:false});
+  assert.equal(marcaMira(g),undefined);
+});

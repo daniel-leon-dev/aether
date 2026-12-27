@@ -1,3 +1,4 @@
+import {marcaMira} from './marcas.js';
 import {Astral} from './astral.js';
 import {Ra,RACHAS} from './rachas.js';
 import {THREE,clamp,lerp} from './util.js';
@@ -157,12 +158,27 @@ app.applySettings=()=>{setVol(S.set.vol);size();};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&app.running&&!paused&&game.state!=='end'&&!app.test&&!game.br?.libre){paused=true;game.keys={};ui.pause();}});
 addEventListener('blur',()=>{if(game)game.keys={};});
 addEventListener('mousemove',e=>{if(document.pointerLockElement&&app.running&&!paused&&Math.abs(e.movementX)<400&&Math.abs(e.movementY)<400)game.look(e.movementX,e.movementY);});
-addEventListener('mousedown',e=>{if(!app.running||paused||!document.pointerLockElement)return;if(e.button===1){e.preventDefault();game.habilidad();}if(e.button===0)game.keys.M1=true;if(e.button===2)game.keys.M2=true;});addEventListener('mouseup',e=>{if(!game)return;if(e.button===0)game.keys.M1=false;if(e.button===2)game.keys.M2=false;});addEventListener('contextmenu',e=>e.preventDefault());
+function marcar(){
+  if(game.br)return BR.tecla(game,'marcar');
+  if(!game.net||!net.juntos||!game.p.alive||game.p.caido||game.state!=='play')return;
+  const m=marcaMira(game);
+  if(m===undefined)return ui.toast('Apunta al escenario para marcar');
+  game.marca=m;
+  net.manda({t:'marca',sm:net.sm,p:m?[m.x,m.y,m.z]:null});
+  sfx.ui(1);
+}
+addEventListener('mousedown',e=>{if(!app.running||paused||!document.pointerLockElement)return;if(e.button===1||e.button===3){
+  const equipo=game.br||(game.net&&net.juntos);
+  if(e.button===3&&!equipo)return;
+  e.preventDefault();
+  if(equipo&&(e.button===3||!e.shiftKey))marcar();
+  else game.habilidad();
+  return;
+}if(e.button===0)game.keys.M1=true;if(e.button===2)game.keys.M2=true;});addEventListener('mouseup',e=>{if(!game)return;if(e.button===0)game.keys.M1=false;if(e.button===2)game.keys.M2=false;});addEventListener('contextmenu',e=>e.preventDefault());
 // un gesto en el panel tactil manda decenas de avisos seguidos: cuenta como un solo cambio de arma
 let rueda=-1e9;addEventListener('wheel',e=>{const seguido=e.timeStamp-rueda<150;rueda=e.timeStamp;if(!seguido&&e.deltaY&&app.running&&!paused)game.swap(game.p.slot===2?game.p.ant||0:game.p.slot===1||game.p.slot===5?0:1);},{passive:true});
 addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code)&&app.running)e.preventDefault();if(app.running&&e.ctrlKey&&e.code!=='ControlLeft')e.preventDefault();if(!app.running&&ui&&ui.cur!=='arm')return ui.tecla(e);if(e.repeat)return;
   if(ui?.cur==='arm'){if(e.code==='KeyB'||e.code==='Escape')app.closeArmory();return;}if(!app.running||paused)return;game.keys[e.code]=true;
-  if(game.br&&e.code==='KeyP'&&e.repeat)return;
   if(game.br&&BR.tecla(game,e.code))return;
   if(game.z&&/^Digit[4567]$/.test(e.code)){if(!game.p.caido)Astral.tecla(game,+e.code[5]);return;}
   const racha=Object.keys(RACHAS).find(k=>e.code==='Digit'+RACHAS[k].tecla);if(racha)return Ra.usa(game,racha);

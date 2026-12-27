@@ -1,3 +1,4 @@
+import {marcaRecibida} from './marcas.js';
 import {replicaEspecial} from './especiales.js';
 // 1 contra 1 por wifi. Cada uno mueve a su jugador; el que dispara decide si ha dado y el que recibe lleva su propia vida.
 import {THREE,clamp,lerp,angDiff,rand} from './util.js';
@@ -166,6 +167,13 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
     if(m.t==='p')return this.manda({t:'P',a:m.a});if(m.t==='P'){this.ms=Math.round(lerp(this.ms||performance.now()-m.a,performance.now()-m.a,.3));return;}
     if(m.t==='w'){this.w=m;if(R)viste(R,m);return;}
     if(!R||!this.on)return;
+    if(m.t==='marca'){
+      if(!g.br&&this.juntos&&m.sm===this.sm){
+        g.marcaAliada=marcaRecibida(m.p,true,2200);
+        if(g.marcaAliada)sfx.ui(1);
+      }
+      return;
+    }
     if(m.t==='ronda'&&!this.host&&g.uno&&m.n===g.uno.n+1&&Array.isArray(m.sc)){
       g.scores=giro(g,m.sc);return U.ronda(g);
     }

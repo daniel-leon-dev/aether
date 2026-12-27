@@ -1,3 +1,4 @@
+import {marcaMira} from './marcas.js';
 import {iniciarAyuda,enReanimacion,desangrar} from './reanimacion.js';
 import {saquear,municionAutomatica} from './saqueo.js';
 import {avionModelo} from './avion-br.js';
@@ -403,17 +404,13 @@ export const BR={
     if(code==='KeyB'){g.ui.toast('En Batalla real solo vale lo que encuentres');return true;}
     if(!p.alive){if(code==='Space'||code==='KeyF'){BRH.siguiente(g);return true;}return true;}
     if(g.state!=='play')return true;
-    if(code==='KeyP'){
+    if(code==='marcar'){
       if(br.libre||p.cae)return true;
-      const o=g.cam.position,d=g.cam.getWorldDirection(v0);
-      const t=g.w.ray(o.x,o.y,o.z,d.x,d.y,d.z,2200,p.veh);
-      if(!Number.isFinite(t)){g.ui.toast('Apunta al terreno para marcar');return true;}
-      const x=o.x+t*d.x,z=o.z+t*d.z;
-      if(Math.max(Math.abs(x),Math.abs(z))>br.G.half)return true;
-      const quitar=br.marca&&Math.hypot(br.marca.x-x,br.marca.z-z)<4;
-      br.marca=quitar?null:{x,z};
+      const marca=marcaMira(g);
+      if(marca===undefined){g.ui.toast('Apunta al terreno para marcar');return true;}
+      br.marca=marca;
       sfx.ui(1);
-      g.ui.toast(quitar?'Marca retirada':'Marca a '+Math.round(Math.hypot(x-p.pos.x,z-p.pos.z))+' m');
+      g.ui.toast(marca?'Marca a '+Math.round(p.pos.distanceTo(marca))+' m':'Marca retirada');
       return true;
     }
     if(code==='KeyF'){

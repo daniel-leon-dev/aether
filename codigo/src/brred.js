@@ -1,3 +1,5 @@
+import {sfx} from './audio.js';
+import {marcaRecibida} from './marcas.js';
 import {recibirAyuda} from './reanimacion.js';
 // Batalla real entre dos ordenadores. El mapa, el botin, los coches y los bots salen igual en los dos
 // porque se generan con el mismo numero. El anfitrion mueve a los bots y decide la zona; cada uno lleva
@@ -27,7 +29,7 @@ export const Red={
   id(g){return(net.host||!g.net?1e6:2e6)+SIG++;},
   update(g,dt){const br=g.br,p=g.p;
     // mi estado propio de este modo
-    if((br.envT-=dt)<=0||br.ultimaAyuda!==br.ayudando){br.ultimaAyuda=br.ayudando;br.envT=.1;const marca=br.marca&&g.riv?.team===p.team?[r2(br.marca.x),r2(br.marca.z)]:null;
+    if((br.envT-=dt)<=0||br.ultimaAyuda!==br.ayudando){br.ultimaAyuda=br.ayudando;br.envT=.1;const marca=br.marca&&g.riv?.team===p.team?[r2(br.marca.x),r2(br.marca.y),r2(br.marca.z)]:null;
       net.manda({t:'bp',marca,rg:p.regreso?1:0,ayuda:br.ayudando||0,f:faseN(p.fase),c:p.cae?1:0,v:p.veh?p.veh.id:0,a:p.asi??-1,h:Math.ceil(p.hp)});}
     // el anfitrion cuenta como van los bots
     if(net.host&&(br.botT-=dt)<=0){br.botT=.25;const l=[];for(const e of g.ents)if(e.brb&&e.alive)l.push([e.ni,faseN(e.fase),e.cae?1:0,e.veh?e.veh.id:0,e.asi??-1,ARMAS.indexOf(e.wid),e.ayudando||0]);net.manda({t:'bb',l});}
@@ -75,9 +77,9 @@ export const Red={
       recibirAyuda(R,m.ayuda,g.br.t,.4);
       // regreso guardado en una torre de radio; y si ya ha vuelto, vuelve a contar
       R.regreso=!!m.rg;if(R.alive&&R.fuera){R.fuera=false;R.vuelve=0;BR.recuenta(g);}
-      const a=m.marca;
-      g.br.marcaAliada=R.team===g.p.team&&Array.isArray(a)&&a.length===2&&a.every(v=>fin(v)&&Math.abs(v)<=g.br.G.half)
-        ?{x:a[0],z:a[1]}:null;
+      const antes=g.br.marcaAliada;
+      const marca=g.br.marcaAliada=marcaRecibida(m.marca,R.team===g.p.team,g.br.G.half);
+      if(marca&&(!antes||antes.x!==marca.x||antes.y!==marca.y||antes.z!==marca.z))sfx.ui(1);
       const f=FASE[m.f|0]??null;if(R.fase!==f){if(f==='para'&&!R.paraca){R.fase='caida';BR.abre(g,R);}R.fase=f;}R.cae=m.c?1:0;R.caido=R.cae;
       const v=m.v?g.br.veh.find(x=>x.id===m.v):null;if(v!==R.veh||v&&R.asi!==m.a){if(R.veh)R.veh.baja(g,R,false);if(v&&m.a>=0&&!v.asientos[m.a])v.sube(R,m.a|0);}},
     bb(g,R,m){if(!g.br||net.host||!Array.isArray(m.l))return;for(const q of m.l.slice(0,128)){if(!Array.isArray(q)||!q.every(fin))continue;const e=de(g,q[0]);if(!e?.aj)continue;if(e.fuera){e.fuera=false;BR.recuenta(g);}recibirAyuda(e,q[6],g.br.t,.75);const f=FASE[q[1]|0]??null;

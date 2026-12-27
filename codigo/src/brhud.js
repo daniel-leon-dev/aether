@@ -29,11 +29,12 @@ const V1=new THREE.Vector3();
 export const BRH={
   start(g){const br=g.br;$('#br')?.remove();$('#hud').classList.add('br');
     $('#hud').insertAdjacentHTML('beforeend',`<div id="br">
+
       <div id="brc" aria-hidden="true"><div class="cinta"></div><strong hidden></strong><strong class="aliada" hidden></strong><i></i><b></b></div>
       <div id="brv"><span><b>100</b>vivos</span><span><b>0</b>bajas</span></div>
       <div id="brz"></div><div id="brq"></div><div id="brp"></div><div id="bra"></div>
       <div id="brf"></div><div id="brb" hidden><span></span><div class="bar"><i></i></div></div>
-      <div id="brmapa" hidden><div class="hoja"><canvas width="900" height="900"></canvas><aside><h2>Isla Ceniza</h2><p class="note">Clic: poner o quitar marca · P para marcar desde la mira · Rueda: zoom sobre el cursor · M o Esc: cerrar</p><ul class="ley"><li><i class="z1"></i>Zona actual</li><li><i class="z2"></i>Siguiente zona</li><li><i class="z3"></i>Zona roja</li><li style="color:#ffce79">★ Botín de alto nivel</li><li><i class="z4"></i>Suministro</li><li><i class="z5"></i>Tu marca</li>${g.riv?.team===g.p.team?'<li style="color:#67dfff">◆ Marca del compañero</li>':''}</ul></aside></div></div>
+      <div id="brmapa" hidden><div class="hoja"><canvas width="900" height="900"></canvas><aside><h2>Isla Ceniza</h2><p class="note">Clic: poner o quitar marca · Clic de rueda o botón lateral atrás para marcar desde la mira · Rueda: zoom sobre el cursor · M o Esc: cerrar</p><ul class="ley"><li><i class="z1"></i>Zona actual</li><li><i class="z2"></i>Siguiente zona</li><li><i class="z3"></i>Zona roja</li><li style="color:#ffce79">★ Botín de alto nivel</li><li><i class="z4"></i>Suministro</li><li><i class="z5"></i>Tu marca</li>${g.riv?.team===g.p.team?'<li style="color:#67dfff">◆ Marca del compañero</li>':''}</ul></aside></div></div>
       <div id="brinv" hidden></div><div id="brfin" hidden></div></div>`);
     // la cinta de la brujula: 1080 grados para que nunca se acabe
     let h='';for(let a=0;a<1080;a+=15){const n=a%360;h+=`<span style="left:${a*4}px" class="${n%45?'':'m'}">${n%45?n%90?'':'':RUMBO[n/45]}${n%45?'<i></i>':''}</span>`;}$('#brc .cinta').innerHTML=h;
@@ -58,6 +59,18 @@ export const BRH={
     $('#brfin').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;if(b.dataset.f==='mira'){$('#brfin').hidden=true;br.mirando=true;}});
     this.c={};},
   limpia(){$('#br')?.remove();$('#hud').classList.remove('br');},
+  pin(g,nodo,m,quien){
+    if(!m){nodo.hidden=true;return;}
+    V1.set(m.x,m.y,m.z);
+    const metros=Math.round(V1.distanceTo(g.p.pos));
+    V1.project(g.cam);
+    if(!(Math.abs(V1.x)<1&&Math.abs(V1.y)<1&&Math.abs(V1.z)<1)){nodo.hidden=true;return;}
+    nodo.hidden=false;
+    nodo.style.left=(50+50*V1.x)+'%';
+    nodo.style.top=(50-50*V1.y)+'%';
+    const texto=quien+' · '+metros+' m';
+    if(nodo.textContent!==texto)nodo.textContent=texto;
+  },
   indicaMarca(pin,marca,pos,deg,simbolo){
     pin.hidden=!marca;
     if(!marca)return;
@@ -186,7 +199,7 @@ export const BRH={
     }
     const q=p.alive&&p.fase!=='avion'?p.pos:p.fase==='avion'?br.avion.pos:g.cam.position;const[a,b]=P(q.x,q.z);x.save();x.translate(a,b);x.rotate(-p.yaw);x.fillStyle='#fff';x.strokeStyle='#0b101e';x.lineWidth=2;x.beginPath();x.moveTo(0,-11);x.lineTo(7.5,8);x.lineTo(0,4);x.lineTo(-7.5,8);x.closePath();x.stroke();x.fill();x.restore();},
   marca(g,e){const br=g.br,c=e.target,r=c.getBoundingClientRect(),v=br.vista;if(!v)return;const X=v.ox+(e.clientX-r.left)/r.width*c.width/v.s,Z=v.oz+(e.clientY-r.top)/r.height*c.height/v.s;
-    if(br.marca&&Math.hypot(br.marca.x-X,br.marca.z-Z)<60/Math.max(1,br.zoom))br.marca=null;else br.marca={x:X,z:Z};sfx.ui(1);this.pintaMapa(g);},
+    if(br.marca&&Math.hypot(br.marca.x-X,br.marca.z-Z)<60/Math.max(1,br.zoom))br.marca=null;else br.marca={x:X,y:g.w.suelo(X,2000,Z),z:Z};sfx.ui(1);this.pintaMapa(g);},
   // ---------- inventario ----------
   inventario(g){const m=$('#brinv'),abre=m.hidden;this.cierra(g);if(!abre||!g.p.alive||g.p.fase==='avion')return;m.hidden=false;g.br.libre='inv';g.keys={};document.exitPointerLock?.();this.inv(g,true);},
   inv(g,ya){const m=$('#brinv');if(!m||m.hidden&&!ya)return;if(m.hidden)return;const p=g.p,inv=p.inv,caja=BR.cajaCerca(g);
