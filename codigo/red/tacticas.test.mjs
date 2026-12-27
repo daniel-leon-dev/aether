@@ -36,6 +36,20 @@ test('el humo tapa al abrirse, deja de tapar al irse y no cruza paredes',()=>{
   assert.ok(m.nubes[0].L.every(q=>q.x<1));
 });
 
+test('los bots no ven ni siguen a quien está en el humo o detrás',()=>{
+  const {g,e}=juego(),b=mirando(e(1,-12,{next:0,skill:1,bi:1,dmgBy:new Map()}),g.p.pos),D={},ojo=V(-12,1.62,0),rutas=[];
+  g.ents.push(b);g.w.nodes=[V(30,0,30)];g.w.path=(a,q)=>{rutas.push(V(q.x,q.y,q.z));return[a,q];};
+  g.think(b,ojo,D);assert.ok(b.see);assert.equal(b.target,g.p);
+  // dentro de la nube, también cerca del borde que da al bot
+  Ta.humo(g,V(2,.1,0));g.t+=2;
+  g.think(b,ojo,D);assert.equal(b.see,false);
+  // se mueve por detrás del humo: el bot va a donde lo vio, no a donde está
+  g.p.pos.set(9,0,1);g.think(b,ojo,D);assert.equal(b.see,false);
+  g.route(b);assert.deepEqual(rutas[0].toArray(),[0,0,0]);assert.equal(b.caza,null);
+  // y cuando el humo se va, lo vuelve a ver
+  g.t+=13;g.think(b,ojo,D);assert.ok(b.see);
+});
+
 test('dos ordenadores montan la misma nube',()=>{
   const a=juego().g,b=juego().g;
   Ta.humo(a,V(3.123,.1,-7.5));Ta.humo(b,V(3.123,.1,-7.5));
