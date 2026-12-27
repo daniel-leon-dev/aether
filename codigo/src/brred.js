@@ -84,8 +84,8 @@ export const Red={
         if(f!==e.fase){if(f==='para'&&!e.paraca){e.fase='caida';BR.abre(g,e);}e.fase=f;if(!f&&e.paraca){e.paraca.removeFromParent();e.paraca=null;}}e.cae=q[2]?1:0;
         const v=q[3]?g.br.veh.find(x=>x.id===q[3]):null;if(v!==e.veh||v&&e.asi!==q[4]){if(e.veh)e.veh.baja(g,e,false);if(v&&q[4]>=0&&!v.asientos[q[4]])v.sube(e,q[4]|0);}
         const id=ARMAS[q[5]];if(id&&id!==e.wid){e.wid=id;e.st=stats(id,{},false);e.ch.setGun(makeWeapon(id,{},true));}}},
-    bv(g,R,m){if(!g.br||!Array.isArray(m.l))return;for(const q of m.l.slice(0,120)){if(!Array.isArray(q)||!q.every(fin))continue;const v=g.br.veh.find(x=>x.id===q[0]);if(!v||v.roto)continue;
-        const c=v.conductor;if(c&&(c.player||!c.rem&&!c.aj))continue;v.remoto=g.t+1.2;v.dueno=net.host?2:1;v.pos.set(q[1],q[2],q[3]);v.yaw=q[4];v.v=q[5];v.pitch=q[6];v.roll=q[7];v.hp=q[8];v.gas=q[9];v.giro=q[11]||0;v.frenando=!!q[12];if(q[10]>0)v.ard=q[10];v.coloca();v.mueveT=(v.mueveT||0)+1;if(v.mueveT%4===0)v.cajasPon(g);v.sonido(g);}},
+    bv(g,R,m){if(!g.br||!Array.isArray(m.l))return;for(const q of m.l.slice(0,120)){if(!Array.isArray(q)||q.length<11||!q.every(fin))continue;const v=g.br.veh.find(x=>x.id===q[0]);if(!v||v.roto)continue;
+        const c=v.conductor;if(c&&(c.player||!c.rem&&!c.aj))continue;v.dueno=net.host?2:1;v.hp=q[8];v.gas=q[9];v.giro=q[11]||0;v.frenando=!!q[12];if(q[10]>0)v.ard=q[10];v.recibeMovimiento(g,q);v.sonido(g);}},
     bs(g,R,m){if(!g.br)return;const e=de(g,m.e),v=g.br.veh.find(x=>x.id===m.v);if(!e||!v||e.player)return;if(m.i<0){if(e.veh)e.veh.baja(g,e,false);}else{if(e.veh)e.veh.baja(g,e,false);if(!v.asientos[m.i|0])v.sube(e,m.i|0);}},
     bq(g,R,m){if(g.br)g.br.suelo.quita(m.i);},
     bn(g,R,m){const o=g.br?.suelo.todos.get(m.i);if(o)o.n=clamp(m.n|0,1,999);},
