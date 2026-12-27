@@ -13,6 +13,13 @@ import {OBJ,MUN,CALIBRE,ACC,PROT,admite,hay,peso,capacidad,nombreArma,tipoMunici
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0');};
 const aBordo=g=>g.ents.reduce((n,e)=>e.alive&&!e.fuera&&e.fase==='avion'?n+1:n,0);
+function marcaAliada(br,x,P,r){
+  if(!br.marcaAliada)return;
+  const [a,b]=P(br.marcaAliada.x,br.marcaAliada.z);
+  x.save();x.translate(a,b);x.rotate(Math.PI/4);
+  x.lineWidth=2;x.strokeStyle='#071425';x.fillStyle='#67dfff';
+  x.fillRect(-r,-r,r*2,r*2);x.strokeRect(-r,-r,r*2,r*2);x.restore();
+}
 const RUMBO=['N','NE','E','SE','S','SO','O','NO'];
 const ORDEN=['venda','botiquin','kit','bebida','analgesico','adrenalina','granada','humo','cegadora','molotov','gasolina'];
 const V1=new THREE.Vector3();
@@ -23,7 +30,7 @@ export const BRH={
       <div id="brv"><span><b>100</b>vivos</span><span><b>0</b>bajas</span></div>
       <div id="brz"></div><div id="brq"></div><div id="brp"></div><div id="bra"></div>
       <div id="brf"></div><div id="brb" hidden><span></span><div class="bar"><i></i></div></div>
-      <div id="brmapa" hidden><div class="hoja"><canvas width="900" height="900"></canvas><aside><h2>Isla Ceniza</h2><p class="note">Clic: poner o quitar marca · P para marcar desde la mira · Rueda: acercar · M o Esc: cerrar</p><ul class="ley"><li><i class="z1"></i>Zona actual</li><li><i class="z2"></i>Siguiente zona</li><li><i class="z3"></i>Zona roja</li><li><i class="z4"></i>Suministro</li><li><i class="z5"></i>Tu marca</li></ul></aside></div></div>
+      <div id="brmapa" hidden><div class="hoja"><canvas width="900" height="900"></canvas><aside><h2>Isla Ceniza</h2><p class="note">Clic: poner o quitar marca · P para marcar desde la mira · Rueda: acercar · M o Esc: cerrar</p><ul class="ley"><li><i class="z1"></i>Zona actual</li><li><i class="z2"></i>Siguiente zona</li><li><i class="z3"></i>Zona roja</li><li><i class="z4"></i>Suministro</li><li><i class="z5"></i>Tu marca</li>${g.riv?.team===g.p.team?'<li style="color:#67dfff">◆ Marca del compañero</li>':''}</ul></aside></div></div>
       <div id="brinv" hidden></div><div id="brfin" hidden></div></div>`);
     // la cinta de la brujula: 1080 grados para que nunca se acabe
     let h='';for(let a=0;a<1080;a+=15){const n=a%360;h+=`<span style="left:${a*4}px" class="${n%45?'':'m'}">${n%45?n%90?'':'':RUMBO[n/45]}${n%45?'<i></i>':''}</span>`;}$('#brc .cinta').innerHTML=h;
@@ -103,6 +110,7 @@ export const BRH={
     const P=(X,Z)=>[(X-o.x+R)*s,(Z-o.z+R)*s];this.zonas(g,x,P,s,1.5);
     // escuadra y suministros
     for(const e of br.equipos[p.team]?.m||[])if(e!==p&&e.alive&&!e.fase){const[a,b]=P(e.pos.x,e.pos.z);x.fillStyle=e.cae?'#ff6b57':'#8cbcff';x.beginPath();x.arc(a,b,4,0,7);x.fill();}
+    marcaAliada(br,x,P,4);
     if(br.marca){const[a,b]=P(br.marca.x,br.marca.z);x.fillStyle='#f0b45a';x.beginPath();x.moveTo(a,b);x.lineTo(a-4,b-9);x.lineTo(a+4,b-9);x.fill();}
     // a quien dispara cerca se le ve un momento
     for(const e of g.ents)if(e!==p&&e.alive&&g.enemies(p,e)&&g.t-(e.loud??-9)<1.4&&!e.st?.sup){const[a,b]=P(e.pos.x,e.pos.z);if(a<0||b<0||a>190||b>190)continue;x.fillStyle='#ff6b5799';x.beginPath();x.arc(a,b,5,0,7);x.fill();}
@@ -138,6 +146,7 @@ export const BRH={
     this.zonas(g,x,P,s,2);
     for(const e of br.equipos[p.team]?.m||[])if(e.alive&&!e.fase&&e!==p){const[a,b]=P(e.pos.x,e.pos.z);x.fillStyle=e.cae?'#ff6b57':'#8cbcff';x.beginPath();x.arc(a,b,6,0,7);x.fill();}
     for(const v of br.veh)if(!v.roto&&Math.hypot(v.pos.x-p.pos.x,v.pos.z-p.pos.z)<350){const[a,b]=P(v.pos.x,v.pos.z);x.fillStyle='#c9d2e6';x.fillRect(a-3,b-2,6,4);}
+    marcaAliada(br,x,P,7);
     if(br.marca){const[a,b]=P(br.marca.x,br.marca.z);x.fillStyle='#f0b45a';x.beginPath();x.moveTo(a,b);x.lineTo(a-7,b-15);x.lineTo(a+7,b-15);x.fill();}
     const q=p.alive&&p.fase!=='avion'?p.pos:p.fase==='avion'?br.avion.pos:g.cam.position;const[a,b]=P(q.x,q.z);x.save();x.translate(a,b);x.rotate(-p.yaw);x.fillStyle='#fff';x.strokeStyle='#0b101e';x.lineWidth=2;x.beginPath();x.moveTo(0,-11);x.lineTo(7.5,8);x.lineTo(0,4);x.lineTo(-7.5,8);x.closePath();x.stroke();x.fill();x.restore();},
   marca(g,e){const br=g.br,c=e.target,r=c.getBoundingClientRect(),v=br.vista;if(!v)return;const X=v.ox+(e.clientX-r.left)/r.width*c.width/v.s,Z=v.oz+(e.clientY-r.top)/r.height*c.height/v.s;
