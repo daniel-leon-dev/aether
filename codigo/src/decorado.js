@@ -26,13 +26,44 @@ export function tree(w,x,z,h=4,t=leaf){
   const L=[[0,0,0,1.5],[.8,-.4,.3,1.05],[-.7,-.3,-.4,1.1],[.1,.5,-.6,.95],[-.2,-.2,.75,1]];
   L.forEach(([a,b,c,s],i)=>w.G(GEO.sph,x+a,h+b,z+c,'blanco',{s:[s,s*.85,s],ry:i,tint:i%2?leaf2:t}));
 }
+// Cada par de foliolos nace del mismo nervio. Compartimos la malla
+// y separamos el envés para que la iluminación tenga normales opuestas.
+function fronda(n){
+  const vertices=[],indices=[];
+  const punto=(t,lado)=>{
+    const ancho=.42*Math.sin(PI*t)**.65;
+    vertices.push(lado*ancho,.68*Math.sin(PI*t)-1.12*t*t-Math.abs(lado)*ancho*.55,
+      2.65*t+Math.abs(lado)*ancho*.63);
+  };
+  for(let i=0;i<n;i++)for(const lado of [-1,1]){
+    const a=i/n,b=(i+1)/n,k=vertices.length/3;
+    punto(a,0);punto(b,0);
+    punto(a+.08/n,lado);punto(b-(i%3===0?.39:.18)/n,lado);
+    const caras=[k,k+1,k+2,k+2,k+1,k+3];
+    indices.push(...(lado>0?caras:caras.reverse()));
+  }
+  const hoja=new THREE.BufferGeometry();
+  hoja.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  hoja.setIndex(indices);hoja.computeVertexNormals();
+  const reverso=hoja.clone();
+  reverso.index.array.reverse();reverso.computeVertexNormals();
+  return [hoja,reverso];
+}
+const hojas=[fronda(6),fronda(12)];
+export function copaPalmera(w,x,y,z){
+  const [haz,envés]=hojas[w.q>0?1:0];
+  for(let i=0;i<11;i++){
+    const nivel=i%3,escala=.88+.16*Math.sin(i*4+x);
+    const pose={ry:i*2.4+z,rx:nivel*.32-.38,s:[1,escala,escala]};
+    const tint=[[.29,.49,.09],[.13,.34,.065],[.18,.27,.045]][nivel];
+    w.G(haz,x,y,z,'blanco',{...pose,tint});
+    w.G(envés,x,y,z,'blanco',{...pose,tint:tint.map(v=>v*.72)});
+  }
+}
 export function palmera(w,x,z,h=6){
   for(let i=0;i<7;i++)w.G(GEO.cyl,x+.06*i*i/7,h*(i+.5)/7,z,'madera',{s:[.19-.012*i,h/7+.06,.19-.012*i],tint:[.75,.66,.54]});
   w.B(x,0,z,.38,h,.38,'madera',{nv:1});
-  for(let i=0;i<11;i++){
-    const a=i*PI*2/11+(i%2)*.15,r=1.25;
-    w.G(GEO.box,x+.42+Math.cos(a)*r,h-.3,z+Math.sin(a)*r,'blanco',{s:[2.7,.03,.36],ry:-a,rz:-.42,tint:i%2?[.16,.36,.1]:[.24,.45,.13]});
-  }
+  copaPalmera(w,x+.42,h,z);
   w.G(GEO.sph,x+.42,h+.05,z,'madera',{s:[.34,.28,.34],tint:[.45,.33,.2]});
 }
 export function seto(w,x,z,len,rot=0,h=1.15,d=.85){
