@@ -76,7 +76,7 @@ export const BRH={
   aviso(g){const p=g.p,br=g.br;if(!p.alive||g.state!=='play')return'';
     if(p.fase==='avion')return BR.sobreMapa(g,br.avion.pos)?'<kbd>F</kbd>Saltar':'';
     if(p.fase==='caida')return p.caidaT>1.5?'<kbd>F</kbd>Abrir el paracaídas':'';if(p.fase)return'';
-    if(p.veh)return`<kbd>F</kbd>Bajar${p.asi===0?' · <kbd>Mayús</kbd> turbo · <kbd>Espacio</kbd> freno':''} · <kbd>1</kbd>–<kbd>${p.veh.asientos.length}</kbd> asiento`;
+    if(p.veh)return '<kbd>F</kbd>Bajar';
     if(p.cae)return'Derribado · arrástrate hacia tu escuadra';
     const c=BR.compaCaido(g,p);if(c)return`Mantén <kbd>F</kbd> para levantar a ${esc(c.name)}`;
     const o=BR.mirado(g),v=BR.vehiculoCerca(g,p);
@@ -147,7 +147,7 @@ export const BRH={
     $('#an b').textContent=p.slot===2?'':a.n;$('#an span').textContent=p.slot===2||!cal?'':'/ '+hay(inv,cal);$('#an').className=p.slot!==2&&a.n<=p.st.mag*.25?'lo':'';
     const tk=(k,n)=>`<span><kbd>${k}</kbd>${n}</span>`,b=inv.b;
     $('#eq').innerHTML=[[0,'1'],[1,'2'],[6,'3']].filter(([i])=>i!==p.slot&&BR.armaEn(g,i)).map(([i,k])=>tk(k,WEAPONS[BR.armaEn(g,i).id].name)).join('')+(p.slot===2?'':tk('4','Cuchillo'))+(b.granada?tk('E',b.granada+' granada'+(b.granada>1?'s':'')):'')+(b.humo?tk('G',b.humo+' humo'):'')+(b.cegadora?tk('X',b.cegadora+' cegadora'+(b.cegadora>1?'s':'')):'')+(b.molotov?tk('5',b.molotov+' cóctel'+(b.molotov>1?'es':'')):'')
-      +(b.venda?tk('7',b.venda+' venda'+(b.venda>1?'s':'')):'')+(b.botiquin?tk('8',b.botiquin+' botiquín'):'')+(b.kit?tk('9','kit médico'):'');},
+      +(b.venda||b.botiquin||b.kit?tk('6','Curar'):'');},
   // ---------- eliminado ----------
   muerto(g,by){const br=g.br,q=br.equipos[g.p.team],siguen=q?.m.some(e=>e.alive)||g.riv?.alive;$('#dead').style.display='none';this.cierra(g);
     if(siguen)this.toastFin(g,`Eliminado por ${by&&by!==g.p?esc(by.name):'la zona'}`);},
