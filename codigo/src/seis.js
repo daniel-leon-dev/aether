@@ -227,7 +227,8 @@ const FUNDICION={
       w.B(x,0,-3,.4,9,.4,'metal',{tint:gold});
       for(let i=0;i<4;i++)w.G(GEO.box,x,1.2+2*i,-3.4,'metal',{s:[.1,2.6,.1],rx:(i%2?1:-1)*.65,tint:gold});
     }
-    w.container(-17,-11.5,0,c,0,false);
+    // Dejar paso entre el horno, el contenedor y los muros de la base.
+    w.container(-16.3,-12.3,0,c,0,true);
     // cinta transportadora
     w.B(-15,0,1,1.2,1,6,'metal',{tint:ink});
     w.B(-15,1,1,1,.12,6,'rejilla',{nc:1});
