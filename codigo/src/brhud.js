@@ -26,7 +26,7 @@ const V1=new THREE.Vector3();
 export const BRH={
   start(g){const br=g.br;$('#br')?.remove();$('#hud').classList.add('br');
     $('#hud').insertAdjacentHTML('beforeend',`<div id="br">
-      <div id="brc" aria-hidden="true"><div class="cinta"></div><strong hidden></strong><i></i><b></b></div>
+      <div id="brc" aria-hidden="true"><div class="cinta"></div><strong hidden></strong><strong class="aliada" hidden></strong><i></i><b></b></div>
       <div id="brv"><span><b>100</b>vivos</span><span><b>0</b>bajas</span></div>
       <div id="brz"></div><div id="brq"></div><div id="brp"></div><div id="bra"></div>
       <div id="brf"></div><div id="brb" hidden><span></span><div class="bar"><i></i></div></div>
@@ -46,19 +46,22 @@ export const BRH={
     $('#brfin').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;if(b.dataset.f==='mira'){$('#brfin').hidden=true;br.mirando=true;}});
     this.c={};},
   limpia(){$('#br')?.remove();$('#hud').classList.remove('br');},
+  indicaMarca(pin,marca,pos,deg,simbolo){
+    pin.hidden=!marca;
+    if(!marca)return;
+    const rumbo=Math.atan2(marca.x-pos.x,pos.z-marca.z)*180/Math.PI;
+    const delta=(rumbo-deg+900)%360-180;
+    const limite=pin.parentNode.clientWidth*.32;
+    pin.style.transform=`translateX(${clamp(delta*4,-limite,limite)}px)`;
+    const signo=Math.abs(delta*4)<=limite?simbolo:delta<0?'◀':'▶';
+    if(pin.textContent!==signo)pin.textContent=signo;
+  },
   // ---------- cada fotograma (desde ui.frame) ----------
   update(g,dt){const br=g.br,p=g.p,C=this.c;if(!C)return;const set=(k,v,f)=>{if(C[k]!==v){C[k]=v;f(v);}};
     // brujula
     const deg=((-p.yaw*180/Math.PI)%360+360)%360;$('#brc .cinta').style.transform=`translateX(${-(deg+360)*4}px)`;set('rumbo',Math.round(deg),v=>$('#brc b').textContent=v+'°');
-    const pin=$('#brc strong');
-    pin.hidden=!br.marca;
-    if(br.marca){
-      const rumbo=Math.atan2(br.marca.x-p.pos.x,p.pos.z-br.marca.z)*180/Math.PI;
-      const delta=(rumbo-deg+900)%360-180;
-      const limite=pin.parentNode.clientWidth*.32;
-      pin.style.transform=`translateX(${clamp(delta*4,-limite,limite)}px)`;
-      pin.textContent=Math.abs(delta*4)<=limite?'▼':delta<0?'◀':'▶';
-    }
+    this.indicaMarca($('#brc strong'),br.marca,p.pos,deg,'▼');
+    this.indicaMarca($('#brc .aliada'),br.marcaAliada,p.pos,deg,'◆');
     // vivos y bajas
     const vivos=g.ents.filter(e=>e.alive&&!e.fuera).length;set('vivos',vivos,v=>$('#brv span b').textContent=v);set('bajas',p.k,v=>$('#brv span:last-child b').textContent=v);
     // zona
