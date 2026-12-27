@@ -1,3 +1,4 @@
+import {amenaza,lateral} from './amenaza.js';
 // Bots de la Batalla real. Saltan del avion con su escuadra, buscan botin, se curan, van a la zona,
 // cogen coches, levantan a los suyos y pelean. Solo los que estan cerca de alguien de verdad se mueven
 // con fisica, vista y disparos de verdad; los lejanos van por el mapa de forma simplificada y sus peleas se resuelven por sorteo.
@@ -99,10 +100,11 @@ export const Bots={
     for(const e of g.ents)if(e.brb&&e.alive&&!e.fase&&e.lejos){const c=k(e.pos.x,e.pos.z);if(!M.has(c))M.set(c,[]);M.get(c).push(e);}
     for(const e of g.ents){if(!e.brb||!e.alive||e.fase||!e.lejos||e.cae)continue;let b=null,bd=55;const cx=Math.floor(e.pos.x/60),cz=Math.floor(e.pos.z/60);
       for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const L=M.get((cx+i+200)*1000+cz+j+200);if(L)for(const o of L){if(o===e||!o.alive||!g.enemies(e,o))continue;const d=D2(e.pos,o.pos);if(d<bd&&(!o.cae||d<20)){bd=d;b=o;}}}
-      if(!b||Math.random()<.6)continue;
+      if(!b||Math.random()<.39)continue;
+      if(!g.w.los(e.eyeV.copy(e.pos).setY(e.pos.y+1.4),v0.copy(b.pos).setY(b.pos.y+(b.cae?.35:1.2))))continue;
       const a=this.mejor(e,bd),st=a?stats(a.id,a.cfg,false):null;if(!a||!st||a.n<=0&&!this.recarga(e,a,true)){if(bd<2.5&&Math.random()<.3){e.pelea=g.t;g.damage(b,15,e,false,e.pos.clone(),{name:'Cuchillo'});}continue;}
       e.pelea=g.t;b.pelea=g.t;e.loud=g.t;e.meta={x:b.pos.x,z:b.pos.z};
-      const balas=Math.min(a.n,Math.ceil(st.rof/60*1*(st.auto?.5:.8)));a.n-=balas;const acierto=clamp(.2-bd/(alcance(a)*3),.025,.22)*e.skill*(b.cae?1.6:1)*(st.pel?st.pel*.4:1);
+      const balas=Math.min(a.n,Math.ceil(st.rof/60*1*(st.auto?.5:.8)));a.n-=balas;const acierto=clamp(.2-bd/(alcance(a)*3),.025,.22)/e.skill*(b.cae?1.6:1)*(st.pel?st.pel*.4:1);
       const q=danoClasico(st,bd)*balas*acierto*rand(.6,1.3);if(q>.5)g.damage(b,q,e,Math.random()<.12,e.pos.clone(),{name:WEAPONS[a.id].name,id:a.id,snd:WEAPONS[a.id].snd});}},
   // ---------- lejos de todos: moverse sin fisica ----------
   lejos(g,e,dt){const br=g.br,W=g.w;e.pinT=(e.pinT||0)-dt;
@@ -169,19 +171,19 @@ export const Bots={
     e.escapando=!!salida;
     if(plan||see){e.reviveT=0;e.rescateId=null;}
     if(see){e.seenT+=dt;e.ultimaVez=g.t;const dx=T.pos.x-e.pos.x,dz=T.pos.z-e.pos.z,d=Math.max(.01,Math.hypot(dx,dz));e.nz+=dt;
-      const er=D.err*e.skill*(1+2.2*Math.exp(-e.seenT*(D.fija||1.6))+(T.vel?Math.hypot(T.vel.x,T.vel.z)*.07:0))*(d>60?1.3:1);const ty=T.pos.y+(T.cae?.35:T.h*(e.aimH?.9:.62));const nx=Math.sin(e.nz*2.3)+Math.sin(e.nz*5.1+2)*.6,ny=Math.sin(e.nz*2.9+1)+Math.sin(e.nz*4.3)*.5;
+      const er=D.err*.89*e.skill*(1+2.2*Math.exp(-e.seenT*(D.fija||1.6))+(T.vel?Math.hypot(T.vel.x,T.vel.z)*.07:0))*(d>60?1.3:1);const ty=T.pos.y+(T.cae?.35:T.h*(e.aimH?.9:.62));const nx=Math.sin(e.nz*2.3)+Math.sin(e.nz*5.1+2)*.6,ny=Math.sin(e.nz*2.9+1)+Math.sin(e.nz*4.3)*.5;
       wantY=Math.atan2(-dx,-dz)+nx*er*.75;wantP=Math.atan2(ty-eye.y,d)+ny*er*.55;
       if(g.t>e.stT){e.stT=g.t+rand(.45,1.3);const lado=d>12&&d<95&&e.hp>55&&!e.reload?flanco(e,br.equipos[e.team].m):0;
-        e.std=lado||pick([-1,-1,1,1,0]);e.cr=!lado&&Math.random()<.22&&d>14;
+        e.std=lateral(g.w,e,dx/d,dz/d,lado||pick([-1,1]));e.cr=!lado&&Math.random()<.22&&d>14;
         if(lado)e.stT=g.t+rand(1.6,2.4);}
       const id=a?Math.min(alcance(a)*.45,WEAPONS[a.id].cls==='precisión'?120:WEAPONS[a.id].cls==='escopetas'?6:48-30*e.agr):1.2,fwd=a&&(e.reload||!a.n||e.hp<35)?-.7:d>id*1.4?1:d<id*.5?-.6:0;const nX=dx/d,nZ=dz/d;mx=nX*fwd-nZ*e.std;mz=nZ*fwd+nX*e.std;const l=Math.hypot(mx,mz);if(l>.1){mx/=l;mz/=l;spd=e.cr?0:a?4.2:5.6;}
       e.crouch=e.cr&&e.seenT>.3&&!!a;
       // dispara
       e.cool-=dt;const dy=angDiff(wantY,e.yaw);
       if(!a){if(d<1.8&&e.cool<=0&&Math.abs(T.pos.y-e.pos.y)<1.6){e.cool=.8;e.ch.kick=1;sfx.patada(e.pos);g.damage(T,35,e,false,e.pos.clone(),{name:'Cuchillo'});}}
-      else if(!e.reload&&e.seenT>D.react*e.skill&&Math.abs(dy)<.12&&e.cool<=0&&a.n>0&&!(T.prot>0)&&d<alcance(a)){const st=e.st;if(e.burst<=0)e.burst=st.auto?(d<10?12:d<30?rand(4,8):d<80?rand(2,4):1)|0:1;
+      else if(!e.reload&&e.seenT>D.react*.88*e.skill&&Math.abs(dy)<.12&&e.cool<=0&&a.n>0&&!(T.prot>0)&&d<alcance(a)){const st=e.st;if(e.burst<=0)e.burst=st.auto?(d<10?12:d<30?rand(4,8):d<80?rand(2,4):1)|0:1;
         e.prot=0;e.burst--;a.n--;e.cool=60/(st.rof*(st.auto?1:D.rof))+(e.burst<=0?(st.auto?rand(.2,.5)+(d>80?.4:0):rand(.15,.4)):0)+(WEAPONS[a.id].cls==='precisión'?rand(.4,1):0);
-        const m=g.muzW(e),ds=[],sp=st.pel?.055:(.005+.007*e.skill)*(WEAPONS[a.id].cls==='precisión'?.5:1);for(let i=0;i<(st.pel||1);i++){const q=g.dirFrom(e.yaw,e.pitch,sp,V());ds.push(q);g.shoot(e,eye.clone(),q,st,m,i<3);}
+        const m=g.muzW(e),ds=[],sp=st.pel?.055:(.004+.005*e.skill)*(WEAPONS[a.id].cls==='precisión'?.5:1);for(let i=0;i<(st.pel||1);i++){const q=g.dirFrom(e.yaw,e.pitch,sp,V());ds.push(q);g.shoot(e,eye.clone(),q,st,m,i<3);}
         if(g.net)Co.tiro(g,eye,ds,e);sfx.shot(st.snd,m,st.sup);if(!st.sup)g.fx.flash(m,false,1);e.ch.kick=1;e.loud=g.t;}
       if(a&&a.n<=0&&!e.reload)this.recarga(e,a);
       // granada
@@ -248,7 +250,7 @@ export const Bots={
       // de lejos se ve peor a quien va agachado o tumbado entre la hierba
       if(!known&&d>80&&(o.crouch||o.cae)&&Math.random()<.6)continue;
       const ty=o.pos.y+(o.cae?.35:o.h*.66);if(!g.w.los(eye,v0.set(o.pos.x,ty,o.pos.z))&&!g.w.los(eye,v0.setY(o.pos.y+(o.cae?.4:o.h-.12))))continue;
-      const s=d*(known?.6:1)*(o.cae?2.2:1)+ang*6;if(s<bs){bs=s;best=o;}}
+      const s=amenaza(o,e,g.t,d,ang,known);if(s<bs){bs=s;best=o;}}
     if(best){if(e.target!==best){e.refugio=null;e.ruta=null;e.seenT=0;e.aimH=Math.random()<[.05,.12,.22,.36][Math.round(NIV)];}e.target=best;e.see=true;e.last=(e.last||V()).copy(best.pos);e.lastT=g.t;this.elige(g,e,D2(best.pos,e.pos));
       // avisa a su escuadra
       const q=g.br.equipos[e.team];if(q)for(const x of q.m)if(x!==e&&x.brb&&x.alive&&!x.see&&D2(x.pos,e.pos)<60){x.last=(x.last||V()).copy(best.pos);x.lastT=g.t;}return;}

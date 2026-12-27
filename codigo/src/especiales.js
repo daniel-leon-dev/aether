@@ -126,7 +126,7 @@ ficha('arco','Cénit','Arco compuesto','Mantén el clic izquierdo para tensar y 
   if(!p.tension)return;
   const f=p.tension;p.tension=0;
   if(!dispara())return;
-  sfx.cuerda();lanza(g,s,o,d,21+61*f,10,pos=>estalla(g,pos,{...s,dmg:75+110*f},2.6));
+  sfx.cuerda(null,true);lanza(g,s,o,d,21+61*f,10,pos=>estalla(g,pos,{...s,dmg:75+110*f},2.6));
 });
 export function animaEspecial(g,H,u){
   const p=g.p,carga=p.am[p.slot===5?5:4];
@@ -183,7 +183,7 @@ function hacha({caja,tubo,barra,pieza}){
 }
 ficha('tomahawk','Gavilán','Tomahawk','Lanza con clic izquierdo. Mata de un impacto y queda donde cayó. Acércate para recogerlo.',2,220,.72,hacha,({g,s,K,o,d,dispara})=>{
   if(!K.M1||!dispara())return;
-  sfx.whiz(null);
+  sfx.whiz(null,.69);
   lanza(g,s,o,d,31,12,(pos,t,n)=>{
     impacto(g,t,pos,s);
     if(g.campo)return;
@@ -208,7 +208,7 @@ function aguja({caja,tubo,proyectil}){
 }
 ficha('balistico','Aguja','Cuchillo balístico','Clic izquierdo para disparar la hoja sin ruido. El derecho apuñala a menos de dos metros sin gastar hojas.',4,180,.83,aguja,({g,p,s,K,o,d,dispara})=>{
   if(K.M2&&dispara(0,.52)){
-    sfx.whiz(null);const t=g.trace(o,d,p,1.9);if(t.d<=1.9)impacto(g,t,o,s);return;
+    sfx.whiz(null,1.33);const t=g.trace(o,d,p,1.9);if(t.d<=1.9)impacto(g,t,o,s);return;
   }
   if(!K.M1||!dispara())return;
   sfx.click(880,.45);lanza(g,s,o,d,48,8,(pos,t)=>impacto(g,t,pos,s));
@@ -233,7 +233,7 @@ function granadero({caja,tubo,proyectil}){
 }
 ficha('m79','M79','Lanzagranadas','Dispara en arco. La granada explota al impactar y también puede herirte. Eleva la mira para alcanzar objetivos lejanos.',3,195,1.52,granadero,({g,p,s,K,o,d,dispara})=>{
   if(!K.M1||!dispara())return;
-  p.loud=g.t;sfx.shot({pitch:.57,body:1.55,launch:true});lanza(g,s,o,d,24,16,pos=>estalla(g,pos,s,4.6));
+  p.loud=g.t;sfx.shot({id:'m79',pitch:.57,body:1.55,launch:true});lanza(g,s,o,d,24,16,pos=>estalla(g,pos,s,4.6));
 },.85);
 
 function mortero({tubo,caja,barra,proyectil}){
@@ -262,7 +262,7 @@ ficha('mortero','Atlas','Mortero portátil','Apunta a una superficie a 8–65 m 
     g.ui.toast('Atlas · marca a cielo abierto entre 8 y 65 m');p.seco=true;return;
   }
   if(!dispara())return;
-  sfx.shot({pitch:.46,body:1.75,launch:true});p.loud=g.t;g.ui.toast('Atlas · impacto en 1,6 s');
+  sfx.shot({id:'mortero',pitch:.46,body:1.75,launch:true});p.loud=g.t;g.ui.toast('Atlas · impacto en 1,6 s');
   lanza(g,s,pos.add(V(0,24,0)),V(0,-1,0),15,0,x=>estalla(g,x,s,6));
 },.72);
 
@@ -287,7 +287,7 @@ function fija(g,s,pos,dir){
   g.w.scene.add(m);
   if(g.net)g.avisaEspecial('fija',pos,s.id,dir);
   (g.dispositivos??=[]).push({m,s,dir,t:g.t});
-  sfx.click(1300,.6);
+  sfx.click(s.id==='c4'?1300:690,.6);
 }
 function detona(g,n){
   if(g.net)g.avisaEspecial('quita',n.m.position,n.s.id);
@@ -416,7 +416,7 @@ ficha('katana','Alba','Katana','Encadena tres cortes con el botón izquierdo. El
   if(!(K.M1||salto))return;
   a.combo=g.t-(a.ultimo??-2)<.82?(a.combo+1)%3:0;
   if(!dispara(salto?1:0,salto?.88:a.combo===2?.62:.34))return;
-  a.ultimo=g.t;sfx.whiz(null);
+  a.ultimo=g.t;sfx.whiz(null,.82);
   if(salto){p.impulso=g.t+.18;p.rumbo=V(-Math.sin(p.yaw),0,-Math.cos(p.yaw));}
   g.corte={t:g.t+(salto?.14:.08),d,q:salto?130:a.combo===2?125:68,s};
 },1.13);

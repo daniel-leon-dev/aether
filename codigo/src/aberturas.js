@@ -38,14 +38,14 @@ function rompeUna(g,v,golpe){if(v.rota)return;v.rota=true;const m=v.t?.vidrio;if
 // un disparo (o, d, hasta max) o una explosion en o (sin d): recorre solo las celdas que cruza
 export function rompeRejilla(g,o,d,max){const w=g.w,G=w.vidriosG,s=++w.vidrioStamp;
   if(!d){for(let i=celda(o.x-4);i<=celda(o.x+4);i++)for(let j=celda(o.z-4);j<=celda(o.z+4);j++)for(const v of G.get(clave(i,j))||VACIA){if(v.q===s)continue;v.q=s;if(!v.rota&&(v.x-o.x)**2+(v.y-o.y)**2+(v.z-o.z)**2<16)rompeUna(g,v,null);}return;}
-  let i=celda(o.x),j=celda(o.z);const si=d.x>0?1:-1,sj=d.z>0?1:-1,ix=Math.abs(1/(d.x||1e-9)),iz=Math.abs(1/(d.z||1e-9));
+  let roto=false,i=celda(o.x),j=celda(o.z);const si=d.x>0?1:-1,sj=d.z>0?1:-1,ix=Math.abs(1/(d.x||1e-9)),iz=Math.abs(1/(d.z||1e-9));
   let tx=d.x?((d.x>0?i+1:i)*K-o.x)/d.x:Infinity,tz=d.z?((d.z>0?j+1:j)*K-o.z)/d.z:Infinity;
   for(let n=0;n<200;n++){
     for(const v of G.get(clave(i,j))||VACIA){if(v.q===s||v.rota)continue;v.q=s;
       const t=v.giro?(v.x-o.x)/d.x:(v.z-o.z)/d.z;
       if(!(t>0&&t<max)||Math.abs(o.y+t*d.y-v.y)>v.h/2||Math.abs(v.giro?o.z+t*d.z-v.z:o.x+t*d.x-v.x)>v.w/2)continue;
-      rompeUna(g,v,d);}
-    const t=Math.min(tx,tz);if(t>max)break;if(tx<tz){tx+=K*ix;i+=si;}else{tz+=K*iz;j+=sj;}}}
+      rompeUna(g,v,d);roto=true;}
+    const t=Math.min(tx,tz);if(t>max)break;if(tx<tz){tx+=K*ix;i+=si;}else{tz+=K*iz;j+=sj;}}return roto;}
 // quien salta o pasa por una ventana se lleva el cristal por delante
 export function atraviesa(g,e){const G=g.w.vidriosG;if(!G)return;const p=e.pos;
   for(const v of enCelda(G,p.x,p.z)){if(v.rota)continue;const n=v.giro?p.x-v.x:p.z-v.z,l=v.giro?p.z-v.z:p.x-v.x;
