@@ -1,3 +1,4 @@
+import {bastion} from './escudo.js';
 import {DOMINIO} from './dominio.js';
 import {THREE,clamp} from './util.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -34,6 +35,7 @@ for(const id in WEAPONS)if(WEAPONS[id].cls==='precisión')WEAPONS[id].perf=9;
 // armas que ya no estan porque repetian el papel de otra, con lo que costaban: a quien las tenia se le devuelve el oro
 export const RETIRADAS={boreal:4800,arc6:2600,coyote:1800,cuervo:4000,coloso:6500,m1911:500,mp5:2400,spas:3000,ascua:700,avispon:2400,caldera:4000,centinela:3800,buitre:4400,meteoro:2200,rompehielos:4600};
 for(const k in RARAS)Object.defineProperty(WEAPONS,k,{value:RARAS[k]});
+Object.defineProperty(WEAPONS,'bastion',{value:{name:'Bastión',cls:'cuerpo',slot:3,dmg:85,rof:85,mag:1,rel:1,sp:.01,rec:1,rng:2,mv:.78,ads:.22,snd:{pitch:.6,body:1}}});
 // el cuchillo lo lleva todo el mundo en el 3: no se compra ni sale en listas (por eso no es enumerable)
 Object.defineProperty(WEAPONS,'cuchillo',{value:{name:'Cuchillo',cls:'cuerpo',slot:3,type:'Cuchillo',price:0,dmg:175,rof:120,mag:1,rel:1,sp:.01,rec:1,rng:3,mv:1.12,ads:.2,snd:{pitch:1,body:1},sin:['optic','boca','bajo','carg']}});
 export const CLASSES=[['firma','Insignia'],['pistolas','Secundarias'],['subfusiles','Subfusiles'],['escopetas','Escopetas'],['asalto','Asalto'],['precisión','Precisión'],['ligeras','Ligeras'],['lanzadores','Lanzadores'],['fuego','Fuego']];
@@ -492,6 +494,11 @@ function legendaria(g,a,id){
   }
 }
 export function makeWeapon(id,c={},low=false){
+  if(id==='bastion'){
+    const g=bastion(),v=(x,y,z)=>new THREE.Vector3(x,y,z);
+    g.userData={id,a:{muzzle:[.3,0],vert:true},muzzle:v(0,0,-.04),grip:v(.16,-.075,.09),fore:v(-.16,-.075,.09),sightY:.23};
+    return g;
+  }
   const key=id+(c.legendaria?"|z":"")+[c.optic,c.boca,c.bajo,c.esp].join(),ab=(c.optic||WEAPONS[id].optic||'hierro')!=='hierro';if(low){let q=cache[key+'|b'];if(!q){const g=new Gun(true);g.abatida=ab;const a=B[id](g);if(c.legendaria)legendaria(g,a,id);attach(g,a,id,c);ocluye(Object.values(g.p).flat(),.01,1);const by={};for(const k in g.p){let m=k.split('|')[1];if(m==='glass'||m==='white')continue;m=BASTO[m]||m;(by[m]||(by[m]=[])).push(...g.p[k]);}q=cache[key+'|b']={a,low:Object.entries(by).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;return{m,g};})};}}
   let r=low?cache[key+'|b']:cache[key];if(!r){const g=new Gun();g.abatida=ab;const a=B[id](g);if(c.legendaria)legendaria(g,a,id);attach(g,a,id,c);if(!NOB.has(id)&&!g.p['body|negro']){const[f,y]=a.muzzle;for(const x of a.par?[0,a.par]:[0])g.disc2(f,y,.0052,x);}ocluye(Object.values(g.p).flat());r=cache[key]={g,a};}
   const o=new THREE.Group(),grps={};let skin=c.skin||'fabrica';if(skin==='fabrica'&&(id==='aether'||id==='vectra'))skin='firma';if(skin==='fabrica'&&TH['f_'+id])skin='f_'+id;

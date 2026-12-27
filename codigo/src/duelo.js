@@ -172,7 +172,7 @@ export const D={
   nace(g){const a=net.sm%628/100,s=net.host?1:-1,dx=Math.cos(a)*s,dz=Math.sin(a)*s;let b=null,m=-1e9;for(const n of g.w.nodes){if(Math.abs(n.y)>.6)continue;const v=n.x*dx+n.z*dz-Math.abs(n.x*dz-n.z*dx)*.15;if(v>m){m=v;b=n;}}return b;},
   // ---------- enviar ----------
   estado(g,dt){net.ac=(net.ac||0)+dt;net.pt=(net.pt||0)-dt;if(net.pt<0){net.pt=1;net.manda({t:'p',a:performance.now()});}if(net.ac<.0125)return;net.ac=0;const p=g.p,r=x=>+x.toFixed(3);
-    net.manda({t:'e',a:r(performance.now()),p:A3(p.pos),v:A3(p.vel),y:r(p.yaw),i:r(p.pitch),f:(p.alive?1:0)|(p.ground?2:0)|(p.crouch?4:0)|(p.sprint?8:0)|(p.prot>0?16:0)|(p.over>0?32:0)|(p.qm>0?64:0)|(p.caido?128:0)|(g.z?.rev>0?256:0)|(g.o&&g.keys.KeyF?512:0),r:p.reload?r(1-p.reload):0,h:r(p.h),l:Math.ceil(p.hp),m:p.max,...(net.host?{tm:r(g.time)}:{})});},
+    net.manda({t:'e',a:r(performance.now()),p:A3(p.pos),v:A3(p.vel),y:r(p.yaw),i:r(p.pitch),f:(p.alive?1:0)|(p.ground?2:0)|(p.crouch?4:0)|(p.sprint?8:0)|(p.prot>0?16:0)|(p.over>0?32:0)|(p.qm>0?64:0)|(p.caido?128:0)|(g.z?.rev>0?256:0)|(g.o&&g.keys.KeyF?512:0)|(p.ads>=.75?1024:0)|(p.melee>0||p.draw>.15||p.toss>0||p.usa||p.slide>0?2048:0),r:p.reload?r(1-p.reload):0,h:r(p.h),l:Math.ceil(p.hp),m:p.max,...(net.host?{tm:r(g.time)}:{})});},
   disparo(g,o,ds,over,by=g.p){net.manda({t:'f',i:by.ni,o:A3(o),d:ds.map(d=>[+d.x.toFixed(4),+d.y.toFixed(4),+d.z.toFixed(4)]),v:over?1:0});},
   lanza(g,n){n.id=net.nid=(net.nid||0)+1;net.manda({t:'g',i:n.by.ni,n:n.id,r:n.k?TACTICAS[n.k].r:n.r||0,p:A3(n.p),v:A3(n.v)});},
   estalla(g,n){net.manda({t:'x',i:(n.by||g.p).ni,n:n.id,r:n.k?TACTICAS[n.k].r:n.r,p:A3(n.p)});},
@@ -207,10 +207,10 @@ export const D={
   mueve(g,e,dt){if(!e.alive){e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});return;}
     const L=e.sn;if(!L.length)return;const u=L[L.length-1],now=performance.now()/1000-e.off;if(now-e.ret>u.a)e.ret=Math.min(.14,e.ret+dt*.35);else e.ret=Math.max(RET,e.ret-dt*.004);const t=now-e.ret;let i=L.length-1;while(i>0&&L[i].a>t)i--;const a=L[i],b=L[i+1];
     if(b){const k=clamp((t-a.a)/Math.max(.001,b.a-a.a),0,1);e.pos.lerpVectors(a.p,b.p,k);e.vel.lerpVectors(a.v,b.v,k);e.yaw=a.y+angDiff(b.y,a.y)*k;e.pitch=lerp(a.i,b.i,k);e.h=lerp(a.h,b.h,k);}else{const k=clamp(t-a.a,0,.1);e.pos.copy(a.p).addScaledVector(a.v,k);if(a.f&2)e.pos.y=a.p.y;e.vel.copy(a.v);e.yaw=a.y;e.pitch=a.i;e.h=a.h;}
-    e.ground=!!(a.f&2);e.crouch=!!(a.f&4);e.gy=e.ground?e.pos.y:e.pos.y+.1-Math.min(12,g.w.ray(e.pos.x,e.pos.y+.1,e.pos.z,0,-1,0,12));
+    e.ads=a.f&1024?1:0;e.melee=a.f&2048?1:0;e.sprint=!!(a.f&8);e.ground=!!(a.f&2);e.crouch=!!(a.f&4);e.gy=e.ground?e.pos.y:e.pos.y+.1-Math.min(12,g.w.ray(e.pos.x,e.pos.y+.1,e.pos.z,0,-1,0,12));
     if(a.f&64)g.fx.spark.add(e.pos.x+rand(-.25,.25),e.pos.y+rand(.2,1.5),e.pos.z+rand(-.25,.25),0,rand(1,2.4),0,2.4,.9,.15,.8,rand(.12,.26),rand(.2,.4),0,-.3);
     const hs=Math.hypot(e.vel.x,e.vel.z);if(e.ground&&hs>1){e.sd+=hs*dt;if(e.sd>2.2){e.sd=0;if(!e.crouch&&(!g.val||hs>4)&&g.cam.position.distanceTo(e.pos)<20)sfx.step(e.pos,.6,g.def.snow);}}
-    e.ch.update(dt,{pos:e.caido?e.pos.clone().setY(e.pos.y-.32):e.pos,yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground,crouch:e.crouch,reload:a.r,sprint:!!(a.f&8)});}
+    e.ch.update(dt,{pos:e.caido?e.pos.clone().setY(e.pos.y-.32):e.pos,yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground,crouch:e.crouch,reload:a.r,sprint:e.sprint,guardia:!!e.ads});}
 };
 const CERO=V();
 export const eq1=()=>S.eq1||(S.eq1=[...S.eq]);
