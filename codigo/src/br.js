@@ -1,3 +1,4 @@
+import {saquear} from './saqueo.js';
 import {avionModelo} from './avion-br.js';
 // Batalla real: 100 jugadores en Isla Ceniza. Avion, caida, botin, zona, derribos y el ultimo equipo en pie.
 // La partida normal (game.js) llama aqui en los puntos clave; los bots de este modo van en brbots.js,
@@ -265,10 +266,10 @@ export const BR={
   sincroniza(g){const p=g.p,b=p.inv.b;p.nades=b.granada|0;p.tac={humo:b.humo|0,ciega:b.cegadora|0};g.ui.ammo(p);BRH.inv(g);},
   gasta(g,k){const inv=g.p.inv,m={humo:'humo',ciega:'cegadora'}[k]||'granada';saca(inv,m,1);this.sincroniza(g);},
   // coger un objeto del suelo
-  coge(g,e,o,cambia){const br=g.br,inv=e.inv;if(!br.suelo.todos.has(o.id))return false;let ok=false;const suelta=[];
+  coge(g,e,o,plan){const br=g.br,inv=e.inv;if(!br.suelo.todos.has(o.id))return false;let ok=false;const suelta=[];
     if(o.k==='arma'){const a=o.a,pis=esPistola(a.id);
       if(pis){if(inv.pistola)suelta.push({k:'arma',a:inv.pistola});inv.pistola=a;ok=true;}
-      else{let i=inv.armas[0]?inv.armas[1]?-1:1:0;if(i<0)i=e.player&&g.p.slot<2?g.p.slot:0;if(inv.armas[i])suelta.push({k:'arma',a:inv.armas[i]});inv.armas[i]=a;ok=true;if(e.player){g.p.slot=i;}}
+      else{let i=plan?.slot??(inv.armas[0]?inv.armas[1]?-1:1:0);if(i<0)i=e.player&&g.p.slot<2?g.p.slot:0;if(inv.armas[i])suelta.push({k:'arma',a:inv.armas[i]});inv.armas[i]=a;ok=true;if(e.player&&(!plan||e.slot===2)){g.p.slot=i;}}
       // accesorios de la mochila que le valen
       for(const k of Object.keys(inv.b))if(ACC[k]&&admite(a.id,k)&&!a.cfg[ACC[k]]){a.cfg[ACC[k]]=k;saca(inv,k,1);}}
     else if(o.k==='casco'||o.k==='chaleco'){if(inv[o.k])suelta.push({k:o.k,lv:inv[o.k].lv,dur:inv[o.k].dur});inv[o.k]={lv:o.lv,dur:o.dur};ok=true;}
@@ -276,11 +277,11 @@ export const BR={
     else if(ACC[o.k]){// directo al arma si tiene el hueco libre
       const L=[...inv.armas,inv.pistola].filter(Boolean),a=L.find(x=>admite(x.id,o.k)&&!x.cfg[ACC[o.k]]);if(a){a.cfg[ACC[o.k]]=o.k;ok=true;}
       else if(caben(inv,o.k,1)){mete(inv,o.k,1);ok=true;}}
-    else{const k=o.k==='mun'?o.m:o.k,n=caben(inv,k,o.n);if(n>0){mete(inv,k,n);if(n<o.n){o.n-=n;if(e.player)g.ui.toast('Mochila llena · coges '+n);if(g.net)Red.cuenta(g,o);this.objetos(g);return true;}ok=true;}else if(e.player)g.ui.toast('No cabe en la mochila');}
+    else{const k=o.k==='mun'?o.m:o.k,n=caben(inv,k,plan?.n??o.n);if(n>0){mete(inv,k,n);if(n<o.n){o.n-=n;if(e.player&&!plan)g.ui.toast('Mochila llena · coges '+n);if(g.net)Red.cuenta(g,o);this.objetos(g);return true;}ok=true;}else if(e.player)g.ui.toast('No cabe en la mochila');}
     if(!ok)return false;
     br.suelo.quita(o.id);if(g.net)Red.quita(g,o.id);
     for(const s of suelta)this.suelta(g,e,s);
-    if(e.player){sfx.click(2200,.6);if(o.k==='arma'||ACC[o.k]){g.ammo();g.equip();}this.sincroniza(g);}
+    if(e.player&&!plan){sfx.click(2200,.6);if(o.k==='arma'||ACC[o.k]){g.ammo();g.equip();}this.sincroniza(g);}
     return true;},
   // tirar algo al suelo a los pies
   suelta(g,e,o){const br=g.br,a=rand(6.28),it={n:1,...o,id:Red.id(g),x:e.pos.x+Math.cos(a)*.5,y:g.w.suelo(e.pos.x,e.pos.y+.5,e.pos.z)+.02,z:e.pos.z+Math.sin(a)*.5};br.suelo.pon(it);if(g.net)Red.pon(g,it);return it;},
@@ -297,6 +298,18 @@ export const BR={
   reposta(g){const p=g.p,v=p.veh||this.vehiculoCercaAny(g,p);if(!v){g.ui.toast('Acércate a un vehículo para echarle gasolina');return;}if(!saca(p.inv,'gasolina',1))return;v.gas=Math.min(100,v.gas+60);sfx.click(700,.8);g.ui.toast('Depósito: '+Math.round(v.gas)+' %');this.sincroniza(g);if(g.net)Red.gas(g,v);},
   vehiculoCercaAny(g,e){for(const v of g.br.veh)if(!v.roto&&Math.hypot(v.pos.x-e.pos.x,v.pos.z-e.pos.z)<4.5)return v;return null;},
   // lo que hay alrededor (para la pantalla de inventario)
+  saquea(g,caja){
+    const p=g.p,lista=caja.ids.map(id=>g.br.suelo.todos.get(id)).filter(Boolean);
+    let equipo=false;
+    const total=saquear(p.inv,lista,(o,plan)=>{
+      const ok=this.coge(g,p,o,plan);
+      if(ok&&(o.k==='arma'||ACC[o.k]))equipo=true;
+      return ok;
+    });
+    if(equipo){g.ammo();g.equip();}
+    if(total){this.sincroniza(g);sfx.click(2200,.6);}
+    g.ui.toast(total?'Recogido · '+total:'Sin mejoras · Tab para revisar');
+  },
   cajaCerca(g){
     const p=g.p.pos;
     let mejor=null,dist=2.6;
@@ -344,7 +357,7 @@ export const BR={
       if(p.cae)return true;
       if(this.compaCaido(g,p))return true; // se mantiene pulsada
       const caja=this.cajaCerca(g);
-      if(caja){BRH.inventario(g,caja);return true;}
+      if(caja){this.saquea(g,caja);return true;}
       const o=this.mirado(g),v=this.vehiculoCerca(g,p);
       if(v&&(!o||Math.hypot(o.x-p.pos.x,o.z-p.pos.z)>1.4)){this.monta(g,p,v);return true;}
       if(o){this.coge(g,p,o);return true;}

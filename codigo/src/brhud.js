@@ -81,7 +81,7 @@ export const BRH={
     if(p.cae)return'Derribado · arrástrate hacia tu escuadra';
     const c=BR.compaCaido(g,p);if(c)return`Mantén <kbd>F</kbd> para levantar a ${esc(c.name)}`;
     const caja=BR.cajaCerca(g);
-    if(caja)return `<kbd>F</kbd>Saquear · ${esc(caja.n)}`;
+    if(caja)return `<kbd>F</kbd>Mejorar equipo · <kbd>Tab</kbd> Revisar`;
     const o=BR.mirado(g),v=BR.vehiculoCerca(g,p);
     if(v&&(!o||Math.hypot(o.x-p.pos.x,o.z-p.pos.z)>1.4))return`<kbd>F</kbd>Subir · ${v.T.n}`;
     if(o)return`<kbd>F</kbd>${esc(textoObjeto(o))}`;if(v)return`<kbd>F</kbd>Subir · ${v.T.n}`;return'';},

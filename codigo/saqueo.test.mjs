@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {invNuevo,armaNueva,mete} from './src/botin.js';
+import {mejora,saquear} from './src/saqueo.js';
+
+test('La protección debe mejorar incluso con desgaste',()=>{
+  const inv=invNuevo();inv.casco={lv:2,dur:100};
+  assert.ok(!mejora(inv,{k:'casco',lv:3,dur:1}));
+  assert.ok(mejora(inv,{k:'casco',lv:2,dur:120}));
+  assert.ok(!mejora(inv,{k:'casco',lv:1,dur:80}));
+});
+test('Primero mochila y armas, después accesorios y munición compatible',()=>{
+  const inv=invNuevo();mete(inv,'venda',30);
+  const lista=[{k:'mun',m:'556',n:120},{k:'mun',m:'762',n:10},{k:'punto'},{k:'arma',a:armaNueva('m4a1',15)},{k:'mochila',lv:2}];
+  const pasos=[];
+  saquear(inv,lista,(o,plan)=>{
+    pasos.push(o.k);
+    if(o.k==='mochila')inv.mochila=o.lv;
+    if(o.k==='arma')inv.armas[plan.slot]=o.a;
+    if(o.k==='mun')assert.equal(plan.n,90);
+    return true;
+  });
+  assert.deepEqual(pasos,['mochila','arma','punto','mun']);
+});
+test('Conserva las armas configuradas y respeta el peso disponible',()=>{
+  const inv=invNuevo();inv.armas=[armaNueva('m4a1',20),armaNueva('ak47',25)];
+  inv.armas[0].cfg.optic='x4';
+  assert.ok(!mejora(inv,{k:'arma',a:armaNueva('m4a1',30)}));
+  assert.ok(!mejora(inv,{k:'arma',a:armaNueva('awp',5)}));
+  mete(inv,'venda',29);
+  assert.equal(mejora(inv,{k:'mun',m:'556',n:30}).n,4);
+});
