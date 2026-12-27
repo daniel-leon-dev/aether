@@ -83,10 +83,28 @@ export function isla(seed,km=8){
   for(const[d,i,j]of aristas){const a=raiz(i),b=raiz(j);if(a!==b){grupo[a]=b;usa.push([i,j]);}else if(R()<.26&&d<S*.28)usa.push([i,j]);}
   const carreteras=usa.map(([i,j])=>{const a=pueblos[i],b=pueblos[j],d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(2,Math.ceil(d/16)),ox=-(b.z-a.z)/d,oz=(b.x-a.x)/d,cu=(R()-.5)*d*.22,P=[];
     for(let k=0;k<=n;k++){const t=k/n,w=Math.sin(t*Math.PI)*cu+Math.sin(t*Math.PI*3)*d*.02*(R()-.5);P.push([lerp(a.x,b.x,t)+ox*w,lerp(a.z,b.z,t)+oz*w]);}return{P,a:i,b:j};});
+  // Pasos transversales con aproximaciones rectas y enlace a cada orilla.
+  let nuevos=0;
+  for(const i of [14,25,19,11,28,16,22,12,26,18,24]){
+    if(nuevos>=(km===4?2:3))break;
+    const x=(rio[i][0]+rio[i+1][0])/2,z=(rio[i][1]+rio[i+1][1])/2;
+    if(carreteras.some(c=>aLinea(c.P,x,z).d<anchoRio*4))continue;
+    const accesos=[-1,1].map(s=>({x:x+s*anchoRio*4,z}));
+    const extremos=accesos.map((a,j)=>pueblos.filter(p=>(p.x-x)*(j?1:-1)>anchoRio*3&&tierra(a.x,z)&&sobreTierra(a,p))
+      .sort((p,q)=>Math.hypot(p.x-a.x,p.z-z)-Math.hypot(q.x-a.x,q.z-z))[0]);
+    if(!extremos.every(Boolean))continue;
+    const P=[],ruta=[extremos[0],...accesos,extremos[1]];
+    for(let j=1;j<ruta.length;j++){
+      const a=ruta[j-1],b=ruta[j],n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/12);
+      for(let k=0;k<n;k++)P.push([lerp(a.x,b.x,k/n),lerp(a.z,b.z,k/n)]);
+    }
+    P.push([extremos[1].x,extremos[1].z]);
+    carreteras.push({P,a:pueblos.indexOf(extremos[0]),b:pueblos.indexOf(extremos[1])});nuevos++;
+  }
   // perfil suave: la carretera sigue el terreno pero sin baches
   for(const c of carreteras){const Y=c.P.map(([x,z])=>Math.max(alto(x,z),1.6));const Y2=Y.map((_,k)=>{let s=0,n=0;for(let q=-6;q<=6;q++){const y=Y[clamp(k+q,0,Y.length-1)];s+=y;n++;}return s/n;});c.Y=Y2;}
   // puentes donde una carretera cruza el rio
-  const puentes=[];for(const c of carreteras)for(let k=0;k<c.P.length-1;k++)for(let q=0;q<rio.length-1;q++){const x=cruce(c.P[k],c.P[k+1],rio[q],rio[q+1]);if(!x)continue;
+  const puentes=[];for(const c of carreteras)for(let k=0;k<c.P.length-1;k++)for(let q=0;q<rio.length-1;q++){const x=cruce(c.P[k],c.P[k+1],rio[q],rio[q+1]);if(!x||puentes.some(b=>Math.hypot(b.x-x[0],b.z-x[1])<10))continue;
     const dx=c.P[k+1][0]-c.P[k][0],dz=c.P[k+1][1]-c.P[k][1],eje=Math.abs(dx)>Math.abs(dz)?'x':'z',L2=anchoRio*2.9;
     const y=Math.max(3.2,alto(x[0]+(eje==='x'?L2:0),x[1]+(eje==='z'?L2:0)),alto(x[0]-(eje==='x'?L2:0),x[1]-(eje==='z'?L2:0)));puentes.push({x:x[0],z:x[1],eje,L:L2*2,y,c});}
   // aplanar carreteras
@@ -264,6 +282,10 @@ export class Isla extends World{
   puente(b){const L=b.L,y=b.y,w=9;this.push(b.x,b.z,b.eje==='x'?1:0,0);
     this.B(0,y-.6,0,w,.6,L,'hormigon',{tint:[.8,.8,.78]});for(const s of[-1,1]){this.B(s*(w/2-.2),y,0,.4,1,L,'hormigon',{tint:[.75,.75,.72]});}
     for(let z=-L/2+12;z<L/2-6;z+=22)this.B(0,-8,z,w*.7,y+7.4,2.2,'hormigon',{tint:[.7,.7,.68]});
+    for(let z=-L/2+4;z<L/2-2;z+=8){
+      this.B(0,y+.024,z,.16,.012,3,'blanco',{nc:1});
+      for(const s of [-1,1])this.B(s*4.3,y+1,z,.28,.16,.35,'blanco',{nc:1});
+    }
     this.B(0,y-.02,0,w-1,.04,L,'asfalto',{nc:1});this.pop();}
   // ---------- rejilla dispersa ----------
   index(){const h=this.half;this.ox=-h.x-8;this.oz=-h.z-8;this.gw=Math.ceil((h.x*2+16)/C);this.gd=Math.ceil((h.z*2+16)/C);
