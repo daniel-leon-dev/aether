@@ -1,3 +1,4 @@
+import {dirige,salto} from './impulso.js';
 import {instinto,recuerda,rodea} from './instinto.js';
 import {recoge,suministros,marca,interviene,absorbeClase,cura,naceClase,activo,acredita,activaClase} from './clases.js';
 import {paraliza,sector,equipaEspecial,usaEspecial,avanzaEspeciales,animaEspecial} from './especiales.js';
@@ -82,7 +83,7 @@ export class Game{
   enemies(a,b){return a!==b&&(a.team<0||a.team!==b.team);}
   spawn(e,first){e.marca=0;e.impulso=e.inmune=e.paralisis=0;if(this.z&&!first)return;const fijo=(first&&this.mode==='duelo'&&D.nace(this))||(this.campo&&C.nace())||(this.uno&&U.nace(this,e)),best=fijo||(this.z?pick(this.w.nodes):nace(this,e,first));
     e.pos.set(best.x,best.y+.02,best.z);e.vel.set(0,0,0);e.alive=true;e.tag=0;e.caza=e.meta=null;e.hp=e.max=vidaBase(this.val)+(e.player&&this.gear('chaleco')?25:0);e.prot=first?0:e.player||e.rem||!this.val?1.8:.6;e.qm=0;if(!e.player)e.ch.root.visible=true;e.yaw=best.yaw??Math.atan2(best.x,best.z);e.pitch=0;e.path=null;e.target=null;e.seenT=0;e.reload=0;e.crouch=false;e.h=1.8;e.last=null;e.hist=[];e.dmgBy=new Map();e.streak=0;
-    if(e.player){if(this.z)Z.nace(this);naceClase(this);e.eye=1.62;e.stepUp=0;e.nades=this.gear('granadas4')?4:2;e.tac=Ta.lleva(this);e.ciega=0;e.ads=0;e.melee=0;e.filo=null;e.toss=0;e.thr=0;e.nq=0;e.cohetes=COHETES;e.runT=0;e.slide=0;e.rec.set(0,0,0);e.si=e.rv=e.rh=e.rhT=0;this.ammo(true);
+    if(e.player){if(this.z)Z.nace(this);naceClase(this);e.eye=1.62;e.stepUp=0;e.nades=this.gear('granadas4')?4:2;e.tac=Ta.lleva(this);e.ciega=0;e.ads=0;e.melee=0;e.filo=null;e.toss=0;e.thr=0;e.nq=0;e.cohetes=COHETES;e.runT=0;e.pedido=e.borde=e.inercia=e.aterriza=-1;e.apoyo=e.jl=false;e.slide=0;e.rec.set(0,0,0);e.si=e.rv=e.rh=e.rhT=0;this.ammo(true);
       if(!this.z){e.slot=e.principal;e.ant=0;if(!first)this.equip();}
       else if(e.slot>=2&&!first){e.slot=e.ant||0;this.equip();}this.setThird(this.third);this.ui.spawned();}else{e.cub=null;e.cuT=0;e.ciega=0;e.ammo=e.st.mag;e.next=this.t+rand(.2);}}
   // lo que hay en cada hueco: 0 y 1 las armas, 2 el cuchillo, 3 Bastión, 4 y 5 las especiales de la principal y de la secundaria
@@ -120,7 +121,11 @@ export class Game{
     if(p.prot>0)p.prot-=dt;
     const fz=this.state==='count'||this.state==='end'||this.o?.fin>0||!!p.usa,mv=fz?0:1,ix=((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0))*mv,iz=((K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0))*mv;
     p.runT=p.sprint?1:Math.max(0,(p.runT||0)-dt*4.2);const wantAds=!['balistico','c4','duales','katana'].includes(p.id)&&K.M2&&p.slot!==2&&p.runT<.35&&!p.reload&&p.draw<.4&&!(p.melee>0)&&!fz,ats=p.st.ads*(this.gear('manos')?.75:1);p.ads=clamp(p.ads+(wantAds?dt:-dt)/ats,0,1);
-    let cr=K.ControlLeft||K.KeyC;if(cr&&!p.cr&&p.sprint&&p.ground&&!(p.slide>0)){p.slide=.75;p.sv=V(p.vel.x,0,p.vel.z).normalize().multiplyScalar(9.6);sfx.step(null,.5,this.def.snow);}p.cr=cr;if(p.slide>0){p.slide-=dt;if(!p.ground&&p.slide<.4)p.slide=0;}
+    let cr=K.ControlLeft||K.KeyC;const libre=!!mv&&!p.caido&&!(p.paralisis>this.t)&&!this.z?.director?.atrapado;
+    if(cr&&!p.cr&&!p.ground&&p.vel.y<0&&libre)p.aterriza=this.t+.18;
+    const enlace=p.aterriza>=this.t&&Math.hypot(p.vel.x,p.vel.z)>4;
+    if(p.ground||!libre)p.aterriza=-1;
+    if(libre&&p.ground&&((cr&&!p.cr&&p.sprint)||enlace)&&!(p.slide>0)){p.slide=.75;p.sv=V(p.vel.x,0,p.vel.z).normalize().multiplyScalar(9.6);sfx.step(null,.5,this.def.snow);}p.cr=cr;if(p.slide>0){p.slide-=dt;if(!p.ground&&p.slide<.4)p.slide=0;}
     const low=cr||p.slide>0;if(low)p.h=1.25;else if(p.h<1.8&&this.w.free(p.pos.x,p.pos.y+.1,p.pos.z,p.r,1.7))p.h=1.8;p.crouch=p.h<1.5;
     const shift=K.ShiftLeft||K.ShiftRight;
     p.sprint=!!(shift&&iz>0&&!p.crouch&&!K.M2&&p.ads<.2&&!(K.M1&&p.cool>0&&!p.reload));
@@ -128,9 +133,11 @@ export class Game{
     const sig=p.silencio||this.val&&p.crouch;p.tag=Math.max(0,(p.tag||0)-dt/.6);
     const base=(this.val?this.vmax()*(p.crouch?.5:p.sprint?(p.slot===2?1.1:1.3):1)*(1-.6*p.tag):(p.crouch?2.7:p.sprint?7.3:5)*p.st.mv)*(this.gear('botas')?1.08:1)*(this.z&&this.z.per.pies?1.14:1)*(p.rol==='juggernaut'&&p.coraza>0?.85:1)*(activo(this,'asalto')?1.22:1)*(p.caido?.38:1)*lerp(1,p.slot===3?.52:this.val?.95:.62,p.ads);
     const sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),l=Math.hypot(ix,iz)||1;let tx=(ix*cy-iz*sy)/l*base,tz=(-ix*sy-iz*cy)/l*base;
-    if(p.slide>0){const f=.35+p.slide*.9;tx=p.sv.x*Math.min(1,f);tz=p.sv.z*Math.min(1,f);}
-    const ac=p.ground?(ix||iz?13:15):2.2;p.vel.x=damp(p.vel.x,tx,ac,dt);p.vel.z=damp(p.vel.z,tz,ac,dt);
-    p.jumped=false;if(K.Space&&p.ground&&mv&&!p.jl){p.vel.y=7;p.ground=false;p.jumped=true;p.slide=0;p.jl=true;sfx.step(null,.4,this.def.snow);}if(!K.Space)p.jl=false;p.snap=!p.jumped;
+    if(p.slide>0){dirige(p.sv,ix,dt);const f=.35+p.slide*.9;tx=p.sv.x*Math.min(1,f);tz=p.sv.z*Math.min(1,f);}
+    const ac=p.ground?(ix||iz?13:15):p.inercia>this.t?.65:2.2;p.vel.x=damp(p.vel.x,tx,ac,dt);p.vel.z=damp(p.vel.z,tz,ac,dt);
+    p.jumped=salto(p,this.w,this.t,!!K.Space,libre,iz,ix,sy,cy);
+    if(p.jumped)sfx.step(null,.4,this.def.snow);
+    p.snap=!p.jumped;
     if(p.impulso>this.t&&!fz&&!(p.paralisis>this.t)){
       p.vel.x=p.rumbo.x*14;p.vel.z=p.rumbo.z*14;
     }
