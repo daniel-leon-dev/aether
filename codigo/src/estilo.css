@@ -717,26 +717,48 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #brmapa .ley {list-style:none;padding:0;display:grid;gap:6px;font-size:.9rem;color:var(--mu)}
 #brmapa .ley i {display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border-radius:50%}
 #brmapa .z1 {border:2px solid #4f8dff}#brmapa .z2 {border:2px solid #fff}#brmapa .z3 {background:#ff3b2f60;border:2px solid #ff5b47}#brmapa .z4 {background:#ff5b47;border-radius:2px!important}#brmapa .z5 {background:var(--laton);border-radius:2px!important}
-#brinv {gap:1vw;padding:8vh 4vw;align-items:stretch}
-#brinv section {flex:1;min-width:0;max-width:430px;overflow:auto;background:#0d1423ed;border:1px solid #ffffff24;border-radius:10px;padding:clamp(8px,1vw,18px)}
-#brinv header,#brinv .equipada {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#brinv header {color:#efbd76;border-bottom:1px solid #ffffff24;padding-bottom:10px;margin-bottom:12px}
-#brinv svg {width:36px;height:36px;flex:none}
-#brinv header svg {width:28px}
-#brinv meter {flex:1;min-width:30px;width:75%;height:10px}
-#brinv .rejilla,#brinv .blindaje {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(95px,100%),1fr));gap:7px}
-#brinv .blindaje {grid-template-columns:repeat(3,1fr)}
-#brinv .pieza,#brinv button,#brinv .vacio,#brinv .equipada {position:relative;background:#ffffff09;border:1px solid #ffffff12;border-radius:6px;min-height:84px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px;gap:4px}
-#brinv .pieza {flex-direction:column;padding-top:14px}
-#brinv .pieza div,#brinv .equipada div {display:flex;justify-content:center;flex-wrap:wrap;gap:3px;width:100%}
-#brinv .pieza button,#brinv .equipada button {min-height:28px;padding:4px}
-#brinv .pieza button svg,#brinv .equipada button svg {width:17px;height:17px}
+#brinv {gap:14px;padding:8vh 4vw;align-items:stretch;background:#040913ba}
+#brinv section {min-width:0;overflow:auto;background:#0d1423f5;border:1px solid #ffffff24;border-radius:12px;padding:0 clamp(10px,1.4vw,22px) 18px}
+#brinv .botin {flex:1.25;max-width:430px}
+#brinv .bolsa {flex:2;max-width:660px}
+#brinv header {display:flex;align-items:center;justify-content:space-between;gap:12px;color:#edbc77;border-bottom:1px solid #ffffff24;padding:12px 0;margin-bottom:14px;position:sticky;top:0;background:#0d1423;z-index:2;min-height:64px}
+#brinv svg {width:34px;height:34px;flex:none}
+#brinv header svg {width:27px}
+#brinv meter {flex:1;min-width:28px;width:62%;height:10px;accent-color:#74dfb4}
+#brinv .rejilla,#brinv .blindaje,#brinv .armas {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(118px,100%),1fr));gap:7px}
+#brinv .blindaje,#brinv .armas {grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+#brinv .armas {border-bottom:1px solid #ffffff24;padding-bottom:14px;margin-bottom:14px}
+#brinv button,#brinv .vacio,#brinv .equipada {position:relative;background:#ffffff09;border:1px solid #ffffff17;border-radius:7px;min-height:78px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px;gap:5px;min-width:0}
+#brinv header button,#brinv .pieza div button,#brinv .equipada button {min-height:30px;padding:5px}
+#brinv header button svg,#brinv .pieza div svg,#brinv .equipada button svg {width:17px;height:17px}
+#brinv .botin button:has(.sube),#brinv [data-q=mejorar] {background:#65efaf13;border-color:#65efaf60;color:#87edbe}
+#brinv .botin i {font:600 .78rem var(--ui);color:var(--mu)}
+#brinv .botin .sube {color:#87edbe}
+#brinv .botin .baja {color:#ff998b}
+#brinv .botin .rejilla button,#brinv .pieza>button {flex-direction:column;min-height:116px;padding-top:14px}
+#brinv strong {font:600 .84rem/1.15 var(--ui);color:var(--tx);text-align:center;overflow-wrap:anywhere;max-width:100%}
+#brinv .perfil {width:min(94px,95%);height:36px}
+#brinv .equipada div button {max-width:100%}
+#brinv .equipada div strong {font-size:.75rem}
+#brinv .botin header {font-weight:700}
+#brinv .botin header button {margin-left:auto}
+#brinv .botin .rejilla button {gap:7px}
 #brinv button:hover,#brinv button:focus-visible {border-color:#efbd76;background:#efbd7624;color:#ffda99}
 #brinv small,#brinv b {font:600 .85rem var(--ui);font-variant-numeric:tabular-nums}
-#brinv .rejilla small,#brinv .blindaje small {position:absolute;right:5px;top:3px}
-#brinv .equipada,#brinv section>.vacio {margin-bottom:8px;gap:12px}
-#brinv .equipada>svg {width:76px;height:68px}
+#brinv button small,#brinv .equipada>small {position:absolute;right:6px;top:4px}
+#brinv .blindaje button {flex-direction:column}
+#brinv .equipada {flex-direction:column;padding-top:30px}
+#brinv .equipada.activa {border-color:#edbc77}
+#brinv .equipada>svg {width:85%;height:40px}
+#brinv .equipada>button {position:absolute;left:3px;top:3px}
+#brinv .equipada div,#brinv .pieza div {display:flex;justify-content:center;flex-wrap:wrap;gap:3px}
 #brinv .vacio {opacity:.28;border-style:dashed}
+#brinv .pieza {position:relative}
+#brinv .pieza>button {width:100%;height:100%;min-height:116px}
+#brinv .pieza div {position:absolute;bottom:3px;left:0;right:0;background:#101b2c;opacity:0;pointer-events:none}
+#brinv .pieza:is(:hover,:focus-within) div {opacity:1;pointer-events:auto}
+#brinv .pieza:is(:hover,:focus-within)>button {padding-bottom:34px}
+@media (hover:none){#brinv .pieza div {opacity:1;pointer-events:auto}#brinv .pieza>button {padding-bottom:34px}}
 #brfin {position:absolute;left:50%;bottom:12%;transform:translateX(-50%);padding:12px 26px;text-align:center;background:#0b101ee6;border-radius:var(--r);pointer-events:none}
 #brfin p {font-weight:600}
 #brfin p.note {margin-top:4px;font-weight:400}

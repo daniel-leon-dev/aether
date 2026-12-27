@@ -36,5 +36,32 @@ export function icono(k){
   const arma=k in CALIBRE;
   const tipo=arma?(esPistola(k)?'pistola':'arma'):MUN[k]?'mun':k;
   const color=MUN[k]?.c||MUN[CALIBRE[k]]?.c||({cura:'#77e5ba',impulso:'#75cdfb',arrojable:'#ffa574'})[OBJ[k]?.t]||'currentColor';
+  if(arma)return silueta(k,color);
   return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${trazos[tipo]||trazos.optic}"/></svg>`;
+}
+
+// Perfiles laterales. El color del arma coincide con el de sus cartuchos.
+const perfiles={
+  p19:'M25 9H69V19H46L41 34H28L32 19H25Z',
+  avispa:'M31 10H65V21H48L44 33H32L36 21H31Z',
+  brisa:'M22 8H69V18H46L43 36H28L31 18H22Z M69 11H79V16H69Z',
+  cobra:'M18 7H77L81 14V19H45L40 35H25L30 19H18Z',
+  matador:'M16 12H30V7H48V10H86V17H49V22H33L28 35H13L21 19H16Z',
+  bengala:'M26 5H66V20H45L41 34H27L32 19H26Z',
+  px90:'M5 10H72L79 16H92V20H74L63 27H9Z M24 16H42L34 23H24Z M51 16H62L58 22H51Z',
+  m250:'M2 14H21V10H65V15H98V18H60V21H49V33H30V21H25L21 30H15L18 20H2Z M69 19H73L80 34H76Z',
+  trueno:'M1 14L30 11H99V15H83V19H68V22H42V17H27L3 26Z',
+  mandibula:'M2 13H24V9H96V17H46V20H25L19 29H12L14 21H2Z',
+  trituradora:'M2 12H22V9H74V14H97V18H55L58 32H45L41 20H29L25 29H18L21 19H2Z',
+  llanero:'M1 14L25 11H99V15H66V18H30L4 26Z M23 19H40L36 24H23Z'
+};
+function silueta(id,color){
+  const precision=['halcon','interv','awp'].includes(id),corta=['vibora','susurro'].includes(id);
+  const mira=precision?'M24 4H49V2H56V10H49V8H38V13H33V8H24V10H19V2H24Z':'';
+  const culata=id==='ak47'?'M1 17L23 12V19L3 28Z':id==='orion'?'M2 10H27V24H2Z':'M2 12H24V18H14L3 24Z';
+  const cargador=id==='ak47'?'M39 18Q41 31 52 35L59 30Q49 25 48 18Z':id==='orion'?'M13 18H23L26 32H17Z':precision?'M38 18H47V25H38Z':'M38 18H47L50 32H41Z';
+  const tubo=corta?'M51 13H72V18H51Z':precision?'M52 13H99V16H52Z':'M52 13H90V17H52Z';
+  const extra=id==='susurro'?'M65 11H87V20H65Z':id==='interv'?'M59 16H63L70 32H66Z':id==='scar'?'M22 8H70V13H22Z':id==='niebla'?'M56 10H81V20H56Z':id==='m4a1'?'M26 12V6H42V12H38V9H30V12Z':'';
+  const ruta=perfiles[id]||culata+' M22 11H55V19H31L27 29H20L23 19H22Z '+cargador+tubo+mira+extra;
+  return `<svg class="perfil" aria-hidden="true" viewBox="0 0 100 38"><path fill="${color}" fill-rule="${id==='px90'?'evenodd':'nonzero'}" d="${ruta}"/></svg>`;
 }
