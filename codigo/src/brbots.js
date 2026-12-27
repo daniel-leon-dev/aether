@@ -57,6 +57,12 @@ export const Bots={
     if(e.fase==='avion'){e.pos.copy(br.avion.pos);if(live&&br.avion.t>=e.salto&&BR.sobreMapa(g,br.avion.pos))BR.salta(g,e);return;}
     if(e.fase==='caida'||e.fase==='para'){this.vuela(g,e);return;}
     if(!live){this.pinta(g,e,dt,false);return;}
+    if(e.veh){
+      e.veh.colocaOcupante(e);
+      if(e.asi>0&&!e.veh.conductor&&Math.abs(e.veh.v)<1){
+        BR.desmonta(g,e);e.cocheT=g.t;e.ruta=null;
+      }
+    }
     if(e.lejos)this.lejos(g,e,dt);else this.cerca(g,e,dt);},
   // en el aire: hacia el sitio elegido
   vuela(g,e){if(e.sigue){const s=e.sigue,k=e.bi%4;e.dest={x:s.pos.x+[-7,7,0,-7][k]+s.vel.x*2,z:s.pos.z+[-7,-7,9,7][k]+s.vel.z*2};}const d=e.dest||{x:e.pos.x,z:e.pos.z},dx=d.x-e.pos.x,dz=d.z-e.pos.z,L=Math.hypot(dx,dz)||1,agl=e.pos.y-g.w.h(e.pos.x,e.pos.z);e.dir={x:dx/L,z:dz/L};
@@ -235,7 +241,7 @@ export const Bots={
       const q=g.br.equipos[e.team],faltan=q?.m.some(x=>x!==e&&x.brb&&x.alive&&!x.cae&&!x.veh&&D2(x.pos,v.pos)<25&&v.libre()>=0);if(faltan&&(e.esperaCoche=(e.esperaCoche||0)+dt)<5){v.in.th=0;v.in.freno=true;for(const x of q.m)if(x!==e&&x.brb&&!x.veh&&D2(x.pos,v.pos)<6)BR.monta(g,x,v);}
       if(d<70||v.gas<=0||(v.atasco>3.5)||e.see&&D2(e.target.pos,v.pos)<40){for(const x of[...v.asientos])if(x&&x.brb)BR.desmonta(g,x);e.esperaCoche=0;e.cocheT=g.t;}}
     else if(!v.conductor&&Math.abs(v.v)<1){BR.desmonta(g,e);}
-    if(e.veh){v.asiento(e.asi,e.pos);e.pos.y-=.35;e.vel.set(Math.sin(v.yaw)*v.v,0,Math.cos(v.yaw)*v.v);if(e.ch.root.visible)e.ch.update(dt,{pos:e.pos,yaw:v.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});}},
+    if(e.veh){v.colocaOcupante(e);if(e.ch.root.visible)e.ch.update(dt,{pos:e.pos,yaw:v.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});}},
   // ---------- pintar ----------
   pinta(g,e,dt,see){const c=g.cam.position,d=c.distanceTo(e.pos),vis=d<VISTA&&!e.fase;const ch=e.ch;ch.root.visible=vis;if(!vis)return;
     e.lod=(e.lod||0)+dt;e.fr=(e.fr||0)+1;const cada=d<40?1:d<120?2:d<260?4:8;if(e.fr%cada&&!e.cae)return;

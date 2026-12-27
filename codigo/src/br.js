@@ -146,7 +146,7 @@ export const BR={
   // ---------- vehiculos ----------
   enCoche(g,dt){const p=g.p,v=p.veh,K=g.keys;
     if(p.asi===0&&g.state==='play'){v.in.th=(K.KeyW?1:0)-(K.KeyS?1:0);v.in.st=(K.KeyD?1:0)-(K.KeyA?1:0);v.in.turbo=!!(K.ShiftLeft||K.ShiftRight);v.in.freno=!!K.Space;if(v.in.th&&v.gas<=0&&!g.br.sinGasT){g.br.sinGasT=1;g.ui.toast('Sin gasolina · usa un bidón desde el inventario');}if(v.gas>0)g.br.sinGasT=0;}
-    v.asiento(p.asi,p.pos);p.pos.y-=.35;p.vel.set(Math.sin(v.yaw)*v.v,0,Math.cos(v.yaw)*v.v);g.br.dist.veh+=Math.abs(v.v)*dt;
+    v.colocaOcupante(p);g.br.dist.veh+=Math.abs(v.v)*dt;
     p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:v.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});
     this.orbita(g,v0.copy(v.pos).setY(v.pos.y+1.6),v.T.largo*1.25+3,dt,.6);},
   vehiculoCerca(g,e,r=3.6){let b=null,bd=r;for(const v of g.br.veh){if(v.roto)continue;const d=Math.hypot(v.pos.x-e.pos.x,v.pos.z-e.pos.z);if(d<bd+v.T.largo*.3&&Math.abs(v.pos.y-e.pos.y)<2.5&&v.libre()>=0){bd=d;b=v;}}return b;},

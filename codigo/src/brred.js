@@ -48,23 +48,28 @@ export const Red={
   // ---------- pintar al otro jugador y a los bots del anfitrion ----------
   mueveRival(g,e,dt){if(e.fase==='avion'){e.ch.root.visible=false;return;}if(e.fase==='caida'||e.fase==='para'){D.mueve(g,e,dt);e.ch.root.visible=true;BR.pinta(g,e,dt);if(e.paraca)e.paraca.position.copy(e.pos);return;}
     if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.ch.root.rotation.x=0;
-    if(e.veh){D.mueve(g,e,dt);e.ch.update(dt,{pos:e.pos,yaw:e.veh.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});return;}
+    if(e.veh){e.veh.colocaOcupante(e);e.ch.root.visible=e.alive;e.ch.update(dt,{pos:e.pos,yaw:e.veh.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});return;}
     D.mueve(g,e,dt);if(e.cae&&e.alive)e.ch.update(dt,{pos:e.pos,yaw:e.yaw,pitch:0,vel:e.vel,ground:true,rastra:true});},
   mueveBot(g,e,dt){if(!e.alive){e.ch.root.visible=g.cam.position.distanceTo(e.pos)<520;if(e.ch.root.visible&&!(e.q2>2)){e.q2=(e.q2||0)+dt;e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});}return;}
     if(e.fase==='avion'){e.ch.root.visible=false;return;}
+    if(e.veh){
+      e.veh.colocaOcupante(e);
+      e.ch.root.visible=g.cam.position.distanceTo(e.pos)<520;
+      if(e.ch.root.visible)e.ch.update(dt,{pos:e.pos,yaw:e.veh.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});
+      return;
+    }
     const s=Co.sitio(g,e);if(!s)return;const d=g.cam.position.distanceTo(e.pos),vis=d<520;e.ch.root.visible=vis;if(!vis)return;
     if(e.fase==='caida'||e.fase==='para'){if(e.fase==='para'&&!e.paraca)BR.abre(g,Object.assign(e,{fase:'caida'}));if(e.fase==='caida'&&e.paraca){e.paraca.removeFromParent();e.paraca=null;}BR.pinta(g,e,dt);return;}
     if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.ch.root.rotation.x=0;
     e.fr=(e.fr||0)+1;e.lod=(e.lod||0)+dt;const cada=d<40?1:d<120?2:d<260?4:8;if(e.fr%cada)return;const{a,b,k}=s;e.pitch=lerp(a.i,b.i,k);e.ground=!!(a.f&1);e.crouch=!!(a.f&2);
-    if(e.veh)e.ch.update(e.lod,{pos:e.pos,yaw:e.veh.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});
-    else e.ch.update(e.lod,{pos:e.pos,yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground,crouch:e.crouch,reload:a.r,sprint:Math.hypot(e.vel.x,e.vel.z)>5.2,rastra:!!e.cae});e.lod=0;},
+    e.ch.update(e.lod,{pos:e.pos,yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground,crouch:e.crouch,reload:a.r,sprint:Math.hypot(e.vel.x,e.vel.z)>5.2,rastra:!!e.cae});e.lod=0;},
   // ---------- recibir ----------
   rx:{
     bp(g,R,m){if(!g.br)return;const f=FASE[m.f|0]??null;if(R.fase!==f){if(f==='para'&&!R.paraca){R.fase='caida';BR.abre(g,R);}R.fase=f;}R.cae=m.c?1:0;R.caido=R.cae;
-      const v=m.v?g.br.veh.find(x=>x.id===m.v):null;if(v!==R.veh){if(R.veh)R.veh.baja(g,R,false);if(v&&m.a>=0&&!v.asientos[m.a])v.sube(R,m.a|0);}},
+      const v=m.v?g.br.veh.find(x=>x.id===m.v):null;if(v!==R.veh||v&&R.asi!==m.a){if(R.veh)R.veh.baja(g,R,false);if(v&&m.a>=0&&!v.asientos[m.a])v.sube(R,m.a|0);}},
     bb(g,R,m){if(!g.br||net.host||!Array.isArray(m.l))return;for(const q of m.l.slice(0,128)){if(!Array.isArray(q)||!q.every(fin))continue;const e=de(g,q[0]);if(!e?.aj)continue;const f=FASE[q[1]|0]??null;
         if(f!==e.fase){if(f==='para'&&!e.paraca){e.fase='caida';BR.abre(g,e);}e.fase=f;if(!f&&e.paraca){e.paraca.removeFromParent();e.paraca=null;}}e.cae=q[2]?1:0;
-        const v=q[3]?g.br.veh.find(x=>x.id===q[3]):null;if(v!==e.veh){if(e.veh)e.veh.baja(g,e,false);if(v&&q[4]>=0&&!v.asientos[q[4]])v.sube(e,q[4]|0);}
+        const v=q[3]?g.br.veh.find(x=>x.id===q[3]):null;if(v!==e.veh||v&&e.asi!==q[4]){if(e.veh)e.veh.baja(g,e,false);if(v&&q[4]>=0&&!v.asientos[q[4]])v.sube(e,q[4]|0);}
         const id=ARMAS[q[5]];if(id&&id!==e.wid){e.wid=id;e.st=stats(id,{},false);e.ch.setGun(makeWeapon(id,{},true));}}},
     bv(g,R,m){if(!g.br||!Array.isArray(m.l))return;for(const q of m.l.slice(0,120)){if(!Array.isArray(q)||!q.every(fin))continue;const v=g.br.veh.find(x=>x.id===q[0]);if(!v||v.roto)continue;
         const c=v.conductor;if(c&&(c.player||!c.rem&&!c.aj))continue;v.remoto=g.t+1.2;v.dueno=net.host?2:1;v.pos.set(q[1],q[2],q[3]);v.yaw=q[4];v.v=q[5];v.pitch=q[6];v.roll=q[7];v.hp=q[8];v.gas=q[9];v.coloca();v.mueveT=(v.mueveT||0)+1;if(v.mueveT%4===0)v.cajasPon(g);v.sonido(g);}},
