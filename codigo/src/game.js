@@ -1,3 +1,4 @@
+import {instinto,recuerda,rodea} from './instinto.js';
 import {recoge,suministros,marca,interviene,absorbeClase,cura,naceClase,activo,acredita,activaClase} from './clases.js';
 import {paraliza,sector,equipaEspecial,usaEspecial,avanzaEspeciales,animaEspecial} from './especiales.js';
 import {rompe} from './cristales.js';
@@ -69,7 +70,7 @@ export class Game{
     this.p.slot=0;this.p.ant=0;this.p.lost=0;this.p.ni=!this.net||net.host?1:2;if(this.riv)this.riv.ni=3-this.p.ni;const order=baraja(this.ents.slice(this.net?2:1),az);this.ents.forEach(e=>{e.team=-1;});if(this.eqs){const sep=this.net&&net.sep;this.gira=sep&&!net.host?1:0;this.p.team=0;if(this.riv)this.riv.team=sep?1:0;order.forEach((e,i)=>e.team=(i<gente/2-(this.net&&!sep?2:1)?0:1)^this.gira);}
     // sin limite de bajas se juega todo el tiempo y gana quien mas lleve
     this.limit=this.net?net.op.lim||Infinity:!S.set.gana?Infinity:def.tope?Math.round(S.set.min*def.tope/5):this.mode==='tdm'?Math.round(S.set.min*8):Math.round(S.set.min*3);
-    for(const e of this.ents){Object.assign(e,{lastHit:-9,thr:0,fireT:-9,loud:-9,lastT:-99,alert:-99,k:0,d:0,s:0,hs:0,as:0,ob:0,gold:0,streak:0,multi:0,lastK:-9,nacio:null,us:0,usa:'',puede:''});if(e.rem)this.w.scene.add(e.ch.root);else if(!e.player){if(e.ch)e.ch.root.removeFromParent();Object.assign(e,{ni:e.bi+3,aj:this.net&&!net.host,sn:[],prot:0,qm:0,dmgBy:new Map(),alive:false,pos:V(),vel:V(),yaw:0,pitch:0,r:.34,h:1.8,max:100,skill:rand(.8,1.25),ch:new Character('sol',e.bi,e.team),st:stats(e.wid,{},this.val),aim:V(),stT:0,std:0,cr:false,see:false,lastT:-99,ng:0,loud:-9,cool:0,burst:0,sk:0,nz:rand(99),next:rand(.3)});e.ch.setGun(makeWeapon(e.wid,{},true));this.w.scene.add(e.ch.root);}}
+    for(const e of this.ents){Object.assign(e,{emboscada:null,lastHit:-9,thr:0,fireT:-9,loud:-9,lastT:-99,alert:-99,k:0,d:0,s:0,hs:0,as:0,ob:0,gold:0,streak:0,multi:0,lastK:-9,nacio:null,us:0,usa:'',puede:''});if(e.rem)this.w.scene.add(e.ch.root);else if(!e.player){if(e.ch)e.ch.root.removeFromParent();Object.assign(e,{ni:e.bi+3,aj:this.net&&!net.host,sn:[],prot:0,qm:0,dmgBy:new Map(),alive:false,pos:V(),vel:V(),yaw:0,pitch:0,r:.34,h:1.8,max:100,skill:rand(.8,1.25),ch:new Character('sol',e.bi,e.team),st:stats(e.wid,{},this.val),aim:V(),stT:0,std:0,cr:false,see:false,lastT:-99,ng:0,loud:-9,cool:0,burst:0,sk:0,nz:rand(99),next:rand(.3)});e.ch.setGun(makeWeapon(e.wid,{},true));this.w.scene.add(e.ch.root);}}
     this.w.scene.add(this.p.ch.root,this.lzDot);this.z=this.campo=this.uno=null;if(this.mode==='zom')Z.start(this);if(this.mode==='campo')C.start(this);if(this.mode==='uno')U.start(this);Ra.start(this);Ta.start(this);O.start(this);this.p.ven=null;this.blob();for(const e of this.ents)if(!e.player&&!e.z&&e.ch)e.ch.enemigo(this.enemies(this.p,e));for(const e of this.ents)if(e.rem||e.tiro)e.alive=false;else if(e.aj)e.ch.root.visible=false;else this.spawn(e,true);this.equip(true);this.setThird(false);this.ui.newMatch(this);}
   // armas que llevas: en zombis pueden ser las compradas durante la partida
   eq(){return this.z?this.z.eq:this.campo||this.net&&net.justo?eq1():S.eq;}
@@ -249,12 +250,13 @@ export class Game{
     if(e.player){sfx.hurt();e.shake=Math.min(1.6,e.shake+q*.03);this.ui.hurt(from,q);}else if(by&&(!e.target||Math.random()<.4)&&by.alive!==false&&by!==e){if(!Ta.oculto(this,e,by)){e.target=by;e.seenT=0;}e.last=by.pos.clone();e.lastT=this.t;e.alert=this.t;}
     if(e.z&&!e.aj&&!(e.frio>=1))Mu.corta(this,e,pierde(e,q,miem,head,s));
     if(e.hp<=0&&this.z&&Z.salva(this,e))return;if(e.hp<=0)this.kill(e,by,head,from,s);else if(!head&&!e.player&&!e.z&&!e.rem&&!e.aj&&!e.tiro&&by&&by!==e&&by.alive&&DIFF[S.set.diff].mueve)this.cubre(e,by);}
-  // le han dado al cuerpo y sigue vivo: ira a la cabeza, y si tiene donde taparse cerca, se tapa
-  cubre(e,by){if(e.target===by)e.aimH=true;if(e.cub||Ta.ciego(this,e)||this.t<(e.cuT||0))return;e.cuT=this.t+2.5;e.std=-(e.std||1);e.stT=this.t+.5;e.cr=false;if(Math.random()<.25)return;
+  // le han dado al cuerpo y sigue vivo: si tiene donde taparse cerca, se tapa
+  cubre(e,by){if(e.cub||Ta.ciego(this,e)||this.t<(e.cuT||0))return;e.cuT=this.t+2.5;e.std=-(e.std||1);e.stT=this.t+.5;e.cr=false;if(Math.random()<.25)return;
     const W=this.w,o=V(by.pos.x,by.pos.y+by.h-.18,by.pos.z),N=[];for(const n of W.nodes){if(!n.ok||Math.abs(n.y-e.pos.y)>.6)continue;const d=Math.hypot(n.x-e.pos.x,n.z-e.pos.z);if(d>.6&&d<5.5)N.push([d,n]);}N.sort((a,b)=>a[0]-b[0]);
-    for(const[d,n]of N){if(W.los(o,v0.set(n.x,n.y+1.6,n.z))||W.los(o,v0.setY(n.y+.9)))continue;const p=W.path(e.pos,n);if(!p||p.length>d*1.5+3)continue;e.target=by;e.aimH=true;e.cub={p,i:Math.min(1,p.length-1),t:this.t+2,de:by};return;}}
+    for(const[d,n]of N){if(W.los(o,v0.set(n.x,n.y+1.6,n.z))||W.los(o,v0.setY(n.y+.9)))continue;const p=W.path(e.pos,n);if(!p||p.length>d*1.5+3)continue;e.target=by;e.cub={p,i:Math.min(1,p.length-1),t:this.t+2,de:by};return;}}
   // ayudan: quienes asisten. Lo decide quien lleva la vida del que cae; al otro ordenador le llega ya hecho
   kill(e,by,head,from,s,ayudan=Ra.ayudan(this,e,by)){
+    if(Number.isInteger(e.bi)&&by&&by!==e&&by.pos)recuerda(e,by,this.t);
     if(by===this.p&&by!==e)acredita(this);
     // la baja que decide el duelo se repite al final, a cámara lenta
     const finalDuel=this.uno&&!this.uno.fin&&this.scores[e.player?1:0]+1<this.uno.meta;
@@ -457,7 +459,7 @@ export class Game{
       }else if(see){e.quieto=0;e.seenT+=dt;const dx=T.pos.x-e.pos.x,dz=T.pos.z-e.pos.z,d=Math.hypot(dx,dz);e.nz+=dt;const er=D.err*e.skill*(1+2.2*Math.exp(-e.seenT*(D.fija||1.6))+(T.vel?Math.hypot(T.vel.x,T.vel.z)*.09:0));const ty=T.pos.y+T.h*(e.aimH?.92:.66),nx=Math.sin(e.nz*2.3)+Math.sin(e.nz*5.1+2)*.6,ny=Math.sin(e.nz*2.9+1)+Math.sin(e.nz*4.3)*.5;
         const gu=(D.guia||0)/(D.turn*1.5),gv=T.vel;wantY=(gu&&gv?Math.atan2(-dx-gv.x*gu,-dz-gv.z*gu):Math.atan2(-dx,-dz))+nx*er*.75;wantP=Math.atan2(ty-eye.y,d)+ny*er*.55;
         if(this.t>e.stT){e.stT=this.t+rand(.45,1.3);e.std=pick([-1,-1,1,1,0]);e.cr=Math.random()<.18&&d>9;}
-        const ideal=e.st.pel?6:e.wid==='halcon'?24:13,fwd=d>ideal*1.35?1:d<ideal*.5?-.7:0;const nX=dx/d,nZ=dz/d;mx=nX*fwd-nZ*e.std;mz=nZ*fwd+nX*e.std;const l=Math.hypot(mx,mz);if(l>.1){mx/=l;mz/=l;spd=e.cr?0:D.mueve?5.2:3.5;const n=W.nodeAt(v0.set(e.pos.x+mx*1.1,e.pos.y,e.pos.z+mz*1.1));if(!n||Math.hypot(n.x-e.pos.x-mx*1.1,n.z-e.pos.z-mz*1.1)>.9||Math.abs(n.y-e.pos.y)>1.25){spd=0;e.stT=0;}}// frenan al disparar; los que tiran de uno en uno (escopeta, pistola, franco) solo el instante del tiro
+        const ideal=(e.st.pel?6:e.wid==='halcon'?24:13)*instinto(e).distancia,fwd=d>ideal*1.35?1:d<ideal*.5?-.7:0;const nX=dx/d,nZ=dz/d;mx=nX*fwd-nZ*e.std;mz=nZ*fwd+nX*e.std;const l=Math.hypot(mx,mz);if(l>.1){mx/=l;mz/=l;spd=e.cr?0:D.mueve?5.2:3.5;const n=W.nodeAt(v0.set(e.pos.x+mx*1.1,e.pos.y,e.pos.z+mz*1.1));if(!n||Math.hypot(n.x-e.pos.x-mx*1.1,n.z-e.pos.z-mz*1.1)>.9||Math.abs(n.y-e.pos.y)>1.25){spd=0;e.stT=0;}}// frenan al disparar; los que tiran de uno en uno (escopeta, pistola, franco) solo el instante del tiro
         if(this.val&&(e.burst>0&&e.seenT>D.react||!e.st.auto&&!e.reload&&e.seenT>D.react*.4&&(e.cool<.24||this.t-e.loud<.2)))spd*=!e.st.auto?.12:D.mueve?.1:.25;e.crouch=e.cr&&e.seenT>.3;
         // si iba de camino al metro o a una azotea, no se queda a pelear en la calle: dispara sin dejar de avanzar
         if(e.meta&&this.t<e.metaT&&d>5){if(!e.path||e.pi>=e.path.length)this.route(e);const n=e.path[e.pi];if(n){const x=n.x-e.pos.x,z=n.z-e.pos.z,q=Math.hypot(x,z);if(q<.55&&Math.abs(n.y-e.pos.y)<1.2)e.pi++;if(q>.01){mx=x/q;mz=z/q;spd=e.burst>0?3.2:5;}e.crouch=false;}}else e.path=null;
@@ -467,7 +469,7 @@ export class Game{
           e.skT=(e.skT||0)+dt;if(e.skT>.7){if(e.skP&&Math.hypot(e.pos.x-e.skP.x,e.pos.z-e.skP.z)<.35){e.sk=(e.sk||0)+1;if(e.ground){e.vel.y=6.4;e.ground=false;}if(e.sk>1){e.path=null;e.sk=0;e.stT=0;}}else e.sk=0;e.skP=e.pos.clone();e.skT=0;}}}
       // a cubierto: corre sin disparar hasta donde no le ves, recarga si le hace falta y espera a que asomes
       if(e.cub){const c=e.cub,n=c.p[c.i];if(n){const x=n.x-e.pos.x,z=n.z-e.pos.z,q=Math.hypot(x,z);if(q<.45)c.i++;if(q>.01){mx=x/q;mz=z/q;}spd=5.4;e.crouch=false;}
-        if(!n||this.t>c.t){e.cub=null;e.path=null;if(!Ta.oculto(this,e,c.de)){e.last=c.de.pos.clone();e.lastT=this.t;e.caza=c.de;e.cazaT=this.t+6;}e.espera=this.t+rand(.5,1.3);if(!e.reload&&e.ammo<e.st.mag*.6)e.reload=1;}}
+        if(!n||this.t>c.t){e.cub=null;e.path=null;if(!Ta.oculto(this,e,c.de)){e.last=c.de.pos.clone();e.lastT=this.t;e.caza=c.de;e.cazaT=this.t+6;}e.espera=this.t+instinto(e).pausa*rand(.8,1.2);if(!e.reload&&e.ammo<e.st.mag*.6)e.reload=1;}}
       if(e.reload>0){e.reload-=dt/(e.st.rel*1.15);if(e.reload<=0){e.reload=0;e.ammo=e.st.mag;}}else if(e.ammo<=0||(!see&&e.ammo<e.st.mag*.4&&this.t-(e.lastT||0)>2))e.reload=1;
     }
     if(e.usa){e.crouch=true;e.cub=null;mx=mz=spd=0;}e.h=e.crouch?1.35:1.8;for(const o of this.ents)if(o!==e&&o.alive){const dx=e.pos.x-o.pos.x,dz=e.pos.z-o.pos.z,d=dx*dx+dz*dz;if(d<.6&&d>1e-4&&Math.abs(e.pos.y-o.pos.y)<1.5){const q=Math.sqrt(d);mx+=dx/q*.9;mz+=dz/q*.9;spd=Math.max(spd,2);}}
@@ -483,12 +485,13 @@ export class Game{
       if(!this.w.los(eye,v0.set(o.pos.x,o.pos.y+o.h*.66,o.pos.z))&&!this.w.los(eye,v0.setY(o.pos.y+o.h-.12))||Ta.tapa(this,eye,v0.set(o.pos.x,o.pos.y+o.h*.66,o.pos.z)))continue;const s=d*(known?.65:1)+a*4;if(s<bs){bs=s;best=o;}}
     if(best){if(e.target!==best){e.seenT=0;e.aimH=Math.random()<[.05,.13,.26,.45][S.set.diff];}e.target=best;e.see=true;e.last=(e.last||V()).copy(best.pos);e.lastT=this.t;return;}
     // si te pierden de vista te siguen un rato, y bastante mas si has cambiado de altura (metro, escaleras, azoteas)
-    if(e.see){e.see=false;e.path=null;e.caza=e.target;e.cazaT=this.t+rand(2.5,5);if(D.espera&&!e.meta&&Math.random()<D.espera){e.espera=this.t+rand(1.2,3);e.cazaT+=3;}}
+    if(e.see){e.see=false;e.path=null;e.caza=e.target;e.cazaT=this.t+instinto(e).caza;if(D.espera&&!e.meta&&Math.random()<D.espera){e.espera=this.t+rand(1.2,3);e.cazaT+=3;}}
     if(!(e.meta&&this.t<e.metaT)&&!(e.caza&&this.t<e.cazaT)&&(!e.last||this.t-e.lastT>3))for(const o of this.ents)if(o.alive&&this.enemies(e,o)&&this.t-(o.loud??-9)<.4){const d=o.pos.distanceTo(e.pos);if(d<24&&Math.random()<.3){e.last=o.pos.clone();e.lastT=this.t;e.path=null;break;}}
     // oyen pasos: se giran hacia ellos y, a veces, esperan apuntando a que aparezcas
     if(D.oye&&!e.see&&!(e.meta&&this.t<e.metaT)&&this.t>(e.oT||0))for(const o of this.ents)if(o.alive&&!(o.prot>0)&&this.enemies(e,o)&&!o.silencio&&o.ground&&!o.crouch&&Math.hypot(o.vel.x,o.vel.z)>4&&Math.abs(o.pos.y-e.pos.y)<3&&o.pos.distanceTo(e.pos)<D.oye){e.oT=this.t+rand(1.5,3);if(Math.random()<.65){e.last=o.pos.clone();e.lastT=this.t;e.path=null;if(Math.random()<.45)e.espera=this.t+rand(.8,1.8);}break;}}
   // con humo por medio no saben por dónde sigues: van a donde te vieron por última vez
   route(e){if(this.o&&O.ruta(this,e))return;let g=null;const c=e.caza;if(c&&(!c.alive||Ta.oculto(this,e,c)||c.prot>0||this.t>e.cazaT+(Math.abs(c.pos.y-e.pos.y)>1.5?8:0)))e.caza=null;
+    if(e.caza&&!e.meta){const ruta=rodea(e,this.w,this.t);if(ruta){e.path=ruta;e.pi=1;e.run=true;return;}}
     // si iba hacia un sitio del metro o de arriba y una pelea le corto el camino, lo retoma
     if(e.meta&&(this.t>e.metaT||Math.hypot(e.meta.x-e.pos.x,e.meta.z-e.pos.z)<2.5&&Math.abs(e.meta.y-e.pos.y)<1))e.meta=null;
     if(e.caza&&!(e.meta&&Math.abs(e.caza.pos.y-e.pos.y)<1.5)){g=e.caza.pos;e.last=null;}else if(e.meta)g=e.meta;else if(e.last&&this.t-e.lastT<6){g=e.last;e.last=null;}else{const f=this.ents.filter(o=>o.alive&&this.enemies(e,o)&&!Ta.oculto(this,e,o));
