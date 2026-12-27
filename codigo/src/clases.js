@@ -157,3 +157,6 @@ clase('apoyo','Apoyo','#f2ca78','M4 10H28V26H4ZM4 15H28M10 10V6H22V10M10 20H22',
 clase('juggernaut','Juggernaut','#b5a4ff','M16 3 28 8V16Q27 24 16 29Q5 24 4 16V8ZM16 9V23M10 15H22','Blindaje','Absorbe hasta 75 de daño. Mientras quede blindaje, te mueves un 15 % más despacio. No se acumula.',45,(g,p)=>{
   p.coraza=75;return 'Blindaje · 75 puntos';
 });
+clase('infiltrado','Infiltrado','#8ad2a0','M4 20 10 7 16 4 22 7 28 20 23 27H9ZM9 16 14 18M23 16 18 18','Paso fantasma','Durante 12 s puedes correr sin que te oigan los bots ni los demás jugadores. Disparar sigue delatándote.',29,(g,p)=>{
+  p.poder=g.t+12;return 'Paso fantasma · 12 s';
+});

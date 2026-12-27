@@ -118,7 +118,8 @@ export class Game{
     const low=cr||p.slide>0;if(low)p.h=1.25;else if(p.h<1.8&&this.w.free(p.pos.x,p.pos.y+.1,p.pos.z,p.r,1.7))p.h=1.8;p.crouch=p.h<1.5;
     const shift=K.ShiftLeft||K.ShiftRight;
     p.sprint=!!(shift&&iz>0&&!p.crouch&&!K.M2&&p.ads<.2&&!(K.M1&&p.cool>0&&!p.reload));
-    const sig=this.val&&p.crouch;p.tag=Math.max(0,(p.tag||0)-dt/.6);
+    p.silencio=activo(this,'infiltrado');
+    const sig=p.silencio||this.val&&p.crouch;p.tag=Math.max(0,(p.tag||0)-dt/.6);
     const base=(this.val?this.vmax()*(p.crouch?.5:p.sprint?(p.slot===2?1.1:1.3):1)*(1-.6*p.tag):(p.crouch?2.7:p.sprint?7.3:5)*p.st.mv)*(this.gear('botas')?1.08:1)*(this.z&&this.z.per.pies?1.14:1)*(p.rol==='juggernaut'&&p.coraza>0?.85:1)*(activo(this,'asalto')?1.22:1)*(p.caido?.38:1)*lerp(1,p.slot===3?.52:this.val?.95:.62,p.ads);
     const sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),l=Math.hypot(ix,iz)||1;let tx=(ix*cy-iz*sy)/l*base,tz=(-ix*sy-iz*cy)/l*base;
     if(p.slide>0){const f=.35+p.slide*.9;tx=p.sv.x*Math.min(1,f);tz=p.sv.z*Math.min(1,f);}
@@ -480,7 +481,7 @@ export class Game{
     if(e.see){e.see=false;e.path=null;e.caza=e.target;e.cazaT=this.t+rand(2.5,5);if(D.espera&&!e.meta&&Math.random()<D.espera){e.espera=this.t+rand(1.2,3);e.cazaT+=3;}}
     if(!(e.meta&&this.t<e.metaT)&&!(e.caza&&this.t<e.cazaT)&&(!e.last||this.t-e.lastT>3))for(const o of this.ents)if(o.alive&&this.enemies(e,o)&&this.t-(o.loud??-9)<.4){const d=o.pos.distanceTo(e.pos);if(d<24&&Math.random()<.3){e.last=o.pos.clone();e.lastT=this.t;e.path=null;break;}}
     // oyen pasos: se giran hacia ellos y, a veces, esperan apuntando a que aparezcas
-    if(D.oye&&!e.see&&!(e.meta&&this.t<e.metaT)&&this.t>(e.oT||0))for(const o of this.ents)if(o.alive&&!(o.prot>0)&&this.enemies(e,o)&&o.ground&&!o.crouch&&Math.hypot(o.vel.x,o.vel.z)>4&&Math.abs(o.pos.y-e.pos.y)<3&&o.pos.distanceTo(e.pos)<D.oye){e.oT=this.t+rand(1.5,3);if(Math.random()<.65){e.last=o.pos.clone();e.lastT=this.t;e.path=null;if(Math.random()<.45)e.espera=this.t+rand(.8,1.8);}break;}}
+    if(D.oye&&!e.see&&!(e.meta&&this.t<e.metaT)&&this.t>(e.oT||0))for(const o of this.ents)if(o.alive&&!(o.prot>0)&&this.enemies(e,o)&&!o.silencio&&o.ground&&!o.crouch&&Math.hypot(o.vel.x,o.vel.z)>4&&Math.abs(o.pos.y-e.pos.y)<3&&o.pos.distanceTo(e.pos)<D.oye){e.oT=this.t+rand(1.5,3);if(Math.random()<.65){e.last=o.pos.clone();e.lastT=this.t;e.path=null;if(Math.random()<.45)e.espera=this.t+rand(.8,1.8);}break;}}
   // con humo por medio no saben por dónde sigues: van a donde te vieron por última vez
   route(e){if(this.o&&O.ruta(this,e))return;let g=null;const c=e.caza;if(c&&(!c.alive||Ta.oculto(this,e,c)||c.prot>0||this.t>e.cazaT+(Math.abs(c.pos.y-e.pos.y)>1.5?8:0)))e.caza=null;
     // si iba hacia un sitio del metro o de arriba y una pelea le corto el camino, lo retoma

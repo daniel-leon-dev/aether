@@ -43,3 +43,7 @@ test('Juggernaut · consume el blindaje antes de quitar vida',async()=>{
   activaClase(g);assert.equal(absorbeClase(g.p,60),0);assert.equal(absorbeClase(g.p,40),25);
   assert.equal(g.p.coraza,0);
 });
+test('Infiltrado · silencio de 12 segundos sin renovar antes de tiempo',()=>{
+  const g=partida('infiltrado');activaClase(g);g.t+=11;
+  assert.ok(activo(g,'infiltrado'));activaClase(g);g.t+=1;assert.ok(!activo(g,'infiltrado'));
+});
