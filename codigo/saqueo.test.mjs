@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {invNuevo,armaNueva,mete,CALIBRE,MUN,nombreObjeto} from './src/botin.js';
-import {mejora,saquear,comparar} from './src/saqueo.js';
+import {mejora,saquear,comparar,municionAutomatica} from './src/saqueo.js';
 
 test('La protección debe mejorar incluso con desgaste',()=>{
   const inv=invNuevo();inv.casco={lv:2,dur:100};
@@ -53,4 +53,14 @@ test('El nombre de cada arma de la isla muestra su munición',()=>{
     const etiqueta=nombreObjeto({k:'arma',a:armaNueva(id)});
     assert.ok(etiqueta.endsWith(' · '+(cal?MUN[cal].n:'Bengalas')),id);
   }
+});
+
+test('Recoge munición del arma activa incluso con tres cajas y poco espacio',()=>{
+  const inv=invNuevo();inv.armas[0]=armaNueva('m4a1',15);
+  mete(inv,'556',119);
+  const caja={m:'556',n:30};
+  assert.ok(municionAutomatica(inv,caja,'556'));
+  assert.ok(!municionAutomatica(inv,{m:'762',n:5},'556'));
+  mete(inv,'556',1);
+  assert.ok(!municionAutomatica(inv,caja,'556'));
 });

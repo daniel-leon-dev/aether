@@ -67,3 +67,8 @@ export function comparar(inv,o){
   if(!caben(inv,o.m||k,1))return 'Sin espacio';
   return reservas[k]||k==='mun'?'Suficiente':'Opcional';
 }
+
+export function municionAutomatica(inv,o,actual){
+  if(!armas(inv).some(a=>CALIBRE[a.id]===o.m))return false;
+  return (actual===o.m||hay(inv,o.m)<MUN[o.m].caja*3)&&caben(inv,o.m,o.n)>0;
+}

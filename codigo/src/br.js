@@ -1,4 +1,4 @@
-import {saquear} from './saqueo.js';
+import {saquear,municionAutomatica} from './saqueo.js';
 import {avionModelo} from './avion-br.js';
 // Batalla real: 100 jugadores en Isla Ceniza. Avion, caida, botin, zona, derribos y el ultimo equipo en pie.
 // La partida normal (game.js) llama aqui en los puntos clave; los bots de este modo van en brbots.js,
@@ -165,9 +165,10 @@ export const BR={
     if(p.fase||p.veh||p.cae||br.libre||p.cura||p.reload)return;
     const cerca=br.suelo.cerca(p.pos.x,p.pos.z,1.45,o=>
       o.k==='mun'&&!o.caja&&o.id<1e6&&Math.abs(o.y-p.pos.y)<1.1);
+    const actual=CALIBRE[p.id];
+    cerca.sort((a,b)=>Number(b.m===actual)-Number(a.m===actual));
     for(const o of cerca){
-      if(![...inv.armas,inv.pistola].some(a=>a&&CALIBRE[a.id]===o.m))continue;
-      if(hay(inv,o.m)>=MUN[o.m].caja*3||caben(inv,o.m,o.n)<o.n)continue;
+      if(!municionAutomatica(inv,o,actual))continue;
       const d=v0.set(o.x-p.pos.x,o.y+.15-p.pos.y-1,o.z-p.pos.z),l=d.length();
       d.normalize();
       if(g.w.ray(p.pos.x,p.pos.y+1,p.pos.z,d.x,d.y,d.z,l)<l)continue;
@@ -277,7 +278,7 @@ export const BR={
     else if(ACC[o.k]){// directo al arma si tiene el hueco libre
       const L=[...inv.armas,inv.pistola].filter(Boolean),a=L.find(x=>admite(x.id,o.k)&&!x.cfg[ACC[o.k]]);if(a){a.cfg[ACC[o.k]]=o.k;ok=true;}
       else if(caben(inv,o.k,1)){mete(inv,o.k,1);ok=true;}}
-    else{const k=o.k==='mun'?o.m:o.k,n=caben(inv,k,plan?.n??o.n);if(n>0){mete(inv,k,n);if(n<o.n){o.n-=n;if(e.player&&!plan)g.ui.toast('Mochila llena · coges '+n);if(g.net)Red.cuenta(g,o);this.objetos(g);return true;}ok=true;}else if(e.player)g.ui.toast('No cabe en la mochila');}
+    else{const k=o.k==='mun'?o.m:o.k,n=caben(inv,k,plan?.n??o.n);if(n>0){mete(inv,k,n);if(n<o.n){o.n-=n;if(e.player&&!plan)g.ui.toast('Mochila llena · coges '+n);if(g.net)Red.cuenta(g,o);if(e.player&&!plan)this.sincroniza(g);return true;}ok=true;}else if(e.player)g.ui.toast('No cabe en la mochila');}
     if(!ok)return false;
     br.suelo.quita(o.id);if(g.net)Red.quita(g,o.id);
     for(const s of suelta)this.suelta(g,e,s);
