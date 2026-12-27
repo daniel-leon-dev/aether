@@ -69,7 +69,12 @@ export const hay=(inv,k)=>inv.b[k]|0;
 // un arma del suelo o de la mochila: id, balas dentro y accesorios puestos
 export const armaNueva=(id,n)=>({id,n:n??0,cfg:{}});
 export const stArma=a=>stats(a.id,a.cfg,false);
-export function nombreObjeto(o){if(o.k==='arma')return WEAPONS[o.a.id].name;if(o.k==='mun')return MUN[o.m].n;if(o.k==='casco'||o.k==='chaleco'||o.k==='mochila')return OBJ[o.k].n+' · '+NIVEL[o.lv];if(ACC[o.k])return accNombre(o.k);return OBJ[o.k]?.n||o.k;}
+export const tipoMunicion=id=>id==='bengala'?'Bengalas':MUN[CALIBRE[id]]?.n;
+export function nombreArma(id){
+  const tipo=tipoMunicion(id);
+  return WEAPONS[id].name+(tipo?' · '+tipo:'');
+}
+export function nombreObjeto(o){if(o.k==='arma')return nombreArma(o.a.id);if(o.k==='mun')return MUN[o.m].n;if(o.k==='casco'||o.k==='chaleco'||o.k==='mochila')return OBJ[o.k].n+' · '+NIVEL[o.lv];if(ACC[o.k])return accNombre(o.k);return OBJ[o.k]?.n||o.k;}
 export const textoObjeto=o=>nombreObjeto(o)+(o.n>1&&o.k!=='arma'?' ×'+o.n:'')+(o.k==='casco'||o.k==='chaleco'?` (${Math.round(o.dur)})`:'');
 
 // ---------- botin del suelo al empezar: mismo resultado en los dos ordenadores ----------

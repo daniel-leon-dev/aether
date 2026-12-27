@@ -9,7 +9,7 @@ import {net} from './duelo.js';
 import {sfx} from './audio.js';
 import {plano} from './isla.js';
 import {BR,REANIMA} from './br.js';
-import {OBJ,MUN,CALIBRE,ACC,PROT,admite,hay,peso,capacidad,nombreObjeto,textoObjeto,accNombre} from './botin.js';
+import {OBJ,MUN,CALIBRE,ACC,PROT,admite,hay,peso,capacidad,nombreArma,tipoMunicion,nombreObjeto,textoObjeto,accNombre} from './botin.js';
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0');};
 const aBordo=g=>g.ents.reduce((n,e)=>e.alive&&!e.fuera&&e.fase==='avion'?n+1:n,0);
@@ -149,11 +149,15 @@ export const BRH={
     const firma=JSON.stringify([inv,caja?.ids,p.slot,cerca.map(o=>o.id+':'+o.n)]);if(firma===this.firma&&!ya)return;this.firma=firma;
     const label=n=>`title="${esc(n)}" aria-label="${esc(n)}"`;
     const boton=(q,v,n,contenido=icono(q))=>`<button data-q="${q}" data-v="${v}" ${label(n)}>${contenido}</button>`;
-    const ficha=(k,n,nombre=nombreObjeto({k}))=>icono(k)+`<strong>${esc(nombre)}</strong>`+(n>1?`<small>×${n}</small>`:'');
+    const ficha=(k,n,nombre=nombreObjeto({k}))=>{
+      const tipo=tipoMunicion(k);
+      const etiqueta=tipo?`<strong>${esc(WEAPONS[k].name)}</strong><span class="calibre" style="--tinte:${MUN[CALIBRE[k]]?.c||'#efbd76'}">${tipo}</span>`:`<strong>${esc(nombre)}</strong>`;
+      return icono(k)+etiqueta+(n>1?`<small>×${n}</small>`:'');
+    };
     const armas=[[0,inv.armas[0]],[1,inv.armas[1]],[6,inv.pistola]];
     const equipo=armas.map(([i,a],j)=>{
       if(!a)return `<div class="vacio">${icono(i===6?'pistola':'arma')}</div>`;
-      const cal=CALIBRE[a.id],n=WEAPONS[a.id].name;
+      const cal=CALIBRE[a.id],n=nombreArma(a.id);
       const acc=Object.entries(a.cfg).filter(([,k])=>ACC[k]).map(([h,k])=>boton('quita',i+':'+h,'Quitar '+accNombre(k),ficha(k))).join('');
       return `<div class="equipada ${p.slot===i?'activa':''}" ${label(n)}><small>${j+1}</small>${ficha(a.id,1,n)}<b>${a.n}${cal?' / '+hay(inv,cal):''}</b>${boton('arma',i,'Soltar '+n,icono('tira'))}<div>${acc}</div></div>`;
     }).join('');
@@ -183,9 +187,10 @@ export const BRH={
       <div class="rejilla">${objetos||'<div class="vacio">'+icono('mochila')+'</div>'}</div></section>`;},
   // ---------- municion (sustituye a ui.ammo) ----------
   ammo(ui,p){const g=ui.app.game,a=p.am[p.slot];if(!a||!p.st)return;const id=p.id,cal=CALIBRE[id],inv=p.inv;
+    $('#wn').textContent=tipoMunicion(id)?nombreArma(id):p.st.name;
     $('#an b').textContent=p.slot===2?'':a.n;$('#an span').textContent=p.slot===2||!cal?'':'/ '+hay(inv,cal);$('#an').className=p.slot!==2&&a.n<=p.st.mag*.25?'lo':'';
     const tk=(k,n)=>`<span><kbd>${k}</kbd>${n}</span>`,b=inv.b;
-    $('#eq').innerHTML=[[0,'1'],[1,'2'],[6,'3']].filter(([i])=>i!==p.slot&&BR.armaEn(g,i)).map(([i,k])=>tk(k,WEAPONS[BR.armaEn(g,i).id].name)).join('')+(p.slot===2?'':tk('4','Cuchillo'))+(b.granada?tk('E',b.granada+' granada'+(b.granada>1?'s':'')):'')+(b.humo?tk('G',b.humo+' humo'):'')+(b.cegadora?tk('X',b.cegadora+' cegadora'+(b.cegadora>1?'s':'')):'')+(b.molotov?tk('5',b.molotov+' cóctel'+(b.molotov>1?'es':'')):'')
+    $('#eq').innerHTML=[[0,'1'],[1,'2'],[6,'3']].filter(([i])=>i!==p.slot&&BR.armaEn(g,i)).map(([i,k])=>tk(k,nombreArma(BR.armaEn(g,i).id))).join('')+(p.slot===2?'':tk('4','Cuchillo'))+(b.granada?tk('E',b.granada+' granada'+(b.granada>1?'s':'')):'')+(b.humo?tk('G',b.humo+' humo'):'')+(b.cegadora?tk('X',b.cegadora+' cegadora'+(b.cegadora>1?'s':'')):'')+(b.molotov?tk('5',b.molotov+' cóctel'+(b.molotov>1?'es':'')):'')
       +(b.venda||b.botiquin||b.kit?tk('6','Curar'):'');},
   // ---------- eliminado ----------
   muerto(g,by){const br=g.br,q=br.equipos[g.p.team],siguen=q?.m.some(e=>e.alive)||g.riv?.alive;$('#dead').style.display='none';this.cierra(g);
