@@ -11,6 +11,7 @@ import {Co} from './coop.js';
 import {DIFF} from './game.js';
 import {AGUA} from './isla.js';
 import {conduce} from './vehiculos.js';
+import {maniobra,flanco,rescate} from './brtacticas.js';
 import {FASES} from './zona.js';
 import {BR,REANIMA} from './br.js';
 import {invNuevo,OBJ,MUN,CALIBRE,ACC,admite,caben,saca,hay,esPistola} from './botin.js';
@@ -135,17 +136,29 @@ export const Bots={
     const T=e.target;let see=T&&T.alive&&e.see,mx=0,mz=0,spd=0,wantY=e.yaw,wantP=0;e.crouch=false;
     const a=this.mano(e);
     // sin arma solo pelea cuerpo a cuerpo: lo primero es encontrar una
-    if(see&&!a&&D2(T.pos,e.pos)>9)see=false;
+    if(see&&(!a||(!a.n&&!hay(e.inv,CALIBRE[a.id])))&&D2(T.pos,e.pos)>9)see=false;
     // derribado: se arrastra hacia los suyos
-    if(e.cae){const q=br.equipos[e.team],s=q?.m.filter(x=>x!==e&&x.alive&&!x.cae).sort((a,b)=>D2(a.pos,e.pos)-D2(b.pos,e.pos))[0];if(s&&D2(s.pos,e.pos)>2){const dx=s.pos.x-e.pos.x,dz=s.pos.z-e.pos.z,d=Math.hypot(dx,dz);mx=dx/d;mz=dz/d;spd=1.1;wantY=Math.atan2(-dx,-dz);}else if(see){const dx=e.pos.x-T.pos.x,dz=e.pos.z-T.pos.z,d=Math.hypot(dx,dz);mx=dx/d;mz=dz/d;spd=1.1;wantY=Math.atan2(dx,dz);}
+    if(e.cae){e.refugio=null;e.rescateId=null;const q=br.equipos[e.team],s=q?.m.filter(x=>x!==e&&x.alive&&!x.cae).sort((a,b)=>D2(a.pos,e.pos)-D2(b.pos,e.pos))[0];if(s&&D2(s.pos,e.pos)>2){const dx=s.pos.x-e.pos.x,dz=s.pos.z-e.pos.z,d=Math.hypot(dx,dz);mx=dx/d;mz=dz/d;spd=1.1;wantY=Math.atan2(-dx,-dz);}else if(see){const dx=e.pos.x-T.pos.x,dz=e.pos.z-T.pos.z,d=Math.hypot(dx,dz);mx=dx/d;mz=dz/d;spd=1.1;wantY=Math.atan2(dx,dz);}
       e.cura=null;this.mueve(g,e,dt,mx,mz,spd,wantY,0);return;}
     // curandose
     if(e.cura){e.cura.t+=dt;if(see&&e.cura.t<e.cura.dur*.7&&e.hp>25)e.cura=null;else{if(e.cura&&e.cura.t>=e.cura.dur){const k=e.cura.k;e.cura=null;BR.aplica(g,e,k);}e.crouch=true;this.mueve(g,e,dt,0,0,0,wantY,0);return;}}
-    if(see){e.seenT+=dt;e.ultimaVez=g.t;const dx=T.pos.x-e.pos.x,dz=T.pos.z-e.pos.z,d=Math.hypot(dx,dz);e.nz+=dt;
+    const fuera=br.zona.modo!=='antes'&&!br.zona.dentro(e.pos.x,e.pos.z);
+    const salida=fuera&&this.zonaDe(g,e);
+    let plan;
+    if(salida){
+      if(!e.escapando){e.ruta=null;e.refugio=null;}
+      if(!see)this.cogeCoche(g,e,salida);
+      plan=this.ve(g,e,salida,5.6);
+    }else plan=maniobra(g,e,see,a);
+    e.escapando=!!salida;
+    if(plan||see){e.reviveT=0;e.rescateId=null;}
+    if(see){e.seenT+=dt;e.ultimaVez=g.t;const dx=T.pos.x-e.pos.x,dz=T.pos.z-e.pos.z,d=Math.max(.01,Math.hypot(dx,dz));e.nz+=dt;
       const er=D.err*e.skill*(1+2.2*Math.exp(-e.seenT*(D.fija||1.6))+(T.vel?Math.hypot(T.vel.x,T.vel.z)*.07:0))*(d>60?1.3:1);const ty=T.pos.y+(T.cae?.35:T.h*(e.aimH?.9:.62));const nx=Math.sin(e.nz*2.3)+Math.sin(e.nz*5.1+2)*.6,ny=Math.sin(e.nz*2.9+1)+Math.sin(e.nz*4.3)*.5;
       wantY=Math.atan2(-dx,-dz)+nx*er*.75;wantP=Math.atan2(ty-eye.y,d)+ny*er*.55;
-      if(g.t>e.stT){e.stT=g.t+rand(.45,1.3);e.std=pick([-1,-1,1,1,0]);e.cr=Math.random()<.22&&d>14;}
-      const id=a?Math.min(alcance(a)*.45,WEAPONS[a.id].cls==='precisión'?120:WEAPONS[a.id].cls==='escopetas'?6:22):1.2,fwd=d>id*1.4?1:d<id*.5?-.6:0;const nX=dx/d,nZ=dz/d;mx=nX*fwd-nZ*e.std;mz=nZ*fwd+nX*e.std;const l=Math.hypot(mx,mz);if(l>.1){mx/=l;mz/=l;spd=e.cr?0:a?4.2:5.6;}
+      if(g.t>e.stT){e.stT=g.t+rand(.45,1.3);const lado=d>12&&d<95&&e.hp>55&&!e.reload?flanco(e,br.equipos[e.team].m):0;
+        e.std=lado||pick([-1,-1,1,1,0]);e.cr=!lado&&Math.random()<.22&&d>14;
+        if(lado)e.stT=g.t+rand(1.6,2.4);}
+      const id=a?Math.min(alcance(a)*.45,WEAPONS[a.id].cls==='precisión'?120:WEAPONS[a.id].cls==='escopetas'?6:48-30*e.agr):1.2,fwd=a&&(e.reload||!a.n||e.hp<35)?-.7:d>id*1.4?1:d<id*.5?-.6:0;const nX=dx/d,nZ=dz/d;mx=nX*fwd-nZ*e.std;mz=nZ*fwd+nX*e.std;const l=Math.hypot(mx,mz);if(l>.1){mx/=l;mz/=l;spd=e.cr?0:a?4.2:5.6;}
       e.crouch=e.cr&&e.seenT>.3&&!!a;
       // dispara
       e.cool-=dt;const dy=angDiff(wantY,e.yaw);
@@ -156,17 +169,24 @@ export const Bots={
         if(g.net)Co.tiro(g,eye,ds,e);sfx.shot(st.snd,m,st.sup);if(!st.sup)g.fx.flash(m,false,1);e.ch.kick=1;e.loud=g.t;}
       if(a&&a.n<=0&&!e.reload)this.recarga(e,a);
       // granada
-      if(e.seenT>2&&d>10&&d<32&&(e.ng||0)<g.t&&hay(e.inv,'granada')){e.ng=g.t+rand(12,30);if(Math.random()<.4){saca(e.inv,'granada',1);g.throwNade(e,v0.set(T.pos.x-e.pos.x,d*.38,T.pos.z-e.pos.z).normalize().clone());}}
+      if(!plan&&!e.reload&&e.seenT>2&&d>10&&d<32&&(e.ng||0)<g.t&&hay(e.inv,'granada')){e.ng=g.t+rand(12,30);if(Math.random()<.4&&!br.equipos[e.team].m.some(x=>x.alive&&D2(x.pos,T.pos)<9)){saca(e.inv,'granada',1);g.throwNade(e,v0.set(T.pos.x-e.pos.x,d*.38,T.pos.z-e.pos.z).normalize().clone());}}
     }else{e.seenT=0;e.cool-=dt;
       if(a&&!e.reload&&a.n<e.st.mag*.5&&g.t-(e.lastT||0)>2)this.recarga(e,a);
-      const obj=this.objetivoCerca(g,e,dt);if(obj){const dx=obj.x-e.pos.x,dz=obj.z-e.pos.z,d=Math.hypot(dx,dz);if(d>.3){mx=dx/d;mz=dz/d;spd=obj.sp||4.8;}wantY=e.last&&g.t-e.lastT<3?Math.atan2(-(e.last.x-e.pos.x),-(e.last.z-e.pos.z)):Math.atan2(-dx,-dz)+Math.sin(g.t*1.3+e.nz)*.3;}
+      if(plan?.sp===0&&!e.reload&&e.hp<75)this.curaLejos(g,e,0);
+      const obj=plan||this.objetivoCerca(g,e,dt);if(obj){const dx=obj.x-e.pos.x,dz=obj.z-e.pos.z,d=Math.hypot(dx,dz);if(d>.3){mx=dx/d;mz=dz/d;spd=obj.sp||4.8;}wantY=e.last&&g.t-e.lastT<3?Math.atan2(-(e.last.x-e.pos.x),-(e.last.z-e.pos.z)):Math.atan2(-dx,-dz)+Math.sin(g.t*1.3+e.nz)*.3;}
       else wantY=e.yaw+Math.sin(g.t*.7+e.nz)*.01;}
+    if(plan){
+      const dx=plan.x-e.pos.x,dz=plan.z-e.pos.z,d=Math.hypot(dx,dz)||1;
+      mx=dx/d;mz=dz/d;spd=plan.sp;e.crouch=!spd;
+    }
     if(e.reload>0){e.reload-=dt/((e.st.rel||2)*1.15);if(e.reload<=0){e.reload=0;this.recarga(e,a,true);}}
     this.mueve(g,e,dt,mx,mz,spd,wantY,wantP,see);},
   // a donde va cuando no pelea: levantar, curarse, zona, lider, botin
   objetivoCerca(g,e,dt){const br=g.br,q=br.equipos[e.team],tranquilo=g.t-(e.ultimaVez||-99)>4&&g.t-e.lastHit>3;
     // levantar a un compañero
-    const c=q?.m.find(x=>x!==e&&x.alive&&x.cae&&D2(x.pos,e.pos)<260);if(c&&(tranquilo||D2(c.pos,e.pos)<4&&g.t-e.lastHit>1.5)){const d=D2(c.pos,e.pos);if(d<1.6&&Math.abs(c.pos.y-e.pos.y)<1.6){e.ayudando=c.ni;e.reviveT=(e.reviveT||0)+dt;e.crouch=true;if(e.reviveT>=REANIMA){e.reviveT=0;BR.levanta(g,c,e);}return null;}e.reviveT=0;return this.ve(g,e,c.pos,5.8);}
+    const c=rescate(g,e,q.m);
+    if(e.rescateId!==c?.ni){e.reviveT=0;e.rescateId=c?.ni;if(c)e.ruta=null;}
+    if(c){const d=D2(c.pos,e.pos);if(d<1.6&&Math.abs(c.pos.y-e.pos.y)<1.6){e.ayudando=c.ni;e.reviveT=(e.reviveT||0)+dt;e.crouch=true;if(e.reviveT>=REANIMA){e.reviveT=0;BR.levanta(g,c,e);}return null;}e.reviveT=0;return this.ve(g,e,c.pos,5.8);}
     e.reviveT=0;
     // curarse
     if(tranquilo&&this.curaLejos(g,e,0))return null;
@@ -175,7 +195,7 @@ export const Bots={
     // seguir al lider
     const L=this.lider(g,e);if(L&&L!==e&&D2(L.pos,e.pos)>30)return this.ve(g,e,L.pos,5.6);
     // si oyo algo, mira por ahi
-    if(e.last&&g.t-e.lastT<6&&e.agr>.4)return this.ve(g,e,e.last,4.6);
+    if(e.last&&g.t-e.lastT<6&&e.agr>.4&&this.mejor(e,30)&&e.hp>=48&&D2(e.pos,e.last)>5)return this.ve(g,e,e.last,4.6);
     // botin
     return this.botin(g,e,dt);},
   // camino hacia un punto: directo, con rodeo si se atasca
@@ -211,18 +231,19 @@ export const Bots={
       if(!known&&d>80&&(o.crouch||o.cae)&&Math.random()<.6)continue;
       const ty=o.pos.y+(o.cae?.35:o.h*.66);if(!g.w.los(eye,v0.set(o.pos.x,ty,o.pos.z))&&!g.w.los(eye,v0.setY(o.pos.y+(o.cae?.4:o.h-.12))))continue;
       const s=d*(known?.6:1)*(o.cae?2.2:1)+ang*6;if(s<bs){bs=s;best=o;}}
-    if(best){if(e.target!==best){e.seenT=0;e.aimH=Math.random()<[.05,.12,.22,.36][DIF];}e.target=best;e.see=true;e.last=(e.last||V()).copy(best.pos);e.lastT=g.t;this.elige(g,e,D2(best.pos,e.pos));
+    if(best){if(e.target!==best){e.refugio=null;e.ruta=null;e.seenT=0;e.aimH=Math.random()<[.05,.12,.22,.36][DIF];}e.target=best;e.see=true;e.last=(e.last||V()).copy(best.pos);e.lastT=g.t;this.elige(g,e,D2(best.pos,e.pos));
       // avisa a su escuadra
       const q=g.br.equipos[e.team];if(q)for(const x of q.m)if(x!==e&&x.brb&&x.alive&&!x.see&&D2(x.pos,e.pos)<60){x.last=(x.last||V()).copy(best.pos);x.lastT=g.t;}return;}
     e.see=false;
     // oye disparos
-    if(!e.last||g.t-e.lastT>3)for(const o of g.ents)if(o.alive&&g.enemies(e,o)&&g.t-(o.loud??-9)<.5){const d=D2(o.pos,e.pos);if(d<(o.st?.sup?25:110)&&Math.random()<.5){e.last=o.pos.clone();e.lastT=g.t;e.ruta=null;break;}}},
+    if(!e.last||g.t-e.lastT>3)for(const o of g.ents)if(o.alive&&g.enemies(e,o)&&g.t-(o.loud??-9)<.5){const d=D2(o.pos,e.pos);if(d<(o.st?.sup?25:110)&&Math.random()<.5){e.last=o.pos.clone();
+      const error=d*.12;e.last.x+=rand(-error,error);e.last.z+=rand(-error,error);e.lastT=g.t;e.ruta=null;break;}}},
   // el arma en la mano
   mano(e){const inv=e.inv,i=e.manoI;const a=i===6?inv.pistola:i!=null?inv.armas[i]:null;return a||null;},
   // cambia al arma que mejor va a esa distancia
   elige(g,e,d){const inv=e.inv,L=[[0,inv.armas[0]],[1,inv.armas[1]],[6,inv.pistola]].filter(q=>q[1]&&(q[1].n>0||hay(inv,CALIBRE[q[1].id])));if(!L.length)return;
-    const s=a=>{const c=WEAPONS[a.id].cls;return(d>90?(c==='precisión'?5:c==='asalto'||c==='ligeras'?4:1):d<15?(c==='escopetas'?5:c==='subfusiles'?4.5:c==='precisión'?1:3):(c==='asalto'||c==='ligeras'?5:c==='subfusiles'?4:c==='precisión'?3:2))+(a.n>0?1:0);};
-    L.sort((a,b)=>s(b[1])-s(a[1]));if(L[0][0]!==e.manoI){e.manoI=L[0][0];this.viste(e);e.cool=Math.max(e.cool,.55);}},
+    const s=a=>{const c=WEAPONS[a.id].cls;return(d>90?(c==='precisión'?5:c==='asalto'||c==='ligeras'?4:1):d<15?(c==='escopetas'?5:c==='subfusiles'?4.5:c==='precisión'?1:3):(c==='asalto'||c==='ligeras'?5:c==='subfusiles'?4:c==='precisión'?3:2))+(a.n>0?6:0);};
+    L.sort((a,b)=>s(b[1])-s(a[1]));if(L[0][0]!==e.manoI){e.reload=0;e.burst=0;e.manoI=L[0][0];this.viste(e);e.cool=Math.max(e.cool,.55);}},
   // el mejor arma que tiene (despues de coger algo)
   arma(g,e){const inv=e.inv;if(e.manoI==null||!this.mano(e)){const i=inv.armas[0]?0:inv.armas[1]?1:inv.pistola?6:null;e.manoI=i;}this.viste(e);
     for(const a of[...inv.armas,inv.pistola])if(a&&a.n<=0)this.recarga(e,a,true);},
