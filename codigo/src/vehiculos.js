@@ -93,7 +93,7 @@ export class Vehiculo{
     let enAgua=false,haySuelo=true,objetivo;
     if(agua){const t=W.h(this.pos.x,this.pos.z);enAgua=t<AGUA-.5;objetivo=enAgua?AGUA+Math.sin(g.t*1.7+this.id)*.05:Math.max(t,AGUA);this.pitch=damp(this.pitch,-clamp(this.v/T.vmax,0,1)*.12,3,dt);this.roll=damp(this.roll,-this.giro*.08,4,dt);}
     else{const h=this.ruedas(g);objetivo=(h[0]+h[1]+h[2]+h[3])/4;haySuelo=this.pos.y<=objetivo+.35;if(haySuelo){this.pitch=damp(this.pitch,-Math.atan2((h[0]+h[1])/2-(h[2]+h[3])/2,T.largo*.8),10,dt);this.roll=damp(this.roll,Math.atan2((h[1]+h[3])/2-(h[0]+h[2])/2,T.ancho*.84)*-1,10,dt);}
-      enAgua=W.h(this.pos.x,this.pos.z)<AGUA-1.1;}
+      enAgua=objetivo<AGUA-1.1;}
     // motor
     const puede=!sinGas&&!(agua&&!enAgua)&&!(!agua&&enAgua)&&haySuelo,vmax=T.vmax*(I.turbo?1.12:1)*(agua?1:this.carretera(g)?1:T.todo);
     if(puede&&I.th){const sent=Math.sign(I.th);if(this.v*sent<0)this.v+=sent*16*dt;else this.v+=I.th*T.acel*(I.turbo?1.35:1)*dt*(sent<0?.6:1);}
@@ -112,7 +112,7 @@ export class Vehiculo{
     else if(this.pos.y>objetivo+.35||this.vy>0){this.vy-=20*dt;this.pos.y+=this.vy*dt;if(this.pos.y<=objetivo){const f=-this.vy;this.pos.y=objetivo;this.vy=0;if(f>11){this.dano(g,(f-11)*28,null);sfx.impact?.(this.pos,'metal');}}}
     else{const sube=objetivo-this.pos.y;this.pos.y=objetivo;this.vy=Math.max(0,sube/dt*.5*clamp(Math.abs(this.v)/15,0,1));if(this.vy<3)this.vy=0;}
     // hundirse en agua profunda
-    if(!agua&&enAgua){this.v*=.95;if(W.h(this.pos.x,this.pos.z)<AGUA-2.4){this.hundido=(this.hundido||0)+dt;if(this.hundido>1.5)this.dano(g,dt*400,null);}}
+    if(!agua&&enAgua){this.v*=.95;if(objetivo<AGUA-2.4){this.hundido=(this.hundido||0)+dt;if(this.hundido>1.5)this.dano(g,dt*400,null);}}
     // atropellos
     if(Math.abs(this.v)>4)this.atropella(g);
     this.coloca();this.lento+=dt;if(this.lento>.06||Math.abs(this.v)>.1){this.lento=0;this.cajasPon(g);}
@@ -151,5 +151,5 @@ export function conduce(g,v,meta,dt){const I=v.in,dx=meta.x-v.pos.x,dz=meta.z-v.
   // atascado: marcha atras un momento
   v.atasco=(v.atasco||0)+(Math.abs(v.v)<1.2&&I.th>0?dt:-dt*2);v.atasco=clamp(v.atasco,0,4);if(v.atasco>1.6){I.th=-1;I.st=-I.st;if(v.atasco>3)v.atasco=0;}
   // no meterse en el agua con un coche
-  if(!v.T.agua){const s=Math.sin(v.yaw),c=Math.cos(v.yaw),x=v.pos.x+s*14,z=v.pos.z+c*14;if(g.w.h(x,z)<AGUA-.6){I.th=-.6;I.st=da>0?-1:1;}}
+  if(!v.T.agua){const s=Math.sin(v.yaw),c=Math.cos(v.yaw),x=v.pos.x+s*14,z=v.pos.z+c*14;if(g.w.suelo(x,v.pos.y+3,z)<AGUA-.6){I.th=-.6;I.st=da>0?-1:1;}}
   return d;}
