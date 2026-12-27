@@ -162,10 +162,10 @@ const BOX=new THREE.BoxGeometry(1,1,1);
 function casa(W,w,d,pisos,o){
   const w2=w/2,d2=d/2,m=o.mat,fr={tint:o.tint},sp=[],wp=[],px=-w2+w*.32;
   for(let f=0;f<pisos;f++){const y=f*PISO;
-    W.wall('x',-w2,d2-T/2,w,PISO,T,f?[[w*.32,1.4,1,1.2],[w*.72,1.4,1,1.2]]:[[w*.32,1.3,0,2.3],[w*.74,1.4,1,1.2]],m,y,fr);
-    W.wall('x',-w2,-d2+T/2,w,PISO,T,f?[[w*.5,1.4,1,1.2]]:[[w*.7,1.2,0,2.3],[w*.28,1.4,1,1.2]],m,y,fr);
-    W.wall('z',-w2+T/2,-d2+T,d-2*T,PISO,T,[[(d-2*T)*.42,1.3,1,1.2]],m,y,fr);
-    W.wall('z',w2-T/2,-d2+T,d-2*T,PISO,T,f?[[(d-2*T)*.5,1.3,1,1.2]]:[[(d-2*T)*.55,1.3,1,1.2]],m,y,fr);
+    W.wall('x',-w2,d2-T/2,w,PISO,T,f?[[w*.32,1.4,.8,1.72],[w*.72,1.4,.8,1.72]]:[[w*.32,1.3,0,2.3],[w*.74,1.4,.8,1.72]],m,y,fr);
+    W.wall('x',-w2,-d2+T/2,w,PISO,T,f?[[w*.5,1.4,.8,1.72]]:[[w*.7,1.2,0,2.3],[w*.28,1.4,.8,1.72]],m,y,fr);
+    W.wall('z',-w2+T/2,-d2+T,d-2*T,PISO,T,[[(d-2*T)*.42,1.3,.8,1.72]],m,y,fr);
+    W.wall('z',w2-T/2,-d2+T,d-2*T,PISO,T,f?[[(d-2*T)*.5,1.3,.8,1.72]]:[[(d-2*T)*.55,1.3,.8,1.72]],m,y,fr);
     if(f){// forjado con hueco de escalera
       const hx0=-w2+T,hx1=hx0+1.35,hz1=d2-T,hz0=hz1-4.55;
       W.B((hx1+w2-T)/2,y-.22,0,w2-T-hx1,.22,d-2*T,o.suelo||'madera');W.B((hx0+hx1)/2,y-.22,(-d2+T+hz0)/2,hx1-hx0,.22,hz0+d2-T,o.suelo||'madera');
@@ -184,7 +184,7 @@ function casa(W,w,d,pisos,o){
   return{sp,wp:[[px,0,d2+1.6],[px,0,d2-1.3],...wp],puerta:[px,0,d2+1.6]};
 }
 function cabana(W,o){const w=6,d=5,w2=3,d2=2.5,m='madera',fr={tint:o.tint};
-  W.wall('x',-w2,d2-T/2,w,2.8,T,[[2,1.2,0,2.1],[4.5,1,1,.9]],m,0,fr);W.wall('x',-w2,-d2+T/2,w,2.8,T,[[3,1,1,.9]],m,0,fr);W.wall('z',-w2+T/2,-d2+T,d-2*T,2.8,T,[],m,0,fr);W.wall('z',w2-T/2,-d2+T,d-2*T,2.8,T,[[2.2,1,1,.9]],m,0,fr);
+  W.wall('x',-w2,d2-T/2,w,2.8,T,[[2,1.2,0,2.1],[4.5,1.35,.8,1.72]],m,0,fr);W.wall('x',-w2,-d2+T/2,w,2.8,T,[[3,1.35,.8,1.72]],m,0,fr);W.wall('z',-w2+T/2,-d2+T,d-2*T,2.8,T,[],m,0,fr);W.wall('z',w2-T/2,-d2+T,d-2*T,2.8,T,[[2.2,1.35,.8,1.72]],m,0,fr);
   W.B(0,2.6,0,w,.2,d,m,{tint:o.tint});tejado(W,w,d,2.8,'tejas',[.55,.5,.48]);W.B(1.6,0,-1.4,1.2,.75,.7,'madera',{tint:[.6,.5,.4]});
   return{sp:[aMundo(W,-1.6,0,-1.4),aMundo(W,1.6,.75,-1.4),aMundo(W,1.8,0,1.2)],wp:[[-1,0,d2+1.5],[-1,0,d2-1.1],[0,0,0]],puerta:[-1,0,d2+1.5]};}
 function nave(W,w,d,h,o){const w2=w/2,d2=d/2,m=o.mat||'chapa',fr={tint:o.tint};
@@ -288,11 +288,15 @@ export class Isla extends World{
       // muy por encima del terreno se puede dar un salto mas largo
       if(y>40&&dy>=-.2)t+=Math.min(60,y*.5);}}
   // mueve un cuerpo: cajas como en los mapas pequeños y, ademas, el terreno y el agua
-  move(e,dt){const p=e.pos,v=e.vel,r=e.r,h=e.h;let left=dt;
+  move(e,dt){const p=e.pos,v=e.vel,r=e.r;let h=e.h,left=dt;
     while(left>1e-5){const d=Math.min(left,.02);left-=d;
       for(const ax of['x','z']){const dl=v[ax]*d;if(!dl)continue;const antes=p[ax];p[ax]+=dl;let up=0,block=false,lim=0;
         for(const b of this.near(p.x,p.z,r,TMP)){if(!(b.x1>p.x-r&&b.x0<p.x+r&&b.z1>p.z-r&&b.z0<p.z+r&&b.y1>p.y+.001&&b.y0<p.y+h))continue;if(b.veh&&b.veh===e.veh)continue;
           if(b.y1-p.y<=STEP&&(e.ground||v.y<=0))up=Math.max(up,b.y1-p.y);else{const e0=dl>0?b[ax+'0']-r-.001:b[ax+'1']+r+.001;lim=block?(dl>0?Math.min(lim,e0):Math.max(lim,e0)):e0;block=true;}}
+        // Recoger las piernas solo si cabe el cuerpo entero agachado.
+        if(block&&e.player&&!e.ground&&h>1.25&&this.free(p.x,p.y,p.z,r,1.25)){
+          h=e.h=1.25;e.crouch=true;block=false;
+        }
         if(!block&&up>0){if(this.free(p.x,p.y+up+.002,p.z,r,h)){p.y+=up+.001;e.stepUp=(e.stepUp||0)+up;if(v.y<0)v.y=0;}else{p[ax]-=dl;v[ax]=0;}}
         else if(block){const back=p[ax]-dl;p[ax]=dl>0?Math.max(back-.2,Math.min(lim,back+.0001)):Math.min(back+.2,Math.max(lim,back-.0001));v[ax]=0;}
         // cuestas demasiado empinadas: no se suben andando
