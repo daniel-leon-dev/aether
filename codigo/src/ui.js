@@ -1,3 +1,4 @@
+import {marca} from './impacto.js';
 const iconosEquipo={
   granadas:'M11 10V6H21L27 15M15 6V3H20V6M10 10H20L24 16V23L20 28H10L6 23V16ZM7 17H23M7 22H23M13 11V27M17 11V27',
   granadas4:'M4 13L23 3L28 12L9 23ZM9 11L14 20M15 8L20 17M6 19L4 25L10 28L27 19L26 14',
@@ -341,7 +342,15 @@ export class UI{
   weapon(p){$('#wn').textContent=p.st.name;const s=$('#scope');s.className=p.st.op.scope===2?'n':'';if(p.st.op.scope)s.innerHTML=visor(p.st.op);this.ammo(p);}
   ammo(p){const a=p.am[p.slot];if(!a||!p.st)return;$('#an b').textContent=p.id==='duales'?(a.manos||[12,12]).join(' · '):p.slot===2||p.slot===3?'':p.over>0?'∞':a.n;$('#an span').textContent=p.slot>=2?'':'/ '+(p.st.rocket?Math.max(0,p.cohetes-a.n):this.app.game.z?a.r:p.st.mag);$('#an').className=p.slot<2&&a.n<=p.st.mag*.25&&!(p.over>0)?'lo':'';const G=this.app.game,q=G.z?G.eq():G.fi?.eq?[G.fi.eq[0]].filter(x=>x!=='cuchillo'):equipadas(G.eq());const tk=(k,n)=>`<span><kbd>${k}</kbd>${n}</span>`;$('#eq').innerHTML=[0,1].filter(i=>i!==(p.slot>=3?0:p.slot)&&q[i]).map(i=>tk(i+1,WEAPONS[q[i]].name)).join('')+(p.slot===2||this.app.game.z?'':tk(3,'Cuchillo'))+(p.slot===3?tk('M2','Cubrir')+tk('M1','Golpear'):tk('V','Cuchillada'))+(G.fi?'':tk('E',p.nades===1?'1 granada':p.nades+' granadas'))+(G.z||!p.tac||G.fi?'':Object.entries(TACTICAS).map(([k,q])=>tk(q.tecla,p.tac[k]+' '+q.n.toLowerCase())).join(''))+(this.app.game.z&&p.sen?tk('Z',p.sen===1?'1 radio':p.sen+' radios'):'');}
   shot(){this.sp=Math.min(26,this.sp+5);}
-  hit(h,k){const e=$('#hm');e.className=k?'k':h?'h':'';this.hmT=k?.34:.18;}
+  hit(h,k,muro=false){
+    const clase=marca(this,h,k,muro);
+    if(clase===null)return;
+    const e=$('#hm');
+    e.className=clase;
+    this.pulso?.cancel();
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      this.pulso=e.animate([{transform:'scale(1.38)'},{transform:'scale(.89)',offset:.6},{transform:'scale(1)'}],{duration:k?170:105,easing:'ease-out'});
+  }
   hurt(from){this.dm=1;const d=document.createElement('div');d.className='di';$('#hud').append(d);const f={x:from.x,z:from.z},t0=performance.now();const s=()=>{const k=(performance.now()-t0)/1100;if(k>=1)return d.remove();const p=this.app.game.p,a=Math.atan2(-(f.x-p.pos.x),-(f.z-p.pos.z));d.style.transform=`rotate(${p.yaw-a}rad)`;d.style.opacity=1-k;requestAnimationFrame(s);};s();}
   killed(e,h,g,by,med=[]){const P=$('#pop');if(med.length){const m=document.createElement('div');m.className='m';m.textContent=med.join(' · ');P.append(m);setTimeout(()=>m.remove(),1900);}if(by.multi>1||by.streak===5||by.streak===10){const m=document.createElement('div');m.className='m';m.textContent=by.streak===10?'¡Leyenda!':by.streak===5?'Racha de 5':['','','Doble baja','Triple baja','Cuádruple baja'][by.multi]||'¡Imparable!';P.append(m);setTimeout(()=>m.remove(),1900);}const d=document.createElement('div');d.innerHTML=`${h?'Tiro a la cabeza':'Eliminado'} · ${esc(e.name)}<b>+${g}${ORO}</b>`;P.append(d);while(P.children.length>4)P.firstChild.remove();setTimeout(()=>d.remove(),1900);}
   died(by,s,h){const d=$('#dead');d.style.display='block';d.querySelector('small').textContent=by&&by!==this.g.p?'Te ha eliminado':'Te has eliminado tú';d.querySelector('b').textContent=by&&by!==this.g.p?by.name:'Tu propia explosión';d.querySelector('em').textContent=(by&&!by.player&&!by.rem&&by.perfil?perfil(by).n+' · ':'')+(s.name||'')+(h?' · en la cabeza':'');}

@@ -659,3 +659,7 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
   #arm .catalogo svg {width:36px;height:36px;margin-bottom:2px}
   #arm .catalogo strong {font-size:1.1rem}
 }
+
+#hm.k.h i {background:#ffe48b;box-shadow:0 0 4px #f80,0 0 2px #000}
+#hm.pared::after,#hm.k.h::before {content:"";position:absolute;inset:-14px;border:1.5px dashed #7eeaff;border-radius:50%;filter:drop-shadow(0 1px 1px #000)}
+#hm.k.h::before {inset:-24px;border:1px solid #ffdc72}

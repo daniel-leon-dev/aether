@@ -310,8 +310,8 @@ export class Character{
     else for(const[q,o,x]of[['R',PI,1],['L',0,-1]]){B['ua'+q].rotation.set(Math.sin(ph+o)*.6*m,0,x*.12);B['fa'+q].rotation.set(.25+m*.7,0,0);}
     if(s.zom&&!s.dead&&!s.rastra)this.zombi(s,ph,m);
     if(s.rastra){this.arrastra(s,ph);if(D>0){B.spine.rotation.x*=1-D;B.chest.rotation.x*=1-D;B.neck.rotation.x*=1-D;B.head.rotation.set(.1,.5*D,0);this.body.position.y=.16-.03*D;}}
-    else if(D>0){const k=De;B.uaR.rotation.set(1.2*k,0,1.1*k);B.uaL.rotation.set(.5*k,0,-1.3*k);B.thR.rotation.x=.5*k;B.shR.rotation.x=-.9*k;B.thL.rotation.x=.1*k;this.body.rotation.set((s.deadF??1)*k*PI/2*.97,0,0,'YXZ');this.body.position.set(0,k*.13,0);this.gh.visible=D<.25;}
-    else{this.body.rotation.set(0,0,0);this.body.position.set(0,0,0);this.gh.visible=true;}
+    else if(D>0){const k=De;B.uaR.rotation.set(1.2*k,0,1.1*k);B.uaL.rotation.set(.5*k,0,-1.3*k);B.thR.rotation.x=.5*k;B.shR.rotation.x=-.9*k;B.thL.rotation.x=.1*k;this.body.rotation.set((s.deadF??1)*k*PI/2*.97,(s.lateral||0)*k*1.35,0,'YXZ');this.body.position.set(0,k*.13,0);this.gh.visible=D<.25;}
+    else{if(s.golpe){B.uaR.rotation.z+=s.golpe*.22;B.uaL.rotation.z+=s.golpe*.22;}this.body.rotation.set(0,0,0);this.body.position.set(0,0,0);this.gh.visible=true;}
     if(this.orb){const o=this.orb;o.position.set(.48+Math.sin(this.t*.9)*.05,1.78+Math.sin(this.t*1.6)*.05-cr*.4,.12);o.rotation.y=-.2;o.children[2].rotation.set(1.1,this.t*1.1,0);o.children[3].rotation.set(.4,-this.t*.8,.6);o.visible=!s.dead;}
   }
 }
