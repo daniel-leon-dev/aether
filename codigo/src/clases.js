@@ -63,7 +63,7 @@ export function estadoClase(g){
   const p=g.p,c=clases[p.rol];
   if(!c)return '';
   const falta=Math.ceil(p.listo-g.t),dura=Math.ceil(p.poder-g.t);
-  return 'L · '+c.nombre+' · '+(dura>0?c.habilidad+' '+dura+' s':falta>0?falta+' s':c.habilidad);
+  return (p.coraza?'◆ '+Math.ceil(p.coraza)+' · ':'')+'L · '+c.nombre+' · '+(dura>0?c.habilidad+' '+dura+' s':falta>0?falta+' s':c.habilidad);
 }
 clase('asalto','Asalto','#f5a85c','M5 18 16 7 27 18 M5 26 16 15 27 26','Estimulante','Recupera 30 de vida y gana un 22 % de velocidad durante 6 s.',28,(g,p)=>{
   p.hp=Math.min(p.max,p.hp+30);p.poder=g.t+6;return 'Estimulante · 6 s';
@@ -81,3 +81,24 @@ clase('medico','Médico','#71e7bb','M12 4H20V12H28V20H20V28H12V20H4V12H12Z','Pul
   if(g.net)g.enviaClase('medico');
   return 'Pulso médico · 6 m';
 });
+
+export function interviene(g,p){
+  for(const o of g.racha?.obj||[]){
+    if(!['torreta','dron'].includes(o.k)||o.p.distanceTo(p.pos)>10)continue;
+    if(g.enemies(p,o.by))o.fin=g.t;
+    else o.fin+=8;
+  }
+  if(g.enemies(p,g.p))for(const n of [...g.dispositivos]){
+    if(n.m.position.distanceTo(p.pos)>10)continue;
+    n.m.removeFromParent();g.dispositivos.splice(g.dispositivos.indexOf(n),1);
+  }
+}
+clase('ingeniero','Ingeniero','#89bfff','M18 5 13 10 16 16 22 19 27 14Q29 23 19 23L10 30 4 24 13 16Q8 5 18 5Z','Intervención','Desactiva minas, C4, drones y torretas rivales en 10 m. Añade 8 s a los aliados y repara 25 de armadura.',35,(g,p)=>{
+  interviene(g,p);p.coraza=25;
+  if(g.net)g.enviaClase('ingeniero');
+  return 'Intervención · +25 de armadura';
+});
+export function absorbeClase(p,q){
+  const gasto=Math.min(p.coraza||0,Math.max(0,q));
+  p.coraza=(p.coraza||0)-gasto;return q-gasto;
+}

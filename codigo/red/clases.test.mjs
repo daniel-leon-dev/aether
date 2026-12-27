@@ -20,3 +20,8 @@ test('Médico · cura en radio a aliados y respeta equipos',()=>{
   g.ents.push(aliado,rival);activaClase(g);assert.equal(aliado.hp,65);assert.equal(rival.hp,10);
   assert.equal(g.p.hp,100);
 });
+test('Ingeniero · distingue torretas aliadas y enemigas',()=>{
+  const g=partida('ingeniero'),o={k:'torreta',by:g.p,p:g.p.pos,fin:12};
+  g.racha={obj:[o,{...o,by:{rival:true}}]};activaClase(g);
+  assert.deepEqual(g.racha.obj.map(x=>x.fin),[20,g.t]);assert.equal(g.p.coraza,25);
+});

@@ -1,4 +1,4 @@
-import {cura,naceClase,activo,acredita,activaClase} from './clases.js';
+import {interviene,absorbeClase,cura,naceClase,activo,acredita,activaClase} from './clases.js';
 import {paraliza,sector,equipaEspecial,usaEspecial,avanzaEspeciales,animaEspecial} from './especiales.js';
 import {rompe} from './cristales.js';
 import {Astral} from './astral.js';
@@ -238,7 +238,7 @@ export class Game{
     if(by&&(by.rem||by.aj)&&!red)return;
     if(s.id==='taser'&&!e.rem&&!e.aj&&paraliza(e,this.t)&&e.player)this.ui.toast('Pulso · inmovilizado');
     // con 150 de vida, lo que no viene de Valorant (explosiones, fuego) pega en la misma proporcion que antes
-    if(this.val&&!red&&!s.v&&s.name!=='Guantelete')q*=1.5;if(this.val&&q>4&&(red||s.v))e.tag=1;if(by&&!by.player&&!by.rem&&!red)q*=e.player||e.rem?DIFF[S.set.diff].dmg:.8;if(e.z){if(by===this.p)q=Horda.dano(this,e,q,head,miem);q=Z.golpe(this,e,q,by,s,head);}if(e.rem||e.aj){if(!by||by!==this.p&&!net.host)return;e.muro=s.muro?performance.now():0;D.dano(this,e,q,by,head,from,s,miem);}if(e.player)q=Ra.absorbe(this,q);if(e.rem||e.aj)e.hp=Math.max(1,e.hp-q);else e.hp-=q;e.lastHit=this.t;if(this.campo&&by===this.p&&s.v)C.golpe(this,e,q,this.parte);Ra.hiere(e,by,q,s);
+    if(this.val&&!red&&!s.v&&s.name!=='Guantelete')q*=1.5;if(this.val&&q>4&&(red||s.v))e.tag=1;if(by&&!by.player&&!by.rem&&!red)q*=e.player||e.rem?DIFF[S.set.diff].dmg:.8;if(e.z){if(by===this.p)q=Horda.dano(this,e,q,head,miem);q=Z.golpe(this,e,q,by,s,head);}if(e.rem||e.aj){if(!by||by!==this.p&&!net.host)return;e.muro=s.muro?performance.now():0;D.dano(this,e,q,by,head,from,s,miem);}if(e.player)q=Ra.absorbe(this,absorbeClase(e,q));if(e.rem||e.aj)e.hp=Math.max(1,e.hp-q);else e.hp-=q;e.lastHit=this.t;if(this.campo&&by===this.p&&s.v)C.golpe(this,e,q,this.parte);Ra.hiere(e,by,q,s);
     if(by&&by.player&&e!==by){if(!s.sil||e.hp<=0&&!e.rem){this.ui.hit(head,e.hp<=0);sfx.hit(head);}if(s.arc&&by.over<=0&&by.charge<100){const c=by.charge;by.charge=Math.min(100,c+q*.36*(s.carga||1));if(by.charge>=100&&c<100){sfx.ui(3);this.ui.toast('Núcleo cargado · pulsa Q');}}}
     if(e.player){sfx.hurt();e.shake=Math.min(1.6,e.shake+q*.03);this.ui.hurt(from,q);}else if(by&&(!e.target||Math.random()<.4)&&by.alive!==false&&by!==e){if(!Ta.oculto(this,e,by)){e.target=by;e.seenT=0;}e.last=by.pos.clone();e.lastT=this.t;e.alert=this.t;}
     if(e.z&&!e.aj&&!(e.frio>=1))Mu.corta(this,e,pierde(e,q,miem,head,s));
@@ -366,6 +366,7 @@ export class Game{
   enviaClase(k){net.manda({t:'clase',k});}
   recibeClase(k,r){
     if(this.state!=='play'||!r.alive)return;
+    if(k==='ingeniero')interviene(this,r);
     if(k==='medico'&&!this.enemies(this.p,r))cura(this,r);
   }
   habilidad(){activaClase(this);}
