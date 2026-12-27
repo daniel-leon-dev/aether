@@ -58,6 +58,14 @@ export function canvasTex(w,h,draw,srgb=true){const c=document.createElement('ca
 let glowT;
 export function glowTex(){return glowT||(glowT=canvasTex(64,64,(g)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.5)');r.addColorStop(.6,'rgba(255,255,255,.1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);}));}
 // Cielo equirectangular pintado una sola vez (coste cero por fotograma)
+// Muestreo continuo de las dos capas de nubes sobre la esfera.
+function muestra(f,x,y){
+  const u=Math.floor(x),v=Math.floor(y);
+  return lerp(lerp(f(u,v),f(u+1,v),x-u),lerp(f(u,v+1),f(u+1,v+1),x-u),y-v);
+}
+function nube(x,y){
+  return muestra(a,x,y)*.66+muestra(b,x,y)*.23+muestra(b,x*3,y*3)*.11;
+}
 export function skyTexture(o){
   const w=1024,h=512,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),d=g.createImageData(w,h);
   const sd=new THREE.Vector3(...o.sun).normalize(),v=new THREE.Vector3();const top=o.top,hor=o.hor,gnd=o.gnd,sc=o.sunCol,cl=o.cloudCol;
@@ -65,9 +73,24 @@ export function skyTexture(o){
     for(let x=0;x<w;x++){const th=(x/w-.5)*Math.PI*2;v.set(Math.cos(th)*cy,sy,Math.sin(th)*cy);
       let c0=sy>=0?mix(hor,top,Math.pow(sy,.55)):mix(hor,gnd,clamp(-sy*6,0,1));
       const sdt=Math.max(0,v.dot(sd));
-      if(sy>.02&&o.clouds){const k=170/(sy+.18),px=v.x*k+1000|0,py=v.z*k+1000|0,n=a(px,py)*.65+b(px,py)*.35,q=st(o.cover,o.cover+.18,n)*st(.02,.2,sy)*o.clouds;c0=mix(c0,mix([cl[0]*.72,cl[1]*.74,cl[2]*.8],cl,st(o.cover,o.cover+.35,n)+sdt*.2),q);}
-      if(o.stars&&sy>0&&w0(x,y)>.9982){const s=w0(y,x)*200;c0=[c0[0]+s,c0[1]+s,c0[2]+s];}
-      const gl=Math.pow(sdt,8)*.22*o.glow+Math.pow(sdt,90)*.6*o.glow+(sdt>.9994?3:0);
+      let opacidad=0;
+      if(sy>.02&&o.clouds){
+        const k=170/(sy+.18),px=v.x*k,py=v.z*k;
+        const n=nube(px,py),borde=st(.02,.23,sy)*o.clouds;
+        opacidad=st(o.cover-.03,o.cover+.14,n)*borde;
+        // La masa entre el punto y el sol oscurece la base. El borde
+        // orientado a la luz toma el color del sol de cada escenario.
+        const frente=nube(px+sd.x*19,py+sd.z*19);
+        const luz=clamp(.54+(n-frente)*3.1-(n-o.cover)*1.3,0,1);
+        const sombra=mix(gnd,top,.64);
+        const color=mix(sombra,cl,.35+.65*luz);
+        const ribete=st(.68,1,sdt)*(1-st(o.cover,o.cover+.12,n));
+        c0=mix(c0,mix(color,sc,ribete*.85),opacidad);
+        const velo=st(.56,.76,muestra(b,px*.52+113,py*2.7))*borde*.28;
+        c0=mix(c0,cl,velo*(1-opacidad));
+      }
+      if(o.stars&&sy>0&&w0(x,y)>.9982){const s=w0(y,x)*200*(1-opacidad);c0=[c0[0]+s,c0[1]+s,c0[2]+s];}
+      const gl=(Math.pow(sdt,8)*.22*o.glow+Math.pow(sdt,90)*.6*o.glow+st(.9993,.9996,sdt)*3)*(1-.83*opacidad);
       const i=(y*w+x)*4;d.data[i]=c0[0]+sc[0]*gl;d.data[i+1]=c0[1]+sc[1]*gl;d.data[i+2]=c0[2]+sc[2]*gl;d.data[i+3]=255;}}
   g.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.mapping=THREE.EquirectangularReflectionMapping;return t;}
 const w0=(x,y)=>w(x*7+(x>>9)*31,y*5+(x>>8)*17);
