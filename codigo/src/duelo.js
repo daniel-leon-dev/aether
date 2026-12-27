@@ -147,6 +147,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff
     if(m.t==='p')return this.manda({t:'P',a:m.a});if(m.t==='P'){this.ms=Math.round(lerp(this.ms||performance.now()-m.a,performance.now()-m.a,.3));return;}
     if(m.t==='w'){this.w=m;if(R)viste(R,m);return;}
     if(!R||!this.on)return;
+    if(m.t==='clase')return g.recibeClase(m.k,R);
     if(m.t==='especial'){
       const o=F3(m.p);
       if(o&&m.k==='boom'){g.fx.boom(o,false,g.mancha(o));sfx.boom(o);}

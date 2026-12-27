@@ -1,4 +1,4 @@
-import {naceClase,activo,acredita,activaClase} from './clases.js';
+import {cura,naceClase,activo,acredita,activaClase} from './clases.js';
 import {paraliza,sector,equipaEspecial,usaEspecial,avanzaEspeciales,animaEspecial} from './especiales.js';
 import {rompe} from './cristales.js';
 import {Astral} from './astral.js';
@@ -362,6 +362,12 @@ export class Game{
     }
     const dmg=Math.ceil(Math.max(WEAPONS.cuchillo.dmg,b.hp,b.max||0));
     this.damage(b,dmg,p,false,p.pos.clone(),{name:'Cuchillo',id:'cuchillo',dmg,v:this.val?1:0});}
+  levanta(){Ca.sube(this,false);}
+  enviaClase(k){net.manda({t:'clase',k});}
+  recibeClase(k,r){
+    if(this.state!=='play'||!r.alive)return;
+    if(k==='medico'&&!this.enemies(this.p,r))cura(this,r);
+  }
   habilidad(){activaClase(this);}
   usa(){if(this.o&&this.state==='play')return;if(this.killcam.clip){this.killcam.skip(this);return;}if(this.campo)this.ui.app.campo();if(this.z)Z.usa(this);}
   overload(){const p=this.p;if(this.killcam.clip||!p.alive||p.charge<100||p.over>0||this.state!=='play')return;if(!p.st.arc){this.ui.toast('La sobrecarga necesita la Aether o la Vectra');return;}p.over=6;p.am[p.slot].n=p.st.mag;p.reload=0;sfx.charge();this.fx.lamp(this.cam.position,'#3f86ff',30);this.ui.toast('¡SOBRECARGA!');this.ui.ammo(p);}

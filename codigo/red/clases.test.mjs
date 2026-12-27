@@ -15,3 +15,8 @@ test('Asalto · duración y recarga independientes',()=>{
   const g=partida('asalto');activaClase(g);assert.equal(g.p.hp,90);assert.ok(activo(g,'asalto'));
   g.t+=7;activaClase(g);assert.equal(g.p.hp,90);assert.ok(!activo(g,'asalto'));
 });
+test('Médico · cura en radio a aliados y respeta equipos',()=>{
+  const g=partida('medico'),aliado={alive:true,hp:10,max:100,pos:new Vector3(1,0,0)},rival={...aliado,rival:true};
+  g.ents.push(aliado,rival);activaClase(g);assert.equal(aliado.hp,65);assert.equal(rival.hp,10);
+  assert.equal(g.p.hp,100);
+});

@@ -68,3 +68,16 @@ export function estadoClase(g){
 clase('asalto','Asalto','#f5a85c','M5 18 16 7 27 18 M5 26 16 15 27 26','Estimulante','Recupera 30 de vida y gana un 22 % de velocidad durante 6 s.',28,(g,p)=>{
   p.hp=Math.min(p.max,p.hp+30);p.poder=g.t+6;return 'Estimulante · 6 s';
 });
+
+export function cura(g,origen){
+  for(const e of g.ents){
+    if(!e.alive||e.rem||e.aj||g.enemies(origen,e)||e.pos.distanceTo(origen.pos)>6)continue;
+    if(e.caido&&e.player&&g.z)g.levanta();
+    else e.hp=Math.min(e.max,e.hp+55);
+  }
+}
+clase('medico','Médico','#71e7bb','M12 4H20V12H28V20H20V28H12V20H4V12H12Z','Pulso médico','Cura 55 de vida a tu equipo en 6 m, incluido tú. En Zombis también levanta a tu compañero caído.',32,(g,p)=>{
+  cura(g,p);
+  if(g.net)g.enviaClase('medico');
+  return 'Pulso médico · 6 m';
+});
