@@ -191,3 +191,33 @@ ficha('m79','M79','Lanzagranadas','Dispara en arco. La granada explota al impact
   if(!K.M1||!dispara())return;
   p.loud=g.t;sfx.shot({pitch:.57,body:1.55});lanza(g,s,o,d,24,16,pos=>estalla(g,pos,s,4.6));
 },.85);
+
+function mortero({tubo,caja,barra,proyectil}){
+  if(proyectil){
+    tubo('verde',0,0,0,.052,.23);tubo('oro',0,0,-.116,.038,.045);
+    for(const k of [0,pi/2])caja('negro',0,0,.14,.15,.012,.09,0,0,k);
+    return;
+  }
+  tubo('verde',0,.02,-.22,.058,.61);
+  for(const z of [.08,-.09,-.36,-.515])tubo('negro',0,.02,z,.066,.032);
+  tubo('metal',0,.02,-.54,.063,.026);tubo('negro',0,.02,-.555,.053,.01);
+  tubo('goma',0,-.068,0,.024,.105,0);
+  for(const k of [-1,1]){
+    barra('metal',[k*.04,-.03,-.35],[k*.09,-.1,.07],.013);
+    caja('negro',k*.09,-.1,.064,.043,.027,.052);
+  }
+  caja('negro',.06,.08,-.155,.069,.069,.127);
+  caja('#7dffcc',.06,.08,-.09,.046,.039,.005);
+  for(let i=0;i<4;i++)caja('verde',.06,.067+i*.008,-.086,.034-i*.006,.004,.004);
+  return {l:.56,y:.07,fore:[0,-.045,-.32]};
+}
+ficha('mortero','Atlas','Mortero portátil','Apunta a una superficie a 8–65 m bajo cielo abierto. El proyectil cae tras 1,6 s. Los techos bloquean el ataque.',2,215,2.4,mortero,({g,p,s,K,o,d,dispara})=>{
+  if(!K.M1||p.seco)return;
+  const t=g.trace(o,d,p,65),pos=o.clone().addScaledVector(d,t.d-.12);
+  if(!t.hit||t.d<8||t.d>65||g.w.ray(pos.x,pos.y,pos.z,0,1,0,24)<24){
+    g.ui.toast('Atlas · marca a cielo abierto entre 8 y 65 m');p.seco=true;return;
+  }
+  if(!dispara())return;
+  sfx.shot({pitch:.46,body:1.75});p.loud=g.t;g.ui.toast('Atlas · impacto en 1,6 s');
+  lanza(g,s,pos.add(V(0,24,0)),V(0,-1,0),15,0,x=>estalla(g,x,s,6));
+},.72);

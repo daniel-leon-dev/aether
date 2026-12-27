@@ -40,3 +40,9 @@ test('M79 · caída y bloqueo entre disparos',()=>{
   usaEspecial(g,{M1:true},.01);usaEspecial(g,{M1:true},.01);
   assert.equal(g.vuelos.length,1);avanzaEspeciales(g,.1);assert.ok(g.vuelos[0].v.y<0);
 });
+test('Atlas · sin tiro bajo techo ni a quemarropa',()=>{
+  const g=campo('mortero');g.w.ray=()=>2;
+  for(const d of [4,20]){g.trace=()=>({d,hit:true});g.p.seco=false;usaEspecial(g,{M1:true},.02);}
+  assert.equal(g.vuelos.length,0);g.w.ray=()=>Infinity;g.p.seco=false;
+  usaEspecial(g,{M1:true},.02);assert.equal(g.vuelos[0].v.y,-15);
+});
