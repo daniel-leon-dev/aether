@@ -137,20 +137,34 @@ export const BR={
       if(p.fase)this.orbita(g,v0.copy(p.pos).setY(p.pos.y+1),p.fase==='para'?9:5.5,dt,p.fase==='para'?2.5:0);else{br.viento?.stop();br.viento=null;p.yaw=Math.atan2(-p.vel.x||-Math.sin(p.yaw),-p.vel.z||-Math.cos(p.yaw));p.pitch=0;g.equip();}
       return !!p.fase;}
     if(br.viento){br.viento.stop();br.viento=null;}
-    if(p.veh){this.enCoche(g,dt);return true;}
+    if(p.veh){this.enCoche(g,dt,live);return true;}
     return false;},
   // camara en tercera persona alrededor de un punto
   orbita(g,o0,dist,dt,alto=0){const o=OR.copy(o0),p=g.p,c=g.cam,pit=clamp(p.pitch,-1.35,.6),d=v1.set(Math.sin(p.yaw)*Math.cos(pit),-Math.sin(pit),Math.cos(p.yaw)*Math.cos(pit));
     const t=v2.copy(o).addScaledVector(d,dist).add(v0.set(0,alto,0));const h=g.w.ray(o.x,o.y,o.z,d.x,d.y,d.z,dist);if(h<dist)t.copy(o).addScaledVector(d,h-.4);const s=g.w.suelo(t.x,t.y+50,t.z);if(t.y<s+.5)t.y=s+.5;
     c.position.copy(t);c.lookAt(o.x,o.y+alto*.4,o.z);c.fov=S.set.fov||80;c.updateProjectionMatrix();c.updateMatrixWorld();listener(c.position,p.yaw,g.w);g.view={x:c.position.x,y:c.position.y,z:c.position.z};g.scoped=false;},
   // ---------- vehiculos ----------
-  enCoche(g,dt){const p=g.p,v=p.veh,K=g.keys;
+  enCoche(g,dt,live){const p=g.p,v=p.veh,K=g.keys;
     if(p.asi===0&&g.state==='play'){v.in.th=(K.KeyW?1:0)-(K.KeyS?1:0);v.in.st=(K.KeyD?1:0)-(K.KeyA?1:0);v.in.turbo=!!(K.ShiftLeft||K.ShiftRight);v.in.freno=!!K.Space;if(v.in.th&&v.gas<=0&&!g.br.sinGasT){g.br.sinGasT=1;g.ui.toast('Sin gasolina · usa un bidón desde el inventario');}if(v.gas>0)g.br.sinGasT=0;}
     v.colocaOcupante(p);g.br.dist.veh+=Math.abs(v.v)*dt;
     p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:v.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});
-    this.orbita(g,v0.copy(v.pos).setY(v.pos.y+1.6),v.T.largo*1.25+3,dt,.6);},
+    this.orbita(g,v0.copy(v.pos).setY(v.pos.y+1.6),v.T.largo*1.25+3,dt,.6);
+    if(p.asi!==1){p.ads=0;return;}
+    if(!this.armaEn(g,p.slot)){
+      const slot=[0,1,6].find(i=>this.armaEn(g,i));
+      if(slot==null)return;
+      g.swap(slot);
+    }
+    // La cámara elige el blanco. El proyectil parte del copiloto.
+    p.sprint=false;p.slide=0;p.melee=0;
+    p.ads=damp(p.ads,K.M2&&!p.reload?1:0,12,dt);
+    g.cam.fov*=1-.32*p.ads;g.cam.updateProjectionMatrix();
+    g.view={x:p.pos.x,y:p.pos.y+1.5,z:p.pos.z};
+    g.controlArma(dt,live&&!g.br.libre,K);
+    g.aimInfo();
+  },
   vehiculoCerca(g,e,r=3.6){let b=null,bd=r;for(const v of g.br.veh){if(v.roto)continue;const d=Math.hypot(v.pos.x-e.pos.x,v.pos.z-e.pos.z);if(d<bd+v.T.largo*.3&&Math.abs(v.pos.y-e.pos.y)<2.5&&v.libre()>=0){bd=d;b=v;}}return b;},
-  monta(g,e,v,i){if(i==null){i=v.libre();if(i<0)return false;}if(!v.sube(e,i))return false;e.vel.set(0,0,0);if(e.player){e.cura=null;g.ui.toast(i===0?`${v.T.n} · W/S acelerar, A/D girar, Mayús turbo, Espacio freno, F bajar`:'De pasajero · F bajar · 1-4 cambiar de asiento');}if(g.net)Red.coche(g,e,v,i);return true;},
+  monta(g,e,v,i){if(i==null){i=v.libre();if(i<0)return false;}if(!v.sube(e,i))return false;e.vel.set(0,0,0);if(e.player){e.cura=null;g.ui.toast(i===0?`${v.T.n} · W/S acelerar, A/D girar, Mayús turbo, Espacio freno, F bajar`:i===1?'Copiloto · Clic disparar · R recargar · F bajar':'De pasajero · F bajar · 1-4 cambiar de asiento');}if(g.net)Red.coche(g,e,v,i);return true;},
   desmonta(g,e){const v=e.veh;if(!v)return;v.baja(g,e);if(v.asientos[0]==null)v.in={th:0,st:0,turbo:false,freno:true};if(e.player){g.equip();}if(g.net)Red.coche(g,e,v,-1);},
   // ---------- el jugador a pie ----------
   jugador(g,dt){const p=g.p,br=g.br,K=g.keys;
