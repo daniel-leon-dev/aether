@@ -107,9 +107,9 @@ Doble clic en `Jugar.bat` (en Mac, `Jugar.command`). Abre el juego en su propia 
 
 ## Zombis · Parkour
 
-Desde el monumento de la plaza busca las flechas de luz al norte (andamio azul), al sur (grúa ámbar) y al este (pasarela violeta, después del puente). Cada ruta tiene seis saltos y termina en un mirador a 5,1 metros. No hay que comprar acceso.
+Desde el monumento de la plaza hay tres rutas hechas con piezas de la ciudad: al norte, un andamio de obra junto al parque; al sur, palés, una caseta y el lastre de la grúa torre; al este, después del puente, una jardinera, una furgoneta, una marquesina, un quiosco y un transformador que llevan a la pasarela de una valla publicitaria. Cada ruta tiene seis saltos y termina en un mirador a 5,1 metros. No hay que comprar acceso.
 
-Avanza con W y pulsa Espacio antes del borde. Suelta Espacio entre saltos y frena en cada plataforma para alinear la flecha siguiente. Se pueden completar con la P-19 inicial, sin esprintar ni comprar ventajas. La franja roja del mirador señala el lado por el que los zombis pueden subir de uno en uno. Para volver a la calle, salta por un lateral.
+Avanza con W y pulsa Espacio antes del borde. Un trapo blanco cuelga en la cara de cada pieza que toca saltar. Suelta Espacio entre saltos y frena en cada pieza para apuntar a la siguiente. Se pueden completar con la P-19 inicial, sin esprintar ni comprar ventajas. La escalera de mano apoyada en el mirador marca el lado por el que los zombis pueden subir, de uno en uno. Para volver a la calle, salta por un lateral.
 
 ## Zombis · Proyecto Aether
 

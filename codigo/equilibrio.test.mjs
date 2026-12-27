@@ -141,3 +141,24 @@ test('la explosión del RPG es letal de cerca, escala con el arma y perdona a qu
     assert.equal(danoExplosion(forjado,1),2*danoExplosion(s,1));
   }
 });
+
+// Modo clásico (75 de vida): ningún automático mata de dos al cuerpo, solo los
+// francotiradores matan de uno y ninguna pieza especial cruza esos umbrales.
+test('umbrales de bajas del modo clásico con todas las piezas especiales',()=>{
+  for(const id of ids)for(const esp of [undefined,...Object.keys(ESP[id]||{})]){
+    const s=stats(id,{esp},false);
+    if(s.rocket||s.virote||s.llama||s.hoja||s.pel)continue;
+    const cuerpo=bala(s,5,'body'),nombre=id+' '+(esp||'');
+    if(s.cls!=='precisión')assert.ok(cuerpo<VIDA,nombre);
+    if(s.auto)assert.ok(cuerpo*2<VIDA,nombre);
+    if(s.slot===2)assert.ok(tiempo(s,10,false,true)>=.15,nombre);
+  }
+});
+
+test('en clásico los subfusiles mandan de cerca y los fusiles a media distancia',()=>{
+  const de=cls=>ids.filter(id=>WEAPONS[id].cls===cls).map(id=>stats(id,{},false));
+  for(const smg of de('subfusiles'))for(const ar of de('asalto')){
+    assert.ok(tiempo(smg,5,false,true)<tiempo(ar,5,false,true),smg.id+' '+ar.id);
+    assert.ok(tiempo(smg,35,false,true)>tiempo(ar,35,false,true),smg.id+' '+ar.id);
+  }
+});
