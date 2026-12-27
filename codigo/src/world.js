@@ -1,5 +1,5 @@
 import {THREE,clamp,rng} from './util.js';
-import {pbr,tileOf,glowTex} from './textures.js';
+import {pbr,texturaDesgaste,tileOf,glowTex} from './textures.js';
 import {freno} from './materiales.js';
 export const STEP=.55;
 const CRZ=[];
@@ -229,11 +229,37 @@ function anyHit(L,ox,oy,oz,dx,dy,dz,max){let best=max;const ix=1/(dx||1e-9),iy=1
 export const hex=c=>{const q=new THREE.Color(c);return[q.r,q.g,q.b];};
 const mats={};
 export function clearMats(){for(const k in mats){mats[k].dispose();delete mats[k];}}
+// Posición global para que el desgaste atraviese juntas entre módulos.
+// El detalle usa las UV originales para seguir la orientación de cada cara.
+function superficie(s){
+  s.uniforms.uDesgaste={value:texturaDesgaste()};
+  s.vertexShader='varying vec3 vSuperficie;\n'+s.vertexShader.replace(
+    '#include <begin_vertex>', '#include <begin_vertex>\nvSuperficie=position;');
+  s.fragmentShader='uniform sampler2D uDesgaste;varying vec3 vSuperficie;\n'+s.fragmentShader
+    .replace('#include <map_fragment>',`#include <map_fragment>
+      vec2 plano=vSuperficie.xz+vSuperficie.y*vec2(.73,-.56);
+      vec3 clima=texture2D(uDesgaste,plano*.037).rgb;
+      vec3 grano=texture2D(uDesgaste,vMapUv*3.71).rgb;
+      float polvo=smoothstep(.35,.68,clima.r*.65+clima.g*.35);
+      float pared=1.-abs((transpose(mat3(viewMatrix))*vNormal).y);
+      float reguero=texture2D(uDesgaste,vSuperficie.xz*.61+vSuperficie.y*.035).g;
+      float zocalo=pared*(1.-smoothstep(.0,.18+reguero*.95,abs(vSuperficie.y)));
+      float mancha=zocalo*.48+pared*smoothstep(.55,.78,reguero)*.16;
+      diffuseColor.rgb*=mix(vec3(.77,.81,.86),vec3(1.23,1.15,1.04),polvo);
+      diffuseColor.rgb*=1.+dot(grano-vec3(.5),vec3(.14,.28,.16));
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.35,.29,.23),mancha);
+    `)
+    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+      #ifdef USE_NORMALMAP
+        roughnessFactor=clamp(roughnessFactor+(grano.g-.5)*.32+(polvo-.5)*.19+mancha*.16,.1,1.);
+      #endif
+    `);
+}
 function worldMat(name,q){const key=name+q;if(mats[key])return mats[key];let m;
   if(name==='luz')m=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
   else if(name==='agua')m=new THREE.MeshStandardMaterial({color:'#1d4650',roughness:.12,metalness:.2,normalMap:pbr('roca').normalMap,normalScale:new THREE.Vector2(.25,.25)});
   else{const t=pbr(name);m=q>0?new THREE.MeshStandardMaterial({map:t.map,normalMap:name==='blanco'?null:t.normalMap,roughness:t.roughness,metalness:t.metalness,vertexColors:true}):new THREE.MeshLambertMaterial({map:t.map,vertexColors:true});
-    m.onBeforeCompile=s=>{if(!['madera','arena'].includes(name))s.defines={...s.defines,SUELO:1};s.vertexShader='attribute vec3 bake;varying vec3 vBake;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBake=bake;');s.fragmentShader='varying vec3 vBake;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vBake;');};m.customProgramCacheKey=()=>'mundo'+q+(['madera','arena'].includes(name)?'':'s');}
+    m.onBeforeCompile=s=>{if(q>0&&name!=='blanco')superficie(s);if(!['madera','arena'].includes(name))s.defines={...s.defines,SUELO:1};s.vertexShader='attribute vec3 bake;varying vec3 vBake;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBake=bake;');s.fragmentShader='varying vec3 vBake;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vBake;');};m.customProgramCacheKey=()=>'mundo'+q+(name==='blanco'?'b':'')+(['madera','arena'].includes(name)?'':'s');}
   return mats[key]=m;}
 let gm;export function glowMat(){return gm||(gm=new THREE.ShaderMaterial({uniforms:{t:{value:glowTex()},h:{value:900}},vertexShader:'attribute float sz;attribute vec3 color;varying vec3 c;uniform float h;void main(){c=color;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(sz*1.5*h/-p.z,300.);}',fragmentShader:'uniform sampler2D t;varying vec3 c;void main(){gl_FragColor=vec4(c*texture2D(t,gl_PointCoord).a*.75,1.);}',blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));}
 const lathe=(p,s=14)=>new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0],q[1])),s);
