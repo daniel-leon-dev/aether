@@ -10,6 +10,9 @@ test('la isla de Batalla real sale igual con la misma semilla y tiene pueblos, c
   assert.ok(a.pueblos.length>=4);
   assert.ok(a.edificios.length>40);
   assert.ok(a.vehiculos.length>=8);
+  // hay coches de sobra: unos 2 por cada 3 bots en la isla grande y casi 1 por bot en la pequeña
+  assert.ok(a.vehiculos.length>=60);
+  assert.ok(isla(4207,8).vehiculos.length>=150);
   for(const e of a.edificios)assert.ok(Math.abs(e.x)<a.half&&Math.abs(e.z)<a.half);
 });
 

@@ -23,6 +23,9 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V(),CERO=V();
 const CERCA=300,LEJOS=340,VISTA=520;
 // cuanto pegan las peleas que se resuelven por sorteo entre bots lejanos (ahora que llevan municion, para que no se vacie la isla al principio)
 const DUELO=.27;
+// las personas pesan mas al elegir blanco: si no, en cuanto dos bots se enzarzan no vuelven a mirar al jugador
+// (con este peso, alguien a 40 m compite con un bot a 12 m que ya les dispara)
+const HUMANO=.3;
 // BASE: la dificultad elegida; NIV: la de ahora, que sube con la zona (brritmo.js)
 let BASE=1,NIV=1,FASE=null,DMIX=null;const dif=()=>DMIX||DIFF[BASE];
 // alcance al que se atreve a disparar segun el arma
@@ -267,7 +270,7 @@ export const Bots={
       // de lejos se ve peor a quien va agachado o tumbado entre la hierba
       if(!known&&!atk&&d>80&&(o.crouch||o.cae)&&Math.random()<.6)continue;
       const ty=o.pos.y+(o.cae?.35:o.h*.66);if(!g.w.los(eye,v0.set(o.pos.x,ty,o.pos.z))&&!g.w.los(eye,v0.setY(o.pos.y+(o.cae?.4:o.h-.12))))continue;
-      const s=amenaza(o,e,g.t,d,ang,known);if(s<bs){bs=s;best=o;}}
+      const s=amenaza(o,e,g.t,d,ang,known)*(o.player||o.rem?HUMANO:1);if(s<bs){bs=s;best=o;}}
     if(best){if(e.target!==best){e.refugio=null;e.ruta=null;e.seenT=0;e.aimH=Math.random()<[.05,.12,.22,.36][Math.round(NIV)];}e.target=best;e.see=true;e.last=(e.last||V()).copy(best.pos);e.lastT=g.t;this.elige(g,e,D2(best.pos,e.pos));
       // avisa a su escuadra
       const q=g.br.equipos[e.team];if(q)for(const x of q.m)if(x!==e&&x.brb&&x.alive&&!x.see&&D2(x.pos,e.pos)<60){x.last=(x.last||V()).copy(best.pos);x.lastT=g.t;}return;}
