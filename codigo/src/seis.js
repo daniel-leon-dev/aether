@@ -533,10 +533,10 @@ function arena(id,name,desc,seed,x,z,T,colors,sky,extra={}){
 }
 const dusk={sun:[.66,.24,.45],sunCol:[255,170,110],cloudCol:[255,180,150],glow:1.4};
 export const SEIS=[
-  arena('jardin','Barrio Jardín','Calle de chalés · cochera, jardines y glorieta',90,25,17,JARDIN,['#7fc8d6','#e0835a'],{top:[63,138,206],hor:[255,226,190]},{suelo:[1,1,.98]}),
-  arena('mirador','Mirador','Villa sobre el acantilado · piscinas y pérgolas',91,29,19,MIRADOR,['#4fb3d2','#f6dcb4'],{top:[38,124,196],hor:[250,226,196]},{suelo:[1.12,1.06,.95],fog:['#d6e4ea',.004]}),
-  arena('fundicion','Fundición','Patio de colada al atardecer · horno, grúa y depósitos',92,21,15,FUNDICION,['#ee8a43','#3b2a2c'],{...dusk,top:[86,66,84],hor:[255,150,80]},{sunI:2.6,sunC:'#ffae72',fog:['#a07a68',.012],exp:1.08,amb:.36}),
-  arena('poligono','Polígono','Escuela de tiro en el pinar · blancos, torre y barracón',93,26,18,POLIGONO,['#bba86a','#3f5236'],{top:[80,140,170],hor:[239,224,184]},{suelo:[.95,.92,.85],fog:['#d9d2b8',.006]}),
-  arena('travesia','Travesía','Ferri en alta mar · puente de mando y botes',94,28,14,TRAVESIA,['#45b4d8','#1f3b63'],{top:[39,120,207],hor:[205,236,255],cloudCol:[255,255,255]},{suelo:[1.02,.95,.88],fog:['#c8dcea',.004]}),
-  arena('azoteas','Azoteas','Tejados de la ciudad al anochecer · helipuerto y máquinas',95,29,16,AZOTEAS,['#e9806e','#2c2b58'],{...dusk,sun:[-.6,.18,.5],top:[38,36,88],hor:[255,140,100]},{sunI:2.2,sunC:'#ff9e78',envI:.55,fog:['#6a5378',.006],exp:1.12,amb:.34,lamp:1.4})
+  arena('jardin','Nuketown','Calle de chalés · cochera, jardines y glorieta',90,25,17,JARDIN,['#7fc8d6','#e0835a'],{top:[63,138,206],hor:[255,226,190]},{suelo:[1,1,.98]}),
+  arena('mirador','Raid','Villa sobre el acantilado · piscinas y pérgolas',91,29,19,MIRADOR,['#4fb3d2','#f6dcb4'],{top:[38,124,196],hor:[250,226,196]},{suelo:[1.12,1.06,.95],fog:['#d6e4ea',.004]}),
+  arena('fundicion','Rust','Patio de colada al atardecer · horno, grúa y depósitos',92,21,15,FUNDICION,['#ee8a43','#3b2a2c'],{...dusk,top:[86,66,84],hor:[255,150,80]},{sunI:2.6,sunC:'#ffae72',fog:['#a07a68',.012],exp:1.08,amb:.36}),
+  arena('poligono','Firing Range','Escuela de tiro en el pinar · blancos, torre y barracón',93,26,18,POLIGONO,['#bba86a','#3f5236'],{top:[80,140,170],hor:[239,224,184]},{suelo:[.95,.92,.85],fog:['#d9d2b8',.006]}),
+  arena('travesia','Hijacked','Ferri en alta mar · puente de mando y botes',94,28,14,TRAVESIA,['#45b4d8','#1f3b63'],{top:[39,120,207],hor:[205,236,255],cloudCol:[255,255,255]},{suelo:[1.02,.95,.88],fog:['#c8dcea',.004]}),
+  arena('azoteas','Highrise','Tejados de la ciudad al anochecer · helipuerto y máquinas',95,29,16,AZOTEAS,['#e9806e','#2c2b58'],{...dusk,sun:[-.6,.18,.5],top:[38,36,88],hor:[255,140,100]},{sunI:2.2,sunC:'#ff9e78',envI:.55,fog:['#6a5378',.006],exp:1.12,amb:.34,lamp:1.4})
 ];
