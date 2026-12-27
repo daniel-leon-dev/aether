@@ -4,9 +4,9 @@ Shooter en primera persona contra bots, estilo Call of Duty, con mi personaje (e
 
 ## Especiales y clases
 
-Abre la **Armería** con B o desde el menú. Elige una especial y, si quieres, una clase. Son gratuitas y se guardan por separado. Puedes usar cualquier arma principal o secundaria con cualquier clase. Los cambios se aplican al reaparecer o al empezar una partida. En el campo de tiro se aplican al instante, las especiales tienen cargas ilimitadas y las bajas no dan rango.
+Abre la **Armería** con B o desde el menú. Elige un arma normal o una de las **Principales especiales** y, si quieres, una clase. Son gratuitas y se guardan por separado. Puedes usar cualquier arma principal o secundaria con cualquier clase. El arma cambia al equiparla y la clase al reaparecer. En el campo de tiro se aplican al instante, las especiales tienen cargas ilimitadas y las bajas no dan rango.
 
-**J** saca o guarda la especial. Las cargas vuelven al reaparecer. Las especiales y Bastión están disponibles fuera de Zombis.
+**1** selecciona la principal, **2** la secundaria y la rueda alterna entre ambas. Bastión y las especiales sustituyen al arma principal. Las cargas vuelven al reaparecer. Las especiales y Bastión están disponibles fuera de Zombis.
 
 | Especial | Cómo se usa |
 | --- | --- |
@@ -21,7 +21,7 @@ Abre la **Armería** con B o desde el menú. Elige una especial y, si quieres, u
 | Pulso · táser | Inmoviliza a un enemigo a 9 m o menos durante 1,25 s. Tras soltarse queda inmune 3 s. |
 | Alba · katana | Encadena tres cortes con el izquierdo. Con el derecho, embiste desde suelo firme hasta tres veces por vida. |
 
-**L** activa la habilidad de tu clase. El indicador sobre el arma muestra cuánto falta para volver a usarla. En Armería → Clases puedes quitar la clase o consultar cada mejora.
+**El clic de la rueda** activa la habilidad de tu clase. El indicador sobre el arma muestra cuánto falta para volver a usarla. En Armería → Clases puedes quitar la clase o consultar cada mejora.
 
 - **Asalto** recupera vida y acelera durante unos segundos.
 - **Médico** cura al equipo en 6 m y levanta al compañero caído en Zombis.
@@ -36,7 +36,7 @@ Cada clase tiene su propio contador de bajas. Empiezas en Bronce. A las 10 bajas
 
 ## Cómo se juega
 
-- **Bastión · escudo antidisturbios** disponible fuera de Zombis. Pulsa H para sacarlo y otra vez para recuperar el arma. De frente para las balas al torso. Mantén el botón derecho para ampliar la cobertura y proteger la cabeza. Agáchate en guardia para tapar también las piernas.
+- **Bastión · escudo antidisturbios** disponible fuera de Zombis. Equípalo como principal en la Armería. De frente para las balas al torso. Mantén el botón derecho para ampliar la cobertura y proteger la cabeza. Agáchate en guardia para tapar también las piernas.
 - Con el botón izquierdo o V golpeas a menos de dos metros e interrumpes el disparo de los bots. Pierdes la cobertura al golpear, correr, deslizarte, lanzar granadas o interactuar con objetivos. Flanquea al portador o usa explosivos para contrarrestarlo.
 
 Doble clic en `Jugar.bat` (en Mac, `Jugar.command`). Abre el juego en su propia ventana y pide a Windows que use la gráfica NVIDIA. El oro y las compras se guardan en esa ventana, así que ábrelo siempre desde ahí. No necesita internet.

@@ -29,8 +29,12 @@ export function modeloEspecial(id,proyectil=false){
 
 export function equipaEspecial(g,id){
   const p=g.p;
-  p.especial=id in especiales?id:'arco';
-  p.am[4]={n:especiales[p.especial].mag};
+  p.principal=id==='bastion'?3:especiales[id]?4:0;
+  p.especial=p.principal===4?id:null;
+  if(!p.especial){delete p.am[4];return;}
+  const cargas=p.cargasEspeciales??=new Map();
+  if(!cargas.has(id))cargas.set(id,{n:especiales[id].mag});
+  p.am[4]=cargas.get(id);
 }
 export function usaEspecial(g,K,dt){
   const p=g.p,s=p.st,a=p.am[4];
