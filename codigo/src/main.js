@@ -160,6 +160,7 @@ addEventListener('mousedown',e=>{if(!app.running||paused||!document.pointerLockE
 let rueda=-1e9;addEventListener('wheel',e=>{const seguido=e.timeStamp-rueda<150;rueda=e.timeStamp;if(!seguido&&e.deltaY&&app.running&&!paused)game.swap(game.p.slot===2?game.p.ant||0:game.p.slot===1||game.p.slot===5?0:1);},{passive:true});
 addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code)&&app.running)e.preventDefault();if(app.running&&e.ctrlKey&&e.code!=='ControlLeft')e.preventDefault();if(!app.running&&ui&&ui.cur!=='arm')return ui.tecla(e);if(e.repeat)return;
   if(ui?.cur==='arm'){if(e.code==='KeyB'||e.code==='Escape')app.closeArmory();return;}if(!app.running||paused)return;game.keys[e.code]=true;
+  if(game.br&&e.code==='KeyP'&&e.repeat)return;
   if(game.br&&BR.tecla(game,e.code))return;
   if(game.z&&/^Digit[4567]$/.test(e.code)){if(!game.p.caido)Astral.tecla(game,+e.code[5]);return;}
   const racha=Object.keys(RACHAS).find(k=>e.code==='Digit'+RACHAS[k].tecla);if(racha)return Ra.usa(game,racha);
