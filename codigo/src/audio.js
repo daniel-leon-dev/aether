@@ -292,6 +292,8 @@ export const sfx={
     s.connect(o);const cu=cnt;cu.n++;s.onended=()=>{cu.n--;};s.start();
   },
   hielo(pos){const o=out(pos,10,.8,.4);if(!o)return;const t=ac.currentTime;nz(o,t,.18,'highpass',5200,2600,1.2);for(let i=0;i<6;i++)tn(o,t+rand(0,.2),.12,'triangle',rand(2200,5200),rand(1800,3000),.2);},
+  // madera que se rompe: golpe seco y un crujido de astillas
+  madera(pos,k=1){const o=out(pos,12,.9,.3);if(!o)return;const t=ac.currentTime;nz(o,t,.1,'lowpass',2600,420,1.1);tn(o,t,.2,'triangle',170,60,.8);for(let i=0,n=3+Math.round(k*4);i<n;i++)nz(o,t+.025+i*rand(.025,.06),.045,'bandpass',rand(900,2800),500,.55*k,2);},
   patada(pos){const o=out(pos,10,.8,.2);if(!o)return;const t=ac.currentTime;tn(o,t,.12,'sine',210,60,1.3);nz(o,t,.05,'lowpass',1800,300,1);tn(o,t+.03,.4,'triangle',500,1500,.25);},
   // carne que se rompe; con cabeza, revienta
   carne(pos,c){const o=out(pos,9,c?1:.75,.15);if(!o)return;const t=ac.currentTime;nz(o,t,.09,'lowpass',c?2400:1500,300,1.5);nz(o,t+.03,.16,'bandpass',900,240,.9,2);tn(o,t,.09,'sine',c?170:120,45,.9);if(c)nz(o,t+.08,.3,'bandpass',500,160,.5,3);},

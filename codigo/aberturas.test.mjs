@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Isla} from './src/isla.js';
-import {Puertas,rompeRejilla,atraviesa} from './src/aberturas.js';
+import {Puertas,rompeRejilla,atraviesa,ROTURAS,VIDA_PUERTA} from './src/aberturas.js';
 import {SUELO,CALIBRE,siembra,suministro} from './src/botin.js';
 import {WEAPONS,stats} from './src/weapons.js';
 
@@ -29,6 +29,29 @@ test('Una puerta cerrada para el paso y al abrirla se puede cruzar',()=>{
 test('No se cierra una puerta sobre alguien que está en el hueco',()=>{
   const d=w.puertas.find(d=>d.ab);const e={alive:true,pos:{x:d.x,y:d.y,z:d.z},r:.35};g.ents=[e];
   assert.equal(Puertas.alterna(g,d,null,false),false);assert.ok(d.ab);g.ents=[];
+});
+
+test('A tiros la puerta se rompe de alguna de sus maneras y deja pasar',()=>{
+  const L=w.puertas.filter(d=>!d.ab&&!d.nx&&!d.rota),d=L[0];
+  const cruza=()=>{const p={pos:{x:d.x,y:d.y+.02,z:d.z-1.2*d.dentro},vel:{x:0,y:0,z:0},ground:true,r:.35,h:1.8};
+    for(let i=0;i<120;i++){p.vel.z=4*d.dentro;w.move(p,1/60);}return (p.pos.z-d.z)*d.dentro;};
+  const dir={x:0,y:0,z:d.dentro},p={x:d.x,y:d.y+1,z:d.z};let n=0;
+  while(!d.rota&&n<50){Puertas.tiro(g,d,p,dir,{dmg:30});n++;}
+  assert.equal(n,Math.ceil(VIDA_PUERTA/30));assert.ok(ROTURAS.includes(d.rota));assert.equal(d.lado,d.dentro);
+  assert.ok(cruza()>1,'rota se cruza');assert.equal(Puertas.alterna(g,d,null,false),false,'ya no se cierra');
+  // sin mando (el tiro es del otro ordenador) no se rompe hasta que llega el aviso
+  const e=L[1];for(let i=0;i<20;i++)Puertas.tiro(g,e,{x:e.x,y:e.y+1,z:e.z},dir,{dmg:30},false);assert.ok(!e.rota);
+  assert.ok(Puertas.rompe(g,e,'mitad',-1,true));assert.equal(e.rota,'mitad');
+  // de todas las maneras: cada una llega a quedarse quieta
+  const vistas=new Set();for(const f of L.slice(2,90)){Puertas.tiro(g,f,{x:f.x,y:f.y+(Math.random()<.5?.4:1.9),z:f.z},dir,{dmg:200,pel:Math.random()<.3?8:0});vistas.add(f.rota);}
+  for(let i=0;i<600;i++)Puertas.update(1/60);
+  for(const f of L.slice(0,90))if(f.rota==='cae')assert.ok(Math.abs(f.rk-1.53)<1e-6&&f.rv===0);else if(f.rota==='cuelga'||f.rota==='mitad')assert.ok(Math.abs(f.rk-1)<.01);
+  assert.equal(vistas.size,4,[...vistas].join());
+});
+
+test('Una explosión al lado revienta la puerta cerrada',()=>{
+  const d=w.puertas.find(d=>!d.ab&&!d.rota);Puertas.explota(g,{x:d.x+(d.nx?1:0),y:d.y+.5,z:d.z+(d.nx?0:1)});
+  assert.ok(d.rota==='astillas'||d.rota==='cae');assert.equal(d.lado,-1,'cae lejos de la explosión');
 });
 
 test('Un disparo rompe el cristal que cruza y saltar por la ventana rompe el suyo',()=>{

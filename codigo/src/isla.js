@@ -292,6 +292,25 @@ function deco(mat,r){const sh=PORTICOS[(r()*PORTICOS.length)|0];
   if(mat==='adobe'||mat==='piedra')return{frame:'madera',ftint:[.5,.4,.32],shut:r()<.7?sh:null,plinth:[.62,.58,.54],corn:[.92,.88,.82]};
   if(mat==='ladrillo')return{frame:'piedra',ftint:[.95,.92,.86],plinth:[.55,.52,.5],corn:[.9,.87,.82]};
   return{frame:'metal',ftint:[.55,.57,.6],plinth:[.5,.5,.5],corn:[.78,.78,.76]};}
+// Detalles de las casas de los pueblos, solo de adorno: chimenea y antena en los tejados, maquinas de aire,
+// deposito y antena en las azoteas, y en los bajos de algunos bloques y casas grandes una tienda con toldo de rayas y letrero.
+// Con su propia semilla para no mover nada de lo demas.
+const CIL=new THREE.CylinderGeometry(1,1,1,10),TOLDOS=[[.72,.16,.14],[.16,.42,.26],[.18,.32,.6],[.85,.55,.12],[.45,.2,.45]];
+function ciudadela(W,e,semilla){const r=rng(semilla*3+e.id*104729+11),c={nc:1},t=e.tipo;
+  const w=t==='casa'?10:t==='casagrande'?12:14,d=t==='casa'?8:10,w2=w/2,d2=d/2,y=2*PISO;
+  if(t==='bloque'){for(let i=0,n=1+(r()*3|0);i<n;i++)W.B(-w2+2+r()*(w-4),y,-d2+1.6+r()*(d-3.2),1.1,.8,.7,'metal',{...c,tint:[.9,.9,.88]});
+    if(r()<.6){const x=w2-2.2,z=-d2+2.2;for(const a of[-.6,.6])for(const b of[-.6,.6])W.B(x+a,y,z+b,.1,1.2,.1,'metal',c);W.G(CIL,x,y+1.95,z,'metal',{s:[.95,1.5,.95],tint:[.8,.82,.84]});}
+    if(r()<.5){const x=-w2+1.5;W.B(x,y,0,.06,3.2,.06,'metal',c);for(const h of[2.2,2.7,3.1])W.B(x,y+h,0,.04,.04,1.2-h*.25,'metal',c);}}
+  else{const R=Math.min(2.2,d*.24),hd=d2+.5,z=-d2*.42,top=y+R*(1-Math.abs(z)/hd);
+    W.B(w2-1.9,y,z,.7,top-y+.85,.7,'ladrillo',{...c,tint:[.85,.7,.6]});W.B(w2-1.9,top+.85,z,.86,.1,.86,'piedra',c);
+    if(r()<.55){const x=-w2+2.4;W.B(x,y+R,0,.05,1.7,.05,'metal',c);for(const[h,l]of[[1.25,1.4],[1.5,1.05],[1.7,.7]])W.B(x,y+R+h,0,l,.03,.03,'metal',c);}}
+  // tienda en el bajo, sobre la puerta de la calle
+  if((t==='bloque'||t==='casagrande')&&r()<.6){const px=-w2+w*.32,col=TOLDOS[r()*TOLDOS.length|0],rx=.3;
+    W.G(BOX,px,2.66,d2+.62,'blanco',{s:[2.6,.05,1.25],rx,tint:col});
+    for(let i=0;i<5;i+=2)W.G(BOX,px-1.3+.26+i*.52,2.665,d2+.62,'blanco',{s:[.52,.05,1.26],rx,tint:[.95,.93,.88]});
+    W.B(px,2.27,d2+1.21,2.6,.22,.02,'blanco',{...c,tint:col});
+    W.B(px,2.95,d2+.02,2.9,.48,.06,'blanco',{...c,tint:[.16,.16,.18]});W.B(px,3.03,d2+.06,2.5,.32,.02,'blanco',{...c,tint:[.95,.9,.75]});}
+}
 export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
   W.push(e.x,e.z,e.r,e.y);const c=MATS_CASA[(r()*MATS_CASA.length)|0];let out;
   switch(e.tipo){
@@ -319,6 +338,7 @@ export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
       W.B(1,.44,z,2,.1,.56,'madera');
       W.B(1,.54,z-.24,2,.45,.09,'madera');
     }
+    ciudadela(W,e,semilla);
   }
   const wp=out.wp.map(([x,y,z])=>aMundo(W,x,y,z)),pu=aMundo(W,...out.puerta);W.pop();
   return{sp:out.sp,wp,puerta:pu};
@@ -570,6 +590,9 @@ export class Isla extends World{
         cinta([[x,z],[lerp(x,u,.42),lerp(z,v,.42)]],.16,[1,.86,.54],.16);
       }
     }
+    // pasos de cebra en los cuatro lados de cada cruce de los pueblos
+    for(const[X,Y]of G.paisaje?.cruces||[])for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]])for(let o=-3;o<=3;o+=1){const px=-dz*o,pz=dx*o;
+      cinta([[X+dx*4.4+px,Y+dz*4.4+pz],[X+dx*6.9+px,Y+dz*6.9+pz]],.5,[.9,.9,.86],.17);}
     for(const e of this.edificios){
       if(e.pueblo<0||G.pueblos[e.pueblo].mil)continue;
       const [x,,z]=e.puerta,p=G.pueblos[e.pueblo],dir=e.r===2?-1:1;
