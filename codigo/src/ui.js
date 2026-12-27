@@ -1,3 +1,4 @@
+import {panelClases,naceClase,estadoClase} from './clases.js';
 import {especiales,equipaEspecial} from './especiales.js';
 import {Ta,TACTICAS} from './tacticas.js';
 import {Astral} from './astral.js';
@@ -178,7 +179,7 @@ export class UI{
     if(n){sfx.ui(0);n.focus();}
   }
   armory(){const vuelve=foco('#arm');this.show('arm');const el=$('#arm'),id=this.sel,w=WEAPONS[id],own=S.w.includes(id),eqs=EQ(),c=cfg(id),pr=this.pr,ve=pr&&pr.k?{...c,[pr.k]:pr.v}:c,val=net.sala?net.val:S.set.tiro,s=stats(id,ve,val),keep=[...el.querySelectorAll('.li,.cu')].map(x=>x.scrollTop);
-    const head=`<header><h2>Armería</h2><button class="tb ${this.tab==='armas'?'on':''}" data-a="tab" data-v="armas">Armas</button><button class="tb ${this.tab==='especial'?'on':''}" data-a="tab" data-v="especial">Especiales</button><button class="tb ${this.tab==='gear'?'on':''}" data-a="tab" data-v="gear">Equipamiento</button><button class="tb ${this.tab==='efectos'?'on':''}" data-a="tab" data-v="efectos">Efectos de baja</button><span class="gold">${$$(S.gold)}</span><button class="x" data-a="close" title="Cerrar (B o Esc)" aria-label="Cerrar armería">Esc ×</button></header>`;
+    const head=`<header><h2>Armería</h2><button class="tb ${this.tab==='armas'?'on':''}" data-a="tab" data-v="armas">Armas</button><button class="tb ${this.tab==='especial'?'on':''}" data-a="tab" data-v="especial">Especiales</button><button class="tb ${this.tab==='roles'?'on':''}" data-a="tab" data-v="roles">Clases</button><button class="tb ${this.tab==='gear'?'on':''}" data-a="tab" data-v="gear">Equipamiento</button><button class="tb ${this.tab==='efectos'?'on':''}" data-a="tab" data-v="efectos">Efectos de baja</button><span class="gold">${$$(S.gold)}</span><button class="x" data-a="close" title="Cerrar (B o Esc)" aria-label="Cerrar armería">Esc ×</button></header>`;
     // solo se ven las armas de un hueco y de una clase: la del arma elegida, o la que se pulse arriba
     const hueco=w.slot-1,clases=Object.entries(CLASES).filter(([,q])=>q.slot===w.slot),clase=this.clase||clases.find(([,q])=>q.cls.includes(w.cls))[0];
     const armas=catalogo(clase);
@@ -194,7 +195,8 @@ export class UI{
         </div>`;
       }).join('')}
     </div>`;
-    if(this.tab==='especial'){
+    if(this.tab==='roles')el.innerHTML=head+panelClases();
+    else if(this.tab==='especial'){
       const sel=especiales[S.especial]||especiales.arco,x=especiales[this.verEspecial]||sel;
       el.innerHTML=head+`<div class="li">${Object.values(especiales).map(q=>`<button class="wp ${q===x?'on':''}" data-a="verEspecial" data-v="${q.id}"><b>${q.name}</b><small>${q===sel?'Equipada':q.tipo}</small></button>`).join('')}</div>
         <div class="ce"><h1>${x.name}</h1><p>${x.tipo}</p><div class="visor"></div><div class="giro">Arrastra para girar <button data-a="perfil">Vista lateral</button></div>
@@ -258,7 +260,7 @@ export class UI{
   controls(back){this.back=back;this.show('pau');
     const G=[['Moverte',[['W A S D','Andar'],['Mayús + W','Correr'],['Espacio','Saltar'],['C','Agacharte'],['Mayús + C','Deslizarte al correr']]],
       ['Disparar',[['Clic_izq.','Disparar'],['Clic_der.','Apuntar'],['R','Recargar'],['Y','Mirar el arma'],['E','Granada'],['G','Granada de humo'],['X','Granada cegadora'],['V','Cuchillada rápida'],['Q','Sobrecargar el núcleo']]],
-      ['Armas',[['1 / 2','Principal y secundaria'],['Rueda','Cambiar de arma'],['3','Cuchillo: corres más'],['H','Bastión'],['J','Especial'],['B','Armería']]],
+      ['Armas',[['1 / 2','Principal y secundaria'],['Rueda','Cambiar de arma'],['3','Cuchillo: corres más'],['H','Bastión'],['J','Especial'],['L','Habilidad de clase'],['B','Armería']]],
       ['Rachas y partida',[...Object.values(RACHAS).map(r=>[String(r.tecla),`${r.n}, con ${r.bajas} bajas o asistencias sin morir`]),['F','Bomba (mantener), comprar en zombis o elegir prueba'],['G','Iconos de los puestos en zombis'],['Z','Radio trampa en zombis'],['T','Ver a tu personaje'],['Tab','Clasificación'],['Esc','Pausa']]]];
     $('#pau').innerHTML=`<div class="box controles"><h2>Controles</h2><div class="ks">${G.map(([t,L])=>`<section><h3>${t}</h3><dl>${L.map(([k,n])=>`<div><dt>${TEC(k)}</dt><dd>${n}</dd></div>`).join('')}</dl></section>`).join('')}</div><p class="note">Las balas atraviesan paredes finas según el arma: un subfusil cruza una caja de madera; un fusil de precisión, casi cualquier muro. Al otro lado llegan con menos daño.</p><div class="acts"><button class="p" data-a="back">Listo</button></div></div>`;}
   pause(){this.show('pau');const g=this.app.game;$('#pau').innerHTML=`<div class="box pausa"><h2>Pausa</h2><p class="note">${this.app.def.name}, ${modeN[g.mode].toLowerCase()}.${g.net?' La partida sigue en marcha.':''}</p><div class="acts"><button class="p" data-a="resume">Seguir jugando</button>${g.campo?'<button data-a="campo">Elegir prueba</button>':''}${g.z?'':'<button data-a="arm">Armería</button>'}<button data-a="set">Ajustes</button><button data-a="ctl">Controles</button><button class="sal" data-a="quit">Salir al menú</button></div></div>`;}
@@ -280,6 +282,10 @@ export class UI{
     if(a==='uno'){if(A.running)A.quit();this.duelobot();}if(a==='ugo')A.uno();if(a==='umenu')this.raiz();if(a==='entrar')this.entrar();if(a==='uarm'){A.openArmory();A.from='uno';}if(a==='uop'){const k=b.dataset.k;if(k==='diff')S.set.diff=+v;else uno()[k]=k==='arma'?v:+v;save();this.duelobot();}if(a==='modo'){this.modo=S.modo=v;this.vista='reglas';save();this.menu();}if(a==='aj'){this.aj=v;this.settings(this.back);}
     if(a==='poder'){Astral.cambia();this.menu();return;}if(a==='play')A.play(this.map);if(a==='zom')A.play(ZOM);if(a==='tiro')A.tiro();if(a==='campo')this.campo();if(a==='prueba')A.prueba(v);if(a==='top'){ops()[b.dataset.k]=+v;save();this.campo();}if(a==='arm')A.openArmory();if(a==='set')this.settings(A.running?'pause':'menu');if(a==='ctl')this.controls(A.running?'pause':'menu');if(a==='back')this.back==='pause'?A.game.campo?this.campo():this.pause():this.menu();if(a==='resume')A.resume();if(a==='quit')A.quit();if(a==='map'){this.map=S.map=+v;save();this.menu();}if(a==='tipo'){S.tipo=v;this.map=S.map=mapaPara(v,this.map);save();this.menu();}if(a==='diff'){S.set.diff=+v;save();this.menu();}if(a==='close'){this.pr=null;A.closeArmory();}if(a==='next')A.next();if(a==='repite')A.repite();
     if(a==='opt'){S.set[b.dataset.k]=+v;save();A.applySettings();this.cur==='menu'?this.menu():this.settings(this.back);}
+    if(a==='rol'){
+      S.rol=v;save();if(A.running&&A.game.campo)naceClase(A.game);
+      return this.armory();
+    }
     if(a==='verEspecial'){this.verEspecial=v;return this.armory();}
     if(a==='especial'&&especiales[v]){
       S.especial=v;save();
@@ -381,6 +387,7 @@ export class UI{
     if(!g.z&&!g.campo)set('l',g.limit,v=>$('#tm small').textContent=g.uno?'Primero a '+g.uno.meta:g.o?g.o.m==='sd'?'Primero a '+v+' rondas':g.o.m==='dom'?'A '+v+' puntos':'A '+v+' banderas':v===Infinity?'Más bajas gana':'A '+v+' bajas');set('hp',Math.ceil(p.hp),v=>{$('#hpn').textContent=v;const i=$('#hp .bar i');i.style.transform=`scaleX(${v/p.max})`;$('#hp').className=v<p.max*.35?'mal':'';});
     const am=p.am[p.slot],seca=p.alive&&g.state==='play'&&p.slot<2&&am&&!p.reload&&!(p.over>0)&&am.n<=p.st.mag*.25&&(!p.st.rocket||p.cohetes>0);
     set('rec',seca?g.z&&!p.st.rocket&&!(am.r>0)?am.n||g.z.txt?'':'Sin munición':am.n?'Recarga':'Sin balas':'',v=>{$('#rec').innerHTML=v?(v==='Sin munición'?'':'<kbd>R</kbd>')+v:'';});
+    set('rol',estadoClase(g),v=>$('#rol').textContent=v);
     const ra=g.racha;set('radar',!!(ra?.radar>g.t),v=>$('#mini').classList.toggle('barre',v));set('ra',ra?Object.entries(RACHAS).map(([k,r])=>[r.tecla,r.n,ra.tengo[k],Ra.estado(g,k),Ra.parte(g,k).toFixed(2),k].join()).join('|'):'',v=>{$('#ra').innerHTML=v&&v.split('|').map(x=>{const[t,n,si,e,q,k]=x.split(',');return`<div class="${+si?'si':''}" style="--q:${q};--c:${ESTILO[k].c}"><kbd>${t}</kbd>${emblema(k)}${n}<span>${e}</span></div>`;}).join('');});
     set('ch',Math.round(p.over>0?p.over/6*100:p.charge),v=>$('#hp .ov i').style.transform=`scaleX(${v/100})`);set('gd',g.z?g.z.oro:S.gold,v=>$('#gd').innerHTML=$$(v));
     this.dm=Math.max(0,(this.dm||0)-dt*1.6);set('dm',Math.round(Math.max(this.dm*.7,p.alive?(1-p.hp/p.max)*.75-.2:.5)*20)/20,v=>$('#dmg').style.opacity=v);

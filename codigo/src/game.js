@@ -1,3 +1,4 @@
+import {naceClase,activo,acredita,activaClase} from './clases.js';
 import {paraliza,sector,equipaEspecial,usaEspecial,avanzaEspeciales,animaEspecial} from './especiales.js';
 import {rompe} from './cristales.js';
 import {Astral} from './astral.js';
@@ -80,7 +81,7 @@ export class Game{
   enemies(a,b){return a!==b&&(a.team<0||a.team!==b.team);}
   spawn(e,first){e.impulso=e.inmune=e.paralisis=0;if(this.z&&!first)return;const fijo=(first&&this.mode==='duelo'&&D.nace(this))||(this.campo&&C.nace())||(this.uno&&U.nace(this,e)),best=fijo||(this.z?pick(this.w.nodes):nace(this,e,first));
     e.pos.set(best.x,best.y+.02,best.z);e.vel.set(0,0,0);e.alive=true;e.tag=0;e.caza=e.meta=null;e.hp=e.max=vidaBase(this.val)+(e.player&&this.gear('chaleco')?25:0);e.prot=first?0:e.player||e.rem||!this.val?1.8:.6;e.qm=0;if(!e.player)e.ch.root.visible=true;e.yaw=best.yaw??Math.atan2(best.x,best.z);e.pitch=0;e.path=null;e.target=null;e.seenT=0;e.reload=0;e.crouch=false;e.h=1.8;e.last=null;e.hist=[];e.dmgBy=new Map();e.streak=0;
-    if(e.player){if(this.z)Z.nace(this);e.eye=1.62;e.stepUp=0;e.nades=this.gear('granadas4')?4:2;e.tac=Ta.lleva(this);e.ciega=0;e.ads=0;e.melee=0;e.filo=null;e.toss=0;e.thr=0;e.nq=0;e.cohetes=COHETES;e.runT=0;e.slide=0;e.rec.set(0,0,0);e.si=e.rv=e.rh=e.rhT=0;this.ammo(true);if(e.slot>=2&&!first){e.slot=e.ant||0;this.equip();}this.setThird(this.third);this.ui.spawned();}else{e.cub=null;e.cuT=0;e.ciega=0;e.ammo=e.st.mag;e.next=this.t+rand(.2);}}
+    if(e.player){if(this.z)Z.nace(this);naceClase(this);e.eye=1.62;e.stepUp=0;e.nades=this.gear('granadas4')?4:2;e.tac=Ta.lleva(this);e.ciega=0;e.ads=0;e.melee=0;e.filo=null;e.toss=0;e.thr=0;e.nq=0;e.cohetes=COHETES;e.runT=0;e.slide=0;e.rec.set(0,0,0);e.si=e.rv=e.rh=e.rhT=0;this.ammo(true);if(e.slot>=2&&!first){e.slot=e.ant||0;this.equip();}this.setThird(this.third);this.ui.spawned();}else{e.cub=null;e.cuT=0;e.ciega=0;e.ammo=e.st.mag;e.next=this.t+rand(.2);}}
   // lo que hay en cada hueco: 0 y 1 las armas, 2 el cuchillo
   en(i){if(i===4&&!this.z)return this.p.especial||'arco';return i===3&&!this.z?'bastion':i===2?'cuchillo':this.eq()[i];}
   ammo(){const p=this.p;p.am=this.eq().map(id=>{const s=this.est(id);return{n:s.mag,r:this.z?reserva(s):0};});if(!this.z){p.am.push({n:1},{n:1});equipaEspecial(this,S.especial);}}
@@ -118,7 +119,7 @@ export class Game{
     const shift=K.ShiftLeft||K.ShiftRight;
     p.sprint=!!(shift&&iz>0&&!p.crouch&&!K.M2&&p.ads<.2&&!(K.M1&&p.cool>0&&!p.reload));
     const sig=this.val&&p.crouch;p.tag=Math.max(0,(p.tag||0)-dt/.6);
-    const base=(this.val?this.vmax()*(p.crouch?.5:p.sprint?(p.slot===2?1.1:1.3):1)*(1-.6*p.tag):(p.crouch?2.7:p.sprint?7.3:5)*p.st.mv)*(this.gear('botas')?1.08:1)*(this.z&&this.z.per.pies?1.14:1)*(p.caido?.38:1)*lerp(1,p.slot===3?.52:this.val?.95:.62,p.ads);
+    const base=(this.val?this.vmax()*(p.crouch?.5:p.sprint?(p.slot===2?1.1:1.3):1)*(1-.6*p.tag):(p.crouch?2.7:p.sprint?7.3:5)*p.st.mv)*(this.gear('botas')?1.08:1)*(this.z&&this.z.per.pies?1.14:1)*(activo(this,'asalto')?1.22:1)*(p.caido?.38:1)*lerp(1,p.slot===3?.52:this.val?.95:.62,p.ads);
     const sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),l=Math.hypot(ix,iz)||1;let tx=(ix*cy-iz*sy)/l*base,tz=(-ix*sy-iz*cy)/l*base;
     if(p.slide>0){const f=.35+p.slide*.9;tx=p.sv.x*Math.min(1,f);tz=p.sv.z*Math.min(1,f);}
     const ac=p.ground?(ix||iz?13:15):2.2;p.vel.x=damp(p.vel.x,tx,ac,dt);p.vel.z=damp(p.vel.z,tz,ac,dt);
@@ -248,6 +249,7 @@ export class Game{
     for(const[d,n]of N){if(W.los(o,v0.set(n.x,n.y+1.6,n.z))||W.los(o,v0.setY(n.y+.9)))continue;const p=W.path(e.pos,n);if(!p||p.length>d*1.5+3)continue;e.target=by;e.aimH=true;e.cub={p,i:Math.min(1,p.length-1),t:this.t+2,de:by};return;}}
   // ayudan: quienes asisten. Lo decide quien lleva la vida del que cae; al otro ordenador le llega ya hecho
   kill(e,by,head,from,s,ayudan=Ra.ayudan(this,e,by)){
+    if(by===this.p&&by!==e)acredita(this);
     // la baja que decide el duelo se repite al final, a cámara lenta
     const finalDuel=this.uno&&!this.uno.fin&&this.scores[e.player?1:0]+1<this.uno.meta;
     const finalZombie=!this.net&&e.z&&!this.z.por&&this.p.alive&&!this.ents.some(o=>o!==e&&o.z&&o.alive);
@@ -360,6 +362,7 @@ export class Game{
     }
     const dmg=Math.ceil(Math.max(WEAPONS.cuchillo.dmg,b.hp,b.max||0));
     this.damage(b,dmg,p,false,p.pos.clone(),{name:'Cuchillo',id:'cuchillo',dmg,v:this.val?1:0});}
+  habilidad(){activaClase(this);}
   usa(){if(this.o&&this.state==='play')return;if(this.killcam.clip){this.killcam.skip(this);return;}if(this.campo)this.ui.app.campo();if(this.z)Z.usa(this);}
   overload(){const p=this.p;if(this.killcam.clip||!p.alive||p.charge<100||p.over>0||this.state!=='play')return;if(!p.st.arc){this.ui.toast('La sobrecarga necesita la Aether o la Vectra');return;}p.over=6;p.am[p.slot].n=p.st.mag;p.reload=0;sfx.charge();this.fx.lamp(this.cam.position,'#3f86ff',30);this.ui.toast('¡SOBRECARGA!');this.ui.ammo(p);}
   aimInfo(){this.aimT=(this.aimT||0)+1;if(this.aimT%4)return;const c=this.cam;FW.set(0,0,-1).applyQuaternion(c.quaternion);const t=this.trace(c.position,FW,null,90);this.aimE=t.e&&t.e!==this.p&&!(this.p.alive&&Ta.blanco(this.p)>.5)&&!Ta.tapa(this,c.position,v0.copy(c.position).addScaledVector(FW,t.d))?t.e:null;}

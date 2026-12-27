@@ -611,3 +611,12 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #nova b {display:block;font:700 6.4rem/1 var(--tit);animation:rachacuenta 1s ease-out forwards}
 @keyframes rachacuenta {0%{transform:scale(2);opacity:0}18%{transform:none;opacity:1}100%{opacity:.45}}
 @media (prefers-reduced-motion:reduce) {.racha-av *,.racha-av::before,.racha-av i::before,#nova b,#ra .si,#mini.barre::after {animation:none}}
+
+#rol {color:#81e7d5;font:600 .94rem var(--tit);margin-bottom:4px}
+#arm .roles .gr {grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));margin-bottom:18px}
+#arm .roles .it {text-align:left;border-top:3px solid var(--rol);gap:5px}
+#arm .roles .it[aria-pressed=true] {outline:2px solid var(--rol);background:color-mix(in srgb,var(--rol) 12%,#101927)}
+#arm .roles .it strong {display:flex;align-items:center;gap:8px;font:700 1.35rem var(--tit);color:var(--rol)}
+#arm .roles svg {width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+#arm .roles .it span {margin-top:auto;color:var(--rol)}
+#arm .roles progress {height:5px;width:100%;accent-color:var(--rol)}
