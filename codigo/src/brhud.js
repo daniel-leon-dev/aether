@@ -51,7 +51,9 @@ export const BRH={
     // zona
     const z=br.zona;if(z){const fuera=!z.dentro(p.pos.x,p.pos.z),d=Math.max(0,Math.hypot(p.pos.x-z.meta().x,p.pos.z-z.meta().z)-z.meta().r);
       const txt=z.modo==='antes'?`Zona en ${mmss(z.t)}`:z.modo==='espera'?`Cierra en ${mmss(z.t)}`:z.modo==='cierre'?`Cerrándose · ${mmss(z.t)}`:'Zona final';
-      set('zt',txt+'|'+(d>1?Math.round(d):0)+'|'+fuera,()=>{$('#brz').innerHTML=`<b class="${z.modo==='cierre'?'cierra':''}">${txt}</b>${d>1&&z.modo!=='antes'?`<span class="${fuera?'fuera':''}">${fuera?'Fuera':'A la zona'} · ${d<1000?d.toFixed(0)+' m':(d/1000).toFixed(1).replace('.',',')+' km'}</span>`:''}`;});
+      const meta=z.meta(),angulo=Math.atan2(meta.x-p.pos.x,p.pos.z-meta.z)*180/Math.PI-deg;
+      const flecha=d>1?'↑↗→↘↓↙←↖'[(Math.round(angulo/45)+16)%8]:'';
+      set('zt',txt+flecha+'|'+(d>1?Math.round(d):0)+'|'+fuera,()=>{$('#brz').innerHTML=`<b class="${z.modo==='cierre'?'cierra':''}">${txt}</b>${d>1&&z.modo!=='antes'?`<span class="${fuera?'fuera':''}">${flecha} ${fuera?'Fuera':'A la zona'} · ${d<1000?d.toFixed(0)+' m':(d/1000).toFixed(1).replace('.',',')+' km'}</span>`:''}`;});
       set('fz',fuera&&p.alive&&!p.fase,v=>$('#hud').classList.toggle('fuera',v));}
     // escuadra
     const q=br.equipos[p.team];if(q&&q.m.length>1){set('esc',q.m.map(e=>e.name+(e.alive?Math.ceil(e.hp)+(e.cae?'c':''):'x')+(e.veh?'v':'')).join('|'),()=>{$('#brq').innerHTML=q.m.map((e,i)=>`<div class="${e===p?'yo ':''}${!e.alive?'muerto':e.cae?'cae':''}"><span>${i+1}</span><b>${esc(e.name)}</b><div class="bar"><i style="transform:scaleX(${e.alive?e.hp/100:0})"></i></div></div>`).join('');});}
