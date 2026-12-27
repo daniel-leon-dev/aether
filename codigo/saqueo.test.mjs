@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {invNuevo,armaNueva,mete} from './src/botin.js';
+import {invNuevo,armaNueva,mete,CALIBRE,MUN,nombreObjeto} from './src/botin.js';
 import {mejora,saquear,comparar} from './src/saqueo.js';
 
 test('La protección debe mejorar incluso con desgaste',()=>{
@@ -45,5 +45,12 @@ test('Las etiquetas distinguen mejoras, equivalencias y alternativas',()=>{
   ]){
     assert.equal(comparar(inv,o),estado);
     assert.equal(!!mejora(inv,o),/^[↑＋]/.test(estado));
+  }
+});
+
+test('El nombre de cada arma de la isla muestra su munición',()=>{
+  for(const [id,cal] of Object.entries(CALIBRE)){
+    const etiqueta=nombreObjeto({k:'arma',a:armaNueva(id)});
+    assert.ok(etiqueta.endsWith(' · '+(cal?MUN[cal].n:'Bengalas')),id);
   }
 });
