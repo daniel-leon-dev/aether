@@ -153,3 +153,81 @@ test('los perfiles de bot tienen armas válidas y se reparten con un solo cuchil
   assert.ok(ideal({perfil:'tirador'},st)>ideal({perfil:'soldado',wid:'ak47'},st));
   assert.ok(ideal({perfil:'asaltante'},st)<ideal({perfil:'soldado',wid:'ak47'},st));
 });
+
+const {MODOS,mapasDe,net,D}=await import('../src/duelo.js');
+const {ARENAS,U}=await import('../src/duelobot.js');
+
+test('la sala ofrece todos los modos de Partida y las arenas de duelo',()=>{
+  for(const [modo,tipo] of Object.entries(TIPOS)){
+    assert.equal(MODOS[modo],tipo.n);
+    const map=mapasDe(modo).at(-1)[0];
+    net.pon({modo,map,lim:20});
+    assert.equal(net.op.modo,modo);
+    assert.equal(net.op.map,map);
+    if(esFiesta(modo))assert.equal(net.op.lim,0);
+  }
+  assert.deepEqual(mapasDe('uno').map(([,m])=>m),ARENAS);
+  net.pon({modo:'uno',meta:13});
+  assert.equal(net.op.meta,13);
+});
+
+function enRed(mode,ajeno){
+  const {g,p,bots:[riv,...bots]}=partida(mode);
+  Object.assign(g,{net:true,ajeno,riv,scores:[0,0]});
+  p.ni=ajeno?2:1;
+  Object.assign(riv,{rem:true,ni:3-p.ni});
+  bots.forEach((b,i)=>Object.assign(b,{ni:i+3,aj:ajeno}));
+  F.start(g,()=>0);
+  return g;
+}
+
+test('Infección elige el mismo bot en ambos equipos y nunca infecta al invitado de inicio',()=>{
+  for(const ajeno of [false,true]){
+    const g=enRed('infeccion',ajeno);
+    assert.equal(g.fi.alfa.ni,3);
+    assert.equal(g.riv.team,0);
+    F.muere(g,g.riv,g.fi.alfa,{name:'Cuchillo'});
+    assert.equal(g.riv.team,1);
+  }
+});
+
+test('Una bala sigue mientras el otro jugador conserve vidas',()=>{
+  const g=enRed('unabala',false);
+  for(let i=0;i<3;i++)F.muere(g,g.p,g.riv,{});
+  assert.equal(g.fi.fin,null);
+  assert.equal(F.vuelve(g,g.p),false);
+  for(let i=0;i<3;i++)F.muere(g,g.riv,g.ents[2],{});
+  assert.ok(g.fi.fin);
+});
+
+test('Escalada comunica al invitado quién ganó y el nivel final',()=>{
+  const h=enRed('escalada',false),g=enRed('escalada',true);
+  h.riv.nivel=ESCALA.length-1;
+  F.muere(h,h.p,h.riv,{name:'Cuchillo'});
+  let mensaje;
+  const emisor=net.manda,host=net.host;
+  try{
+    net.manda=m=>mensaje=JSON.parse(JSON.stringify(m));
+    D.fin(h);net.host=false;
+    D.z(g,g.riv,mensaje);
+    assert.equal(g.fi.fin,g.p);
+    assert.equal(g.p.nivel,ESCALA.length);
+    assert.equal(g.state,'end');
+  }finally{net.manda=emisor;net.host=host;}
+});
+
+test('duelo en red alterna lados y el anfitrión decide cada ronda una sola vez',()=>{
+  const h=enRed('ffa',false),g=enRed('ffa',true);
+  for(const x of [h,g]){
+    x.ents=[x.p,x.riv];x.def=ARENAS[0];x.w=x.def;x.nades=[];
+    x.spawn=e=>e.alive=true;x.ui.weapon=()=>{};
+    U.start(x,5);
+  }
+  assert.equal(U.nace(h,h.p).x,-U.nace(g,g.p).x);
+  U.muere(h,h.riv);U.muere(h,h.p);
+  assert.deepEqual(h.scores,[1,0]);
+  h.enviaRonda=()=>{};
+  U.update(h,2);
+  assert.equal(h.uno.n,2);
+  assert.equal(U.nace(h,h.p).x,U.nace(g,g.p).x);
+});

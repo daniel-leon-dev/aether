@@ -29,15 +29,15 @@ export const ARENAS=[
   // los mapas nuevos enteros, para uno contra uno. ini: donde nace cada uno [x, z del de la izquierda, z del de la derecha]
   ...NUEVOS.map((m,i)=>({...m,id:m.id+'1',mode:'uno',bases:0,desc:'Duelo · '+['vueltas alrededor de la torre','grande, con dos plantas','grande, con tren y pasarela'][i],ini:[[16.6,.6,-.6],[22.4,0,0],[29.5,-1.6,-1.6]][i]}))];
 export const U={
-  start(g){const b=g.ents[1];g.uno={n:1,lado:1,t:0,fin:0,sig:0,meta:uno().meta,b};b.skill=1;this.arma(g);},
+  start(g,meta){const b=g.ents[1];g.uno={n:1,lado:g.ajeno?-1:1,t:0,fin:0,sig:0,meta:g.net?meta:uno().meta,b};if(g.net){g.gira=g.ajeno?1:0;return;}b.skill=1;this.arma(g);},
   arma(g){const b=g.uno.b,k=uno().arma,L=Object.keys(ARMAS).slice(1),id=ARMAS[k]&&k!=='azar'?k:L[Math.random()*L.length|0];b.wid=id;b.st=stats(id,{},g.val);b.ch.setGun(makeWeapon(id,{},true));},
   nace(g,e){const s=(e.player?-1:1)*g.uno.lado,q=g.def.ini;return{x:s*(q?q[0]:g.w.half.x-2.2),y:0,z:q?q[s<0?1:2]:0};},
   ronda(g){const u=g.uno,b=u.b;u.n++;u.lado*=-1;u.t=u.fin=u.sig=0;for(const n of g.nades)n.m.removeFromParent();g.nades.length=0;Ta.limpia(g);for(const e of g.ents)e.alive=false;
-    this.arma(g);for(const e of g.ents)g.spawn(e,true);Object.assign(b,{see:false,espera:0,burst:0,cool:0,lastT:-99,alert:-99,loud:-9,visto:-9,ng:g.t+6});const p=g.p;p.reload=0;p.cool=0;g.ui.weapon(p);g.state='count';g.count=2.99;},
+    if(g.net){g.spawn(g.p,true);b.sn=[];b.tm=0;}else{this.arma(g);for(const e of g.ents)g.spawn(e,true);}Object.assign(b,{see:false,espera:0,burst:0,cool:0,lastT:-99,alert:-99,loud:-9,visto:-9,ng:g.t+6});const p=g.p;p.reload=0;p.cool=0;g.ui.weapon(p);g.state='count';g.count=2.99;},
   // la primera muerte decide la ronda; si luego cae el otro, ya no cuenta
-  muere(g,e){const u=g.uno;e.resp=99;if(u.fin)return;const i=e.player?1:0;g.scores[i]++;u.fin=.12;if(g.scores[i]<u.meta)g.ui.toast(i?`Ronda para ${u.b.name}`:'Ronda para ti');},
-  update(g,dt){const u=g.uno,b=u.b;if(g.state!=='play')return;if(u.fin){u.fin-=dt;if(u.fin<=0){if(Math.max(...g.scores)>=u.meta){u.fin=9;g.finish();}else this.ronda(g);}return;}
-    u.t+=dt;if(u.t>BUSCA&&g.t>u.sig){if(!u.sig)g.ui.toast(`${b.name} viene a por ti`);u.sig=g.t+1.2;b.visto=g.t;b.espera=0;if(!b.see){b.path=g.w.path(b.pos,g.p.pos)||[];b.pi=1;}}},
+  muere(g,e){const u=g.uno;e.resp=99;if(u.fin||g.ajeno)return;const i=e.player?1:0;g.scores[i]++;u.fin=g.net?1.5:.12;if(g.scores[i]<u.meta)g.ui.toast(i?`Ronda para ${u.b.name}`:'Ronda para ti');},
+  update(g,dt){const u=g.uno,b=u.b;if(g.state!=='play')return;if(u.fin){u.fin-=dt;if(u.fin<=0){if(Math.max(...g.scores)>=u.meta){u.fin=9;g.finish();}else{if(g.net)g.enviaRonda();this.ronda(g);}}return;}
+    u.t+=dt;if(g.net){if(u.t>BUSCA)b.visto=g.t;return;}if(u.t>BUSCA&&g.t>u.sig){if(!u.sig)g.ui.toast(`${b.name} viene a por ti`);u.sig=g.t+1.2;b.visto=g.t;b.espera=0;if(!b.see){b.path=g.w.path(b.pos,g.p.pos)||[];b.pi=1;}}},
   // apunta el resultado de cada dificultad y dice cuanto oro toca
   fin(g){const win=g.scores[0]>g.scores[1],r=uno().r,q=r[S.set.diff]||(r[S.set.diff]={g:0,p:0});q[win?'g':'p']++;save();return Math.round((win?PREMIO[S.set.diff]:50)*g.uno.meta/5/10)*10;}
 };

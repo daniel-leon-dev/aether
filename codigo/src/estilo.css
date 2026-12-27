@@ -232,6 +232,7 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 .sala .reglas {margin-top:22px;padding-top:8px;border-top:1px solid var(--linea)}
 .sala .reglas h3 {margin:12px 0}
 .sala .op {grid-template-columns:90px minmax(0,1fr)}
+.sala .modosRed {display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
 .sala .op:first-child {align-items:start}
 .sala .op:first-child>span {padding-top:8px}
 .sala .mapas {grid-template-columns:repeat(4,minmax(0,1fr))}

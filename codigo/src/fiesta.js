@@ -1,4 +1,4 @@
-// Modos fiesta (solo contra bots): Escalada de armas, Infección y Una bala.
+// Modos fiesta: Escalada de armas, Infección y Una bala.
 // La partida normal llama aquí al empezar, al nacer, al recibir daño y al morir; lo demás (bots, disparos, rachas) se reutiliza.
 import {THREE} from './util.js';
 import {WEAPONS,stats,makeWeapon} from './weapons.js';
@@ -27,19 +27,20 @@ export function armaFiesta(g,e){
 }
 
 export const F={
-  start(g){
+  start(g,az=Math.random){
     g.fi=null;
     // lo de la partida anterior no se arrastra: los bots y tú sois los mismos objetos de una partida a otra
     for(const e of g.ents)Object.assign(e,{nivel:0,vidas:UNA.vidas,fuera:false,fueraN:0,infectado:false,aura:null,fiArma:null});
-    if(!esFiesta(g.mode)||g.net)return;
+    if(!esFiesta(g.mode))return;
     g.fi={m:g.mode,eq:null,fin:null,fuera:0,caza:0,N:ESCALA.length,sinRecarga:g.mode==='unabala'};
     g.limit=Infinity;
     if(g.mode==='infeccion'){
       for(const e of g.ents)e.team=0;
-      const bots=g.ents.filter(e=>!e.player);
-      this.infecta(g,bots[Math.random()*bots.length|0],true);
+      const bots=g.ents.filter(e=>!e.player&&!e.rem);
+      this.infecta(g,bots[az()*bots.length|0],true);
     }
     this.armaJugador(g);
+    for(const e of g.ents)if(e.aj)this.armaBot(g,e);
   },
   // las armas del jugador: eq() devuelve esta lista mientras dure la partida
   armaJugador(g){
@@ -94,7 +95,7 @@ export const F={
       }
     }
     if(f.m==='infeccion'&&!e.infectado){
-      this.infecta(g,e);
+      this.infecta(g,e);if(e.aj)this.armaBot(g,e);
       e.resp=INFECTADO.vuelve;
       const quedan=vivosDe(g,x=>!x.infectado).length;
       if(e.player)g.ui.banda('Te han infectado','Ahora vas a cuchillo: caza a los supervivientes');
@@ -107,10 +108,10 @@ export const F={
       else if(e.player)g.ui.toast(e.vidas===1?'Te queda 1 vida':'Te quedan '+e.vidas+' vidas');
       if(otro&&by.alive){
         if(by.player){const a=by.am[0];if(a)a.n=Math.min(by.st.mag,a.n+1);g.ui.ammo(by);g.ui.toast('+1 bala');}
-        else{by.ammo=Math.min(by.st.mag,(by.ammo||0)+1);by.cuerpo=false;}
+        else if(!by.rem){by.ammo=Math.min(by.st.mag,(by.ammo||0)+1);by.cuerpo=false;}
       }
       const quedan=vivosDe(g,x=>!x.fuera);
-      if(quedan.length<=1||p.fuera)f.fin=quedan.length===1?quedan[0]:'tiempo';
+      if(quedan.length<=1||p.fuera&&(!g.net||g.riv.fuera))f.fin=quedan.length===1?quedan[0]:'tiempo';
     }
   },
   nombre(e){return(WEAPONS[ESCALA[e.nivel]]?.name||'Cuchillo');},
@@ -120,7 +121,7 @@ export const F={
       this.armaJugador(g);const id=armaFiesta(g,e);g.p.slot=id==='cuchillo'?2:0;g.equip(true);
       sfx.ui?.(3);
       g.ui.toast(id==='cuchillo'?'¡Último nivel! Gana con una baja a cuchillo':'Nivel '+(e.nivel+1)+' de '+ESCALA.length+' · '+this.nombre(e));
-    }else this.armaBot(g,e);
+    }else if(!e.rem)this.armaBot(g,e);
   },
   infecta(g,e,alfa){
     e.infectado=true;e.team=1;
@@ -133,11 +134,12 @@ export const F={
   },
   update(g,dt){
     const f=g.fi;if(!f)return;
+    if(g.ajeno)return;
     if(f.fin&&g.state==='play'){g.finish();return;}
     // los que van a cuchillo persiguen al enemigo más cercano aunque no lo vean
     f.caza-=dt;if(f.caza>0)return;f.caza=.8;
     for(const e of g.ents){
-      if(e.player||!e.alive)continue;
+      if(e.player||e.rem||!e.alive)continue;
       if(f.m==='unabala')e.cuerpo=e.ammo<=0;
       if(!e.cuerpo||e.see)continue;
       let best=null,bd=1e9;for(const o of g.ents)if(o.alive&&g.enemies(e,o)&&!(o.prot>0)){const d=o.pos.distanceToSquared(e.pos);if(d<bd){bd=d;best=o;}}

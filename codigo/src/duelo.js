@@ -6,7 +6,9 @@ import {CAMOS} from './camos.js';
 import {EFECTOS} from './fx.js';
 import {Character} from './character.js';
 import {S,save} from './save.js';
-import {MAPS,ZOM} from './maps.js';
+import {ARENAS,RONDAS,U} from './duelobot.js';
+import {esFiesta} from './fiesta.js';
+import {MAPS,ZOM,ARENA} from './maps.js';
 import {TIPOS,mapasPara,porEquipos} from './modos.js';
 import {Z} from './zombis.js';
 import {sfx} from './audio.js';
@@ -24,10 +26,10 @@ export const VERSION=typeof __VERSION__==='undefined'?'dev':__VERSION__;
 export const FUERA=location.protocol.startsWith('http');
 export const CAMPOS=MAPS.slice(0,ZOM).map((m,i)=>[i,m]).filter(([,m])=>!m.gente);
 // que se puede jugar entre dos, y en que mapas
-export const MODOS={zom:'Zombis',tdm:TIPOS.tdm.n,dom:TIPOS.dom.n,sd:TIPOS.sd.n,ctf:TIPOS.ctf.n,ffa:'Todos contra todos',duelo:'1 contra 1'};
-export const mapasDe=k=>k==='duelo'?CAMPOS:k==='zom'?[[ZOM,MAPS[ZOM]]]:mapasPara(k);
-export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff:1,map:ZOM,lim:0,min:5,justo:true,val:false,sep:false},ws:null,ms:0,app:null,
-  get sala(){return this.estado==='sala'||this.estado==='juego';},get on(){return this.estado==='juego';},get justo(){return this.sala&&!!this.op.justo&&this.op.modo!=='zom';},get val(){return!!this.op.val&&this.op.modo!=='zom';},get juntos(){return!['ffa','duelo'].includes(this.op.modo)&&!this.sep;},
+export const MODOS={zom:'Zombis',...Object.fromEntries(Object.entries(TIPOS).map(([k,v])=>[k,v.n])),duelo:'1 contra 1',uno:'Duelo por rondas'};
+export const mapasDe=k=>k==='uno'?ARENAS.map((m,i)=>[ARENA+i,m]):k==='duelo'?CAMPOS:k==='zom'?[[ZOM,MAPS[ZOM]]]:mapasPara(k);
+export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta:5,diff:1,map:ZOM,lim:0,min:5,justo:true,val:false,sep:false},ws:null,ms:0,app:null,
+  get sala(){return this.estado==='sala'||this.estado==='juego';},get on(){return this.estado==='juego';},get justo(){return this.sala&&!!this.op.justo&&this.op.modo!=='zom';},get val(){return!!this.op.val&&this.op.modo!=='zom';},get juntos(){return this.op.modo==='zom'||porEquipos(this.op.modo)&&!this.sep;},
   // en los modos por equipos, cada uno en un bando
   get sep(){return!!this.op.sep&&porEquipos(this.op.modo);},
   ctl(o){if(this.ws?.readyState===1)this.ws.send(JSON.stringify(o));},
@@ -111,7 +113,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff
     this.pinta();return true;
   },
   opciones(){this.manda({t:'op',op:this.op});},
-  pon(o){if(!o)return;const modo=Object.hasOwn(MODOS,o.modo)?o.modo:'duelo',M=mapasDe(modo);this.op={modo,diff:clamp(o.diff|0,0,3),map:M.some(([i])=>i===o.map)?o.map:M[0][0],lim:clamp(o.lim|0,0,100),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:false,sep:!!o.sep};},
+  pon(o){if(!o)return;const modo=Object.hasOwn(MODOS,o.modo)?o.modo:'duelo',M=mapasDe(modo);this.op={modo,meta:RONDAS.includes(o.meta)?o.meta:5,diff:clamp(o.diff|0,0,3),map:M.some(([i])=>i===o.map)?o.map:M[0][0],lim:esFiesta(modo)||modo==='uno'?0:clamp(o.lim|0,0,100),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:false,sep:!!o.sep};},
   // ---------- partida ----------
   empieza(map){if(!this.host||!this.rival||this.vieja)return;this.op.map=map??this.op.map;const sm=Math.random()*1e6|0;this.manda({t:'mapa',op:this.op,sm});this.carga(sm);},
   async carga(sm){
@@ -148,6 +150,9 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',diff
     if(m.t==='p')return this.manda({t:'P',a:m.a});if(m.t==='P'){this.ms=Math.round(lerp(this.ms||performance.now()-m.a,performance.now()-m.a,.3));return;}
     if(m.t==='w'){this.w=m;if(R)viste(R,m);return;}
     if(!R||!this.on)return;
+    if(m.t==='ronda'&&!this.host&&g.uno&&m.n===g.uno.n+1&&Array.isArray(m.sc)){
+      g.scores=giro(g,m.sc);return U.ronda(g);
+    }
     if(m.t==='clase')return g.recibeClase(m.k,R);
     if(m.t==='especial'){
       replicaEspecial(g,R,m.k,m.id,F3(m.p),F3(m.v),m.h);
@@ -185,7 +190,7 @@ export const D={
   dano(g,e,q,by,head,from,s,b){net.manda({t:'d',i:e.ni,u:by.ni,q:+q.toFixed(1),h:head?1:0,o:A3(from),n:s.name,w:s.id,b:b||undefined});},
   muerto(g,e,by,head,from,s,L=[]){net.manda({t:'m',i:e.ni,u:(by||e).ni,h:head?1:0,o:A3(from),n:s.name,w:s.id,b:e.falta||undefined,as:L.length?L.map(x=>x.ni):undefined});},
   racha(k,p){net.manda({t:'k',k,p:p?A3(p):undefined});},
-  fin(g){net.manda({t:'z',l:g.ents.map(e=>[e.ni,e.k,e.d,e.hs,e.ob|0,e.as|0]),sc:g.scores});},
+  fin(g){net.manda({t:'z',l:g.ents.map(e=>[e.ni,e.k,e.d,e.hs,e.ob|0,e.as|0,...(g.fi?[e.nivel,e.vidas,e.fueraN,e.infectado]:[])]),fin:g.fi?.fin?.ni??(typeof g.fi?.fin==='string'?g.fi.fin:null),sc:g.scores});},
   // ---------- recibir ----------
   e(g,R,m){const p=F3(m.p),v=F3(m.v);if(!p||!v||!Number.isFinite(m.a))return;const t=performance.now()/1000,a=m.a/1000,d=t-a;R.off=d<R.off?d:lerp(R.off,d,.004);
     const viv=!!(m.f&1);if(viv&&!R.alive&&(g.esp||g.state==='count'||t-(R.tm||0)>.5)){R.alive=true;R.sn.length=0;R.pos.copy(p);R.qm=0;R.ch.root.visible=true;}
@@ -208,7 +213,7 @@ export const D={
     g.ui.toast(net.juntos?R.name+' '+yo:el);
     Ra.ajena(g,R,m.k,F3(m.p));
   },
-  z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.l))return;for(const q of m.l){const e=Array.isArray(q)&&de(g,q[0]);if(e){e.k=q[1]|0;e.d=q[2]|0;e.hs=q[3]|0;e.ob=q[4]|0;e.as=q[5]|0;}}if(Array.isArray(m.sc))g.scores=giro(g,m.sc.map(x=>x|0));g.finish();},
+  z(g,R,m){if(net.host||g.state==='end'||!Array.isArray(m.l))return;for(const q of m.l){const e=Array.isArray(q)&&de(g,q[0]);if(e){e.k=q[1]|0;e.d=q[2]|0;e.hs=q[3]|0;e.ob=q[4]|0;e.as=q[5]|0;if(g.fi)Object.assign(e,{nivel:q[6]|0,vidas:q[7]|0,fueraN:q[8]|0,fuera:!!q[8],infectado:!!q[9]});}}if(g.fi)g.fi.fin=de(g,m.fin)||m.fin;if(Array.isArray(m.sc))g.scores=giro(g,m.sc.map(x=>x|0));g.finish();},
   // ---------- mover al rival en pantalla: se le pinta unas centesimas atras para que vaya suave ----------
   mueve(g,e,dt){if(!e.alive){e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});return;}
     const L=e.sn;if(!L.length)return;const u=L[L.length-1],now=performance.now()/1000-e.off;if(now-e.ret>u.a)e.ret=Math.min(.14,e.ret+dt*.35);else e.ret=Math.max(RET,e.ret-dt*.004);const t=now-e.ret;let i=L.length-1;while(i>0&&L[i].a>t)i--;const a=L[i],b=L[i+1];
