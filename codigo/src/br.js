@@ -262,7 +262,7 @@ export const BR={
   suelta(g,e,o){const br=g.br,a=rand(6.28),it={n:1,...o,id:Red.id(g),x:e.pos.x+Math.cos(a)*.5,y:g.w.suelo(e.pos.x,e.pos.y+.5,e.pos.z)+.02,z:e.pos.z+Math.sin(a)*.5};br.suelo.pon(it);if(g.net)Red.pon(g,it);return it;},
   // acciones desde la pantalla de inventario
   accion(g,que,arg){const p=g.p,inv=p.inv;if(!p.alive||p.fase)return;
-    if(que==='coge'){const o=g.br.suelo.todos.get(+arg);if(o&&Math.hypot(o.x-p.pos.x,o.z-p.pos.z)<3.2)this.coge(g,p,o);}
+    if(que==='coge'){const o=g.br.suelo.todos.get(+arg);if(o&&Math.abs(o.y-p.pos.y)<1.8&&Math.hypot(o.x-p.pos.x,o.z-p.pos.z)<3.2)this.coge(g,p,o);}
     else if(que==='usa'){const k=arg;if(OBJ[k]?.t==='cura'||OBJ[k]?.t==='impulso')this.cura(g,p,k);else if(k==='gasolina')this.reposta(g);}
     else if(que==='tira'){const[k,n]=String(arg).split(':'),q=saca(inv,k,n==='todo'?1e9:Math.max(1,+n||1));if(q){this.suelta(g,p,MUN[k]?{k:'mun',m:k,n:q}:{k,n:q});this.sincroniza(g);}}
     else if(que==='arma'){const i=+arg,a=i===6?inv.pistola:inv.armas[i];if(!a)return;if(i===6)inv.pistola=null;else inv.armas[i]=null;this.suelta(g,p,{k:'arma',a});if(p.slot===i)p.slot=inv.armas[0]?0:inv.armas[1]?1:inv.pistola?6:2;g.ammo();g.equip();}
@@ -273,6 +273,17 @@ export const BR={
   reposta(g){const p=g.p,v=p.veh||this.vehiculoCercaAny(g,p);if(!v){g.ui.toast('Acércate a un vehículo para echarle gasolina');return;}if(!saca(p.inv,'gasolina',1))return;v.gas=Math.min(100,v.gas+60);sfx.click(700,.8);g.ui.toast('Depósito: '+Math.round(v.gas)+' %');this.sincroniza(g);if(g.net)Red.gas(g,v);},
   vehiculoCercaAny(g,e){for(const v of g.br.veh)if(!v.roto&&Math.hypot(v.pos.x-e.pos.x,v.pos.z-e.pos.z)<4.5)return v;return null;},
   // lo que hay alrededor (para la pantalla de inventario)
+  cajaCerca(g){
+    const p=g.p.pos;
+    let mejor=null,dist=2.6;
+    for(const c of g.br.cajas){
+      const d=Math.hypot(c.x-p.x,c.z-p.z);
+      if(d<dist&&Math.abs(c.y-p.y)<1.5&&c.ids.some(id=>g.br.suelo.todos.has(id))){
+        mejor=c;dist=d;
+      }
+    }
+    return mejor;
+  },
   objetos(g){const p=g.p;return g.br.suelo.cerca(p.pos.x,p.pos.z,3,o=>Math.abs(o.y-p.pos.y)<1.8);},
   // el objeto que se mira para cogerlo con F
   mirado(g){const p=g.p,c=g.cam,f=v0.set(0,0,-1).applyQuaternion(c.quaternion);let b=null,bs=1e9;
@@ -295,6 +306,8 @@ export const BR={
       if(p.veh){this.desmonta(g,p);return true;}
       if(p.cae)return true;
       if(this.compaCaido(g,p))return true; // se mantiene pulsada
+      const caja=this.cajaCerca(g);
+      if(caja){BRH.inventario(g,caja);return true;}
       const o=this.mirado(g),v=this.vehiculoCerca(g,p);
       if(v&&(!o||Math.hypot(o.x-p.pos.x,o.z-p.pos.z)>1.4)){this.monta(g,p,v);return true;}
       if(o){this.coge(g,p,o);return true;}

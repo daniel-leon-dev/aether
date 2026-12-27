@@ -129,7 +129,7 @@ export class Suelo{
   quita(id){const o=this.todos.get(id);if(!o)return null;this.todos.delete(id);this.celdas.get(clave(o.x,o.z))?.delete(o);if(o.mesh){o.mesh.removeFromParent();o.mesh=null;this.vistos.delete(o);}return o;}
   cerca(x,z,r,f){const out=[];for(let a=Math.floor((x-r)/K);a<=Math.floor((x+r)/K);a++)for(let b=Math.floor((z-r)/K);b<=Math.floor((z+r)/K);b++){const s=this.celdas.get((a+2048)*4096+b+2048);if(s)for(const o of s){const d=Math.hypot(o.x-x,o.z-z);if(d<=r&&(!f||f(o,d)))out.push(o);}}return out;}
   // solo tienen modelo los que estan cerca de la camara
-  pinta(c,dt){this.t-=dt;if(this.t>0)return;this.t=.25;const R=55,cerca=new Set(this.cerca(c.x,c.z,R,o=>Math.abs(o.y-c.y)<40));
+  pinta(c,dt){this.t-=dt;if(this.t>0)return;this.t=.25;const R=55,cerca=new Set(this.cerca(c.x,c.z,R,o=>!o.caja&&Math.abs(o.y-c.y)<40));
     for(const o of this.vistos)if(!cerca.has(o)){o.mesh?.removeFromParent();o.mesh=null;this.vistos.delete(o);}
     for(const o of cerca)if(!o.mesh){const m=modeloDe(o);m.position.set(o.x,o.y,o.z);m.rotation.y=(o.id*2.399)%6.28;this.raiz.add(m);o.mesh=m;this.vistos.add(o);}}
   limpia(){for(const o of this.vistos)o.mesh?.removeFromParent();this.raiz.removeFromParent();}
