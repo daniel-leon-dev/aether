@@ -23,7 +23,7 @@ export const CALIBRE={p19:'9mm',avispa:'9mm',brisa:'9mm',vibora:'9mm',px90:'9mm'
 // pistolas 21 %, escopetas 15 %, subfusiles 14 %, asalto 29 %, tirador 4 %, cerrojo 16 % y ligeras 1 %.
 // Los cerrojos salen bastante más que en PUBG (allí rondan el 6 %). El AWP solo sale en los suministros.
 export const SUELO={
-  p19:5.5,cobra:4.5,matador:2.5,avispa:2,brisa:2.2,bengala:.35,
+  p19:5.5,cobra:4.5,matador:2.5,avispa:2,brisa:2.2,bengala:1.2,
   trueno:5,mandibula:4.5,trituradora:2.5,
   vibora:4.5,susurro:4.5,px90:2,
   m4a1:7,ak47:6.5,niebla:5,scar:4,orion:.6,

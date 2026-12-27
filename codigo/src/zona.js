@@ -2,7 +2,8 @@
 // Tambien la zona roja (un bombardeo en un trozo del mapa) y los suministros que caen del cielo.
 // En partidas entre dos, lo decide el anfitrion y se lo manda al invitado (brred.js).
 import {THREE,clamp,lerp,rand} from './util.js';
-import {sfx} from './audio.js';
+import {sfx,bucle} from './audio.js';
+import {avionModelo} from './avion-br.js';
 import {net} from './duelo.js';
 import {AGUA} from './isla.js';
 import {suministro} from './botin.js';
@@ -18,12 +19,26 @@ function muro(){const m=new THREE.ShaderMaterial({transparent:true,depthWrite:fa
     float l=pow(abs(sin(vW.y*.35-t*2.)),18.)*.35;vec3 c=mix(vec3(.12,.32,.95),vec3(.45,.7,1.),r*.5+l);float d=distance(cameraPosition.xz,vW.xz);float f=mix(1.,smoothstep(1600.,150.,d),dentro);gl_FragColor=vec4(c,(.2+r*.08+l)*b*f*mix(.6,1.,dentro));}`});
   const g=new THREE.CylinderGeometry(1,1,1,160,1,true);g.translate(0,.5,0);const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=5;o.userData.keep=1;return o;}
 // humo rojo de una bengala o de un suministro
+const v0c=new THREE.Vector3();
 function humo(g,p,col){g.fx.smoke.add(p.x+rand(-.4,.4),p.y+.4,p.z+rand(-.4,.4),rand(-.3,.3),rand(5,7),rand(-.3,.3),col[0],col[1],col[2],.9,rand(2,3),rand(6,8),0,.65);}
-function paracaidasCaja(){const g=new THREE.Group(),c=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.1,1.4),new THREE.MeshStandardMaterial({color:'#b8432e',roughness:.7}));c.position.y=.55;g.add(c);
-  const f=new THREE.Mesh(new THREE.BoxGeometry(1.45,.18,1.45),new THREE.MeshStandardMaterial({color:'#e8e2d0',roughness:.6}));f.position.y=.85;g.add(f);
-  const p=new THREE.Mesh(new THREE.SphereGeometry(3,16,6,0,Math.PI*2,0,1.1),new THREE.MeshStandardMaterial({color:'#e9e4da',roughness:.8,side:THREE.DoubleSide}));p.scale.set(1,.5,1);p.position.y=6;p.name='tela';g.add(p);
-  const P=[];for(const[x,z]of[[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]])P.push(x,1.1,z,x*3.6,5.3,z*3.6);const l=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3)),new THREE.LineBasicMaterial({color:'#333'}));l.name='tela';g.add(l);
-  g.traverse(o=>{o.userData.keep=1;if(o.isMesh)o.castShadow=true;});return g;}
+// caja de suministros militar: armazon de acero con refuerzos, paneles rojos con franja blanca, palé y cinchas
+const MC={};const mc=(c,o={})=>MC[c]||(MC[c]=new THREE.MeshStandardMaterial({color:c,roughness:.62,metalness:.25,...o}));
+export function cajaSuministro(){const g=new THREE.Group(),B=(w,h,d,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);g.add(q);return q;};
+  const rojo=mc('#a8321f'),acero=mc('#3b3f42',{metalness:.6,roughness:.45}),blanco=mc('#e6e2d8',{metalness:0}),madera=mc('#8a6a44',{metalness:0,roughness:.9}),cincha=mc('#c9a43a',{metalness:0,roughness:.8});
+  for(let i=0;i<3;i++)B(1.5,.1,.16,0,.05,-.6+i*.6,madera);for(let i=0;i<5;i++)B(.2,.05,1.5,-.6+i*.3,.125,0,madera);// palé
+  B(1.36,1.0,1.36,0,.65,0,rojo);B(1.37,.16,1.37,0,.78,0,blanco);
+  for(const a of[-1,1])for(const b of[-1,1]){B(.08,1.06,.08,a*.68,.65,b*.68,acero);B(1.44,.08,.08,0,.16+(a>0?.98:0),b*.68,acero);B(.08,.08,1.44,b*.68,.16+(a>0?.98:0),0,acero);}
+  for(const a of[-1,1]){B(.05,1.04,1.38,a*.69,.65,0,cincha).scale.set(1,1,.08);B(1.38,1.04,.05,0,.65,a*.69,cincha).scale.set(.08,1,1);}
+  for(const a of[-1,1])B(.3,.06,.04,0,.95,a*.71,acero);// asas
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.06,10),mc('#ff5a2a',{emissive:'#ff3a10',emissiveIntensity:1.5}));t.position.set(.45,1.18,.45);g.add(t);// baliza
+  g.traverse(o=>{o.userData.keep=1;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return g;}
+function paracaidasCaja(){const g=cajaSuministro();
+  // paracaidas de gajos rojos y blancos con sus cuerdas
+  const tela=new THREE.Group();tela.name='tela';const n=12;for(let i=0;i<n;i++){const q=new THREE.Mesh(new THREE.SphereGeometry(4.2,3,8,i*Math.PI*2/n,Math.PI*2/n,0,1.15),mc(i%2?'#e9e4da':'#b8322a',{side:THREE.DoubleSide,metalness:0,roughness:.85}));q.scale.set(1,.55,1);q.position.y=7.2;tela.add(q);}
+  const P=[];for(let i=0;i<8;i++){const a=i*Math.PI/4,cx=Math.sign(Math.cos(a))*.68*(Math.abs(Math.cos(a))>.3?1:0),cz=Math.sign(Math.sin(a))*.68*(Math.abs(Math.sin(a))>.3?1:0);P.push(cx,1.2,cz,Math.cos(a)*3.8,7.2+.55*4.2*Math.cos(1.15)-.1,Math.sin(a)*3.8);}
+  tela.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3)),new THREE.LineBasicMaterial({color:'#2b2b2b'})));
+  g.add(tela);tela.traverse(o=>{o.name='tela';o.userData.keep=1;if(o.isMesh)o.castShadow=true;});return g;}
+
 
 export class Zona{
   constructor(g){this.g=g;const br=g.br,S=br.G.S,k=br.km===4?.6:1;this.k=k;this.S=S;
@@ -64,11 +79,21 @@ export class Zona{
       // bajo techo no llega
       if(g.w.ray(e.pos.x,e.pos.y+1.6,e.pos.z,0,1,0,40)<40)continue;g.damage(e,clamp(260*(1-q/8),15,200),null,false,p,{name:'Zona roja'});}}
   // ---------- suministros ----------
-  suministro(x,z,L,id){const g=this.g,y=g.w.suelo(x,900,z),m=paracaidasCaja();const c={x,z,y,alto:y+380,m,L:L||suministro(Math.random),id:id??(Math.random()*1e9|0),humo:0};m.position.set(x,c.alto,z);g.w.scene.add(m);this.cajas.push(c);
+  suministro(x,z,L,id){const g=this.g;
+    // nunca al agua: busca la tierra mas cercana (solo quien lo pide; al otro le llega ya corregido)
+    if(id==null&&g.w.suelo(x,900,z)<AGUA+.4)busca:for(let r=8;r<=240;r+=8)for(let k=0;k<16;k++){const u=x+Math.cos(k*.3927)*r,w=z+Math.sin(k*.3927)*r;if(g.w.suelo(u,900,w)>AGUA+.6){x=u;z=w;break busca;}}
+    const y=g.w.suelo(x,900,z),m=paracaidasCaja();const c={x,z,y,alto:y+190,m,L:L||suministro(Math.random),id:id??(Math.random()*1e9|0),humo:0};this.cajas.push(c);
+    // llega un avion de carga (igual en los dos ordenadores: el rumbo sale del id) y la suelta al pasar por encima
+    const a=(c.id%360)*Math.PI/180,dx=Math.sin(a),dz=Math.cos(a),av=avionModelo();av.scale.setScalar(.8);av.rotation.y=a;g.w.scene.add(av);c.av={m:av,dx,dz,d:-1500,son:bucle('avion')};av.position.set(x-dx*1500,y+200,z-dz*1500);
     if(this.manda&&g.net)this.envia({t:'bzs',x:Math.round(x),z:Math.round(z),L:c.L,id:c.id});const p=g.p;g.ui.toast(Math.hypot(p.pos.x-x,p.pos.z-z)<900?'¡Un suministro cae cerca!':'Suministro aéreo en camino');sfx.beep(true);return c;}
-  cajasPaso(dt){const g=this.g;for(let i=this.cajas.length;i--;){const c=this.cajas[i];if(!c.suelo){c.alto=Math.max(c.y,c.alto-dt*10);c.m.position.y=c.alto;c.m.rotation.y+=dt*.2;if(c.alto<=c.y){c.suelo=true;c.m.traverse(o=>{if(o.name==='tela')o.visible=false;});
+  cajasPaso(dt){const g=this.g;for(let i=this.cajas.length;i--;){const c=this.cajas[i];
+      if(c.av){const A=c.av,antes=A.d;A.d+=dt*110;A.m.position.set(c.x+A.dx*A.d,c.y+200,c.z+A.dz*A.d);for(const h of A.m.userData.helices||[])h.rotation.z+=dt*40;A.son?.set(.55,1,A.m.position);
+        if(antes<0&&A.d>=0){c.m.position.set(c.x,c.alto,c.z);g.w.scene.add(c.m);c.cae=true;}
+        if(A.d>1600){A.m.removeFromParent();A.son?.stop();c.av=null;}}
+      if(!c.cae&&!c.suelo){if((c.humo-=dt)<=0){c.humo=.15;if(g.cam.position.distanceTo(v0c.set(c.x,c.y,c.z))<1500)humo(g,{x:c.x,y:c.y,z:c.z},[1,.045,.02]);}continue;}
+      if(!c.suelo){c.alto=Math.max(c.y,c.alto-dt*8.5);c.m.position.y=c.alto;c.m.rotation.y+=dt*.2;c.m.rotation.z=Math.sin(c.alto*.15)*.06;if(c.alto<=c.y){c.suelo=true;c.m.traverse(o=>{if(o.name==='tela')o.visible=false;});
           // el contenido va a la caja: lo deja quien manda
-          const L=c.L.map(o=>({...o}));c.caja=g.brCaja?.(c,L);c.m.removeFromParent();c.t=120;}}
+          const L=c.L.map(o=>({...o}));c.caja=g.brCaja?.(c,L);c.m.removeFromParent();c.t=120;sfx.patada?.({x:c.x,y:c.y,z:c.z});}}
       else{c.t-=dt;if(c.t<=0){this.cajas.splice(i,1);continue;}}
       if((c.humo-=dt)<=0){c.humo=.12;const d=g.cam.position.distanceTo(c.m.position);if(d<1500)humo(g,{x:c.x,y:c.suelo?c.y:c.alto,z:c.z},[1,.045,.02]);}}}
   // al invitado le llega todo hecho
@@ -79,5 +104,5 @@ export class Zona{
       if(nueva&&this.modo==='espera'){this.g.ui.toast(this.fase===0?'Se ha marcado la zona segura · mira el mapa (M)':'Nueva zona segura');sfx.beep(true);}if(cierra){this.g.ui.toast('¡La zona se está cerrando!');sfx.beep(false);}}
     if(m.t==='bzr'&&[m.x,m.z,m.r].every(Number.isFinite))this.roja(m.x,m.z,clamp(m.r,50,300));
     if(m.t==='bzs'&&[m.x,m.z].every(Number.isFinite)&&Array.isArray(m.L))this.suministro(m.x,m.z,m.L.slice(0,12),m.id);}
-  quita(){this.m.removeFromParent();for(const c of this.cajas)c.m.removeFromParent();}
+  quita(){this.m.removeFromParent();for(const c of this.cajas){c.m.removeFromParent();if(c.av){c.av.m.removeFromParent();c.av.son?.stop();}}}
 }

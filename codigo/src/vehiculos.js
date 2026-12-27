@@ -142,6 +142,16 @@ function detalles(g,t,T,c){
     if(t==='sedan')g.add(caja(1.48,.06,.24,negro,0,1.12,-L+.28));
     if(alto)for(let i=-3;i<=3;i++)g.add(caja(.16,.09,.08,faro,i*.19,2,.56));
   }
+  // matriculas, volante y salpicadero (se ven por el cristal), y en la lancha barandillas, asientos y franja
+  const placa=mt('#ecebe6',{metalness:.1,roughness:.5}),azul=mt('#1d3f9a',{metalness:.1}),cuero=mt('#2b2622',{metalness:0,roughness:.8});
+  const matricula=(x,y,z,w=.52)=>{g.add(caja(w,.12,.02,placa,x,y,z),caja(.06,.12,.022,azul,x-w/2+.03,y,z));};
+  const volante=(x,y,z,inc)=>{const v=new THREE.Mesh(new THREE.TorusGeometry(.18,.022,6,18),cuero);v.position.set(x,y,z);v.rotation.x=inc;g.add(v);g.add(tubo([x,y,z],[x,y-.18,z+.22],.03,negro));};
+  if(t==='sedan'||alto){const y=alto?.72:.5;matricula(0,y,L+.14);matricula(0,alto?.62:.56,-L-.12);g.add(caja(T.ancho-.3,.16,.4,cuero,0,alto?1.18:.9,L-(alto?1.25:1.45)));volante(-.42,alto?1.3:1.02,L-(alto?1.45:1.65),-.45);}
+  else if(t==='buggy'){matricula(0,.62,-1.45,.4);volante(-.4,1.08,.42,-.5);g.add(caja(1,.12,.3,cuero,0,.86,.62));}
+  else if(T.moto)g.add(caja(.2,.13,.015,placa,0,.78,-.95),caja(.03,.13,.018,azul,-.085,.78,-.95));
+  else if(t==='lancha'){volante(-.45,1.2,.62,-.6);for(const z of[-.25,-1.25])for(const s of[-1,1])g.add(caja(.6,.14,.55,cuero,s*.45,1.0,z),caja(.6,.45,.1,cuero,s*.45,1.25,z-.25));
+    for(const s of[-1,1]){g.add(tubo([s*.95,1.05,1.3],[s*.95,1.05,-2.3],.025,acero));for(const z of[1.1,-.2,-1.5,-2.2])g.add(tubo([s*.95,.84,z],[s*.95,1.05,z],.02,acero));g.add(caja(.02,.12,4.4,azul,s*1.1,.62,-.4));}
+    g.add(caja(.12,.06,.18,acero,0,.88,2.2));}
   agrupa(g);
   const luces=new THREE.Group();
   for(const k of [-1,1])luces.add(caja(T.moto?.1:.3,.064,.045,mt('#ff3020',{emissive:'#ff1705',emissiveIntensity:3}),
