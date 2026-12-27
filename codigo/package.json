@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test red/*.test.mjs equilibrio.test.mjs rust.test.mjs puentes.test.mjs saqueo.test.mjs ventanas.test.mjs reanimacion.test.mjs brtacticas.test.mjs vehiculos.test.mjs"
+    "test": "node --test red/*.test.mjs equilibrio.test.mjs rust.test.mjs puentes.test.mjs saqueo.test.mjs ventanas.test.mjs reanimacion.test.mjs brtacticas.test.mjs vehiculos.test.mjs bomba.test.mjs"
   },
   "keywords": [],
   "author": "",
