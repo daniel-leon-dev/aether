@@ -83,9 +83,16 @@ test('un corte reserva la plaza y conserva la partida', {timeout:65000}, async t
   assert.deepEqual(await vuelve.recibe(),[{t:'listo'}]);
   vuelve.send('[{"t":"p"}]');
   assert.deepEqual(await casa.recibe(),[{t:'p'}]);
-  vuelve.send('{"s":"salir"}');
+  await conecta(false,'?recarga='+clave).recibe('lleno');
+  vuelve.close(1001);
+  await casa.recibe('pausa');
+  await conecta(false,'?recarga='+'0'.repeat(36)).recibe('sale');
+  const nueva=conecta(false,'?recarga='+clave);
+  assert.equal((await nueva.recibe('recarga')).clave,clave);
+  await casa.recibe('recarga');
+  nueva.send('{"s":"salir"}');
   await casa.recibe('sale');
-  await conecta(false).recibe('entra');
+  assert.notEqual((await conecta(false,'?recarga='+clave).recibe('entra')).clave,clave);
 });
 
 test('al volver se recuperan el mapa y la orden de empezar sin reiniciar la partida',async()=>{
@@ -131,4 +138,20 @@ test('los latidos de bajada no aplazan la reconexión tras una pausa',async t=>{
   t.mock.timers.tick(750);
   assert.equal(reintentos,1);
   invitado.limpiaRed();
+});
+
+test('al reabrir la pestaña el anfitrión conserva el mapa y espera al invitado',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {net}=await import('../src/duelo.js');
+  const enviados=[];
+  const host={__proto__:net,estado:'juego',sm:17,listo:true,elListo:true,
+    reconectando:true,app:{},manda:m=>enviados.push(m),ya(){}};
+  host.control({s:'recarga'});
+  assert.equal(enviados[0].t,'hola');
+  assert.deepEqual(enviados[1],{t:'mapa',op:host.op,sm:17});
+  assert.equal(host.elListo,false);
+  assert.equal(host.reconectando,true);
+  host.recibe({t:'listo',sm:17});
+  assert.equal(host.reconectando,false);
+  assert.deepEqual(enviados[2],{t:'ya',sm:17});
 });

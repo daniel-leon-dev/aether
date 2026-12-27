@@ -101,7 +101,7 @@ function espera(c){
     casa?.envia({s:'sale'});
   },60000)};
 }
-function admite(so,clave){
+function admite(so,clave,recarga){
   const c=new Canal(so,m=>{
     if(rival!==c)return;
     if(m[0]===91)casa?.envia(m);
@@ -112,6 +112,12 @@ function admite(so,clave){
     }
   },()=>espera(c));
   const anterior=rival||reserva;
+  // Una pestaña nueva solo puede recuperar una reserva, nunca sustituir al jugador activo.
+  if(recarga&&rival){
+    c.envia({s:'lleno'});
+    return setTimeout(()=>c.cierra(),300);
+  }
+  if(recarga&&!reserva)clave=null;
   if(!casa || (anterior ? clave!==anterior.clave : clave)){
     c.envia({s:clave?'sale':'lleno'});
     return setTimeout(()=>c.cierra(),300);
@@ -120,17 +126,17 @@ function admite(so,clave){
   rival=c;
   viejo?.cierra();
   c.clave=clave||randomUUID();
-  const s=clave?'reanuda':'entra';
+  const s=clave?(recarga?'recarga':'reanuda'):'entra';
   registra(c,s);
   c.envia({s,clave:c.clave});
-  for(const m of reserva?.cola||[])c.envia(m);
+  if(!recarga)for(const m of reserva?.cola||[])c.envia(m);
   libera();
   casa.envia({s});
 }
 async function abre(){if(abriendo)return;abriendo=true;try{if(!wifi){const ip=await direccion();if(!ip)return casa?.envia({s:'sinred'});
     const w=http.createServer((q,r)=>{if(q.method!=='GET'||!/^\/(\?|$)/.test(q.url)){r.writeHead(404);return r.end();}juego=juego||lee();if(!juego){r.writeHead(500);return r.end();}r.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Encoding':'gzip','Cache-Control':'no-store'});r.end(juego);});
-    w.on('upgrade',(rq,so)=>{so.on('error',()=>{});const ruta=/^\/rival(?:\?clave=([a-f0-9-]{36}))?$/.exec(rq.url);if(!ruta||!rq.headers['sec-websocket-key']||rq.headers.host!==ip+':'+PUERTO||rq.headers.origin!=='http://'+ip+':'+PUERTO)return so.destroy();saluda(rq,so);
-      admite(so,ruta[1]);});
+    w.on('upgrade',(rq,so)=>{so.on('error',()=>{});const ruta=/^\/rival(?:\?(clave|recarga)=([a-f0-9-]{36}))?$/.exec(rq.url);if(!ruta||!rq.headers['sec-websocket-key']||rq.headers.host!==ip+':'+PUERTO||rq.headers.origin!=='http://'+ip+':'+PUERTO)return so.destroy();saluda(rq,so);
+      admite(so,ruta[2],ruta[1]==='recarga');});
     await new Promise((ok,mal)=>{w.once('error',mal);w.listen(PUERTO,ip,ok);});wifi={w,ip};}
   casa?.envia({s:'dir',v:'http://'+wifi.ip+':'+PUERTO});if(rival){casa?.envia({s:'entra'});}if(!casa)cierra();}catch{casa?.envia({s:'sinred'});}finally{abriendo=false;}}
 // saca al rival sin guardarle el sitio, para que pueda volver a entrar al recargar
