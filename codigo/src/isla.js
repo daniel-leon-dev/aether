@@ -101,18 +101,37 @@ export function isla(seed,km=8){
     P.push([extremos[1].x,extremos[1].z]);
     carreteras.push({P,a:pueblos.indexOf(extremos[0]),b:pueblos.indexOf(extremos[1])});nuevos++;
   }
-  // perfil suave: la carretera sigue el terreno pero sin baches
-  for(const c of carreteras){const Y=c.P.map(([x,z])=>Math.max(alto(x,z),1.6));const Y2=Y.map((_,k)=>{let s=0,n=0;for(let q=-6;q<=6;q++){const y=Y[clamp(k+q,0,Y.length-1)];s+=y;n++;}return s/n;});c.Y=Y2;}
   // puentes donde una carretera cruza el rio
   const puentes=[];for(const c of carreteras)for(let k=0;k<c.P.length-1;k++)for(let q=0;q<rio.length-1;q++){const x=cruce(c.P[k],c.P[k+1],rio[q],rio[q+1]);if(!x||puentes.some(b=>Math.hypot(b.x-x[0],b.z-x[1])<10))continue;
     const dx=c.P[k+1][0]-c.P[k][0],dz=c.P[k+1][1]-c.P[k][1],eje=Math.abs(dx)>Math.abs(dz)?'x':'z',L2=anchoRio*2.9;
     const y=Math.max(3.2,alto(x[0]+(eje==='x'?L2:0),x[1]+(eje==='z'?L2:0)),alto(x[0]-(eje==='x'?L2:0),x[1]-(eje==='z'?L2:0)));puentes.push({x:x[0],z:x[1],eje,L:L2*2,y,c});}
+  // Cubrir los huecos entre cruces incluso donde no hay dos pueblos enfrentados.
+  const largo=anchoRio*2.9;
+  for(let z=-half+160;z<half-160;z+=80){
+    const i=rio.findIndex(p=>p[1]>=z),[u,v]=rio[i-1],[a,b]=rio[i];
+    const x=lerp(u,a,(z-v)/(b-v));
+    if(puentes.some(p=>Math.abs(p.z-z)<(p.eje==='x'?350:p.L/2+45)))continue;
+    const extremos=[-1,1].map(s=>x+s*largo);
+    if(!extremos.every(X=>tierra(X,z)&&tierra(X+Math.sign(X-x)*60,z)))continue;
+    if(pueblos.some(p=>Math.hypot(Math.max(0,Math.abs(p.x-x)-largo-60),p.z-z)<p.R+24))continue;
+    const P=[],n=Math.ceil((largo+64)/10);
+    for(let k=-n;k<=n;k++)P.push([x+k*(largo+64)/n,z]);
+    const c={P};carreteras.push(c);
+    const y=Math.max(3.2,...extremos.map(X=>alto(X,z)));
+    puentes.push({x,z,eje:'x',L:largo*2,y,c});
+  }
+  const enPaso=(x,z,r)=>puentes.some(b=>{
+    const dx=Math.abs(b.x-x),dz=Math.abs(b.z-z);
+    return b.eje==='x'?dx<b.L/2+64&&dz<r:dz<b.L/2+64&&dx<r;
+  });
+  // perfil suave: la carretera sigue el terreno pero sin baches
+  for(const c of carreteras){const Y=c.P.map(([x,z])=>Math.max(alto(x,z),1.6));const Y2=Y.map((_,k)=>{let s=0,n=0;for(let q=-6;q<=6;q++){const y=Y[clamp(k+q,0,Y.length-1)];s+=y;n++;}return s/n;});c.Y=Y2;}
   // aplanar carreteras
   for(const c of carreteras)porLinea(c.P,14,(h,d,i,t,x,z)=>{if(h<0&&!lejosRio(x,z,anchoRio*1.4))return h;return lerp(h,lerp(c.Y[i],c.Y[i+1],t),ss(14,5.5,d));});
   // pueblos llanos
   for(const p of pueblos){p.y=Math.max(4,alto(p.x,p.z));const r=p.R*1.25;tocar(p.x-r*1.25,p.z-r*1.25,p.x+r*1.25,p.z+r*1.25,(x,z,h)=>{const d=Math.hypot(x-p.x,z-p.z);return lerp(h,p.y,ss(r*1.22,r*.86,d));});}
   // accesos a los puentes al nivel del tablero
-  for(const b of puentes){const r=b.L/2+40;tocar(b.x-r,b.z-r,b.x+r,b.z+r,(x,z,h)=>{const a=b.eje==='x'?Math.abs(x-b.x):Math.abs(z-b.z),l=b.eje==='x'?Math.abs(z-b.z):Math.abs(x-b.x);if(l>12||a<b.L/2-anchoRio*1.4)return h;const k=ss(12,6,l)*ss(b.L/2+40,b.L/2,a);return lerp(h,b.y,k);});}
+  for(const b of puentes){const r=b.L/2+40;tocar(b.x-r,b.z-r,b.x+r,b.z+r,(x,z,h)=>{const a=b.eje==='x'?Math.abs(x-b.x):Math.abs(z-b.z),l=b.eje==='x'?Math.abs(z-b.z):Math.abs(x-b.x);if(l>14+res||a<b.L/2-anchoRio*1.4)return h;const k=ss(14+res,6+res,l)*ss(b.L/2+40,b.L/2+res*1.5,a);return lerp(h,b.y,k);});}
 
   // ---------- edificios ----------
   const edif=[],ocupado=[];const libre=(x,z,r)=>!ocupado.some(o=>Math.hypot(o[0]-x,o[1]-z)<o[2]+r);
@@ -134,7 +153,7 @@ export function isla(seed,km=8){
     for(let a=-nb;a<=nb+1;a++){const o=(a-.5)*paso,Rc=p.R+12;if(Math.abs(o)>=Rc)continue;const hc=Math.sqrt(Rc*Rc-o*o);calles.push([[p.x+o,p.z-hc],[p.x+o,p.z+hc]]);calles.push([[p.x-hc,p.z+o],[p.x+hc,p.z+o]]);}
     ocupado.push([p.x,p.z,p.R*1.15]);}
   // granjas y casas sueltas por el campo
-  const nG=km===4?34:95;for(let t=0;t<6000&&edif.filter(e=>e.pueblo<0).length<nG*2;t++){const x=(R()-.5)*S*.85,z=(R()-.5)*S*.85;if(!tierra(x,z)||alto(x,z)<4||!lejosRio(x,z,80)||!libre(x,z,60)||llano(x,z,18)>4)continue;
+  const nG=km===4?34:95;for(let t=0;t<6000&&edif.filter(e=>e.pueblo<0).length<nG*2;t++){const x=(R()-.5)*S*.85,z=(R()-.5)*S*.85;if(!tierra(x,z)||alto(x,z)<4||!lejosRio(x,z,80)||enPaso(x,z,36)||!libre(x,z,60)||llano(x,z,18)>4)continue;
     const y=alto(x,z),r=18;tocar(x-r*1.6,z-r*1.6,x+r*1.6,z+r*1.6,(X,Z,h)=>lerp(h,y,ss(r*1.6,r,Math.hypot(X-x,Z-z))));
     const n=1+(R()*3|0);for(let k=0;k<n;k++){const q=R(),ox=(k%2?1:-1)*(k?9:0),oz=k>1?10:0;pon(q<.45?'casa':q<.75?'cabana':'nave',x+ox,z+oz,R()*4|0,null);}
     ocupado.push([x,z,40]);}
@@ -144,7 +163,7 @@ export function isla(seed,km=8){
   const arboles=[],rocas=[],nzB=ruido(seed+5),cerca=(x,z)=>pueblos.some(p=>Math.hypot(p.x-x,p.z-z)<p.R*1.35)||!libre(x,z,6);
   const pasoA=km===4?17:21;
   for(let z=-half;z<half;z+=pasoA)for(let x=-half;x<half;x+=pasoA){const X=x+(R()-.5)*pasoA,Z=z+(R()-.5)*pasoA,b=nzB.fbm(X/700,Z/700,3);const y=alto(X,Z);
-    if(y<2.5||(b<-.04&&R()>.08))continue;if(R()>(b>.22?.92:.6))continue;if(cerca(X,Z)||!lejosRio(X,Z,anchoRio*1.3))continue;
+    if(y<2.5||(b<-.04&&R()>.08))continue;if(R()>(b>.22?.92:.6))continue;if(enPaso(X,Z,12)||cerca(X,Z)||!lejosRio(X,Z,anchoRio*1.3))continue;
     arboles.push([X,y,Z,lerp(6,13,R()),R()<.35?1:0]);
     if(R()<.035)rocas.push([X+3,alto(X+3,Z+2),Z+2,lerp(1.2,3.2,R())]);}
   // fuera de las carreteras (solo se comprueban los de las celdas por las que pasa alguna)
@@ -271,7 +290,7 @@ export class Isla extends World{
     const porPueblo=G.pueblos.map(()=>[]);for(const e of G.edificios)(e.pueblo>=0?porPueblo[e.pueblo]:null)?.push(e);
     G.pueblos.forEach((p,i)=>{this.empieza(p.x,p.z);const t=this.trozo;t.r=p.R;t.mil=p.mil?p:null;t.lista=porPueblo[i];for(const e of t.lista)this.edificio(e);if(p.mil)this.muroBase(p);});
     for(const e of G.edificios)if(e.pueblo<0){const t=this.trozo=trozoDe(e.x,e.z);(t.lista||(t.lista=[])).push(e);this.edificio(e);}
-    for(const b of G.puentes){const t=this.trozo=trozoDe(b.x,b.z);(t.puentes||(t.puentes=[])).push(b);this.puente(b);}
+    for(const b of G.puentes){const t=this.trozo=trozoDe(b.x,b.z);t.r=Math.max(t.r,Math.hypot(b.x-t.x,b.z-t.z)+b.L/2);(t.puentes||(t.puentes=[])).push(b);this.puente(b);}
     // arboles y rocas: solo choque (se dibujan aparte con instancias)
     for(const[x,y,z,h]of G.arboles)this.B(x,y-.5,z,.55,h*.55+.5,.55,'madera',{nv:1});for(const[x,y,z,s]of G.rocas){this.B(x,y-.4,z,s*1.5,s*1.1,s*1.5,'roca',{nv:1});}
     this.index();this.groups={...this.mats};return this;}
@@ -406,7 +425,7 @@ export class Isla extends World{
       for(const s of[-1,1]){const X=x+nx*ancho/2*s,Z=z+nz*ancho/2*s;let y=this.h(X,Z);const mid=this.h(x,z);y=Math.max(y,mid)+sube;P.push(X,y,Z);U.push(s<0?0:1,acc/ancho);Cc.push(...col);}
       if(k){const i=b+(k-1)*2;Ix.push(i,i+1,i+2,i+1,i+3,i+2);}}};
     // las carreteras se trocean donde pasan por un puente (alli hay tablero)
-    for(const c of G.carreteras){let L=[];for(const q of c.P){const enP=G.puentes.some(b=>Math.hypot(b.x-q[0],b.z-q[1])<b.L/2+2);if(enP){if(L.length>1)cinta(L,7.5,[.36,.37,.39]);L=[];}else L.push(q);}if(L.length>1)cinta(L,7.5,[.36,.37,.39]);}
+    for(const c of G.carreteras){let L=[];for(const q of c.P){const enP=G.puentes.some(b=>b.c===c&&Math.hypot(b.x-q[0],b.z-q[1])<b.L/2-16);if(enP){if(L.length>1)cinta(L,7.5,[.36,.37,.39]);L=[];}else L.push(q);}if(L.length>1)cinta(L,7.5,[.36,.37,.39]);}
     for(const L of G.calles){const pts=[];const n=Math.ceil(Math.hypot(L[1][0]-L[0][0],L[1][1]-L[0][1])/8);for(let i=0;i<=n;i++)pts.push([lerp(L[0][0],L[1][0],i/n),lerp(L[0][1],L[1][1],i/n)]);// Aceras a ambos lados y marcas discontinuas en el centro.
       const nivel=L[0][0]===L[1][0]?.11:.13;
       cinta(pts,10.4,[.72,.69,.62],.08);
@@ -467,4 +486,14 @@ export function plano(G,lado=512){const c=document.createElement('canvas');c.wid
   x.lineWidth=Math.max(.65,6/k);x.strokeStyle='#b9b29f';
   for(const [[a,b],[u,v]] of G.calles){x.beginPath();x.moveTo((a+G.half)/k,(b+G.half)/k);x.lineTo((u+G.half)/k,(v+G.half)/k);x.stroke();}
   x.fillStyle='#3a3632';for(const e of G.edificios){const s=Math.max(1.2,(e.tipo==='hangar'||e.tipo==='nave'?18:10)/k);x.fillRect((e.x+G.half)/k-s/2,(e.z+G.half)/k-s/2,s,s);}
+  // Marcar los tableros por encima de las carreteras del plano.
+  for(const b of G.puentes){
+    x.save();x.translate((b.x+G.half)/k,(b.z+G.half)/k);
+    if(b.eje==='z')x.rotate(Math.PI/2);
+    const l=b.L/k;
+    x.fillStyle='#192e37';x.fillRect(-l/2,-3,l,6);
+    x.fillStyle='#ffce79';x.fillRect(-l/2,-1.5,l,3);
+    for(const s of [-1,1])x.fillRect(s*l/2-1,-4,2,8);
+    x.restore();
+  }
   return c;}
