@@ -87,12 +87,13 @@ let P=null;
 function prepara(){const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),sc=new THREE.Scene();q.frustumCulled=false;sc.add(q);
   const M=(u,f)=>new THREE.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,toneMapped:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;'+f}),V=()=>({value:null}),V2=()=>({value:new THREE.Vector2()});
   return{cam,q,sc,w:0,h:0,tex:null,rt:[],
-    alto:M({t:V(),p:V2()},'uniform sampler2D t;uniform vec2 p;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i%2==0?-1.:1.,i<2?-1.:1.);vec3 q=texture2D(t,u+o*p).rgb;float l=max(q.r,max(q.g,q.b));c+=q*smoothstep(.62,1.,l);}gl_FragColor=vec4(c*.25,1.);}'),
+    alto:M({t:V(),p:V2(),D:{value:0}},'uniform sampler2D t;uniform vec2 p;uniform float D;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i%2==0?-1.:1.,i<2?-1.:1.);vec3 q=texture2D(t,u+o*p).rgb;float l=max(q.r,max(q.g,q.b));c+=q*smoothstep(mix(.62,.95,D),1.,l);}gl_FragColor=vec4(c*.25*(1.-D*.75),1.);}'),
     borra:M({t:V(),p:V2()},'uniform sampler2D t;uniform vec2 p;void main(){vec3 c=texture2D(t,u).rgb*.227;c+=(texture2D(t,u+p*1.385).rgb+texture2D(t,u-p*1.385).rgb)*.316;c+=(texture2D(t,u+p*3.231).rgb+texture2D(t,u-p*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}'),
-    fin:M({t:V(),a:V(),b:V(),T:{value:0}},`uniform sampler2D t,a,b;uniform float T;float hz(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+    fin:M({t:V(),a:V(),b:V(),T:{value:0},D:{value:0}},`uniform sampler2D t,a,b;uniform float T,D;float hz(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
       void main(){vec3 c=texture2D(t,u).rgb,g=texture2D(a,u).rgb*.55+texture2D(b,u).rgb*.75;c=1.-(1.-c)*(1.-min(g,1.));float l=dot(c,vec3(.3,.59,.11));
-      c=mix(vec3(l),c,1.12);c=mix(c,c*c*(3.-2.*c),.3);c*=mix(vec3(.9,.98,1.1),vec3(1.05,1.,.94),smoothstep(.05,.6,l));vec2 v=u-.5;c*=1.-smoothstep(.16,.7,dot(v,v)*1.5)*.38;c+=(hz(u*917.+fract(T)*7.)-.5)*.022;gl_FragColor=vec4(c,1.);}`)};}
-export function acabado(R,t){if(!(S.set.q>0))return;P||(P=prepara());const cv=R.domElement,w=cv.width,h=cv.height;
+      c=mix(vec3(l),c,mix(1.12,1.14,D));c=mix(c,c*c*(3.-2.*c),mix(.3,.26,D));c*=mix(mix(vec3(.9,.98,1.1),vec3(.97,.99,1.03),D),mix(vec3(1.05,1.,.94),vec3(1.02,1.,.98),D),smoothstep(.05,.6,l));vec2 v=u-.5;c*=1.-smoothstep(.16,.7,dot(v,v)*1.5)*mix(.38,.2,D);c+=(hz(u*917.+fract(T)*7.)-.5)*.022;gl_FragColor=vec4(c,1.);}`)};}
+// dia: de dia (la isla) el brillo solo sale de lo muy claro, la viñeta es mas suave y el color se toca menos
+export function acabado(R,t,dia=0){if(!(S.set.q>0))return;P||(P=prepara());P.alto.uniforms.D.value=P.fin.uniforms.D.value=dia;const cv=R.domElement,w=cv.width,h=cv.height;
   if(P.w!==w||P.h!==h){P.tex?.dispose();P.rt.forEach(r=>r.dispose());P.tex=new THREE.FramebufferTexture(w,h);P.tex.minFilter=P.tex.magFilter=THREE.LinearFilter;P.rt=[4,4,10,10].map(k=>new THREE.WebGLRenderTarget(Math.max(1,w/k|0),Math.max(1,h/k|0),{depthBuffer:false}));P.w=w;P.h=h;}
   const[a1,a2,b1,b2]=P.rt,pasa=(m,src,rt,x,y)=>{m.uniforms.t.value=src;m.uniforms.p?.value.set(x,y);P.q.material=m;R.setRenderTarget(rt);R.render(P.sc,P.cam);};
   R.copyFramebufferToTexture(P.tex);const tm=R.toneMapping;R.toneMapping=THREE.NoToneMapping;
