@@ -53,6 +53,7 @@ function lanza(g,s,o,d,vel,gravedad,impacto){
 export function avanzaEspeciales(g,dt){
   for(const n of [...(g.dispositivos||[])]){
     if(!g.p.alive||g.t-n.t>90){n.m.removeFromParent();g.dispositivos.splice(g.dispositivos.indexOf(n),1);continue;}
+    if(n.s.id==='claymore'&&g.t-n.t>.8&&detecta(g,n))detona(g,n);
   }
   for(const m of g.hachas||[]){
     if(!g.p.alive||g.p.especial!=='tomahawk'){m.removeFromParent();continue;}
@@ -249,7 +250,7 @@ function fija(g,s,pos,dir){
 }
 function detona(g,n){
   n.m.removeFromParent();g.dispositivos.splice(g.dispositivos.indexOf(n),1);
-  estalla(g,n.m.position.clone(),n.s,n.s.id==='c4'?5.4:3.9);
+  estalla(g,n.m.position.clone(),n.s.id==='claymore'?{...n.s,cono:n.dir}:n.s,n.s.id==='c4'?5.4:3.9);
 }
 ficha('c4','C4','Carga remota','Clic izquierdo para lanzar una carga adhesiva. Clic derecho para detonar todas las que hayas fijado, incluso sin cargas en mano.',2,205,.57,carga,({g,p,s,K,o,d,dispara})=>{
   if(K.M2){
@@ -261,4 +262,34 @@ ficha('c4','C4','Carga remota','Clic izquierdo para lanzar una carga adhesiva. C
     sfx.whiz(null);
     const dir=d.clone();lanza(g,s,o,d,13,16,pos=>{if(p.alive)fija(g,s,pos,dir);});
   }
+});
+
+function mina({caja,barra,tubo,proyectil}){
+  caja('verde',0,.015,-.09,.24,.122,.049);
+  for(const k of [-1,1]){
+    caja('verde',k*.143,.015,-.1,.059,.12,.048,0,k*.3);
+    caja('negro',k*.11,.015,-.09,.012,.133,.056);
+    tubo('negro',k*.08,.093,-.09,.015,.035,0);
+    tubo('#ff5131',k*.08,.114,-.09,.01,.007,0);
+    for(const z of [-1,1])barra('metal',[k*.099,-.036,-.09],[k*.127,-.154,-.09+z*.071],.006);
+    if(proyectil)barra('#ff4933',[k*.08,.104,-.09],[k*.53,.104,-1.34],.002);
+    caja('marfil',k*.02,.015,-.061,.052,.009,.006,0,0,-k*.56);
+  }
+  return {grip:[.13,0,-.076],fore:[-.13,0,-.076],l:.12};
+}
+export function sector(origen,dir,objetivo){
+  const x=objetivo.x-origen.x,z=objetivo.z-origen.z;
+  return x*dir.x+z*dir.z>Math.hypot(x,z)*.71;
+}
+function detecta(g,n){
+  const o=n.m.position;
+  return g.ents.some(e=>e.alive&&g.enemies(g.p,e)&&e.pos.distanceTo(o)<3.15&&sector(o,n.dir,e.pos)&&g.w.los(o,e.pos.clone().add(V(0,.64,0))));
+}
+ficha('claymore','Claymore','Mina direccional','Coloca delante de ti mirando al frente. Tarda 0,8 s en armarse. Solo detecta y daña en su cono frontal.',2,235,.95,mina,({g,p,s,K,o,d,dispara})=>{
+  if(!K.M1||p.seco)return;
+  const dir=V(-Math.sin(p.yaw),0,-Math.cos(p.yaw)),pos=p.pos.clone().addScaledVector(dir,1.1);pos.y+=.75;
+  const h=g.w.ray(pos.x,pos.y,pos.z,0,-1,0,1.35);
+  if(!Number.isFinite(h)||!g.w.los(o,pos)){p.seco=true;g.ui.toast('Busca suelo libre delante de ti');return;}
+  pos.y+=.155-h;
+  if(dispara())fija(g,s,pos,dir);
 });

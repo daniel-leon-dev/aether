@@ -52,3 +52,11 @@ test('C4 · no explota hasta que el dueño pulsa el detonador',()=>{
   g.p.cool=0;usaEspecial(g,{M2:true},.01);
   assert.equal(g.explosion.id,'c4');assert.equal(g.dispositivos.length,0);
 });
+test('Claymore · retardo, orientación y obstáculos',()=>{
+  const g=campo('claymore');g.p.alive=true;g.p.yaw=0;g.w.ray=()=>.75;g.enemies=()=>true;
+  const e={alive:true,pos:new Vector3(0,0,-2)};g.ents=[e];
+  usaEspecial(g,{M1:true},.02);avanzaEspeciales(g,.02);assert.ok(!g.explosion);
+  g.t+=1;e.pos.z=0;avanzaEspeciales(g,.02);assert.ok(!g.explosion);
+  e.pos.z=-2;g.w.los=()=>false;avanzaEspeciales(g,.02);assert.ok(!g.explosion);
+  g.w.los=()=>true;avanzaEspeciales(g,.02);assert.equal(g.explosion.id,'claymore');
+});
