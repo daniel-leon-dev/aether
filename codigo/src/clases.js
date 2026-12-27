@@ -64,7 +64,7 @@ export function panelClases(){
   const actual=clases[S.rol];
   return `<div class="gear catalogo roles"><div class="coleccion">
     <div class="cabecera-rol"><h2>Clases</h2><button class="tb" data-a="rol" data-v="libre" ${actual?'':'disabled'}>${actual?'Quitar clase':'Sin clase'}</button></div>
-    <p>Pulsa L para usar tu habilidad. Puedes llevar cualquier arma. El cambio se aplica al reaparecer.</p>
+    <p>Haz clic en la rueda para usar tu habilidad. Puedes llevar cualquier arma. El cambio se aplica al reaparecer.</p>
     <div class="gr">${Object.values(clases).map(c=>{
       const r=grado(c.id),on=S.rol===c.id;
       const espera=(c.recarga*(r.nivel>=3?.9:1)).toFixed(1).replace(/\.0$/,'').replace('.',',');
@@ -83,7 +83,7 @@ export function estadoClase(g){
   const p=g.p,c=clases[p.rol];
   if(!c)return '';
   const falta=Math.ceil(p.listo-g.t),dura=Math.ceil(p.poder-g.t);
-  return (p.coraza?'◆ '+Math.ceil(p.coraza)+' · ':'')+'L · '+c.nombre+' · '+(dura>0?c.habilidad+' '+dura+' s':falta>0?falta+' s':c.habilidad);
+  return (p.coraza?'◆ '+Math.ceil(p.coraza)+' · ':'')+'M3 · '+c.nombre+' · '+(dura>0?c.habilidad+' '+dura+' s':falta>0?falta+' s':c.habilidad);
 }
 clase('asalto','Asalto','#f5a85c','M5 18 16 7 27 18 M5 26 16 15 27 26','Estimulante','Recupera 30 de vida y gana un 22 % de velocidad durante 6 s.',28,(g,p,plus)=>{
   p.hp=Math.min(p.max,p.hp+30);const duracion=plus?8:6;p.poder=g.t+duracion;return 'Estimulante · '+duracion+' s';

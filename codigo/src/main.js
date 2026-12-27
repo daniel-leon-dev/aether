@@ -53,7 +53,7 @@ app.preview=(id,c)=>{const P=studio.pv;
   if(P.userData.id!==id)app.profile();
   P.userData.id=id;
   P.clear();const g=makeWeapon(id,c);const b=new THREE.Box3().setFromObject(g),ce=b.getCenter(new THREE.Vector3());g.position.sub(ce);P.add(g);P.userData.size=b.getSize(new THREE.Vector3());P.userData.g=g;};
-function menuGun(){const id=S.eq[0];studio.ch.setGun(makeWeapon(id,cfg(id),true));}
+function menuGun(){const id=S.principalExtra||S.eq[0];studio.ch.setGun(makeWeapon(id,cfg(id),true));}
 function thumbs(){const sc=studio.sc,T=studio.pv,cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,10),o=[canvas.width,canvas.height];R.setPixelRatio(1);R.setSize(336,124,false);studio.st.visible=false;studio.modo(true);R.setClearColor(0,0);
   const cv=document.createElement('canvas');cv.width=336;cv.height=124;const cx=cv.getContext('2d');for(const id of Object.getOwnPropertyNames(WEAPONS)){T.clear();const g=makeWeapon(id,{});
     if(['duales','claymore','balistico','c4'].includes(id))g.rotation.y=.72;
@@ -150,14 +150,14 @@ app.applySettings=()=>{setVol(S.set.vol);size();};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&app.running&&!paused&&game.state!=='end'&&!app.test){paused=true;game.keys={};ui.pause();}});
 addEventListener('blur',()=>{if(game)game.keys={};});
 addEventListener('mousemove',e=>{if(document.pointerLockElement&&app.running&&!paused&&Math.abs(e.movementX)<400&&Math.abs(e.movementY)<400)game.look(e.movementX,e.movementY);});
-addEventListener('mousedown',e=>{if(!app.running||paused||!document.pointerLockElement)return;if(e.button===0)game.keys.M1=true;if(e.button===2)game.keys.M2=true;});addEventListener('mouseup',e=>{if(!game)return;if(e.button===0)game.keys.M1=false;if(e.button===2)game.keys.M2=false;});addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('mousedown',e=>{if(!app.running||paused||!document.pointerLockElement)return;if(e.button===1){e.preventDefault();game.habilidad();}if(e.button===0)game.keys.M1=true;if(e.button===2)game.keys.M2=true;});addEventListener('mouseup',e=>{if(!game)return;if(e.button===0)game.keys.M1=false;if(e.button===2)game.keys.M2=false;});addEventListener('contextmenu',e=>e.preventDefault());
 // un gesto en el panel tactil manda decenas de avisos seguidos: cuenta como un solo cambio de arma
-let rueda=-1e9;addEventListener('wheel',e=>{const seguido=e.timeStamp-rueda<150;rueda=e.timeStamp;if(!seguido&&e.deltaY&&app.running&&!paused)game.swap(game.p.slot>1?game.p.ant||0:1-game.p.slot);},{passive:true});
+let rueda=-1e9;addEventListener('wheel',e=>{const seguido=e.timeStamp-rueda<150;rueda=e.timeStamp;if(!seguido&&e.deltaY&&app.running&&!paused)game.swap(game.p.slot===2?game.p.ant||0:game.p.slot===1?0:1);},{passive:true});
 addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code)&&app.running)e.preventDefault();if(app.running&&e.ctrlKey&&e.code!=='ControlLeft')e.preventDefault();if(!app.running&&ui&&ui.cur!=='arm')return ui.tecla(e);if(e.repeat)return;
   if(ui?.cur==='arm'){if(e.code==='KeyB'||e.code==='Escape')app.closeArmory();return;}if(!app.running||paused)return;game.keys[e.code]=true;
   if(game.z&&/^Digit[4567]$/.test(e.code)){if(!game.p.caido)Astral.tecla(game,+e.code[5]);return;}
   const racha=Object.keys(RACHAS).find(k=>e.code==='Digit'+RACHAS[k].tecla);if(racha)return Ra.usa(game,racha);
-  switch(e.code){case'Digit1':game.swap(0);break;case'Digit2':game.swap(1);break;case'KeyL':game.habilidad();break;case'KeyJ':if(!game.z)game.swap(game.p.slot===4?game.p.ant||0:4);break;case'KeyH':if(!game.z)game.swap(game.p.slot===3?game.p.ant||0:3);break;case'Digit3':game.swap(2);break;case'KeyE':game.pideNade();break;case'KeyV':game.melee();break;case'KeyQ':game.overload();break;case'KeyY':if(game.p.alive)game.tacto.inspecciona();break;case'KeyT':game.setThird(!game.third);break;case'KeyF':game.usa();break;case'KeyG':if(game.z)Fa.cambia(game);else game.pideNade('humo');break;case'KeyX':if(!game.z)game.pideNade('ciega');break;case'KeyZ':Se.tira(game);break;case'KeyB':if(game.z)ui.toast('En zombis, las armas se compran en los puestos');else if(game.state!=='end')app.openArmory();break;}});
+  switch(e.code){case'Digit1':game.swap(0);break;case'Digit2':game.swap(1);break;case'Digit3':game.swap(2);break;case'KeyE':game.pideNade();break;case'KeyV':game.melee();break;case'KeyQ':game.overload();break;case'KeyY':if(game.p.alive)game.tacto.inspecciona();break;case'KeyT':game.setThird(!game.third);break;case'KeyF':game.usa();break;case'KeyG':if(game.z)Fa.cambia(game);else game.pideNade('humo');break;case'KeyX':if(!game.z)game.pideNade('ciega');break;case'KeyZ':Se.tira(game);break;case'KeyB':if(game.z)ui.toast('En zombis, las armas se compran en los puestos');else if(game.state!=='end')app.openArmory();break;}});
 addEventListener('keyup',e=>{if(game)game.keys[e.code]=false;});addEventListener('beforeunload',save);
 let ready=false;
 function loop(now){requestAnimationFrame(loop);const ms=now-last;last=now;if(!ready||!$('#load').classList.contains('off'))return;const dt=clamp(ms/1000,.001,.05);R.info.reset();
