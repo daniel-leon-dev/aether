@@ -52,3 +52,13 @@ test('Demoliciones · respeta límites y no repone pistolas',()=>{
   activaClase(g);assert.equal(g.p.nades,6);assert.equal(g.p.am[4].n,1);
   g.t+=40;g.p.especial='c4';g.est=()=>({mag:2});activaClase(g);assert.equal(g.p.am[4].n,2);
 });
+test('Platino desbloquea la mejora de cada clase y conserva la recarga de Oro',async()=>{
+  const {S}=await import('../src/save.js'),antes=S.historialClase;
+  try{
+    S.historialClase={asalto:30,juggernaut:30};
+    const g=partida('asalto');activaClase(g);
+    assert.equal(g.p.poder,g.t+8);assert.equal(g.p.listo,g.t+28*.9);
+    const j=partida('juggernaut');activaClase(j);assert.equal(j.p.coraza,90);
+    const i=partida('ingeniero');activaClase(i);assert.equal(i.p.coraza,25);
+  }finally{S.historialClase=antes;}
+});
