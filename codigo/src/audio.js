@@ -1,8 +1,10 @@
+import {roturaVidrio} from './vidrio.js';
+let roturas;
 import {perfiles} from './timbres.js';
 import {clamp,rand} from './util.js';
 let ac,master,verb,noise,comp,room;export const vol={v:.7};
 export function initAudio(){if(ac&&ac.state!=='closed'){ac.resume().catch(()=>{});return;}
-  cnt={n:0};an=null;
+  cnt={n:0};an=null;roturas=Array.from({length:3},()=>null);
   ac=new AudioContext({latencyHint:'interactive'});comp=ac.createDynamicsCompressor();comp.threshold.value=-12;comp.knee.value=16;comp.ratio.value=4;comp.attack.value=.003;comp.release.value=.15;
   // Conserva los transitorios pequeños y limita las sumas de explosiones y ráfagas.
   const trim=ac.createGain(),limit=ac.createWaveShaper();trim.gain.value=.25;
@@ -254,6 +256,13 @@ export const sfx={
     if(k==='hueco'){tn(o,t,1.1,'sine',320,30,1.3);tn(o,t,.9,'sawtooth',120,40,.2);nz(o,t,.8,'bandpass',300,2600,.6,3);}
     if(k==='zumba'){tn(o,t,.55,'sine',58,44,.8);nz(o,t,.5,'bandpass',420,160,.4,3);}
     if(k==='mini'){tn(o,t,.4,'square',420,2400,.12);tn(o,t+.02,.42,'sine',500,2900,.4);tn(o,t+.12,.3,'sine',2900,900,.25);}},
+  vidrio(pos){
+    const o=out(pos,10,.8,.4);if(!o)return;
+    const s=ac.createBufferSource(),i=Math.floor(Math.random()*roturas.length);
+    s.buffer=roturas[i]??=roturaVidrio(ac);
+    s.playbackRate.value=rand(.93,1.07);
+    s.connect(o);const cu=cnt;cu.n++;s.onended=()=>{cu.n--;};s.start();
+  },
   hielo(pos){const o=out(pos,10,.8,.4);if(!o)return;const t=ac.currentTime;nz(o,t,.18,'highpass',5200,2600,1.2);for(let i=0;i<6;i++)tn(o,t+rand(0,.2),.12,'triangle',rand(2200,5200),rand(1800,3000),.2);},
   patada(pos){const o=out(pos,10,.8,.2);if(!o)return;const t=ac.currentTime;tn(o,t,.12,'sine',210,60,1.3);nz(o,t,.05,'lowpass',1800,300,1);tn(o,t+.03,.4,'triangle',500,1500,.25);},
   // carne que se rompe; con cabeza, revienta
