@@ -1,4 +1,4 @@
-import {sector,equipaEspecial,usaEspecial,avanzaEspeciales,animaEspecial} from './especiales.js';
+import {paraliza,sector,equipaEspecial,usaEspecial,avanzaEspeciales,animaEspecial} from './especiales.js';
 import {rompe} from './cristales.js';
 import {Astral} from './astral.js';
 import {Horda} from './horda.js';
@@ -78,7 +78,7 @@ export class Game{
   cf(id){const c=cfg(id);if(this.net&&net.justo){const{skin,optic,charm}=c;return{skin,optic,charm};}const piel=this.z&&Astral.piel(this.z,id);return piel?{...c,skin:piel,legendaria:['eclipse','mandibula','ciclon'].includes(id)}:c;}
   blob(){const g=new THREE.PlaneGeometry(1.15,1.15).rotateX(-PI/2),m=new THREE.MeshBasicMaterial({map:glowTex(),color:'#000',transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});this.bl=new THREE.InstancedMesh(g,m,Math.max(this.ents.length,this.z?64:0));this.bl.frustumCulled=false;this.w.scene.add(this.bl);}
   enemies(a,b){return a!==b&&(a.team<0||a.team!==b.team);}
-  spawn(e,first){if(this.z&&!first)return;const fijo=(first&&this.mode==='duelo'&&D.nace(this))||(this.campo&&C.nace())||(this.uno&&U.nace(this,e)),best=fijo||(this.z?pick(this.w.nodes):nace(this,e,first));
+  spawn(e,first){e.inmune=e.paralisis=0;if(this.z&&!first)return;const fijo=(first&&this.mode==='duelo'&&D.nace(this))||(this.campo&&C.nace())||(this.uno&&U.nace(this,e)),best=fijo||(this.z?pick(this.w.nodes):nace(this,e,first));
     e.pos.set(best.x,best.y+.02,best.z);e.vel.set(0,0,0);e.alive=true;e.tag=0;e.caza=e.meta=null;e.hp=e.max=vidaBase(this.val)+(e.player&&this.gear('chaleco')?25:0);e.prot=first?0:e.player||e.rem||!this.val?1.8:.6;e.qm=0;if(!e.player)e.ch.root.visible=true;e.yaw=best.yaw??Math.atan2(best.x,best.z);e.pitch=0;e.path=null;e.target=null;e.seenT=0;e.reload=0;e.crouch=false;e.h=1.8;e.last=null;e.hist=[];e.dmgBy=new Map();e.streak=0;
     if(e.player){if(this.z)Z.nace(this);e.eye=1.62;e.stepUp=0;e.nades=this.gear('granadas4')?4:2;e.tac=Ta.lleva(this);e.ciega=0;e.ads=0;e.melee=0;e.filo=null;e.toss=0;e.thr=0;e.nq=0;e.cohetes=COHETES;e.runT=0;e.slide=0;e.rec.set(0,0,0);e.si=e.rv=e.rh=e.rhT=0;this.ammo(true);if(e.slot>=2&&!first){e.slot=e.ant||0;this.equip();}this.setThird(this.third);this.ui.spawned();}else{e.cub=null;e.cuT=0;e.ciega=0;e.ammo=e.st.mag;e.next=this.t+rand(.2);}}
   // lo que hay en cada hueco: 0 y 1 las armas, 2 el cuchillo
@@ -108,7 +108,7 @@ export class Game{
   // ---------- JUGADOR ----------
   look(dx,dy){if(this.killcam.clip)return;const p=this.p;if(!p.alive||this.state==='end')return;if(S.set.invx)dx=-dx;if(S.set.invy)dy=-dy;const op=p.st.op,z=lerp(1,(op.scope?S.set.lupa:S.set.apunta)/(op.scope||p.st.v?op.zoom:1.25),p.ads),k=.07*PI/180*S.set.sv*z;p.yaw-=dx*k;p.pitch=clamp(p.pitch-dy*k,-1.5,1.5);p.sway.x=clamp(p.sway.x+dx*.00016,-.05,.05);p.sway.y=clamp(p.sway.y+dy*.00016,-.05,.05);}
   player(dt,live){
-    const p=this.p,K=p.caido?Ca.teclas(this.keys):this.keys,g=this.R;
+    const p=this.p,K=p.paralisis>this.t?{}:p.caido?Ca.teclas(this.keys):this.keys,g=this.R;
     if(!p.alive){p.resp-=dt;if(!(this.o&&O.mirando(this,dt)))this.deathCam(dt);p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.dy,pitch:0,vel:v0.set(0,0,0),ground:true,dead:true,deadF:p.df});if(p.resp<=0&&live)this.spawn(p);return;}
     if(p.prot>0)p.prot-=dt;
     const fz=this.state==='count'||this.state==='end'||this.o?.fin>0||!!p.usa,mv=fz?0:1,ix=((K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0))*mv,iz=((K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0))*mv;
@@ -232,6 +232,7 @@ export class Game{
   damage(e,q,by,head,from,s,red){const miem=this.miem|0;this.miem=0;if(!e.alive||e.prot>0||this.state!=='play'||this.campo&&e.player||this.o?.fin>0)return;if(this.campo)C.da(this);
     // 1 contra 1: al rival se le avisa del golpe y es su juego el que le quita la vida; lo que dispara el solo cuenta si llega avisado
     if(by&&(by.rem||by.aj)&&!red)return;
+    if(s.id==='taser'&&!e.rem&&!e.aj&&paraliza(e,this.t)&&e.player)this.ui.toast('Pulso · inmovilizado');
     // con 150 de vida, lo que no viene de Valorant (explosiones, fuego) pega en la misma proporcion que antes
     if(this.val&&!red&&!s.v&&s.name!=='Guantelete')q*=1.5;if(this.val&&q>4&&(red||s.v))e.tag=1;if(by&&!by.player&&!by.rem&&!red)q*=e.player||e.rem?DIFF[S.set.diff].dmg:.8;if(e.z){if(by===this.p)q=Horda.dano(this,e,q,head,miem);q=Z.golpe(this,e,q,by,s,head);}if(e.rem||e.aj){if(!by||by!==this.p&&!net.host)return;e.muro=s.muro?performance.now():0;D.dano(this,e,q,by,head,from,s,miem);}if(e.player)q=Ra.absorbe(this,q);if(e.rem||e.aj)e.hp=Math.max(1,e.hp-q);else e.hp-=q;e.lastHit=this.t;if(this.campo&&by===this.p&&s.v)C.golpe(this,e,q,this.parte);Ra.hiere(e,by,q,s);
     if(by&&by.player&&e!==by){if(!s.sil||e.hp<=0&&!e.rem){this.ui.hit(head,e.hp<=0);sfx.hit(head);}if(s.arc&&by.over<=0&&by.charge<100){const c=by.charge;by.charge=Math.min(100,c+q*.36*(s.carga||1));if(by.charge>=100&&c<100){sfx.ui(3);this.ui.toast('Núcleo cargado · pulsa Q');}}}
@@ -422,6 +423,10 @@ export class Game{
   // ---------- BOTS ----------
   bot(e,dt,live){
     const W=this.w,D=DIFF[S.set.diff];if(!e.alive){e.espera=0;e.resp-=dt;if(e.resp<=0&&live)this.spawn(e);e.ch.update(dt,{pos:e.pos,yaw:e.dy,pitch:0,vel:ZERO,ground:true,dead:true,deadF:e.df});return;}
+    if(e.paralisis>this.t){
+      e.vel.x=e.vel.z=0;W.move(e,dt);
+      e.ch.update(dt,{pos:e.pos,yaw:e.yaw,pitch:-.42,vel:e.vel,ground:e.ground,crouch:true});return;
+    }
     if(e.prot>0)e.prot-=dt;const eye=e.eyeV||(e.eyeV=V());eye.set(e.pos.x,e.pos.y+e.h-.18,e.pos.z);
     if(live&&this.t>=e.next){e.next=this.t+rand(.14,.24)*(D.ojo||1);this.think(e,eye,D);}
     if(!this.val&&this.t-e.lastHit>5&&e.hp<e.max){e.hp=Math.min(e.max,e.hp+dt*20);if(e.hp>=e.max)e.dmgBy.clear();}

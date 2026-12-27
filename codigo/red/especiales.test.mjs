@@ -66,3 +66,8 @@ test('Géminis · cadencia y munición independientes',()=>{
   assert.deepEqual(g.p.am[4].manos,[11,11]);g.t+=.2;
   usaEspecial(g,{M2:true},.01);assert.deepEqual(g.p.am[4].manos,[11,10]);
 });
+test('Pulso · frena sin encadenar la parálisis',async()=>{
+  const {paraliza}=await import('../src/especiales.js'),e={vel:new Vector3(3,1,2)};
+  assert.ok(paraliza(e,1));assert.deepEqual(e.vel.toArray(),[0,1,0]);
+  assert.ok(!paraliza(e,3));assert.ok(paraliza(e,5.3));
+});

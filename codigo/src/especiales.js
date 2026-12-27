@@ -334,3 +334,28 @@ ficha('duales','Géminis','Pistolas duales','Cada botón controla la pistola de 
     p.pitch+=.007;g.ui.ammo(p);
   }
 });
+
+function taser({caja,tubo}){
+  caja('goma',0,-.045,0,.043,.125,.061,.16);
+  caja('oro',0,.035,-.055,.058,.081,.17);
+  caja('negro',0,.035,-.143,.064,.066,.059);
+  for(const k of [-1,1]){
+    tubo('metal',0,.035+k*.021,-.177,.011,.029);
+    tubo('#54eaff',0,.035+k*.021,-.194,.007,.006);
+    for(let i=0;i<5;i++)caja('negro',k*.029,.038,-.023-.015*i,.006,.04,.007,.32);
+  }
+  caja('goma',0,.073,-.055,.026,.015,.154);
+  caja('#7dffcc',0,.045,.032,.039,.021,.005);
+  return {l:.19,y:.049,fore:[-.04,-.063,-.038]};
+}
+ficha('taser','Pulso','Táser','Inmoviliza durante 1,25 s hasta 9 m. Tras una descarga el objetivo tiene 3 s de inmunidad al aturdimiento.',3,18,1.3,taser,({g,p,s,K,o,d,dispara})=>{
+  if(!K.M1||!dispara())return;
+  const t=g.trace(o,d,p,9),fin=o.clone().addScaledVector(d,Math.min(t.d,9));
+  g.fx.bolt(g.muzV(),fin);sfx.arc(fin);
+  if(t.d<=9)impacto(g,t,fin,s);
+});
+export function paraliza(e,t){
+  if(e.inmune>t)return false;
+  e.paralisis=t+1.25;e.inmune=e.paralisis+3;e.slide=0;e.vel.x=e.vel.z=0;
+  return true;
+}
