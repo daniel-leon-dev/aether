@@ -182,11 +182,11 @@ export function isla(seed,km=8){
     for(let i=arboles.length;i--;){const[x,,z]=arboles[i],k=(Math.floor(x/K)+512)*2048+Math.floor(z/K)+512,L=G.get(k);if(L&&L.some(c=>aLinea(c.P,x,z).d<9))arboles.splice(i,1);}}
 
   // ---------- vehiculos: en carreteras y pueblos; barcas en la costa ----------
-  const vehiculos=[],nV=km===4?32:72,tipos=['sedan','sedan','todo','todo','buggy','moto','enduro','buggy'];
+  const vehiculos=[],nV=km===4?70:160,tipos=['sedan','sedan','todo','todo','buggy','moto','enduro','buggy'];
   for(let k=0;k<nV;k++){const c=carreteras[R()*carreteras.length|0];if(!c)break;const i=1+(R()*(c.P.length-3)|0),[x,z]=c.P[i],[x2,z2]=c.P[i+1],a=Math.atan2(x2-x,z2-z),s=R()<.5?1:-1,ox=Math.cos(a)*7*s,oz=-Math.sin(a)*7*s;
     if(!lejosRio(x+ox,z+oz,anchoRio*1.6))continue;vehiculos.push({t:tipos[R()*tipos.length|0],x:x+ox,z:z+oz,yaw:a+(R()<.5?0:Math.PI)});}
-  for(const p of pueblos)for(let k=0;k<(p.mil?3:1);k++){const a=R()*6.28,x=p.x+Math.cos(a)*(p.R+14),z=p.z+Math.sin(a)*(p.R+14);if(tierra(x,z))vehiculos.push({t:p.mil?'todo':tipos[R()*tipos.length|0],x,z,yaw:R()*6.28});}
-  for(let t=0,n=0;t<3000&&n<(km===4?6:14);t++){const a=R()*6.28,r=half*lerp(.55,.95,R()),x=Math.cos(a)*r,z=Math.sin(a)*r;if(alto(x,z)>-2.5||alto(x,z)<-9)continue;
+  for(const p of pueblos)for(let k=0;k<(p.mil?5:2);k++){const a=R()*6.28,x=p.x+Math.cos(a)*(p.R+14),z=p.z+Math.sin(a)*(p.R+14);if(tierra(x,z))vehiculos.push({t:p.mil?'todo':tipos[R()*tipos.length|0],x,z,yaw:R()*6.28});}
+  for(let t=0,n=0;t<3000&&n<(km===4?10:24);t++){const a=R()*6.28,r=half*lerp(.55,.95,R()),x=Math.cos(a)*r,z=Math.sin(a)*r;if(alto(x,z)>-2.5||alto(x,z)<-9)continue;
     let costa=false;for(let q=0;q<8&&!costa;q++)if(alto(x+Math.cos(q)*30,z+Math.sin(q)*30)>1)costa=true;if(!costa)continue;vehiculos.push({t:'lancha',x,z,yaw:R()*6.28});n++;}
   // en el rio tambien
   for(let k=4;k<rio.length-4;k+=9){const[x,z]=rio[k];if(alto(x,z)<-2)vehiculos.push({t:'lancha',x,z,yaw:R()*6.28});}
