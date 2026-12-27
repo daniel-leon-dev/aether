@@ -12,3 +12,14 @@ export function vistaEquipo(br,p){
   const lado=Math.max(der-izq,ab-arr)*1.4;
   return {zoom:Math.max(1,Math.min(6,br.G.S/Math.max(1,lado))),centro:{x:(izq+der)/2,z:(arr+ab)/2}};
 }
+
+// u y v son fracciones del lienzo. Partimos de la vista ya recortada en los bordes.
+export function zoomMapa(br,u,v,delta){
+  const paso=Math.max(-1,Math.min(1,delta/100));
+  const zoom=Math.max(1,Math.min(6,br.zoom*1.25**(-paso)));
+  if(zoom===br.zoom)return;
+  br.zoom=zoom;
+  if(zoom===1){br.centro=null;return;}
+  const {ox,oz,lado}=br.vista,nuevo=br.G.S/zoom;
+  br.centro={x:ox+u*(lado-nuevo)+nuevo/2,z:oz+v*(lado-nuevo)+nuevo/2};
+}

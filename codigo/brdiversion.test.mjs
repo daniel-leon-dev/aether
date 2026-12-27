@@ -65,7 +65,7 @@ test('Las torres de radio salen en tierra, separadas y lejos de casas; se apagan
   assert.ok(!activa({...t,usada:true},{fase:0}));
 });
 
-import {companeros,vistaEquipo} from './src/brmapa.js';
+import {companeros,vistaEquipo,zoomMapa} from './src/brmapa.js';
 
 test('Al abrir el mapa se encuadra al equipo vivo, incluso durante el descenso',()=>{
   const p={...bot(100,300,0),alive:true},aliado={...bot(300,100),alive:true,fase:'para'};
@@ -78,4 +78,26 @@ test('Al abrir el mapa se encuadra al equipo vivo, incluso durante el descenso',
   assert.deepEqual(vistaEquipo(br,p).centro,{x:-1900,z:100});
   aliado.alive=false;
   assert.deepEqual(vistaEquipo(br,p),{zoom:1,centro:null});
+});
+
+test('El zoom conserva el punto bajo el cursor desde una vista pegada al borde',()=>{
+  const br={G:{S:4000},zoom:2,vista:{ox:-2000,oz:0,lado:2000}};
+  zoomMapa(br,.25,.75,-100);
+  assert.equal(br.zoom,2.5);
+  assert.deepEqual(br.centro,{x:-1100,z:1100});
+  br.vista={ox:-1900,oz:300,lado:1600};
+  zoomMapa(br,.25,.75,100);
+  assert.deepEqual(br.centro,{x:-1000,z:1000});
+});
+
+test('El trackpad permite pasos pequeños y el zoom respeta los límites',()=>{
+  const br={G:{S:4000},zoom:1,vista:{ox:-2000,oz:-2000,lado:4000}};
+  zoomMapa(br,.5,.5,-2);
+  assert.ok(br.zoom>1&&br.zoom<1.01);
+  zoomMapa(br,.5,.5,1000);
+  assert.equal(br.zoom,1);
+  assert.equal(br.centro,null);
+  br.zoom=5;
+  zoomMapa(br,.5,.5,-1000);
+  assert.equal(br.zoom,6);
 });

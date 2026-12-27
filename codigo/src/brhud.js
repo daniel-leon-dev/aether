@@ -1,4 +1,4 @@
-import {companeros,vistaEquipo} from './brmapa.js';
+import {companeros,vistaEquipo,zoomMapa} from './brmapa.js';
 import {mejora,comparar} from './saqueo.js';
 import {Puertas} from './aberturas.js';
 import {icono} from './iconos-br.js';
@@ -33,12 +33,21 @@ export const BRH={
       <div id="brv"><span><b>100</b>vivos</span><span><b>0</b>bajas</span></div>
       <div id="brz"></div><div id="brq"></div><div id="brp"></div><div id="bra"></div>
       <div id="brf"></div><div id="brb" hidden><span></span><div class="bar"><i></i></div></div>
-      <div id="brmapa" hidden><div class="hoja"><canvas width="900" height="900"></canvas><aside><h2>Isla Ceniza</h2><p class="note">Clic: poner o quitar marca · P para marcar desde la mira · Rueda: acercar · M o Esc: cerrar</p><ul class="ley"><li><i class="z1"></i>Zona actual</li><li><i class="z2"></i>Siguiente zona</li><li><i class="z3"></i>Zona roja</li><li style="color:#ffce79">★ Botín de alto nivel</li><li><i class="z4"></i>Suministro</li><li><i class="z5"></i>Tu marca</li>${g.riv?.team===g.p.team?'<li style="color:#67dfff">◆ Marca del compañero</li>':''}</ul></aside></div></div>
+      <div id="brmapa" hidden><div class="hoja"><canvas width="900" height="900"></canvas><aside><h2>Isla Ceniza</h2><p class="note">Clic: poner o quitar marca · P para marcar desde la mira · Rueda: zoom sobre el cursor · M o Esc: cerrar</p><ul class="ley"><li><i class="z1"></i>Zona actual</li><li><i class="z2"></i>Siguiente zona</li><li><i class="z3"></i>Zona roja</li><li style="color:#ffce79">★ Botín de alto nivel</li><li><i class="z4"></i>Suministro</li><li><i class="z5"></i>Tu marca</li>${g.riv?.team===g.p.team?'<li style="color:#67dfff">◆ Marca del compañero</li>':''}</ul></aside></div></div>
       <div id="brinv" hidden></div><div id="brfin" hidden></div></div>`);
     // la cinta de la brujula: 1080 grados para que nunca se acabe
     let h='';for(let a=0;a<1080;a+=15){const n=a%360;h+=`<span style="left:${a*4}px" class="${n%45?'':'m'}">${n%45?n%90?'':'':RUMBO[n/45]}${n%45?'<i></i>':''}</span>`;}$('#brc .cinta').innerHTML=h;
     br.img=plano(br.G,br.km===4?1024:1536);br.imgK=br.img.width/br.G.S;br.zoom=1;br.centro=null;
-    const mapa=$('#brmapa canvas');mapa.addEventListener('click',e=>this.marca(g,e));mapa.addEventListener('wheel',e=>{br.zoom=clamp(br.zoom*(e.deltaY<0?1.25:.8),1,6);if(br.zoom>1&&!br.centro){br.centro={x:g.p.pos.x,z:g.p.pos.z};}if(br.zoom===1)br.centro=null;this.pintaMapa(g);},{passive:true});
+    const mapa=$('#brmapa canvas');mapa.addEventListener('click',e=>this.marca(g,e));
+    $('#brmapa').addEventListener('wheel',e=>{
+      e.stopPropagation();
+      if(e.target!==mapa)return;
+      e.preventDefault();
+      if(!e.deltaY||!br.vista)return;
+      const r=mapa.getBoundingClientRect(),unidad=e.deltaMode===1?32:e.deltaMode===2?r.height:1;
+      zoomMapa(br,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,e.deltaY*unidad);
+      this.pintaMapa(g);
+    },{passive:false});
     $('#brinv').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;
       if(b.dataset.q==='cerrar'){this.cierra(g);return;}
       if(b.dataset.q==='mejorar'){
@@ -154,7 +163,7 @@ export const BRH={
   mapa(g){const m=$('#brmapa'),abre=m.hidden;this.cierra(g);if(!abre)return;Object.assign(g.br,vistaEquipo(g.br,g.p));m.hidden=false;g.br.libre='mapa';g.keys={};document.exitPointerLock?.();this.pintaMapa(g);},
   cierra(g){const br=g.br,ab=br.libre;$('#brmapa').hidden=true;$('#brinv').hidden=true;br.libre=null;if(ab&&g.state==='play')g.ui.app.lock();},
   pintaMapa(g){const br=g.br,p=g.p,c=$('#brmapa canvas'),x=c.getContext('2d'),L=c.width,G=br.G,Z=br.zoom||1,cen=Z>1?br.centro||{x:p.pos.x,z:p.pos.z}:{x:0,z:0},vis=G.S/Z,s=L/vis;
-    const ox=clamp(cen.x-vis/2,-G.half,G.half-vis),oz=clamp(cen.z-vis/2,-G.half,G.half-vis);br.vista={ox,oz,s};
+    const ox=clamp(cen.x-vis/2,-G.half,G.half-vis),oz=clamp(cen.z-vis/2,-G.half,G.half-vis);br.vista={ox,oz,s,lado:vis};
     x.setTransform(1,0,0,1,0,0);x.drawImage(br.img,(ox+G.half)*br.imgK,(oz+G.half)*br.imgK,vis*br.imgK,vis*br.imgK,0,0,L,L);
     // cuadricula de 1 km con letras
     x.strokeStyle='#ffffff22';x.lineWidth=1;x.fillStyle='#ffffff88';x.font='600 14px Saira,sans-serif';for(let i=-G.half;i<=G.half;i+=1000){const u=(i-ox)*s,v=(i-oz)*s;x.beginPath();x.moveTo(u,0);x.lineTo(u,L);x.moveTo(0,v);x.lineTo(L,v);x.stroke();}
