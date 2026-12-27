@@ -34,6 +34,11 @@ Abre la **Armería** con B o desde el menú. Elige un arma normal o una de las *
 
 Cada clase tiene su propio contador de bajas. Empiezas en Bronce. A las 10 bajas llegas a Plata, a las 20 a Oro (10 % menos de espera), a las 30 a Platino (mejora de habilidad) y a las 40 a Élite (brazalete luminoso).
 
+## Movimiento
+
+- Corre y pulsa C o Ctrl para deslizarte. Gira con A y D o salta con Espacio para conservar impulso. Si vas rápido, pulsa C o Ctrl justo antes de aterrizar para enlazar otro deslizamiento.
+- Mantén W y Espacio frente a una cornisa baja para subir. En el aire, mantén A o D hacia una pared lateral y vuelve a pulsar Espacio para impulsarte en sentido contrario. Solo puedes usar un apoyo hasta tocar el suelo.
+
 ## Cómo se juega
 
 - **Bastión · escudo antidisturbios** disponible fuera de Zombis. Equípalo como principal en la Armería. De frente para las balas al torso. Mantén el botón derecho para ampliar la cobertura y proteger la cabeza. Agáchate en guardia para tapar también las piernas.
