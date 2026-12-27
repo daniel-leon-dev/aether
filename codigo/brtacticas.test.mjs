@@ -42,3 +42,23 @@ test('Un único rescatador, con relevo si combate y prioridad al jugador',()=>{
   g.p={alive:true,pos:pos(1)};grupo.push(g.p);g.br.ayudando=5;
   assert.equal(rescate(g,b,grupo),null);
 });
+test('Si le disparan sin verse al tirador, se cubre igualmente',()=>{
+  const g={t:10,w:mundo,br:{zona}},e=bot(0),arma={n:30};
+  assert.equal(maniobra(g,e,false,arma),null,'tranquilo y sin ver a nadie: sigue a lo suyo');
+  e.lastHit=9.8;
+  const p=maniobra(g,e,false,arma);
+  assert.equal(p?.sp,5.6);
+});
+test('Si el rival le supera en alcance, busca cobertura en vez de quedarse al descubierto',()=>{
+  const g={t:10,w:mundo,br:{zona}},arma={n:30};
+  assert.equal(maniobra(g,bot(0),true,arma,100),null,'a 20 m llega con su arma');
+  assert.equal(maniobra(g,bot(0),true,arma,12)?.sp,5.6);
+});
+test('Sin arma: huye o se cubre si le disparan, pero pelea a cuchillo si lo tiene encima',()=>{
+  const g={t:10,w:{...mundo,los:()=>true},br:{zona}},e=bot(0);e.lastHit=9.9;
+  const p=maniobra(g,e,false,null);
+  assert.equal(p.sp,5.6);
+  assert.ok(p.x<0,'se aleja del tirador');
+  const cerca=bot(0);cerca.lastHit=9.9;cerca.last={x:4,y:0,z:0};
+  assert.equal(maniobra(g,cerca,true,null),null);
+});

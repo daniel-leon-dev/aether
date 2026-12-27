@@ -21,17 +21,26 @@ export function cobertura(w,e,rival,zona){
   return null;
 }
 
-export function maniobra(g,e,visible,arma){
-  if(e.fuera||e.nada||!arma||!e.last||g.t-e.lastT>6){e.refugio=null;return null;}
+// alcance: hasta donde llega su arma; si le disparan desde mas lejos, se cubre en vez de quedarse al descubierto
+export function maniobra(g,e,visible,arma,alcance=Infinity){
+  if(e.fuera||e.nada||!e.last||g.t-e.lastT>6){e.refugio=null;return null;}
+  // sin arma y encima del rival: pelea a cuchillo
+  if(!arma&&distancia(e.pos,e.last)<9){e.refugio=null;return null;}
   if(e.refugio&&g.t>=e.hastaRefugio)e.refugio=null;
-  const peligro=e.reload||!arma.n||e.hp<48||g.t-e.lastHit<1.6;
-  if(!e.refugio&&visible&&peligro&&g.t>=(e.buscarT??0)&&distancia(e.pos,e.last)>5){
+  const bajoFuego=g.t-e.lastHit<1.6;
+  const peligro=e.reload||!arma?.n||e.hp<48||bajoFuego||visible&&distancia(e.pos,e.last)>alcance;
+  if(!e.refugio&&(visible||bajoFuego)&&peligro&&g.t>=(e.buscarT??0)&&distancia(e.pos,e.last)>5){
     e.buscarT=g.t+1.4;
     e.refugio=cobertura(g.w,e,e.last,g.br.zona);
     if(e.refugio){
       e.hastaRefugio=g.t+distancia(e.pos,e.refugio)/5+ (e.hp<48?5:2.4);
       e.ruta=null;
     }
+  }
+  // sin balas y bajo fuego, si no hay donde cubrirse, se aleja del tirador
+  if(!e.refugio&&!arma?.n&&bajoFuego){
+    const dx=e.pos.x-e.last.x,dz=e.pos.z-e.last.z,d=Math.hypot(dx,dz)||1;
+    return {x:e.pos.x+dx/d*8,y:e.pos.y,z:e.pos.z+dz/d*8,sp:5.6};
   }
   if(!e.refugio)return null;
   if(distancia(e.pos,e.refugio)>.45)return {...e.refugio,sp:5.6};
