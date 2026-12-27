@@ -1,3 +1,4 @@
+import {iniciarAyuda,enReanimacion,desangrar} from './reanimacion.js';
 import {saquear,municionAutomatica} from './saqueo.js';
 import {avionModelo} from './avion-br.js';
 // Batalla real: 100 jugadores en Isla Ceniza. Avion, caida, botin, zona, derribos y el ultimo equipo en pie.
@@ -90,6 +91,13 @@ export const BR={
     if(live&&br.zona)br.zona.update(dt);
     for(const v of br.veh){v.aviso(g,dt);if(v.remoto>g.t)continue;if(v.conductor||Math.abs(v.v)>.05||v.vy||v.ard>0)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
     if(live){this.fuegos(g,dt);Bots.paso(g,dt);}
+    // Antes del desangrado para proteger incluso el último instante de vida.
+    const objetivo=live&&p.alive&&!p.cae&&!p.veh&&!p.fase&&!br.libre&&g.keys.KeyF?this.compaCaido(g,p):null;
+    iniciarAyuda(br,p,objetivo,dt);
+    if(objetivo&&br.reanima>=REANIMA){
+      this.levanta(g,objetivo,p);
+      iniciarAyuda(br,p,null,0);
+    }
     // curas, impulso, caidas, derribados
     for(const e of g.ents){if(!e.alive)continue;this.estado(g,e,dt,live);}
     if(p.alive&&live)this.jugador(g,dt);
@@ -181,9 +189,6 @@ export const BR={
       this.recogeMunicion(g);
     }
     if(!p.veh&&p.ground&&!p.fase){const s=Math.hypot(p.vel.x,p.vel.z);br.dist.pie+=s*dt;}
-    // mantener F: levantar al compañero
-    const caido=this.compaCaido(g,p);br.reanima=caido&&K.KeyF&&!p.cae&&!p.veh?(br.reanima||0)+dt:0;if(caido&&br.reanima>=REANIMA){this.levanta(g,caido,p);br.reanima=0;}
-    if(caido&&br.reanima>0){p.vel.x=p.vel.z=0;}
     // curarse lleva tiempo; disparar o subir a un coche lo corta
     const c=p.cura;if(c){c.t+=dt;p.draw=Math.max(p.draw,.9);p.cool=Math.max(p.cool,.1);if(K.M1&&p.slot!==2){p.cura=null;g.ui.toast('Cura cancelada');}else if(c.t>=c.dur){p.cura=null;this.aplica(g,p,c.k);}}
     p.brVel=c?.45:p.cae?1:(p.inv.imp>=60?1.06:1);
@@ -201,7 +206,8 @@ export const BR={
     if(e.fase==='avion')return;
     if(e.golpeCaida){const v=e.golpeCaida;e.golpeCaida=0;if(v>13.5&&!e.veh&&!e.rem&&!e.aj)g.damage(e,(v-13.5)*(v-13.5)*.9,null,false,e.pos.clone(),{name:'Caída'});}
     if(inv&&inv.imp>0){inv.imp=Math.max(0,inv.imp-dt*100/170);const t=inv.imp<20?.125:inv.imp<60?.25:inv.imp<90?.375:.5;if(!e.cae&&e.hp<e.max){e.hp=Math.min(e.max,e.hp+t*dt);}}
-    if(e.cae&&!e.rem&&!e.aj){e.hp-=dt*100/DESANGRA*Math.pow(1.6,(e.caeN||1)-1)*(e.salva?0:1);if(e.hp<=0){e.hp=0;e.cae=0;e.prot=0;const by=e.derriba||null;g.kill(e,by&&by.alive!==undefined?by:e,false,e.pos.clone(),{name:'Desangrado'});}}},
+    if(e.cae)e.salva=enReanimacion(g,e);
+    if(e.cae&&!e.rem&&!e.aj){desangrar(e,dt,DESANGRA);if(e.hp<=0){e.hp=0;e.cae=0;e.prot=0;const by=e.derriba||null;g.kill(e,by&&by.alive!==undefined?by:e,false,e.pos.clone(),{name:'Desangrado'});}}},
   // ---------- curas ----------
   cura(g,e,k){const inv=e.inv,o=OBJ[k];if(!o||!hay(inv,k))return false;if(e.cae||e.fase||e.veh&&e.asi===0)return false;
     if(o.t==='cura'&&e.hp>=o.hasta){if(e.player)g.ui.toast(o.hasta<100?'Con vendas y botiquines solo se llega a 75':'Ya tienes toda la vida');return false;}
@@ -220,13 +226,13 @@ export const BR={
   derribaYo(){},
   derriba(g,e,by,head,from,s){if(e.cae||g.br.tam<2||e.fase)return false;const eq=g.br.equipos[e.team];if(!eq||!eq.m.some(x=>x!==e&&x.alive&&!x.cae))return false;
     if(e.rem||e.aj)return true;
-    e.cae=1;e.caeN=(e.caeN||0)+1;e.hp=100;e.max=100;e.derriba=by;e.cura=null;e.salva=null;e.prot=0;e.reload=0;e.vel.set(0,0,0);
+    e.cae=1;e.caeN=(e.caeN||0)+1;e.hp=100;e.max=100;e.derriba=by;e.cura=null;e.salva=null;e.ayudaLejana=false;e.reviveT=0;e.prot=0;e.reload=0;e.vel.set(0,0,0);
     if(e.veh)this.desmonta(g,e);
     if(e.player){Object.assign(e,{caido:1,sprint:false,ads:0,slide:0,melee:0,toss:0,nq:0,cu:null});sfx.hurt();g.ui.toast('¡Te han derribado! Arrástrate hasta un compañero');g.setThird(g.third);}
     g.ui.feed(by,e,{name:(s?.name||'')+' · derribo'},head);if(by?.player&&by!==e){g.ui.punto('Derribo · '+e.name,0,1,0);sfx.hit(true);}
     if(g.net)Red.derribo(g,e,by,head,s);return true;},
   compaCaido(g,p){for(const e of g.ents)if(e!==p&&e.alive&&e.cae&&e.team===p.team&&Math.hypot(e.pos.x-p.pos.x,e.pos.z-p.pos.z)<2.2&&Math.abs(e.pos.y-p.pos.y)<1.6)return e;return null;},
-  levanta(g,e,quien,remoto){e.cae=0;e.caido=0;e.hp=12;e.max=100;e.salva=null;e.prot=1;e.derriba=null;if(e.player){g.equip();g.ui.toast('Te han levantado');}if(quien?.player)g.ui.toast('Has levantado a '+e.name);sfx.charge();if(g.net&&!remoto)Red.levanta(g,e);},
+  levanta(g,e,quien,remoto){e.cae=0;e.caido=0;e.hp=12;e.max=100;e.salva=null;e.ayudaLejana=false;e.reviveT=0;e.prot=1;e.derriba=null;if(e.player){g.equip();g.ui.toast('Te han levantado');}if(quien?.player)g.ui.toast('Has levantado a '+e.name);sfx.charge();if(g.net&&!remoto)Red.levanta(g,e);},
   // ---------- muerte: caja con todo y fuera de la partida ----------
   muere(g,e,by){const br=g.br;e.fuera=true;e.resp=Infinity;e.cae=0;e.caido=0;e.cura=null;if(e.veh)this.desmonta(g,e);if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}
     br.muertos++;

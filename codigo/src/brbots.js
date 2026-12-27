@@ -53,6 +53,7 @@ export const Bots={
   distRuta(a,x,z){const dx=x-a.A.x,dz=z-a.A.z,t=dx*a.dir.x+dz*a.dir.z;return Math.abs(dx*a.dir.z-dz*a.dir.x)+(t<0?-t:0);},
   // ---------- cada fotograma, por bot (solo en el ordenador que los lleva) ----------
   update(g,e,dt,live){const br=g.br;
+    e.ayudando=0;e.ayudaLejana=false;
     if(!e.alive){this.cuerpo(g,e,dt);return;}
     if(e.fase==='avion'){e.pos.copy(br.avion.pos);if(live&&br.avion.t>=e.salto&&BR.sobreMapa(g,br.avion.pos))BR.salta(g,e);return;}
     if(e.fase==='caida'||e.fase==='para'){this.vuela(g,e);return;}
@@ -126,7 +127,7 @@ export const Bots={
     if(g.t-(e.pelea||-99)<5||g.t-e.lastHit<4)return false;
     if(e.hp<75){const k=e.hp<40&&hay(e.inv,'botiquin')?'botiquin':hay(e.inv,'venda')&&e.hp<75?'venda':hay(e.inv,'kit')&&e.hp<35?'kit':null;if(k&&BR.cura(g,e,k))return true;}
     if(e.inv.imp<40){const k=['bebida','analgesico'].find(x=>hay(e.inv,x));if(k&&BR.cura(g,e,k))return true;}return false;},
-  revivirLejos(g,e,dt){const q=g.br.equipos[e.team];const s=q?.m.find(x=>x!==e&&x.alive&&!x.cae&&!x.fase&&D2(x.pos,e.pos)<60);if(!s||g.t-(s.pelea||-99)<4){e.reviveT=0;return;}e.reviveT=(e.reviveT||0)+dt;if(e.reviveT>REANIMA+D2(s.pos,e.pos)/5){e.reviveT=0;s.pos.set(e.pos.x+1,e.pos.y,e.pos.z);BR.levanta(g,e,s);}},
+  revivirLejos(g,e,dt){const q=g.br.equipos[e.team];const s=q?.m.find(x=>x!==e&&x.alive&&!x.cae&&!x.fase&&D2(x.pos,e.pos)<60);if(!s||g.t-(s.pelea||-99)<4){e.reviveT=0;return;}e.reviveT=(e.reviveT||0)+dt;e.ayudaLejana=e.reviveT>D2(s.pos,e.pos)/5;if(e.reviveT>REANIMA+D2(s.pos,e.pos)/5){e.reviveT=0;s.pos.set(e.pos.x+1,e.pos.y,e.pos.z);BR.levanta(g,e,s);}},
   // ---------- cerca de alguien de verdad: como un jugador ----------
   cerca(g,e,dt){const W=g.w,D=dif(),br=g.br;if(e.prot>0)e.prot-=dt;const eye=e.eyeV.set(e.pos.x,e.pos.y+(e.cae?.5:e.h-.18),e.pos.z);
     if(e.veh){this.enCoche(g,e,dt);return;}
@@ -165,7 +166,7 @@ export const Bots={
   // a donde va cuando no pelea: levantar, curarse, zona, lider, botin
   objetivoCerca(g,e,dt){const br=g.br,q=br.equipos[e.team],tranquilo=g.t-(e.ultimaVez||-99)>4&&g.t-e.lastHit>3;
     // levantar a un compañero
-    const c=q?.m.find(x=>x!==e&&x.alive&&x.cae&&D2(x.pos,e.pos)<260);if(c&&(tranquilo||D2(c.pos,e.pos)<4&&g.t-e.lastHit>1.5)){const d=D2(c.pos,e.pos);if(d<1.6){e.reviveT=(e.reviveT||0)+dt;e.crouch=true;if(e.reviveT>=REANIMA){e.reviveT=0;BR.levanta(g,c,e);}return null;}e.reviveT=0;return this.ve(g,e,c.pos,5.8);}
+    const c=q?.m.find(x=>x!==e&&x.alive&&x.cae&&D2(x.pos,e.pos)<260);if(c&&(tranquilo||D2(c.pos,e.pos)<4&&g.t-e.lastHit>1.5)){const d=D2(c.pos,e.pos);if(d<1.6&&Math.abs(c.pos.y-e.pos.y)<1.6){e.ayudando=c.ni;e.reviveT=(e.reviveT||0)+dt;e.crouch=true;if(e.reviveT>=REANIMA){e.reviveT=0;BR.levanta(g,c,e);}return null;}e.reviveT=0;return this.ve(g,e,c.pos,5.8);}
     e.reviveT=0;
     // curarse
     if(tranquilo&&this.curaLejos(g,e,0))return null;

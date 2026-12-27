@@ -99,7 +99,7 @@ export const BRH={
     if(v&&(!o||Math.hypot(o.x-p.pos.x,o.z-p.pos.z)>1.4))return`<kbd>F</kbd>Subir · ${v.T.n}`;
     if(o)return`<kbd>F</kbd>${esc(textoObjeto(o))}`;if(v)return`<kbd>F</kbd>Subir · ${v.T.n}`;return'';},
   progreso(g){const p=g.p,br=g.br;if(p.cura){const o=OBJ[p.cura.k];return[`${o.n} · ${Math.max(0,p.cura.dur-p.cura.t).toFixed(1).replace('.',',')} s`,clamp(p.cura.t/p.cura.dur,0,1)];}
-    if(br.reanima>0)return['Levantando',br.reanima/REANIMA];if(p.cae)return['Te desangras',clamp(p.hp/100,0,1)];return null;},
+    if(br.reanima>0)return['Levantando',br.reanima/REANIMA];if(p.cae)return[p.salva?'Te están reanimando':'Te desangras',clamp(p.hp/100,0,1)];return null;},
   etiquetas(g){const p=g.p,br=g.br,W=innerWidth,H=innerHeight;let T=this.tg;if(!T){T=this.tg=new Map();}
     for(const e of br.equipos[p.team]?.m||[]){if(e===p)continue;let b=T.get(e);if(!b){b=document.createElement('b');b.className='brtag';b.textContent=e.name;$('#br').append(b);T.set(e,b);}
       V1.set(e.pos.x,e.pos.y+(e.cae?.9:2.1),e.pos.z).project(g.cam);const on=e.alive&&!e.fase&&V1.z<1&&Math.abs(V1.x)<1&&Math.abs(V1.y)<1;b.style.display=on?'':'none';if(on){b.classList.toggle('cae',!!e.cae);b.style.transform=`translate(${(V1.x+1)/2*W|0}px,${(1-V1.y)/2*H|0}px) translate(-50%,-100%)`;}}},

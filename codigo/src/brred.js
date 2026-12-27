@@ -1,3 +1,4 @@
+import {recibirAyuda} from './reanimacion.js';
 // Batalla real entre dos ordenadores. El mapa, el botin, los coches y los bots salen igual en los dos
 // porque se generan con el mismo numero. El anfitrion mueve a los bots y decide la zona; cada uno lleva
 // a su jugador y los coches que conduce. Aqui va lo que se tienen que contar: estado, botin, coches, derribos y final.
@@ -24,10 +25,10 @@ export const Red={
   id(g){return(net.host||!g.net?1e6:2e6)+SIG++;},
   update(g,dt){const br=g.br,p=g.p;
     // mi estado propio de este modo
-    if((br.envT-=dt)<=0){br.envT=.1;const marca=br.marca&&g.riv?.team===p.team?[r2(br.marca.x),r2(br.marca.z)]:null;
-      net.manda({t:'bp',marca,f:faseN(p.fase),c:p.cae?1:0,v:p.veh?p.veh.id:0,a:p.asi??-1,h:Math.ceil(p.hp)});}
+    if((br.envT-=dt)<=0||br.ultimaAyuda!==br.ayudando){br.ultimaAyuda=br.ayudando;br.envT=.1;const marca=br.marca&&g.riv?.team===p.team?[r2(br.marca.x),r2(br.marca.z)]:null;
+      net.manda({t:'bp',marca,ayuda:br.ayudando||0,f:faseN(p.fase),c:p.cae?1:0,v:p.veh?p.veh.id:0,a:p.asi??-1,h:Math.ceil(p.hp)});}
     // el anfitrion cuenta como van los bots
-    if(net.host&&(br.botT-=dt)<=0){br.botT=.25;const l=[];for(const e of g.ents)if(e.brb&&e.alive)l.push([e.ni,faseN(e.fase),e.cae?1:0,e.veh?e.veh.id:0,e.asi??-1,ARMAS.indexOf(e.wid)]);net.manda({t:'bb',l});}
+    if(net.host&&(br.botT-=dt)<=0){br.botT=.25;const l=[];for(const e of g.ents)if(e.brb&&e.alive)l.push([e.ni,faseN(e.fase),e.cae?1:0,e.veh?e.veh.id:0,e.asi??-1,ARMAS.indexOf(e.wid),e.ayudando||0]);net.manda({t:'bb',l});}
     // los coches que muevo yo
     if((br.vehT-=dt)<=0){br.vehT=.06;const l=[];for(const v of br.veh){if(v.roto||v.remoto>g.t)continue;const mio=v.conductor?(v.conductor.player||!v.conductor.rem&&!v.conductor.aj):v.dueno===(net.host?1:2);if(!mio)continue;
         if(Math.abs(v.v)<.05&&!v.vy&&v.quieto&&!v.ard)continue;v.quieto=Math.abs(v.v)<.05&&!v.vy;v.dueno=net.host?1:2;l.push([v.id,r2(v.pos.x),r2(v.pos.y),r2(v.pos.z),r2(v.yaw),r2(v.v),r2(v.pitch),r2(v.roll),Math.round(v.hp),Math.round(v.gas),r2(v.ard)]);}
@@ -67,12 +68,13 @@ export const Red={
   // ---------- recibir ----------
   rx:{
     bp(g,R,m){if(!g.br)return;
+      recibirAyuda(R,m.ayuda,g.br.t,.4);
       const a=m.marca;
       g.br.marcaAliada=R.team===g.p.team&&Array.isArray(a)&&a.length===2&&a.every(v=>fin(v)&&Math.abs(v)<=g.br.G.half)
         ?{x:a[0],z:a[1]}:null;
       const f=FASE[m.f|0]??null;if(R.fase!==f){if(f==='para'&&!R.paraca){R.fase='caida';BR.abre(g,R);}R.fase=f;}R.cae=m.c?1:0;R.caido=R.cae;
       const v=m.v?g.br.veh.find(x=>x.id===m.v):null;if(v!==R.veh||v&&R.asi!==m.a){if(R.veh)R.veh.baja(g,R,false);if(v&&m.a>=0&&!v.asientos[m.a])v.sube(R,m.a|0);}},
-    bb(g,R,m){if(!g.br||net.host||!Array.isArray(m.l))return;for(const q of m.l.slice(0,128)){if(!Array.isArray(q)||!q.every(fin))continue;const e=de(g,q[0]);if(!e?.aj)continue;const f=FASE[q[1]|0]??null;
+    bb(g,R,m){if(!g.br||net.host||!Array.isArray(m.l))return;for(const q of m.l.slice(0,128)){if(!Array.isArray(q)||!q.every(fin))continue;const e=de(g,q[0]);if(!e?.aj)continue;recibirAyuda(e,q[6],g.br.t,.75);const f=FASE[q[1]|0]??null;
         if(f!==e.fase){if(f==='para'&&!e.paraca){e.fase='caida';BR.abre(g,e);}e.fase=f;if(!f&&e.paraca){e.paraca.removeFromParent();e.paraca=null;}}e.cae=q[2]?1:0;
         const v=q[3]?g.br.veh.find(x=>x.id===q[3]):null;if(v!==e.veh||v&&e.asi!==q[4]){if(e.veh)e.veh.baja(g,e,false);if(v&&q[4]>=0&&!v.asientos[q[4]])v.sube(e,q[4]|0);}
         const id=ARMAS[q[5]];if(id&&id!==e.wid){e.wid=id;e.st=stats(id,{},false);e.ch.setGun(makeWeapon(id,{},true));}}},
