@@ -302,12 +302,12 @@ export class Isla extends World{
   suelo(x,y,z){// lo mas alto bajo (x,y,z): terreno o una caja
     let g=this.h(x,z);for(const b of this.near(x,z,.05,TMP))if(b.x0<=x&&b.x1>=x&&b.z0<=z&&b.z1>=z&&b.y1<=y+.05&&b.y1>g&&!b.veh)g=b.y1;return g;}
   normal(x,z,o){const e=2,a=this.h(x-e,z),b=this.h(x+e,z),c=this.h(x,z-e),d=this.h(x,z+e);o[0]=a-b;o[1]=2*e;o[2]=c-d;const l=Math.hypot(o[0],o[1],o[2]);o[0]/=l;o[1]/=l;o[2]/=l;return o;}
-  ray(ox,oy,oz,dx,dy,dz,max=200){
+  ray(ox,oy,oz,dx,dy,dz,max=200,ignoraVehiculo=null){
     this.hitBox=null;let best=max,hit=false;const s=++this.stamp,ix=1/(dx||-1e-9),iy=1/(dy||1e-9),iz=1/(dz||-1e-9),n=this.hn||(this.hn=[0,0,0]);
     let cx=Math.floor((ox-this.ox)/C),cz=Math.floor((oz-this.oz)/C);const sx=dx>0?1:-1,sz=dz>0?1:-1;
     let tx=((cx+(dx>0?1:0))*C+this.ox-ox)*ix,tz=((cz+(dz>0?1:0))*C+this.oz-oz)*iz;const ddx=Math.abs(C*ix),ddz=Math.abs(C*iz);
     for(let k=0;k<400;k++){
-      if(cx>=0&&cz>=0&&cx<this.gw&&cz<this.gd){const q=this.idx[cz*this.gw+cx];if(q>=0)for(const b of this.cells[q]){if(b.q===s)continue;b.q=s;
+      if(cx>=0&&cz>=0&&cx<this.gw&&cz<this.gd){const q=this.idx[cz*this.gw+cx];if(q>=0)for(const b of this.cells[q]){if(b.q===s||ignoraVehiculo&&b.veh===ignoraVehiculo)continue;b.q=s;
         const a0=(b.x0-ox)*ix,a1=(b.x1-ox)*ix,b0=(b.y0-oy)*iy,b1=(b.y1-oy)*iy,c0=(b.z0-oz)*iz,c1=(b.z1-oz)*iz;
         const nx=a0<a1?a0:a1,ny=b0<b1?b0:b1,nz=c0<c1?c0:c1,t0=Math.max(nx,ny,nz),t1=Math.min(a0>a1?a0:a1,b0>b1?b0:b1,c0>c1?c0:c1);
         if(t1>=t0&&t0>0&&t0<best){best=t0;this.hitBox=b;hit=true;n[0]=n[1]=n[2]=0;if(t0===nx)n[0]=-sx;else if(t0===ny)n[1]=dy>0?-1:1;else n[2]=-sz;}}}
