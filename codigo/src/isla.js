@@ -7,6 +7,7 @@ import {THREE,clamp,lerp,rng} from './util.js';
 import {World,STEP} from './world.js';
 import {pbr,tileOf} from './textures.js';
 import {sombraPersonajes} from './sombras.js';
+import {paisaje,chocaPaisaje,montaPaisaje,pintaCampos,mascaraCampos,SURCOS} from './paisaje-br.js';
 
 // lado del mapa en metros segun la opcion elegida (8 km como el original, 4 km para partidas rapidas)
 export const TAM={8:8192,4:4096};
@@ -348,6 +349,8 @@ export class Isla extends World{
     G.pueblos.forEach((p,i)=>{this.empieza(p.x,p.z);const t=this.trozo;t.r=p.R;t.mil=p.mil?p:null;t.lista=porPueblo[i];for(const e of t.lista)this.edificio(e);if(p.mil)this.muroBase(p);});
     for(const e of G.edificios)if(e.pueblo<0){const t=this.trozo=trozoDe(e.x,e.z);(t.lista||(t.lista=[])).push(e);this.edificio(e);}
     for(const b of G.puentes){const t=this.trozo=trozoDe(b.x,b.z);t.r=Math.max(t.r,Math.hypot(b.x-t.x,b.z-t.z)+b.L/2);(t.puentes||(t.puentes=[])).push(b);this.puente(b);}
+    // campos, vallas, tendido, coches, ruinas, silos... (quita los arboles que caen en los campos) y su choque
+    const PZ=paisaje(G);chocaPaisaje(this,PZ);
     // arboles y rocas: solo choque (se dibujan aparte con instancias)
     for(const[x,y,z,h]of G.arboles)this.B(x,y-.5,z,.55,h*.55+.5,.55,'madera',{nv:1});for(const[x,y,z,s]of G.rocas){this.B(x,y-.4,z,s*1.5,s*1.1,s*1.5,'roca',{nv:1});}
     // cristales y puertas: se apuntan en esta pasada; las caras se rehacen al acercarse y no las repiten
@@ -443,18 +446,20 @@ export class Isla extends World{
     // edificios por trozos, con silueta simple para lejos
     for(const t of this.trozos){t.det=null;t.g=null;if(t.lod?.length){t.far=siluetas(t.lod);this.raiz.add(t.far);}}
     this.groups=null;this.modo='caras';
-    this.terreno();this.agua();this.vegetacion();this.carreteras();
+    this.terreno();this.agua();this.vegetacion();this.carreteras();this.paisajeV=montaPaisaje(this);
   }
-  terreno(){const G=this.gen,M=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0,map:detalle()});M.map.repeat.set(1,1);
+  terreno(){const campos=mascaraCampos(this.gen),G=this.gen,M=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0,map:detalle()});M.map.repeat.set(1,1);
     // malla lejana de todo el mapa (cada 4 muestras) y malla de detalle que sigue al jugador
     const far=mallaTerreno(G,0,0,G.N,4,true);this.tFar=new THREE.Mesh(far,M.clone());this.tFar.material.map=null;this.tFar.material.color.setRGB(.52,.52,.45);this.tFar.receiveShadow=true;this.tFar.matrixAutoUpdate=false;
     this.cerca={u:{value:new THREE.Vector4(0,0,-1,0)}};const U=this.cerca.u;this.tFar.material.onBeforeCompile=s=>{s.uniforms.uCerca=U;s.vertexShader='varying vec3 vMundo;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvMundo=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader='uniform vec4 uCerca;varying vec3 vMundo;\n'+s.fragmentShader.replace('void main() {','void main() {\nif(uCerca.z>0.&&abs(vMundo.x-uCerca.x)<uCerca.z&&abs(vMundo.z-uCerca.y)<uCerca.z)discard;');};
     this.tFar.material.customProgramCacheKey=()=>'tfar';M.onBeforeCompile=s=>{
       sombraPersonajes(s);
-      s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+      // campos de cultivo: espigas, surcos y rastrojo segun la mascara
+      s.uniforms.uCampos={value:campos};s.uniforms.uCampoH={value:G.half};s.uniforms.uCampoS={value:G.S};
+      s.fragmentShader='uniform sampler2D uCampos;uniform float uCampoH,uCampoS;\n'+s.fragmentShader.replace('#include <map_fragment>',`
         vec3 grano=texture2D(map,vMapUv).rgb;
         diffuseColor.rgb*=mix(grano,vec3(.52,.52,.45),smoothstep(24.,115.,length(vViewPosition)));
-      `);
+      `+SURCOS);
     };M.customProgramCacheKey=()=>'tcerca';
     this.scene.add(this.tFar);this.tMat=M;this.tCerca=null;this.cercaC=null;}
   // la malla de detalle se rehace cuando el jugador se aleja de su centro
@@ -469,6 +474,7 @@ export class Isla extends World{
       if(d>1600&&t.det){for(const m of t.det.children){m.geometry.dispose();if(m.isInstancedMesh)m.dispose();}t.det.removeFromParent();t.det=null;t.vidrio=t.puertasM=null;}
       const det=!!t.det&&d<700;if(t.det)t.det.visible=det;if(t.far)t.far.visible=!det&&d<5200;}
     this.prado?.(cam);
+    this.paisajeV?.(cam);
     for(const t of this.arbolesT||[]){
       const d=Math.hypot(t.x-x,t.z-z);
       t.m.visible=d<2100;t.m.geometry=d<350?t.cerca:t.lejos;
@@ -596,6 +602,7 @@ function colores(G){if(G.COL)return G.COL;const NN=G.N+1,C=new Float32Array(NN*N
       for(let q=0;q<3;q++)C[k+q]*=1-peso*h*.047;
     }
   }
+  pintaCampos(G,C);
   return G.COL=C;}
 function mallaTerreno(G,i0,j0,L,paso,sinFaldon){const n=Math.floor(L/paso),V=(n+1)*(n+1),P=new Float32Array((V+(sinFaldon?0:4*(n+1)))*3),Nn=new Float32Array(P.length),Cl=new Float32Array(P.length),U=new Float32Array(P.length/3*2),I=[],H=G.H,NN=G.N+1,nrm=[0,0,0];
   const nor=(i,j)=>{const a=H[j*NN+Math.max(0,i-1)],b=H[j*NN+Math.min(G.N,i+1)],cc=H[Math.max(0,j-1)*NN+i],d=H[Math.min(G.N,j+1)*NN+i],e=G.res*2;const x=a-b,y=e,z=cc-d,l=Math.hypot(x,y,z);nrm[0]=x/l;nrm[1]=y/l;nrm[2]=z/l;return nrm;};
