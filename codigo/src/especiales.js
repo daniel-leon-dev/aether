@@ -233,7 +233,7 @@ function granadero({caja,tubo,proyectil}){
 }
 ficha('m79','M79','Lanzagranadas','Dispara en arco. La granada explota al impactar y también puede herirte. Eleva la mira para alcanzar objetivos lejanos.',3,195,1.52,granadero,({g,p,s,K,o,d,dispara})=>{
   if(!K.M1||!dispara())return;
-  p.loud=g.t;sfx.shot({pitch:.57,body:1.55});lanza(g,s,o,d,24,16,pos=>estalla(g,pos,s,4.6));
+  p.loud=g.t;sfx.shot({pitch:.57,body:1.55,launch:true});lanza(g,s,o,d,24,16,pos=>estalla(g,pos,s,4.6));
 },.85);
 
 function mortero({tubo,caja,barra,proyectil}){
@@ -262,7 +262,7 @@ ficha('mortero','Atlas','Mortero portátil','Apunta a una superficie a 8–65 m 
     g.ui.toast('Atlas · marca a cielo abierto entre 8 y 65 m');p.seco=true;return;
   }
   if(!dispara())return;
-  sfx.shot({pitch:.46,body:1.75});p.loud=g.t;g.ui.toast('Atlas · impacto en 1,6 s');
+  sfx.shot({pitch:.46,body:1.75,launch:true});p.loud=g.t;g.ui.toast('Atlas · impacto en 1,6 s');
   lanza(g,s,pos.add(V(0,24,0)),V(0,-1,0),15,0,x=>estalla(g,x,s,6));
 },.72);
 
