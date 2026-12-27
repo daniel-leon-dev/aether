@@ -159,7 +159,25 @@ export const BR={
   monta(g,e,v,i){if(i==null){i=v.libre();if(i<0)return false;}if(!v.sube(e,i))return false;e.vel.set(0,0,0);if(e.player){e.cura=null;g.ui.toast(i===0?`${v.T.n} · W/S acelerar, A/D girar, Mayús turbo, Espacio freno, F bajar`:i===1?'Copiloto · Clic disparar · R recargar · F bajar':'De pasajero · F bajar · 1-4 cambiar de asiento');}if(g.net)Red.coche(g,e,v,i);return true;},
   desmonta(g,e){const v=e.veh;if(!v)return;v.baja(g,e);if(v.asientos[0]==null)v.in={th:0,st:0,turbo:false,freno:true};if(e.player){g.equip();}if(g.net)Red.coche(g,e,v,-1);},
   // ---------- el jugador a pie ----------
+  recogeMunicion(g){
+    const {p,br}=g,inv=p.inv;
+    if(p.fase||p.veh||p.cae||br.libre||p.cura||p.reload)return;
+    const cerca=br.suelo.cerca(p.pos.x,p.pos.z,1.45,o=>
+      o.k==='mun'&&!o.caja&&o.id<1e6&&Math.abs(o.y-p.pos.y)<1.1);
+    for(const o of cerca){
+      if(![...inv.armas,inv.pistola].some(a=>a&&CALIBRE[a.id]===o.m))continue;
+      if(hay(inv,o.m)>=MUN[o.m].caja*3||caben(inv,o.m,o.n)<o.n)continue;
+      const d=v0.set(o.x-p.pos.x,o.y+.15-p.pos.y-1,o.z-p.pos.z),l=d.length();
+      d.normalize();
+      if(g.w.ray(p.pos.x,p.pos.y+1,p.pos.z,d.x,d.y,d.z,l)<l)continue;
+      if(this.coge(g,p,o))break;
+    }
+  },
   jugador(g,dt){const p=g.p,br=g.br,K=g.keys;
+    if(br.t>=(br.proximaMunicion||0)){
+      br.proximaMunicion=br.t+.25;
+      this.recogeMunicion(g);
+    }
     if(!p.veh&&p.ground&&!p.fase){const s=Math.hypot(p.vel.x,p.vel.z);br.dist.pie+=s*dt;}
     // mantener F: levantar al compañero
     const caido=this.compaCaido(g,p);br.reanima=caido&&K.KeyF&&!p.cae&&!p.veh?(br.reanima||0)+dt:0;if(caido&&br.reanima>=REANIMA){this.levanta(g,caido,p);br.reanima=0;}
