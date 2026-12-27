@@ -24,3 +24,9 @@ test('Cénit · la tensión aumenta velocidad y daño y solo gasta al soltar',()
   });
   assert.ok(tiros[1].every((v,i)=>v>tiros[0][i]));
 });
+test('Gavilán · una sola recogida tras el impacto',()=>{
+  const g=campo('tomahawk');g.p.alive=true;g.p.especial='tomahawk';
+  usaEspecial(g,{M1:true},.01);avanzaEspeciales(g,.02);
+  assert.equal(g.p.am[4].n,1);
+  avanzaEspeciales(g,.02);assert.equal(g.p.am[4].n,2);assert.equal(g.hachas.length,0);
+});

@@ -51,10 +51,18 @@ function lanza(g,s,o,d,vel,gravedad,impacto){
   g.vuelos.push({m,o,v:d.multiplyScalar(vel),gravedad,impacto,t:6});
 }
 export function avanzaEspeciales(g,dt){
+  for(const m of g.hachas||[]){
+    if(!g.p.alive||g.p.especial!=='tomahawk'){m.removeFromParent();continue;}
+    if(m.position.distanceTo(g.p.pos.clone().add(V(0,.8,0)))<1.5&&g.w.los(g.view,m.position)){
+      m.removeFromParent();g.p.am[4].n=Math.min(2,g.p.am[4].n+1);sfx.click();g.ui.ammo(g.p);
+    }
+  }
+  if(g.hachas)g.hachas=g.hachas.filter(m=>m.parent);
   for(let i=g.vuelos.length;i--;){
     const n=g.vuelos[i],d=n.v.clone().normalize(),l=n.v.length()*dt;
     const t=g.trace(n.o,d,g.p,l);
     n.o.addScaledVector(d,Math.min(l,t.d));n.m.position.copy(n.o);n.m.lookAt(n.o.clone().sub(d));
+    if(n.m.userData.id==='tomahawk')n.m.rotateX(n.t*22);
     n.v.y-=n.gravedad*dt;
     if(t.hit&&t.d<=l||(n.t-=dt)<=0){
       n.m.removeFromParent();g.vuelos.splice(i,1);
@@ -97,6 +105,7 @@ ficha('arco','Cénit','Arco compuesto','Mantén el clic izquierdo para tensar y 
 });
 export function animaEspecial(g,H,u){
   const p=g.p;
+  if(p.id==='tomahawk')H.rotation.x-=.55*(p.kick||0);
   if(p.id==='arco'){
     const f=p.tension||0;
     H.rotation.z-=.21;H.position.x+=.04;
@@ -110,3 +119,31 @@ export function animaEspecial(g,H,u){
     }
   }
 }
+
+function impacto(g,t,o,s,daño=s.dmg){
+  if(!t.e)return;
+  g.parte=t.part;g.miem=t.m||0;
+  g.damage(t.e,daño,g.p,t.part==='head',g.p.pos.clone(),s);
+}
+function hacha({caja,tubo,barra,pieza}){
+  barra('goma',[0,-.17,.06],[0,.24,-.1],.017);
+  for(let i=0;i<9;i++)tubo(i%4?'negro':'oro',0,-.125+i*.019,.042-i*.0075,.019,.012,-.37);
+  const filo=new T.Shape();
+  filo.moveTo(-.06,.2);filo.lineTo(-.13,.265);filo.lineTo(-.26,.28);
+  filo.quadraticCurveTo(-.285,.19,-.215,.095);filo.lineTo(-.16,.19);filo.closePath();
+  pieza(new T.ExtrudeGeometry(filo,{depth:.014,bevelThickness:.004,bevelSize:.004,bevelSegments:2}),'metal',.007,0,0,0,-pi/2);
+  caja('azul',0,.228,-.115,.048,.062,.14,.12);
+  tubo('oro',0,.223,-.09,.014,.052,0,pi/2);
+  caja('rojo',0,.24,-.166,.05,.009,.038);
+  return {grip:[0,-.04,.01],fore:[-.15,-.1,-.16],l:.26,y:.21};
+}
+ficha('tomahawk','Gavilán','Tomahawk','Lanza con clic izquierdo. Mata de un impacto y queda donde cayó. Acércate para recogerlo.',2,220,.72,hacha,({g,s,K,o,d,dispara})=>{
+  if(!K.M1||!dispara())return;
+  sfx.whiz(null);
+  lanza(g,s,o,d,31,12,(pos,t,n)=>{
+    impacto(g,t,pos,s);
+    if(g.campo)return;
+    n.m.position.copy(pos);n.m.rotation.x=-.8;g.w.scene.add(n.m);
+    (g.hachas??=[]).push(n.m);
+  });
+},1.08);
