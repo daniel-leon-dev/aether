@@ -353,6 +353,7 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 .tb2 th:nth-child(-n+2),.tb2 td:nth-child(-n+2) {text-align:left}
 .tb2 th:first-child,.tb2 td:first-child {width:1px;color:var(--mu)}
 .tb2 .me td {background:var(--hielo2);font-weight:600}
+.tb2 td .perfil {margin-left:8px;font-size:.8rem;font-weight:400;color:var(--mu)}
 .dos {display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(960px,94vw)}
 .dos .tb2 {width:100%}
 .dos .tb2 th,.dos .tb2 td {padding-inline:9px}
@@ -492,6 +493,8 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #killcam div {position:absolute;left:50%;top:14px;transform:translateX(-50%);display:grid;padding:6px 22px 8px;text-align:center;background:#0b101ee6;border-radius:var(--r)}
 #killcam strong {font:700 1.600rem/1.1 var(--tit)}
 #killcam span {color:var(--mu)}
+/* por qué es la jugada de la partida: el mismo tono que las medallas */
+#killcam em {font:700 1.150rem/1.2 var(--tit);font-style:normal;color:var(--laton2)}
 #killcam small {position:absolute;right:24px;bottom:16px}
 #hud.replay>:not(#killcam) {visibility:hidden}
 
