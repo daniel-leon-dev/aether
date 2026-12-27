@@ -90,7 +90,9 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
       this.ok=true;
       if(FUERA){this.clave=m.clave;this.vigila(this.ws);}
       this.app.ui().toast('Conexión recuperada');
-      if(FUERA&&this.on&&this.listo&&this.app.game?.esp)this.manda({t:'listo'});
+      // El corte pudo llevarse el mapa, el aviso de carga o la orden de empezar.
+      if(this.host&&this.on&&!this.elListo)this.manda({t:'mapa',op:this.op,sm:this.sm});
+      if(FUERA&&this.on&&this.listo&&this.app.game?.esp)this.manda({t:'listo',sm:this.sm});
       this.arma();
       return;
     }
@@ -139,14 +141,20 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
       :'El otro equipo no pudo cargar la partida. Podéis volver a intentarlo.';
     this.app.aSala();
   },
-  yoListo(){this.listo=true;this.manda({t:'listo'});this.arranca();},
-  arranca(){if(this.host&&this.listo&&this.elListo){this.manda({t:'ya'});this.ya();}},
+  yoListo(){this.listo=true;this.manda({t:'listo',sm:this.sm});this.arranca();},
+  arranca(){if(this.host&&this.listo&&this.elListo){this.manda({t:'ya',sm:this.sm});this.ya();}},
   ya(){const g=this.app.game;g.esp=false;this.ms=0;this.app.ui().show(null);this.app.despausa();},
   recibe(m){const g=this.app.game,R=g?.net&&g.riv;
     if(m.t==='falloCarga'&&m.sm===this.sm)return this.falloCarga();
     if(m.t==='hola'){if(this.otraVersion(m.v))return;if(this.rival)this.rival.nom=String(m.n||'Rival').slice(0,14);if(!this.host&&m.op)this.pon(m.op);return this.pinta();}
     if(!this.host){if(m.t==='op'){this.pon(m.op);return this.pinta();}if(m.t==='mapa'){this.pon(m.op);return void this.carga(m.sm|0);}if(m.t==='sala'){this.app.aSala();return;}}
-    if(m.t==='listo'){if(this.elListo)return;this.elListo=true;this.arma();return this.arranca();}
+    if(m.t==='listo'){
+      if(!this.on||m.sm!==this.sm)return;
+      if(this.elListo){
+        if(this.host&&this.listo)this.manda({t:'ya',sm:this.sm});
+        return;
+      }
+      this.elListo=true;this.arma();return this.arranca();}
     if(m.t==='p')return this.manda({t:'P',a:m.a});if(m.t==='P'){this.ms=Math.round(lerp(this.ms||performance.now()-m.a,performance.now()-m.a,.3));return;}
     if(m.t==='w'){this.w=m;if(R)viste(R,m);return;}
     if(!R||!this.on)return;
@@ -158,7 +166,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
       replicaEspecial(g,R,m.k,m.id,F3(m.p),F3(m.v),m.h);
       return;
     }
-    if(m.t==='ya')this.ya();else if(['e','f','g','x','d','m','z','k'].includes(m.t))D[m.t](g,R,m);else if(Object.hasOwn(Co.rx,m.t))Co.rx[m.t](g,R,m);},
+    if(m.t==='ya'){if(!this.host&&g.esp&&m.sm===this.sm)this.ya();}else if(['e','f','g','x','d','m','z','k'].includes(m.t))D[m.t](g,R,m);else if(Object.hasOwn(Co.rx,m.t))Co.rx[m.t](g,R,m);},
   // mi arma, para que el rival la vea
   arma(){const g=this.app.game;if(g?.net&&g.p.id)this.manda({t:'w',id:g.p.id,c:g.cf(g.p.id),ef:S.ef});}
 };

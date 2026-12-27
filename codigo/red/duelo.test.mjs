@@ -14,10 +14,10 @@ test('un corte reserva la plaza y conserva la partida', {timeout:15000}, async t
     env:{...process.env,AETHER_IP:ip,AETHER_PUERTO:String(port)}
   });
   t.after(()=>server.kill());
-  function conecta(local,query=''){
+  function conecta(local,query='',autoPong=true){
     const host=local?'127.0.0.1':ip;
     const ws=new WebSocket(`ws://${host}:${port}/${local?'casa':'rival'+query}`,
-      {origin:local?'null':`http://${host}:${port}`});
+      {autoPong,origin:local?'null':`http://${host}:${port}`});
     t.after(()=>ws.terminate());
     const cola=[];
     ws.on('message',data=>{
@@ -42,13 +42,24 @@ test('un corte reserva la plaza y conserva la partida', {timeout:15000}, async t
   }
   casa.send('{"s":"abre"}');
   await casa.recibe('dir');
-  const rival=conecta(false);
+  const rival=conecta(false,'',false);
   const {clave}=await rival.recibe('entra');
   await casa.recibe('entra');
+  // Un corte sin cierre TCP pausa ambos juegos y se recupera en el mismo canal.
+  await casa.recibe('pausa');
+  await rival.recibe('pausa');
+  rival.pong();
+  await casa.recibe('reanuda');
+  assert.equal((await rival.recibe('reanuda')).clave,clave);
   // Un lote grande debe llegar sin cerrar la sala.
   const lote=[{t:'prueba',datos:'a'.repeat(70000)}];
   casa.send(JSON.stringify(lote));
   assert.deepEqual(await rival.recibe(),lote);
+  const texto=JSON.stringify(lote);
+  for(let i=0;i<texto.length;i+=512){
+    rival.send(texto.slice(i,i+512),{fin:i+512>=texto.length});
+  }
+  assert.deepEqual(await casa.recibe(),lote);
   rival.terminate();
   await casa.recibe('pausa');
   casa.send('[{"t":"listo"}]');
@@ -63,4 +74,27 @@ test('un corte reserva la plaza y conserva la partida', {timeout:15000}, async t
   vuelve.send('{"s":"salir"}');
   await casa.recibe('sale');
   await conecta(false).recibe('entra');
+});
+
+test('al volver se recuperan el mapa y la orden de empezar sin reiniciar la partida',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {net}=await import('../src/duelo.js');
+  const enviados=[];
+  const host={__proto__:net,estado:'juego',sm:23,listo:true,elListo:false,
+    app:{ui:()=>({toast(){}})},manda:m=>enviados.push(m)};
+  host.control({s:'reanuda'});
+  assert.deepEqual(enviados.shift(),{t:'mapa',op:host.op,sm:23});
+  host.recibe({t:'listo',sm:22});
+  assert.equal(host.elListo,false);
+  host.elListo=true;
+  host.recibe({t:'listo',sm:23});
+  assert.deepEqual(enviados,[{t:'ya',sm:23}]);
+  let inicios=0;
+  const invitado={__proto__:net,host:false,estado:'juego',sm:23,
+    app:{game:{net:true,riv:{},esp:true}},ya(){inicios++;this.app.game.esp=false;}};
+  invitado.recibe({t:'ya',sm:22});
+  assert.equal(inicios,0);
+  invitado.recibe(enviados[0]);
+  invitado.recibe(enviados[0]);
+  assert.equal(inicios,1);
 });
