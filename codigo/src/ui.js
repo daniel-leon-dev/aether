@@ -7,9 +7,11 @@ const iconosEquipo={
   manos:'M3 9H12M2 15H9M4 21H8M20 3L10 18H17L14 29L29 12H21L25 3Z'
 };
 import {panelClases,naceClase,estadoClase} from './clases.js';
-import {especiales,equipaEspecial} from './especiales.js';
+import {especiales,equipaEspecial,huecoEspecial} from './especiales.js';
 const alternativas={bastion:{id:'bastion',name:'Bastión',tipo:'Escudo antidisturbios',uso:'Golpea con el botón izquierdo. Mantén el derecho para cubrir la cabeza y agáchate para proteger las piernas.'},...especiales};
-const equipadas=eq=>alternativas[S.principalExtra]?[S.principalExtra,eq[1]]:eq;
+const huecoDe=id=>id==='bastion'?1:huecoEspecial(id);
+const extraDe=hueco=>{const id=hueco===1?S.principalExtra:S.secundariaExtra;return alternativas[id]&&huecoDe(id)===hueco?id:null;};
+const equipadas=eq=>[extraDe(1)||eq[0],extraDe(2)||eq[1]];
 import {Ta,TACTICAS} from './tacticas.js';
 import {Astral} from './astral.js';
 import {DOMINIO} from './dominio.js';
@@ -189,7 +191,7 @@ export class UI{
     if(n){sfx.ui(0);n.focus();}
   }
   armory(){const vuelve=foco('#arm');this.show('arm');const el=$('#arm'),id=this.sel,w=WEAPONS[id],own=S.w.includes(id),eqs=equipadas(EQ()),c=cfg(id),pr=this.pr,ve=pr&&pr.k?{...c,[pr.k]:pr.v}:c,val=net.sala?net.val:S.set.tiro,s=stats(id,ve,val),keep=[...el.querySelectorAll('.li,.cu')].map(x=>x.scrollTop);
-    const head=`<header><h2>Armería</h2><button class="tb ${this.tab==='armas'?'on':''}" data-a="tab" data-v="armas">Armas</button><button class="tb ${this.tab==='especial'?'on':''}" data-a="tab" data-v="especial">Principales especiales</button><button class="tb ${this.tab==='roles'?'on':''}" data-a="tab" data-v="roles">Clases</button><button class="tb ${this.tab==='gear'?'on':''}" data-a="tab" data-v="gear">Equipamiento</button><button class="tb ${this.tab==='efectos'?'on':''}" data-a="tab" data-v="efectos">Efectos de baja</button><span class="gold">${$$(S.gold)}</span><button class="x" data-a="close" title="Cerrar (B o Esc)" aria-label="Cerrar armería">Esc ×</button></header>`;
+    const head=`<header><h2>Armería</h2><button class="tb ${this.tab==='armas'?'on':''}" data-a="tab" data-v="armas">Armas</button><button class="tb ${this.tab==='especial'?'on':''}" data-a="tab" data-v="especial">Especiales</button><button class="tb ${this.tab==='roles'?'on':''}" data-a="tab" data-v="roles">Clases</button><button class="tb ${this.tab==='gear'?'on':''}" data-a="tab" data-v="gear">Equipamiento</button><button class="tb ${this.tab==='efectos'?'on':''}" data-a="tab" data-v="efectos">Efectos de baja</button><span class="gold">${$$(S.gold)}</span><button class="x" data-a="close" title="Cerrar (B o Esc)" aria-label="Cerrar armería">Esc ×</button></header>`;
     // solo se ven las armas de un hueco y de una clase: la del arma elegida, o la que se pulse arriba
     const hueco=w.slot-1,clases=Object.entries(CLASES).filter(([,q])=>q.slot===w.slot),clase=this.clase||clases.find(([,q])=>q.cls.includes(w.cls))[0];
     const armas=catalogo(clase);
@@ -207,11 +209,12 @@ export class UI{
     </div>`;
     if(this.tab==='roles')el.innerHTML=head+panelClases();
     else if(this.tab==='especial'){
-      const sel=alternativas[S.principalExtra],x=alternativas[this.verEspecial]||sel||alternativas.bastion;
-      el.innerHTML=head+`<div class="li">${Object.values(alternativas).map(q=>`<button class="wp extra ${q===x?'on':''}" data-a="verEspecial" data-v="${q.id}" aria-pressed="${q===x}">${foto(q.id)}<b>${q.name}<small>${q.tipo}</small></b><small>${q===sel?'✓':''}</small></button>`).join('')}</div>
-        <div class="ce"><h1>${x.name}</h1><p>${x.tipo}</p><div class="visor"></div><div class="giro">Arrastra para girar <button data-a="perfil">Vista lateral</button></div>
-        <div class="ft"><button class="pri" data-a="especial" data-v="${x.id}" ${x===sel?'disabled':''}>${x===sel?'Equipada · 1':'Equipar como principal'}</button></div></div>
-        <div class="cu"><h2>Manejo</h2><p>${x.uso}</p><p class="note">Sustituye a tu arma principal (1). Usa 2 para la secundaria o gira la rueda para alternar. ${x.mag?x.mag+(x.id==='katana'?' embestidas':' cargas')+' por vida.':''} Fuera de Zombis.</p></div>`;
+      const puestas=[extraDe(1),extraDe(2)],x=alternativas[this.verEspecial]||alternativas[puestas[0]||puestas[1]]||alternativas.bastion,h=huecoDe(x.id),sel=puestas[h-1]===x.id;
+      const grupoEsp=(n,k)=>`<h3 class="sub">${n}</h3>${Object.values(alternativas).filter(q=>huecoDe(q.id)===k).map(q=>`<button class="wp extra ${q===x?'on':''}" data-a="verEspecial" data-v="${q.id}" aria-pressed="${q===x}">${foto(q.id)}<b>${q.name}<small>${q.tipo}</small></b><small>${puestas.includes(q.id)?'✓':''}</small></button>`).join('')}`;
+      el.innerHTML=head+`<div class="li">${grupoEsp('Principales · 1',1)}${grupoEsp('Secundarias · 2',2)}</div>
+        <div class="ce"><h1>${x.name}</h1><p>${x.tipo} · ${h===1?'Principal':'Secundaria'}</p><div class="visor"></div><div class="giro">Arrastra para girar <button data-a="perfil">Vista lateral</button></div>
+        <div class="ft"><button class="pri" data-a="especial" data-v="${x.id}" ${sel?'disabled':''}>${sel?'Equipada · '+h:'Equipar como '+(h===1?'principal':'secundaria')}</button></div></div>
+        <div class="cu"><h2>Manejo</h2><p>${x.uso}</p><p class="note">${h===1?'Sustituye a tu arma principal (1). Usa 2 para la secundaria':'Sustituye a tu secundaria (2). Usa 1 para la principal'} o gira la rueda para alternar. Puedes llevar a la vez una especial principal y una secundaria. ${x.mag?x.mag+(x.id==='katana'?' embestidas':' cargas')+' por vida.':''} Fuera de Zombis.</p></div>`;
       this.app.preview(x.id,{});
       if(['claymore','duales','c4','balistico'].includes(x.id))this.app.studio().yaw=-.72;
     }else if(this.tab==='gear'){el.innerHTML=head+list+`<div class="gear catalogo equipo"><div class="coleccion"><h2>Equipamiento</h2><p>Una sola compra para todas las partidas.</p><div class="gr">${Object.entries(GEAR).map(([k,g])=>{const o=S.gear.includes(k);return`<button class="it ${o?'on':''} ${pr&&pr.a==='gear'&&pr.v===k?'pv':''} ${!o&&S.gold<g.price?'no':''}" data-a="gear" data-v="${k}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${iconosEquipo[k]}"/></svg><strong>${g.name}</strong><small>${g.note}</small>${o?'<span class="marca" aria-label="Activo">✓</span>':`<span class="pr">${$$(g.price)}</span>`}</button>`;}).join('')}</div>${pr?this.compra():''}</div></div>`;}
@@ -318,15 +321,13 @@ export class UI{
     if(a==='charm'){if(c.charm===v){delete c.charm;this.ch();}else if(this.buyThen(M.c,v,CHARMS[v].price)){c.charm=v;this.ch();}}}
   ch(){save();this.armory();this.app.dirty=true;}
   equip(id){
-    const g=this.app.game,extra=alternativas[id],principal=extra||WEAPONS[id].slot===1;
-    if(!extra)EQ()[WEAPONS[id].slot-1]=id;
-    if(principal){
-      S.principalExtra=extra?id:null;
-      if(this.app.running&&!g.z){
-        equipaEspecial(g,S.principalExtra);
-        g.p.slot=g.p.principal;
-        g.p.ant=0;
-      }
+    const g=this.app.game,extra=alternativas[id],hueco=extra?huecoDe(id):WEAPONS[id].slot;
+    if(!extra)EQ()[hueco-1]=id;
+    S[hueco===1?'principalExtra':'secundariaExtra']=extra?id:null;
+    if(this.app.running&&!g.z){
+      equipaEspecial(g,extra?id:null,hueco);
+      g.p.slot=hueco===1?g.p.principal:g.p.secundaria;
+      g.p.ant=hueco-1;
     }
     save();this.pr=null;this.app.dirty=true;sfx.click(1800,.7);this.app.closeArmory();}
   input(e){if(e.target.id==='nom'){S.nom=e.target.value.trim().slice(0,14);save();net.saluda();return;}const k=e.target.dataset.k;if(!k)return;if(k==='sv'){const n=parseFloat(e.target.value.replace(',','.'));if(n>=.01&&n<=20){S.set.sv=n;save();}return;}S.set[k]=+e.target.value;e.target.nextElementSibling.textContent=F[k](S.set[k]);if(k==='vol')setVol(S.set.vol);save();}

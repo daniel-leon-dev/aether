@@ -4,8 +4,14 @@ import {sfx} from './audio.js';
 const V=(...a)=>new T.Vector3(...a), pi=Math.PI;
 export const especiales=Object.create(null);
 const cache=new Map();
+// Cada especial ocupa el hueco de su categoría: las pesadas y las de dos manos van en la principal;
+// las pistolas, las hojas y los explosivos de mano, en la secundaria.
+const SECUNDARIAS=new Set(['duales','taser','balistico','tomahawk','c4','claymore']);
+export const huecoEspecial=id=>especiales[id]?.hueco===2?2:1;
+// ranura de la mano: 4 la especial principal, 5 la secundaria
+export const ranuraEspecial=(p,id)=>p.especial===id?4:p.especial2===id?5:0;
 function ficha(id,name,tipo,uso,mag,dmg,espera,modelo,accion,mv=.93){
-  especiales[id]={id,name,tipo,uso,mag,dmg,espera,modelo,accion,mv,especial:true,cls:'especial',slot:1,
+  especiales[id]={id,name,tipo,uso,mag,dmg,espera,modelo,accion,mv,especial:true,cls:'especial',slot:1,hueco:SECUNDARIAS.has(id)?2:1,
     rel:1,rof:60/espera,sp:.009,rec:.5,rng:45,ads:.2,snd:{pitch:.9,body:1}};
 }
 export function modeloEspecial(id,proyectil=false){
@@ -27,17 +33,19 @@ export function modeloEspecial(id,proyectil=false){
   const {g,datos}=cache.get(key),o=g.clone();o.userData={...datos,muzzle:datos.muzzle.clone()};return o;
 }
 
-export function equipaEspecial(g,id){
-  const p=g.p;
-  p.principal=id==='bastion'?3:especiales[id]?4:0;
-  p.especial=p.principal===4?id:null;
-  if(!p.especial){delete p.am[4];return;}
+// hueco 1 cambia la principal (Bastión o una especial principal); hueco 2, la secundaria. null deja el arma normal
+export function equipaEspecial(g,id,hueco=id==='bastion'?1:huecoEspecial(id)){
+  const p=g.p,valida=especiales[id]&&huecoEspecial(id)===hueco;
+  let ranura,puesta;
+  if(hueco===2){p.secundaria=valida?5:1;puesta=p.especial2=valida?id:null;ranura=5;}
+  else{p.principal=id==='bastion'?3:valida?4:0;puesta=p.especial=p.principal===4?id:null;ranura=4;}
+  if(!puesta){delete p.am[ranura];return;}
   const cargas=p.cargasEspeciales??=new Map();
-  if(!cargas.has(id))cargas.set(id,{n:especiales[id].mag});
-  p.am[4]=cargas.get(id);
+  if(!cargas.has(puesta))cargas.set(puesta,{n:especiales[puesta].mag});
+  p.am[ranura]=cargas.get(puesta);
 }
 export function usaEspecial(g,K,dt){
-  const p=g.p,s=p.st,a=p.am[4];
+  const p=g.p,s=p.st,a=p.am[p.slot===5?5:4];
   if(p.paralisis>g.t){p.tension=0;return;}
   if(p.draw>.15||p.cool>0||p.melee>0||p.toss>0||p.slide>0)return;
   if(!K.M1&&!K.M2&&!p.tension){p.seco=false;return;}
@@ -67,10 +75,11 @@ export function avanzaEspeciales(g,dt){
     if(!(n.eco||g.p).alive||g.t-n.t>90){n.m.removeFromParent();g.dispositivos.splice(g.dispositivos.indexOf(n),1);continue;}
     if(!n.eco&&n.s.id==='claymore'&&g.t-n.t>.8&&detecta(g,n))detona(g,n);
   }
+  const hacha=ranuraEspecial(g.p,'tomahawk');
   for(const m of g.hachas||[]){
-    if(!g.p.alive||g.p.especial!=='tomahawk'){m.removeFromParent();continue;}
+    if(!g.p.alive||!hacha){m.removeFromParent();continue;}
     if(m.position.distanceTo(g.p.pos.clone().add(V(0,.8,0)))<1.5&&g.w.los(g.view,m.position)){
-      m.removeFromParent();g.p.am[4].n=Math.min(2,g.p.am[4].n+1);sfx.click();g.ui.ammo(g.p);
+      m.removeFromParent();g.p.am[hacha].n=Math.min(2,g.p.am[hacha].n+1);sfx.click();g.ui.ammo(g.p);
     }
   }
   if(g.hachas)g.hachas=g.hachas.filter(m=>m.parent);
@@ -120,18 +129,18 @@ ficha('arco','Cénit','Arco compuesto','Mantén el clic izquierdo para tensar y 
   sfx.cuerda();lanza(g,s,o,d,21+61*f,10,pos=>estalla(g,pos,{...s,dmg:75+110*f},2.6));
 });
 export function animaEspecial(g,H,u){
-  const p=g.p;
+  const p=g.p,carga=p.am[p.slot===5?5:4];
   if(['taser','balistico','c4'].includes(p.id)){
     H.position.y+=.046*(1-p.ads);H.position.z-=.046;H.rotation.y+=.16*(1-p.ads);
   }
   if(p.id==='katana'){
-    const a=p.am[4],f=clamp((g.t-(a.ultimo??-1))/.33,0,1),k=Math.sin(pi*f),lado=a.combo===1?-1:1;
+    const a=carga,f=clamp((g.t-(a.ultimo??-1))/.33,0,1),k=Math.sin(pi*f),lado=a.combo===1?-1:1;
     H.rotation.x+=.46-.45*k;H.rotation.y+=lado*k*1.35-.26;H.rotation.z+=.45-lado*k*1.1;
     H.position.z-=.12*k;H.position.x-=.18*k;
   }
   if(p.id==='duales'){
     H.position.x*=.08;H.position.y+=.043;H.position.z-=.072;
-    const a=p.am[4];
+    const a=carga;
     for(const m of g.gun.children){
       const i=m.position.x>0?1:0;
       m.userData.z??=m.position.z;
@@ -150,7 +159,7 @@ export function animaEspecial(g,H,u){
         const k=Number(m.name.slice(6)),z=.16+.19*f;
         m.position.z=-.095+z/2;m.scale.y=Math.hypot(.44,z)/Math.hypot(.44,.16);
         m.quaternion.setFromUnitVectors(V(0,1,0),V(0,-k*.44,z).normalize());
-      }else if(m.name){m.position.z=({asta:-.235,punta:-.55,pluma:.02})[m.name]+.19*f;m.visible=p.am[4].n>0;}
+      }else if(m.name){m.position.z=({asta:-.235,punta:-.55,pluma:.02})[m.name]+.19*f;m.visible=carga.n>0;}
     }
   }
 }

@@ -623,6 +623,8 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #arm .wp.extra b small {display:block;font-weight:400;line-height:1.2;white-space:normal}
 #arm .wp.extra>small {color:var(--hielo);font-size:1.1rem}
 #arm .wp.extra {min-height:60px}
+#arm .li h3.sub {margin:14px 4px 6px;font:600 .95rem/1 var(--tit);letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+#arm .li h3.sub:first-child {margin-top:4px}
 
 /* Armería */
 #arm .coleccion {max-width:1080px;margin:auto;--tinta:var(--hielo)}

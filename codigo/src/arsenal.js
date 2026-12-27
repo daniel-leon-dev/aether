@@ -4,7 +4,7 @@ export const JUEGOS=[['aether','Aether'],['val','Tipo Valorant'],['cod','Tipo Ca
 const P=(pitch,body,o)=>({pitch,body,...o});
 export const ARMAS2={
  // ---------- Valorant ----------
- brisa:{jg:'val',name:'Brisa Auto',cls:'pistolas',slot:2,type:'Automática compacta · mantén pulsado',price:300,dmg:17,rof:855,mag:18,rel:1.55,sp:.032,rec:1.1,rng:11,mv:1.05,ads:.12,auto:1,snd:P(1.5,.6)},
+ brisa:{jg:'val',name:'Brisa Auto',cls:'pistolas',slot:2,type:'Automática compacta · mantén pulsado',price:300,dmg:19,rof:855,mag:18,rel:1.55,sp:.032,rec:1.1,rng:11,mv:1.05,ads:.12,auto:1,snd:P(1.5,.6)},
  filo:{jg:'otros',name:'Filo',cls:'pistolas',slot:2,type:'Tres cuchillos arrojadizos · matan de un golpe, con caída',price:600,dmg:175,rof:115,mag:3,rel:1.4,sp:.004,rec:.1,rng:30,mv:1.1,ads:.12,hoja:1,sup:1,snd:P(1,.3),sin:['optic','boca','bajo','carg']},
  posta:{jg:'otros',name:'Posta',cls:'pistolas',slot:2,type:'Recortada · dos tiros a quemarropa',price:900,dmg:14,pel:9,rof:180,mag:2,rel:2,sp:.081,rec:3,rng:6,mv:1.02,ads:.15,snd:P(.82,1.4),sin:['optic','boca','bajo','carg']},
  susurro:{jg:'val',name:'Susurro',sup:1,cls:'subfusiles',slot:1,type:'Subfusil silencioso',price:2600,dmg:25,rof:845,mag:30,rel:1.9,sp:.028,rec:.6,rng:21,auto:1,mv:1.04,ads:.15,snd:P(1.3,.55)},
@@ -58,7 +58,7 @@ export const ESP2={
  orion:D(pct.lejos(),pct.rapido(.12)),mandibula:D(e('gancho','Bisagra suelta','Recargas un 40 % antes','gatillo',{m:{rel:.6}}),e('fuego','Postas incendiarias','Prenden fuego · −15 % daño','bala',{fuego:16,m:{dmg:.85}})),awp:D(pct.pluma(),pct.cerrojo())};
 // color de fabrica: b cuerpo, o adornos, g brillo
 const VA={b:'#3f4c56',o:'#c9b48a',g:'#37d6c0'};
-export const TINTE={filo:{...VA,g:"#50fcd1"},posta:{...VA,b:"#632d22"},brisa:VA,susurro:VA,trituradora:VA,niebla:{...VA,o:'#8f9aa8'},llanero:VA,
+export const TINTE={matador:{b:'#2c2e33',o:'#c9a46a'},avispa:{b:'#3a3f46',o:'#e0b23a',g:'#ffcc33'},bengala:{b:'#c4561e',o:'#e3c38a',g:'#ff7a2a'},filo:{...VA,g:"#50fcd1"},posta:{...VA,b:"#632d22"},brisa:VA,susurro:VA,trituradora:VA,niebla:{...VA,o:'#8f9aa8'},llanero:VA,
  m4a1:{b:'#2b2e33'},scar:{b:'#8c7450',o:'#8a7350'},interv:{b:'#454a38'},pulsar:{b:'#dfe3e8',o:'#3a4654',g:'#b06bff'},
  orion:{b:'#d6d2c6',o:'#27405e',g:'#ff9a3a'},mandibula:{b:'#5a5450',o:'#9a7a44',g:'#ffb13a'},awp:{b:'#3d4a2b',o:'#33402a'}};
 // ---------- MODELOS ----------
