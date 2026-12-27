@@ -42,7 +42,7 @@ class Body{
   capucha(bone,mat,col,m2){for(const[k,c,m]of[[1,col,mat],[.955,'#0c0c0d',m2]]){const n=26,q=12,P=[],X=[];for(let j=0;j<=q;j++)for(let i=0;i<=n;i++){const t=j/q,u=i/n*2-1,an=u*2.28,th=t*PI*.93+.0,ry=.128*k,cy=1.668,y=cy+Math.cos(th)*ry-(t>.7?(t-.7)*.12:0),rr=Math.pow(Math.sin(th),.75),ab=1-Math.max(0,(t-.12))*.12,a=an*ab,w=1+Math.sin(t*19+u*7)*.018+Math.sin(u*13+t*5)*.012,x=Math.sin(a)*.114*rr*w*k,z=.022+Math.cos(a)*.128*rr*w*k-(Math.abs(u)>.9?.012:0);P.push(x,y,z);}for(let j=0;j<q;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,d=a+n+1;X.push(a,d,a+1,a+1,d,d+1,a,a+1,d,a+1,d+1,d);}let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(X);g=g.toNonIndexed();g.computeVertexNormals();this.rig(g,bone,m,c);}return this;}
 }
 const rect=(w,h)=>{const s=new THREE.Shape();s.moveTo(-w/2,-h/2);s.lineTo(w/2,-h/2);s.lineTo(w/2,h/2);s.lineTo(-w/2,h/2);return s;};
-const vc=o=>new THREE.MeshStandardMaterial({vertexColors:true,...o}),MAT={cloth:()=>acabar(vc({roughness:.86,metalness:0}),'tela'),tela:()=>MAT.cloth(),camo:()=>acabar(vc({roughness:.9,metalness:0}),'camo'),nailon:()=>acabar(vc({roughness:.88,metalness:0}),'nailon'),dura:()=>acabar(vc({roughness:.55,metalness:.1}),'ceramica',{color:false,gasta:'#8d8f92',fuerza:.0}),goma:()=>acabar(vc({roughness:.72,metalness:0}),'polimero'),piel:()=>acabar(vc({roughness:.6,metalness:0}),'piel'),lente:()=>vc({roughness:.06,metalness:.85,envMapIntensity:1.6}),metal:()=>acabar(vc({roughness:.32,metalness:.95}),'cepillado'),glow:()=>new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),pano:()=>acabar(vc({roughness:.8,metalness:0}),'tela',{color:false,rel:.1}),cuero:()=>acabar(vc({roughness:.46,metalness:.05}),'cuero',{rel:.5}),coraza:()=>acabar(vc({roughness:.34,metalness:.7}),'ceramica',{color:false}),pelo:()=>vc({roughness:.42,metalness:.05}),face:()=>new THREE.MeshStandardMaterial({map:faceTex(),roughness:.62}),skin:()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62})},mc={};
+const vc=o=>new THREE.MeshStandardMaterial({vertexColors:true,...o}),MAT={cloth:()=>acabar(vc({roughness:.86,metalness:0}),'tela'),tela:()=>MAT.cloth(),camo:()=>acabar(vc({roughness:.9,metalness:0}),'camo'),nailon:()=>acabar(vc({roughness:.88,metalness:0}),'nailon'),dura:()=>acabar(vc({roughness:.55,metalness:.1}),'ceramica',{color:false,gasta:'#8d8f92',fuerza:.0}),goma:()=>acabar(vc({roughness:.72,metalness:0}),'polimero'),piel:()=>acabar(vc({roughness:.6,metalness:0}),'piel'),lente:()=>vc({roughness:.06,metalness:.85,envMapIntensity:1.6}),metal:()=>acabar(vc({roughness:.32,metalness:.95}),'cepillado'),glow:()=>new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),pano:()=>acabar(vc({roughness:.92,metalness:0}),'tela',{color:false,rel:.42}),cuero:()=>acabar(vc({roughness:.46,metalness:.05}),'cuero',{rel:.5}),coraza:()=>acabar(vc({roughness:.34,metalness:.7}),'ceramica',{color:false}),pelo:()=>vc({roughness:.62,metalness:.02}),face:()=>new THREE.MeshStandardMaterial({map:faceTex(),roughness:.62}),skin:()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62})},mc={};
 // ropa de los soldados: devuelve un poco de su propio color aunque este a la sombra, para que no se queden en una mancha negra
 const visto=k=>{const m=MAT[k](),a=m.onBeforeCompile,l=m.customProgramCacheKey.call(m);m.onBeforeCompile=(s,r)=>{a.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(1.-vDt.y*.8)*.3+.004;');};m.customProgramCacheKey=()=>l+'soldado';return m;};
 for(const k of['cloth','tela','camo','nailon','dura','goma','piel'])MAT[k+'S']=()=>visto(k);
@@ -281,13 +281,32 @@ export class Character{
         this.gh.position.set(0,v0.y+(s.guardia?.08:-.14)-rr*.1,v0.z-.49-this.kick*.12);
         this.gh.rotation.set(pi*.45,rr*.6,0);
       }
-      if(s.menu){this.gh.position.set(.13,v0.y-.12,v0.z-.24);this.gh.rotation.set(.32,.95,-.12,'YXZ');}
+      const abrazo=s.menu&&this.kind==='nomad'&&!pist&&u.fore.z<-.08&&u.id!=='bastion';
+      B.haR.quaternion.identity();B.haL.quaternion.identity();
+      if(abrazo){
+        this.gh.position.set(.104,v0.y-.078+br*.36,v0.z-.228);
+        this.gh.rotation.set(.23+br*.35,1.26,-.055,'YXZ');
+      }else if(s.menu){this.gh.position.set(.13,v0.y-.12,v0.z-.24);this.gh.rotation.set(.32,.95,-.12,'YXZ');}
       // cuchillo en mano: el brazo se arma por detras de la cabeza, suelta y acompaña hacia abajo; la otra mano queda libre
       const filo=u.id==='filo',mano1=filo||u.id==='cuchillo';
       if(filo){const k=this.tiro>0?1-this.tiro:1,ar=smooth(k/.2)*(1-smooth((k-.22)/.12)),go=smooth((k-.22)/.14)*(1-smooth((k-.5)/.45));
         this.gh.position.x+=ar*.12-go*.2;this.gh.position.y+=ar*.34-go*.12;this.gh.position.z+=ar*.42-go*.16;this.gh.rotation.x+=ar*.9-go*1.3;g.visible=k<.26||k>.72;}
       this.gh.updateMatrix();const T=v=>v.clone().applyMatrix4(this.gh.matrix);const gr=T(u.grip),fo=T(u.fore);if(rl>0){fo.y-=rl*.14;fo.z+=rl*.12;}if(mano1&&!s.menu)fo.set(v0.x-.25,v0.y-.22,v0.z-.26);
-      gr.z+=.02;this.ik('uaR','faR','haR',gr,v3.set(.75,-.65,.35).clone());fo.y-=.03;this.ik('uaL','faL','haL',fo,v3.set(-.6,-.8,.1).clone());}
+      if(abrazo){
+        // El centro del puño está adelantado respecto al hueso de la muñeca.
+        const sujetar=(lado,punto,eje,giro,palma,codo)=>{
+          const orientacion=this.gh.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(eje,giro));
+          const muneca=punto.sub(palma.applyQuaternion(orientacion));
+          this.ik('ua'+lado,'fa'+lado,'ha'+lado,muneca,codo);
+          const mano=B['ha'+lado];
+          mano.quaternion.copy(this.parentQ(mano,q1)).invert().multiply(orientacion);
+        };
+        sujetar('R',gr,V(1,0,0),1.31,V(-.023,-.067,-.004),V(.34,-1,.18));
+        if(u.a.vert)sujetar('L',fo,V(1,0,0),1.37,V(.023,-.067,-.004),V(-.3,-1,.18));
+        else sujetar('L',fo,V(0,0,1),2.42,V(.021,-.065,-.004),V(-.36,-1,.18));
+      }else{
+        gr.z+=.02;this.ik('uaR','faR','haR',gr,v3.set(.75,-.65,.35).clone());fo.y-=.03;this.ik('uaL','faL','haL',fo,v3.set(-.6,-.8,.1).clone());}
+    }
     else for(const[q,o,x]of[['R',PI,1],['L',0,-1]]){B['ua'+q].rotation.set(Math.sin(ph+o)*.6*m,0,x*.12);B['fa'+q].rotation.set(.25+m*.7,0,0);}
     if(s.zom&&!s.dead&&!s.rastra)this.zombi(s,ph,m);
     if(s.rastra){this.arrastra(s,ph);if(D>0){B.spine.rotation.x*=1-D;B.chest.rotation.x*=1-D;B.neck.rotation.x*=1-D;B.head.rotation.set(.1,.5*D,0);this.body.position.y=.16-.03*D;}}

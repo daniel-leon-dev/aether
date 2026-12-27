@@ -1,7 +1,7 @@
 // El Nómada Astral (tu personaje): abrigo largo azul noche con ribetes dorados, capucha, embozo y guantelete. Usa el esqueleto de character.js
 import {THREE,smooth,clamp,lerp,rng} from './util.js';
 const PI=Math.PI,V=(x,y,z)=>new THREE.Vector3(x,y,z),lad=f=>{f(1,'R');f(-1,'L');};
-const AZ='#1d2c5c',AZ2='#141f44',FORRO='#2f56b8',NEGRO='#191c28',CUERO='#1a1a22',BOTA='#191a22',ORO='#d8a04e',LUZ='#6db4ff';
+const AZ='#1d2c5c',AZ2='#141f44',FORRO='#2f56b8',NEGRO='#191c28',CUERO='#292831',BOTA='#191a22',ORO='#d8a04e',LUZ='#6db4ff';
 const tramo=(y,a,b)=>smooth((y-a)/(b-a));
 // ---------- PESOS: de que hueso tira cada punto ----------
 const W={
@@ -66,7 +66,7 @@ export function nomada(b,{BI,punto,cara}){
   lad(s=>{const m=s>0?.95:1.05,x=Math.sin(m)*.155,z=-Math.cos(m)*.128;b.box('hips','cuero','#2a2220',x,.985,z,.062,.075,.036,0,-s*m,0);b.box('hips','cuero','#332925',x*1.03,1.004,z*1.05,.066,.036,.04,0,-s*m,0);b.sph('hips','metal',ORO,Math.sin(m)*.183,.992,-Math.cos(m)*.156,.006);});
   // ---------- FALDON DEL ABRIGO ----------
   // abierto por delante, con vuelo y pliegues hondos que nacen en la cintura
-  const fal=(u,v,o=0)=>{const op=lerp(.16,.62,v**.8),a=lerp(op,PI*2-op,u),at=(1-Math.cos(a))/2,k=v**1.15,pl=(Math.cos(a*9)*.6+Math.cos(a*5+1)*.4)*.022*k,y=lerp(1.012,lerp(.4,.27,at),v),cad=.036*smooth(v/.12)*(1-k*.6),rx=lerp(.134,.24,k)+cad+pl+o,rz=lerp(.107,.205,k)+cad*.7+pl+o;return[Math.sin(a)*rx,y,-Math.cos(a)*rz+.02*k];};
+  const fal=(u,v,o=0)=>{const op=lerp(.2,.8,v**.8),a=lerp(op,PI*2-op,u),at=(1-Math.cos(a))/2,k=v**1.15,pl=(Math.cos(a*9)*.6+Math.cos(a*5+1)*.4)*.034*k,y=lerp(1.012,lerp(.4,.27,at),v),cad=.036*smooth(v/.12)*(1-k*.6),rx=lerp(.134,.24,k)+cad+pl+o,rz=lerp(.107,.205,k)+cad*.7+pl+o;return[Math.sin(a)*rx,y,-Math.cos(a)*rz+.02*k];};
   lamina(96,26,(u,v)=>fal(u,v),W.faldon,'pano',(x,y)=>'#'+new THREE.Color(AZ).lerp(new THREE.Color(AZ2),tramo(1.02-y,.1,.7)*.7).getHexString(),FORRO,{g:.006});
   cordon(linea(70,u=>fal(u,1)),.0042,W.faldon);for(const u of[0,1])cordon(linea(24,v=>fal(u,v)),.0042,W.faldon);
   cordon(linea(70,u=>fal(u,.945,.002)),.0018,W.faldon);
@@ -81,13 +81,27 @@ export function nomada(b,{BI,punto,cara}){
     cordon(linea(10,v=>[s*(.217+lerp(.0645,.045,v)+.005),lerp(1.09,.93,v),0]),q==='R'?.0042:.0028,f,q==='R'?'glow':'metal',q==='R'?LUZ:ORO);
     // mano cerrada sobre el arma
     const h=fijo('ha'+q);tubo([[.905,s*.22,0,.029,.034],[.885,s*.2205,-.001,.0245,.031],[.86,s*.221,-.002,.0235,.037],[.832,s*.219,-.004,.0215,.0385],[.816,s*.216,-.006,.016,.034],[.812,s*.215,-.006,.002,.01]],'cuero',CUERO,h,{s:18});
-    for(let k=0;k<4;k++){const z=.0245-k*.0185;cordon([[s*.221,.829,z],[s*.212,.801,z-.002],[s*.19,.797,z-.004],[s*.179,.817,z-.004]],.0089,h,'cuero',CUERO);bola(s*.179,.818,z-.004,.0088,.0088,.0088,h,'cuero',CUERO);bola(s*.226,.828,z,.0085,.0075,.0075,h,'coraza','#26304f');}
+    for(let k=0;k<4;k++){
+      const z=.025-k*.019,r=[.008,.0092,.0096,.009][k],y=[.804,.797,.795,.798][k];
+      const punta=[s*.172,y+.023,z-.004];
+      cordon([[s*.222,.838,z],[s*.22,y+.013,z],[s*.209,y,z-.002],[s*.183,y,z-.004],punta],r,h,'cuero',CUERO,false,10);
+      bola(...punta,r,r,r,h,'cuero',CUERO);
+      bola(s*.236,.834,z,.007,.012,r,h,'coraza','#34415b');
+    }
     cordon([[s*.212,.872,-.028],[s*.197,.851,-.041],[s*.179,.833,-.039]],.0098,h,'cuero',CUERO);bola(s*.179,.833,-.039,.0096,.0096,.0096,h,'cuero',CUERO);
   });
   // ---------- MANTO Y CAPUCHA ----------
-  const man=(u,v,o=0)=>{const a=u*PI*2,sn=Math.sin(a),cs=Math.cos(a),fr=Math.max(0,cs),es=Math.max(0,-cs),q=v*PI/2,sv=Math.sin(q)**.85,cv=1-Math.cos(q),pl=(Math.cos(a*7+.6+v*1.6)*.6+Math.cos(a*12-v*2)*.4)*.0105*smooth(v*1.5)*(1-.6*Math.abs(sn)**4),rx=lerp(.07,.298,sv)+pl+o,rz=lerp(.07,cs>0?.155:.17,sv)+pl+o,bajo=.25+.09*fr**3+.13*es**2;return[sn*rx,1.535-bajo*cv,.008-cs*rz];};
+  const man=(u,v,o=0)=>{const a=u*PI*2,sn=Math.sin(a),cs=Math.cos(a),fr=Math.max(0,cs),es=Math.max(0,-cs),q=v*PI/2,sv=Math.sin(q)**.85,cv=1-Math.cos(q),pl=(Math.cos(a*7+.6+v*1.6)*.6+Math.cos(a*12-v*2)*.4)*.021*smooth(v*1.5)*(1-.6*Math.abs(sn)**4),rx=lerp(.07,.281,sv)+pl+o,rz=lerp(.07,cs>0?.155:.17,sv)+pl+o,bajo=.212+.071*fr**3+.13*es**2;return[sn*rx,1.535-bajo*cv,.008-cs*rz];};
   lamina(96,18,(u,v)=>man(u,v),W.manto,'pano',AZ,FORRO,{cose:1,c:V(0,1.3,0),y:1});
   cordon(linea(63,u=>man(u*63/64,1)),.0042,W.manto,'metal',ORO,true);cordon(linea(63,u=>man(u*63/64,.9,.002)),.0018,W.manto,'metal',ORO,true);
+  // Costuras radiales y dos correas de cuero que sujetan el broche.
+  lad(s=>{
+    for(const a of [.115,.335])cordon(linea(26,v=>man(s*a,.21+.68*v,.001)),.0016,W.manto,'pano','#43527a');
+    const tira=(u,v)=>man(s*(.012+.164*v),.47+.17*Math.sin(v*PI)-.12*v+(u-.5)*.068,.006);
+    lamina(6,32,tira,W.manto,'cuero','#49362c',NEGRO);
+    for(const u of [.1,.9])cordon(linea(32,v=>tira(u,v)),.0011,W.manto,'cuero','#b48a58');
+    for(const v of [.08,.87])bola(...tira(.5,v),.006,.006,.006,W.manto,'metal',ORO);
+  });
   // hombrera derecha: tres chapas solapadas, montadas sobre la propia tela para que se muevan con ella
   for(const[v0,v1,an,o]of[[.66,.93,.088,.012],[.47,.75,.1,.017],[.3,.56,.095,.023]]){const ch=(u,v)=>{const k=u*2-1;return man(.25+k*an*(1-.2*v),lerp(v0,v1,v)-Math.abs(k)**2.5*(v-.15)*.13,o-.007*Math.abs(k)**4);};lamina(22,8,ch,W.manto,'coraza','#26304f','#0b0d14',{c:V(.1,1.3,0),y:1});cordon([...linea(10,v=>ch(0,v)),...linea(22,u=>ch(u,1)).slice(1),...linea(10,v=>ch(1,1-v)).slice(1)],.003,W.manto);}
   // cuello caido de la capucha
@@ -106,11 +120,11 @@ export function nomada(b,{BI,punto,cara}){
   tubo([[1.45,0,.012,.06,.06],[1.53,0,.012,.052,.054],[1.59,0,.012,.048,.052]],'pano',NEGRO,(x,y)=>{const k=tramo(y,1.52,1.58);return{neck:1-k,head:k};});
   // fondo oscuro de la capucha: cierra el hueco de la nuca
   tubo([[1.5,0,.05,.088,.06],[1.56,0,.055,.09,.07],[1.63,0,.06,.09,.075]],'pano','#0a0e1c',(x,y)=>{const k=tramo(y,1.5,1.58);return{neck:1-k,head:k};});
-  const emb=(u,v,o=.004)=>{const a=(u*2-1)*2,c=Math.max(0,Math.cos(a)),y=lerp(1.536,1.6+.021*c**5,v),p=[0,1].map(k=>[-.02,-.007,.007,.02].reduce((q,d)=>q+punto(clamp(y+d*(1-v),1.536,1.64),a)[k]/4,0)),l=Math.hypot(p[0],p[1])||1,m=1+(o+.003*(1-v)+.0028*Math.sin(v*11+Math.abs(a)*3.4)*Math.min(1,(1-v)*4))/l;return[p[0]*m,y,p[1]*m];};
+  const emb=(u,v,o=.004)=>{const a=(u*2-1)*2,c=Math.max(0,Math.cos(a)),y=lerp(1.536,1.6+.021*c**5,v),p=[0,1].map(k=>[-.02,-.007,.007,.02].reduce((q,d)=>q+punto(clamp(y+d*(1-v),1.536,1.64),a)[k]/4,0)),l=Math.hypot(p[0],p[1])||1,m=1+(o+.003*(1-v)+.0048*Math.sin(v*14+Math.abs(a)*3.4)*Math.min(1,(1-v)*4))/l;return[p[0]*m,y,p[1]*m];};
   lamina(48,22,(u,v)=>emb(u,v),fijo('head'),'pano',NEGRO,null,{c:V(0,1.57,0)});
   cordon(linea(36,u=>emb(u,1,.0045)),.0017,fijo('head'));
   // mechones: cintas curvas que acaban en punta [giro, largo, ancho, caida lateral]
-  const r=rng(5),pelo=(a0,y1,an,la,o=0)=>{const n=12,L=linea(n,t=>{const a=a0+la*t*t,y=lerp(1.765,y1,t),p=punto(Math.min(y,1.77),a),l=Math.hypot(p[0],p[1])||1,m=1+(.009+o+.017*Math.sin(PI*Math.min(1,t*.95)))/l;return[V(p[0]*m,y,p[1]*m),a];});
+  const r=rng(5),pelo=(a0,y1,an,la,o=0)=>{const n=12,L=linea(n,t=>{const a=a0+la*t*t,y=lerp(1.765,y1,t),p=punto(Math.min(y,1.77),a),l=Math.hypot(p[0],p[1])||1,m=1+(.009+o+.011*Math.sin(PI*Math.min(1,t*.95)))/l;return[V(p[0]*m,y,p[1]*m),a];});
     lamina(6,n,(u,v)=>{const i=Math.round(v*n),[p,a]=L[i],w=an*(v<.55?lerp(.75,1,v/.55):1-((v-.55)/.45)**1.5),k=u*2-1;return[p.x+Math.cos(a)*w*k,p.y,p.z+Math.sin(a)*w*k-Math.cos(a)*(1-k*k)*w*.45];},fijo('head'),'pelo',['#15131a','#1b1820','#211d26'][r()*3|0],'#0c0b10',{c:V(0,1.68,.02),g:.002});};
   for(const m of[[-1.2,1.588,.014,-.1],[-1,1.607,.0155,.14],[-.78,1.634,.016,.26],[-.55,1.622,.0165,.3],[-.33,1.652,.014,.24],[-.12,1.618,.0165,.26],[.14,1.655,.013,-.2],[.3,1.648,.0145,.3],[.5,1.626,.016,.28],[.74,1.63,.015,.2],[.95,1.598,.015,-.12],[1.18,1.58,.0135,.12]])pelo(...m);
   for(const m of[[-.9,1.66,.014,.35],[-.62,1.676,.015,.4],[-.4,1.638,.013,.42],[-.02,1.67,.0155,.34],[.2,1.632,.0125,.3],[.44,1.672,.015,.36],[.7,1.655,.014,.3]])pelo(...m,.007);
