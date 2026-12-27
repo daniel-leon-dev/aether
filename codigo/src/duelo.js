@@ -72,7 +72,23 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
     this.pausa();
     this.reintento=setTimeout(()=>this.conecta(),750);
   },
-  conecta(){if(this.ws&&this.ws.readyState<2)return;const ws=this.ws=new WebSocket(FUERA?`ws://${location.host}/rival${this.clave?"?clave="+this.clave:""}`:`ws://127.0.0.1:${PUERTO}/casa`);
+  guardaPlaza(clave){
+    if(!FUERA)return;
+    try{
+      if(clave)localStorage.setItem('aether.plaza',clave);
+      else if(this.clave===localStorage.getItem('aether.plaza'))localStorage.removeItem('aether.plaza');
+    }catch{}
+  },
+  conecta(){if(this.ws&&this.ws.readyState<2)return;
+    let consulta='';
+    if(FUERA){
+      if(this.clave)consulta='?clave='+this.clave;
+      else try{
+        const plaza=localStorage.getItem('aether.plaza');
+        if(/^[a-f0-9-]{36}$/.test(plaza))consulta='?recarga='+plaza;
+      }catch{}
+    }
+    const ws=this.ws=new WebSocket(FUERA?`ws://${location.host}/rival${consulta}`:`ws://127.0.0.1:${PUERTO}/casa`);
     if(this.clave)this.vigila(ws);
     ws.onopen=()=>{if(this.ws!==ws)return;if(this.clave)return;this.ok=true;if(this.quiere)this.abre();};
     ws.onclose=()=>{if(this.ws!==ws)return;this.ws=null;if(FUERA&&this.clave)return this.reconecta();const v=this.sala;this.ok=false;if(this.motivo!=='lleno')this.motivo=FUERA?'corte':'sinservidor';this.pierde(v);
@@ -80,8 +96,8 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
       if(!FUERA&&(this.int=(this.int||0)+1)<40)setTimeout(()=>this.conecta(),1500);};
     ws.onmessage=e=>{if(this.ws!==ws)return;let m;try{m=JSON.parse(e.data);}catch{return;}if(Array.isArray(m)){for(const o of m)if(o&&typeof o==='object')try{this.recibe(o);}catch(x){console.error(x);}}else this.control(m);};},
   abre(){this.quiere=true;this.motivo='';if(this.estado==='off')this.estado='sala';if(!this.ws||this.ws.readyState>1){this.int=0;this.conecta();}else if(this.ws.readyState===1&&!FUERA)this.ctl({s:'abre'});this.pinta();},
-  sal(){this.errorCarga="";if(FUERA)this.ctl({s:"salir"});this.limpiaRed();this.quiere=false;this.estado='off';this.rival=null;this.listo=this.elListo=false;if(FUERA){const w=this.ws;this.ws=null;w?.close();}else this.ctl({s:'cierra'});if(this.app.game)this.app.game.net=null;},
-  pierde(v){this.limpiaRed();const j=this.estado==='juego',r=this.rival;this.rival=null;if(j){this.estado='sala';this.app.cortado(r?.nom);}else if(v)this.pinta();},
+  sal(){this.guardaPlaza(null);this.errorCarga="";if(FUERA)this.ctl({s:"salir"});this.limpiaRed();this.quiere=false;this.estado='off';this.rival=null;this.listo=this.elListo=false;if(FUERA){const w=this.ws;this.ws=null;w?.close();}else this.ctl({s:'cierra'});if(this.app.game)this.app.game.net=null;},
+  pierde(v){this.guardaPlaza(null);this.limpiaRed();const j=this.estado==='juego',r=this.rival;this.rival=null;if(j){this.estado='sala';this.app.cortado(r?.nom);}else if(v)this.pinta();},
   pinta(){this.app?.ui().cur==='duelo'&&this.app.ui().duelo();},
   control(m){
     if(m.s==='pausa'){
@@ -94,10 +110,19 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
       if(!this.reconectando)this.vigila(this.ws);
       return;
     }
+    if(m.s==='recarga'){
+      if(FUERA)return this.control({...m,s:'entra'});
+      this.saluda();
+      if(this.on){
+        this.elListo=false;
+        this.manda({t:'mapa',op:this.op,sm:this.sm});
+      }else this.limpiaRed();
+      return;
+    }
     if(m.s==='reanuda'){
       this.limpiaRed();
       this.ok=true;
-      if(FUERA){this.clave=m.clave;this.vigila(this.ws);}
+      if(FUERA){this.clave=m.clave;this.guardaPlaza(m.clave);this.vigila(this.ws);}
       this.app.ui().toast('Conexión recuperada');
       // El corte pudo llevarse el mapa, el aviso de carga o la orden de empezar.
       if(this.host&&this.on&&!this.elListo)this.manda({t:'mapa',op:this.op,sm:this.sm});
@@ -107,7 +132,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
     }
     if(m.s==='dir'){this.dir=String(m.v);this.motivo='';}if(m.s==='sinred')this.motivo='sinred';if(m.s==='lleno')this.motivo='lleno';
     // un servidor abierto antes de actualizar no da clave ni latidos: vigilarlo cortaria la partida por falta de latidos
-    if(m.s==='entra'){if(FUERA&&m.clave){this.clave=m.clave;this.vigila(this.ws);}this.rival={nom:'Rival'};this.motivo='';this.vieja=false;this.saluda();}
+    if(m.s==='entra'){if(FUERA&&m.clave){this.clave=m.clave;this.guardaPlaza(m.clave);this.vigila(this.ws);}this.rival={nom:'Rival'};this.motivo='';this.vieja=false;this.saluda();}
     if(m.s==='sale'){this.motivo=FUERA?'cerrada':this.motivo==='vieja'?'vieja':'';if(FUERA){const w=this.ws;this.ws=null;w?.close();}return this.pierde(true);}if(m.s==='lleno'&&FUERA){const w=this.ws;this.ws=null;w?.close();}this.pinta();},
   nombre(){return(S.nom||(this.host?'Anfitrión':'Invitado')).slice(0,14);},
   saluda(){this.manda({t:'hola',v:VERSION,n:this.nombre(),op:this.host?this.op:undefined});},
@@ -145,6 +170,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
   },
   falloCarga(error){
     if(!this.on)return;
+    if(this.host&&this.reconectando)this.limpiaRed();
     if(error)this.manda({t:'falloCarga',sm:this.sm});
     this.errorCarga=error?'No se pudo cargar la partida. '+String(error.message||error).slice(0,160)
       :'El otro equipo no pudo cargar la partida. Podéis volver a intentarlo.';
@@ -163,6 +189,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
         if(this.host&&this.listo)this.manda({t:'ya',sm:this.sm});
         return;
       }
+      if(this.host&&this.reconectando)this.limpiaRed();
       this.elListo=true;this.arma();return this.arranca();}
     if(m.t==='p')return this.manda({t:'P',a:m.a});if(m.t==='P'){this.ms=Math.round(lerp(this.ms||performance.now()-m.a,performance.now()-m.a,.3));return;}
     if(m.t==='w'){this.w=m;if(R)viste(R,m);return;}
