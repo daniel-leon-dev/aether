@@ -6,7 +6,7 @@ const CRZ=[];
 const C4=4; // celda de la rejilla de colisiones
 export class World{
   constructor(def,quality){
-    this.def=def;this.half=def.half;this.q=quality;this.boxes=[];this.groups={};this.lights=[];this.glows=[];this.anim=[];this.bases=null;this.vis=[];this.doors=[];
+    this.def=def;this.half=def.half;this.q=quality;this.barrels=new Set();this.boxes=[];this.groups={};this.lights=[];this.glows=[];this.anim=[];this.bases=null;this.vis=[];this.doors=[];
     this.scene=new THREE.Scene();this.T=[{x:0,z:0,r:0,y:0}];this.rnd=rng(def.seed||7);
   }
   push(x,z,r=0,y=0){const p=this.T[this.T.length-1],q=this.tp(x,z,p);this.T.push({x:q[0],z:q[1],r:(p.r+r)&3,y:p.y+y});}
@@ -89,7 +89,37 @@ export class World{
   // cilindro solido: cuatro cajas que siguen el circulo
   round(x,z,r,h,y=0){for(const a of[.26,.65,1.0,1.36])this.B(x,y,z,2*r*Math.cos(a),h,2*r*Math.sin(a),'piedra',{nv:1});}
   crate(x,z,s=1.1,y=0,o={}){this.B(x,y,z,s,s,s,'madera',{tint:o.tint||[1,.93,.85],seg:.6});const e=.07;for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])this.B(x+a*(s/2-e/2),y,z+b*(s/2-e/2),e*1.7,s+.02,e*1.7,'madera',{nc:1,tint:[.6,.5,.42]});for(const yy of[0,s-.1])for(const a of[-1,1]){this.B(x,y+yy,z+a*s/2,s,.11,.06,'madera',{nc:1,tint:[.6,.5,.42]});this.B(x+a*s/2,y+yy,z,.06,.11,s,'madera',{nc:1,tint:[.6,.5,.42]});}}
-  barrel(x,z,tint=[.7,.3,.2],y=0){this.G(GEO.barrel,x,y+.5,z,'metal',{tint});this.B(x,y,z,.62,1,.62,'metal',{nv:1,hueco:.08});}
+  barrel(x,z,tint=[.7,.3,.2],y=0,inert=false){
+    const box=this.B(x,y,z,.62,1,.62,'metal',{nv:1,hueco:.08});
+    if(inert){this.G(GEO.barrel,x,y+.5,z,"metal",{tint});return box;}
+    const mesh=new THREE.Group();
+    mesh.position.set(box.x0+.31,box.y0+.5,box.z0+.31);
+    const part=(geo,mat,h)=>{
+      const m=new THREE.Mesh(geo,mat);
+      m.userData.keep=true;m.position.y=h;mesh.add(m);return m;
+    };
+    part(GEO.barrel,redDrum,0);
+    for(const h of [-.32,.32])part(drumBand,yellowBand,h);
+    for(let i=0;i<4;i++){
+      const sign=part(drumSign,yellowBand,0),a=i*Math.PI/2;
+      sign.rotation.set(0,a,Math.PI/4,'YXZ');
+      sign.position.set(.298*Math.sin(a),0,.298*Math.cos(a));
+    }
+    this.scene.add(mesh);this.barrels.add(box);box.drum=mesh;
+    return box;
+  }
+  ignite(box,blast){
+    if(!this.barrels.delete(box))return;
+    this.quita(box);box.drum.removeFromParent();
+    blast(box.drum.position.clone());
+  }
+  chain(p,r,blast){
+    for(const box of this.barrels){
+      const q=box.drum.position,d=q.distanceTo(p);
+      // El rayo termina antes de tocar la propia chapa.
+      if(d<r&&(d<.55||this.los(p,q.clone().lerp(p,.55/d))))this.ignite(box,blast);
+    }
+  }
   sandbags(x,z,len,rot=0,rows=4){this.push(x,z,rot);this.B(0,0,0,len,rows*.26,.5,'arena',{nv:1});for(let r=0;r<rows;r++){const n=Math.round(len/.62);for(let i=0;i<n-(r&1);i++)this.G(GEO.bag,-len/2+.31+i*len/n+(r&1?.31:0),r*.26+.14,0,'arena',{tint:[.78,.76,.66],ry:(this.rnd()-.5)*.2});}this.pop();}
   container(x,z,rot,tint,y=0,open=false){this.push(x,z,rot);const L=6.2,Wd=2.6,H=2.7;const o={tint};
     if(open){this.B(0,y,-Wd/2+.08,L,H,.16,'chapa',o);this.B(0,y,Wd/2-.08,L,H,.16,'chapa',o);this.B(0,y+H-.14,0,L,.14,Wd,'chapa',o);this.B(0,y,0,L,.06,Wd,'madera',{nc:1});this.light(0,y+H-.4,0,'#ffd9a0',.7,5,.3);}
@@ -112,14 +142,14 @@ export class World{
     for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++)for(const b of this.cells[j*this.gw+i])if(b.q!==s){b.q=s;out.push(b);}return out;}
   // rayo contra el mapa. Devuelve distancia o Infinity; normal en this.hn
   ray(ox,oy,oz,dx,dy,dz,max=200){
-    let best=max,hit=false;const s=++this.stamp,ix=1/(dx||-1e-9),iy=1/(dy||1e-9),iz=1/(dz||-1e-9),n=this.hn||(this.hn=[0,0,0]);
+    this.hitBox=null;let best=max,hit=false;const s=++this.stamp,ix=1/(dx||-1e-9),iy=1/(dy||1e-9),iz=1/(dz||-1e-9),n=this.hn||(this.hn=[0,0,0]);
     let cx=Math.floor((ox-this.ox)/C4),cz=Math.floor((oz-this.oz)/C4);const sx=dx>0?1:-1,sz=dz>0?1:-1;
     let tx=((cx+(dx>0?1:0))*C4+this.ox-ox)*ix,tz=((cz+(dz>0?1:0))*C4+this.oz-oz)*iz;const ddx=Math.abs(C4*ix),ddz=Math.abs(C4*iz);let t=0;
     for(let k=0;k<90;k++){
       if(cx>=0&&cz>=0&&cx<this.gw&&cz<this.gd)for(const b of this.cells[cz*this.gw+cx]){if(b.q===s)continue;b.q=s;
         const a0=(b.x0-ox)*ix,a1=(b.x1-ox)*ix,b0=(b.y0-oy)*iy,b1=(b.y1-oy)*iy,c0=(b.z0-oz)*iz,c1=(b.z1-oz)*iz;
         const nx=a0<a1?a0:a1,ny=b0<b1?b0:b1,nz=c0<c1?c0:c1,t0=Math.max(nx,ny,nz),t1=Math.min(a0>a1?a0:a1,b0>b1?b0:b1,c0>c1?c0:c1);
-        if(t1>=t0&&t0>0&&t0<best){best=t0;hit=true;n[0]=n[1]=n[2]=0;if(t0===nx)n[0]=-sx;else if(t0===ny)n[1]=dy>0?-1:1;else n[2]=-sz;}}
+        if(t1>=t0&&t0>0&&t0<best){best=t0;this.hitBox=b;hit=true;n[0]=n[1]=n[2]=0;if(t0===nx)n[0]=-sx;else if(t0===ny)n[1]=dy>0?-1:1;else n[2]=-sz;}}
       t=Math.min(tx,tz);if(t>best)break;if(tx<tz){tx+=ddx;cx+=sx;}else{tz+=ddz;cz+=sz;}
       if((cx<0&&sx<0)||(cz<0&&sz<0)||(cx>=this.gw&&sx>0)||(cz>=this.gd&&sz>0))break;}
     return hit?best:Infinity;}
@@ -216,3 +246,8 @@ export const GEO={
   pot:lathe([[0,0],[.22,0],[.36,.3],[.34,.55],[.18,.75],[.24,.85],[.2,.86],[.14,.75],[0,.7]]),
   gear:(()=>{const s=new THREE.Shape(),n=14;for(let i=0;i<n*4;i++){const a=i/(n*4)*Math.PI*2,r=(i%4<2)?1:.84;i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(r,0);}const h=new THREE.Path();h.absarc(0,0,.62,0,Math.PI*2,true);s.holes.push(h);return new THREE.ExtrudeGeometry(s,{depth:.16,bevelEnabled:false,curveSegments:16});})(),
 };
+
+const redDrum=new THREE.MeshStandardMaterial({color:0xe32a16,roughness:.52,metalness:.22});
+const yellowBand=new THREE.MeshStandardMaterial({color:0xffcb24,emissive:0x502500});
+const drumBand=new THREE.CylinderGeometry(.304,.304,.085,20);
+const drumSign=new THREE.BoxGeometry(.185,.185,.014);

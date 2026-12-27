@@ -40,7 +40,7 @@ export const CUPULA={...dia,id:'cupula',name:'Cúpula',mode:'ffa',desc:'Radar de
     W.container(-13,-10,0,r?azul:naranja,0,true);
     W.container(-16,3,1,azul);
     W.sandbags(-10,1,4,1);
-    W.crate(-12,6,1.3);W.crate(-12,6,1,1.3);
+    W.barrel(-13.2,6);W.crate(-12,6,1.3);W.crate(-12,6,1,1.3);
     // Dos accesos a cubierto y una azotea con parapeto discontinuo.
     W.push(-8,13);
     W.wall('x',-3.5,-2,7,2.75,.28,[[2,2,0,2.4],[5.3,1.8,1,1.2]],'hormigon');
@@ -94,7 +94,7 @@ export const TERMINAL={...dia,id:'terminal',name:'Terminal 7',mode:'tdm',desc:'A
       W.B(x,.55,1.3,.86,.62,.15,'blanco',{tint:azul});
     }
     W.container(19*s,13,1,azul);
-    W.crate(13*s,9,1.2);W.crate(13*s,9,1,1.2);
+    W.barrel(14.2*s,9);W.barrel(18*s,10);W.crate(13*s,9,1.2);W.crate(13*s,9,1,1.2);
     W.B(7*s,0,18.7,4,1.3,1.3,'metal',{tint:naranja});
     // Control de seguridad con arco y cinta de equipajes.
     W.B(3.5*s,0,-17,2.8,.85,1.15,'metal',{tint:tinta});
