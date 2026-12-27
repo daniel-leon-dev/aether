@@ -53,10 +53,11 @@ const perfiles={
   trueno:'M1 14L30 11H99V15H83V19H68V22H42V17H27L3 26Z',
   mandibula:'M2 13H24V9H96V17H46V20H25L19 29H12L14 21H2Z',
   trituradora:'M2 12H22V9H74V14H97V18H55L58 32H45L41 20H29L25 29H18L21 19H2Z',
-  llanero:'M1 14L25 11H99V15H66V18H30L4 26Z M23 19H40L36 24H23Z'
+  llanero:'M1 14L25 11H99V15H66V18H30L4 26Z M23 19H40L36 24H23Z',
+  kar98:'M1 15L24 11H44V9H52V11H99V14H72V17H34L28 20L4 27Z M38 17H46L43 24H38Z M48 9L50 5H53L51 9Z'
 };
 function silueta(id,color){
-  const precision=['halcon','interv','awp'].includes(id),corta=['vibora','susurro'].includes(id);
+  const precision=['halcon','interv','awp','m24'].includes(id),corta=['vibora','susurro'].includes(id);
   const mira=precision?'M24 4H49V2H56V10H49V8H38V13H33V8H24V10H19V2H24Z':'';
   const culata=id==='ak47'?'M1 17L23 12V19L3 28Z':id==='orion'?'M2 10H27V24H2Z':'M2 12H24V18H14L3 24Z';
   const cargador=id==='ak47'?'M39 18Q41 31 52 35L59 30Q49 25 48 18Z':id==='orion'?'M13 18H23L26 32H17Z':precision?'M38 18H47V25H38Z':'M38 18H47L50 32H41Z';

@@ -8,9 +8,11 @@ import {net,D} from './duelo.js';
 import {Co,de} from './coop.js';
 import {BR} from './br.js';
 import {MUN,OBJ,ACC} from './botin.js';
+import {Puertas} from './aberturas.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),CERO=V(),fin=Number.isFinite,r2=x=>Math.round(x*100)/100;
 const FASE=[null,'avion','caida','para'],faseN=f=>Math.max(0,FASE.indexOf(f??null));
-const ARMAS=Object.keys(WEAPONS);
+// también las que no salen en la Armería (los cerrojos de la isla)
+const ARMAS=Object.getOwnPropertyNames(WEAPONS);
 let SIG=1;
 // un objeto que llega de fuera se comprueba antes de ponerlo en el suelo
 function limpio(o){if(!o||typeof o!=='object'||![o.id,o.x,o.y,o.z].every(fin))return null;const k=String(o.k||'');const b={id:o.id,x:o.x,y:o.y,z:o.z,n:clamp(o.n|0,1,999),k};
@@ -47,6 +49,7 @@ export const Red={
   explota(g,v){net.manda({t:'bx',i:v.id});},
   fin(g,w){net.manda({t:'bf',w});},
   pideCaja(g,x,z){net.manda({t:'bpc',x:Math.round(x),z:Math.round(z)});},
+  puerta(g,d){net.manda({t:'bpu',i:d.id,a:d.ab?1:0});},
   // ---------- pintar al otro jugador y a los bots del anfitrion ----------
   mueveRival(g,e,dt){if(e.fase==='avion'){e.ch.root.visible=false;return;}if(e.fase==='caida'||e.fase==='para'){D.mueve(g,e,dt);e.ch.root.visible=true;BR.pinta(g,e,dt);if(e.paraca)e.paraca.position.copy(e.pos);return;}
     if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.ch.root.rotation.x=0;
@@ -91,6 +94,7 @@ export const Red={
     bd(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&fin(m.q))v.dano(g,clamp(m.q,0,5000),null);},
     bx(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&!v.roto)v.explota(g);},
     bf(g,R,m){if(!g.br||net.host)return;BR.fin(g,m.w|0);},
+    bpu(g,R,m){const d=g.br&&g.w.puertas?.[m.i|0];if(d&&!!m.a!==d.ab)Puertas.alterna(g,d,null,true);},
     bpc(g,R,m){if(g.br&&net.host&&[m.x,m.z].every(fin))g.br.zona.suministro(m.x,m.z);},
     bz(g,R,m){if(g.br&&!net.host)g.br.zona.recibe(m);},bzr(g,R,m){if(g.br&&!net.host)g.br.zona.recibe(m);},bzs(g,R,m){if(g.br&&!net.host)g.br.zona.recibe(m);}
   }

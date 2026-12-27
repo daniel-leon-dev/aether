@@ -1,4 +1,5 @@
 import {mejora,comparar} from './saqueo.js';
+import {Puertas} from './aberturas.js';
 import {icono} from './iconos-br.js';
 // Pantalla de la Batalla real: brujula, vivos, zona, escuadra, protecciones, avisos de la tecla F,
 // minimapa con el norte arriba, mapa grande (M) e inventario (Tab).
@@ -98,7 +99,8 @@ export const BRH={
     const c=BR.compaCaido(g,p);if(c)return`Mantén <kbd>F</kbd> para levantar a ${esc(c.name)}`;
     const caja=BR.cajaCerca(g);
     if(caja)return `<kbd>F</kbd>Mejorar equipo · <kbd>Tab</kbd> Revisar`;
-    const o=BR.mirado(g),v=BR.vehiculoCerca(g,p);
+    const o=BR.mirado(g),v=BR.vehiculoCerca(g,p),pu=Puertas.mirada(g);
+    if(pu&&!v&&(!o||pu.dm<Math.hypot(o.x-p.pos.x,o.z-p.pos.z)))return`<kbd>F</kbd>${pu.ab?'Cerrar':'Abrir'} la puerta`;
     if(v&&(!o||Math.hypot(o.x-p.pos.x,o.z-p.pos.z)>1.4))return`<kbd>F</kbd>Subir · ${v.T.n}`;
     if(o)return`<kbd>F</kbd>${esc(textoObjeto(o))}`;if(v)return`<kbd>F</kbd>Subir · ${v.T.n}`;return'';},
   progreso(g){const p=g.p,br=g.br;if(p.cura){const o=OBJ[p.cura.k];return[`${o.n} · ${Math.max(0,p.cura.dur-p.cura.t).toFixed(1).replace('.',',')} s`,clamp(p.cura.t/p.cura.dur,0,1)];}

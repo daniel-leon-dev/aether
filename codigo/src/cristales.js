@@ -1,6 +1,7 @@
 // Ventanas de un solo lote. La bala continúa al otro lado del cristal.
 import {THREE,rand} from './util.js';
 import {sfx} from './audio.js';
+import {rompeRejilla} from './aberturas.js';
 const molde=new THREE.Object3D();
 const material=new THREE.MeshBasicMaterial({color:0x9adffd,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false});
 export function cristales(w){
@@ -15,7 +16,7 @@ export function cristales(w){
   w.scene.add(m);
 }
 export function rompe(g,o,d,max){
-  const w=g.w;if(!w.vidrio||o.y>20)return;
+  const w=g.w;if(w.vidriosG)return rompeRejilla(g,o,d,max);if(!w.vidrio||o.y>20)return;
   for(const [i,v] of w.ventanas.entries()){
     if(v.rota)continue;
     const {x,y,z,giro}=v;
