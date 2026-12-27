@@ -1,5 +1,7 @@
 import {GEO} from './world.js';
 import {CUPULA} from './aerodromo.js';
+import {THREE} from './util.js';
+import {PI,white,negro,leaf,tree,palmera,maceta,casaFondo,farola,rocas} from './decorado.js';
 
 const acero=[.12,.19,.24],oxido=[.85,.21,.045],mar=[.05,.34,.39];
 function recinto(W,mat,h){
@@ -10,6 +12,62 @@ function recinto(W,mat,h){
     W.B(0,0,s*z,2*x,h,.5,mat);
     for(let i=-x+2;i<x;i+=4)W.B(i,0,s*(z-.25),.42,h+.3,.45,mat);
   }
+}
+
+
+// Refinería: columnas de destilación, esferas de gas y antorcha tras el muro; tuberías y marcas en el patio.
+function plantaFondo(W){
+  const {x:X,z:Z}=W.half;
+  for(let r=0;r<4;r++){
+    W.push(0,0,r);const d=r%2?X:Z,L=r%2?Z:X;
+    for(let i=0;i<2;i++){
+      const x=(i?.55:-.6)*L,h=13+((i+r)%3)*4,z=-d-13-(i%2)*5;
+      W.G(GEO.cyl,x,h/2,z,'metal',{s:[1.1,h,1.1],tint:[.78,.8,.82]});
+      for(let y=4;y<h;y+=4){W.G(GEO.cyl,x,y,z,'rejilla',{s:[1.6,.1,1.6],tint:[.8,.8,.8]});W.G(GEO.torus,x,y+.9,z,'metal',{s:[1.55,1.55,.5],rx:PI/2,tint:[.9,.75,.1]});}
+      W.B(x,h,z,.3,.3,.3,'luz',{nc:1,tint:[1,.1,.05]});
+    }
+    for(const x of [(r&1?-1:1)*L*.2]){
+      W.G(GEO.sph,x,5,-d-24,'metal',{s:[4,4,4],tint:[.88,.9,.92]});
+      for(let k=0;k<6;k++){const a=k*PI/3;W.G(GEO.cyl,x+Math.cos(a)*3.4,1.6,-d-24+Math.sin(a)*3.4,'metal',{s:[.18,3.2,.18],tint:[.5,.52,.55]});}
+    }
+    // rack de tuberías a lo largo del muro
+    for(const y of [4.2,4.7])W.G(GEO.cyl,0,y,-d-1.6,'metal',{rz:PI/2,s:[.22,2*L+6,.22],tint:y>4.5?oxido:[.6,.62,.64]});
+    for(let x=-L;x<=L;x+=6){W.B(x,0,-d-1.6,.25,4.9,.25,'metal',{nc:1,tint:acero});W.B(x,3.9,-d-1.6,.25,.2,1.2,'metal',{nc:1,tint:acero});}
+    // marcas y luces en el patio
+    for(let x=-L+3;x<L-2;x+=2.4)W.B(x,.012,-d+2.4,1.2,.01,.14,'blanco',{nc:1,tint:[.95,.72,.1]});
+    W.lamp(-L+2,-d+2,'#ffcf89',4.6,1.2);
+    W.pop();
+  }
+  // antorcha con llama
+  W.G(GEO.cyl,-30,15,-26,'metal',{s:[.6,30,.6],tint:acero});
+  W.G(GEO.cone,-30,31.2,-26,'luz',{s:[1,2.6,1],tint:[1,.55,.12]});
+  W.G(GEO.cone,-30,30.8,-26,'luz',{s:[.6,1.8,.6],tint:[1,.9,.5]});
+  for(const [x,z,s] of [[-6,-2,1.6],[7,3,1.2],[-12,10,1.4],[13,-9,1.8]])W.G(GEO.cyl,x,.011,z,'blanco',{s:[s,.01,s*.7],tint:[.15,.14,.13]});
+  // volantes de válvula en los depósitos
+  for(const s of [-1,1])for(const x of [-3,1])W.G(GEO.torus,s*x,1.3,s*(-6+1.7),'metal',{s:[.35,.35,1.4],tint:oxido});
+}
+// Acueducto: buganvillas, tendederos, macetas y un pueblo encalado con colinas y mar alrededor.
+function puebloFondo(W){
+  const {x:X,z:Z}=W.half,tonos=[[1,.95,.86],[.98,.86,.72],[.96,.97,.98],[1,.9,.78]];
+  for(let r=0;r<4;r+=2){
+    W.push(0,0,r);
+    for(let i=0;i<5;i++)casaFondo(W,-X-6,-Z+4+i*8,6,7,4+(i%3)*1.6,tonos[i%4]);
+    // campanario
+    if(r===0){W.B(-X-10,0,-Z-12,4,16,4,'adobe',{nc:1,tint:[1,.95,.86]});W.B(-X-10,12,-Z-9.98,1.6,2.4,.05,'metal',{nc:1,tint:negro});W.G(GEO.cone,-X-10,17.4,-Z-12,'tejas',{s:[3.2,3,3.2],ry:PI/4});}
+    // buganvillas sobre la tapia
+    for(let x=-X+5;x<X-4;x+=9)for(let k=0;k<4;k++)W.G(GEO.sph,x+k*.55-.8,4.1+Math.sin(k*2)*.35,-Z+.45,'blanco',{s:[.5,.42,.4],ry:k,tint:k%2?[.82,.18,.48]:[.95,.3,.6]});
+    // tendedero entre la casa con terraza y el muro
+    W.B(-14,5.2,-14.5,.04,.04,10,'metal',{nc:1,tint:[.3,.3,.3]});
+    for(let k=0;k<6;k++)W.B(-14,4.3,-18.5+k*1.6,.03,.9,1.1,'blanco',{nc:1,tint:[[.95,.95,.95],[.3,.5,.8],[.95,.75,.3],[.85,.3,.25]][k%4]});
+    for(const [x,z] of [[-20,-4],[-8,4.5],[-14,17],[-22,12]])maceta(W,x,z,1);
+    palmera(W,-25,-17,7);palmera(W,-3,16.5,6.5);
+    farola(W,-11,-3,'#ffd9a0',4,1);
+    W.pop();
+  }
+  // mar y colinas
+  W.B(0,-1.2,0,500,.1,500,'agua',{nc:1});
+  for(let i=0;i<14;i++){const a=i/14*PI*2;W.G(GEO.rock,Math.cos(a)*95,-6,Math.sin(a)*80,'roca',{s:[30,14+(i*7%5)*4,20],ry:a,tint:[.62,.66,.46]});}
+  W.B(0,-1.2,0,2*X+40,1.2,2*Z+40,'arena',{nc:1,tint:[.9,.8,.6]});
 }
 
 export const REFINERIA={...CUPULA,id:'refineria',name:'Refinería',seed:84,
@@ -43,6 +101,7 @@ export const REFINERIA={...CUPULA,id:'refineria',name:'Refinería',seed:84,
       }
       W.pop();
     }
+    plantaFondo(W);
   }
 };
 
@@ -86,5 +145,6 @@ export const ACUEDUCTO={...CUPULA,id:'acueducto',name:'Acueducto',mode:'tdm',see
       }
       W.pop();
     }
+    puebloFondo(W);
   }
 };

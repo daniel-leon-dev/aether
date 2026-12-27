@@ -1,5 +1,6 @@
 import {THREE} from './util.js';
 import {GEO} from './world.js';
+import {PI,negro,cristal,coche,palmera,maceta,banco,torreFondo} from './decorado.js';
 
 const azul=[.06,.24,.42], naranja=[.95,.32,.06], tinta=[.05,.08,.12], blanco=[.92,.94,.96];
 const dia={
@@ -58,6 +59,7 @@ export const CUPULA={...dia,id:'cupula',name:'Cúpula',mode:'ffa',desc:'Radar de
     W.lamp(17,15,'#ffcf89',6,1.3);
     W.pop();
   }
+  desierto(W);
  }
 };
 
@@ -114,8 +116,52 @@ export const TERMINAL={...dia,id:'terminal',name:'Terminal 7',mode:'tdm',desc:'A
   W.G(GEO.box,15,7,32,'blanco',{s:[4,8,.5],rz:-.4,tint:azul});
   W.G(GEO.box,1,3,32,'metal',{s:[5,.4,21],ry:-.25});
   for(let x=-15;x<14;x++)W.G(GEO.sph,x,4.6,32-2.6*Math.sqrt(.95-(x/21)**2),'blanco',{s:[.21,.31,.14],tint:tinta});
+  pista(W);
  }
 };
+
+// Cúpula: dunas, mástiles de antena y una pista de tierra alrededor del recinto.
+function desierto(W){
+  for(let r=0;r<4;r++){
+    W.push(0,0,r);const d=r%2?21:19,L=r%2?19:21;
+    for(let i=-2;i<=2;i++)W.G(GEO.sph,i*14+r*3,-1.2,-d-13-(i&1)*6,'arena',{s:[15,2.4,9],ry:i*.4,tint:[1.05,.92,.74]});
+    W.B(0,.01,-d-3.2,2*L+8,.02,3.4,'arena',{nc:1,tint:[.86,.74,.58]});
+    for(let x=-L;x<=L;x+=5)W.B(x,2.95,-d,.24,.12,.24,'luz',{nc:1,tint:[1,.75,.35]});
+    W.pop();
+  }
+  // mástil de comunicaciones con parábolas
+  W.B(-30,0,-30,.5,22,.5,'metal',{nc:1,tint:[.9,.3,.1]});
+  for(let y=3;y<22;y+=3)W.G(GEO.box,-30,y,-30,'metal',{s:[2,.08,.08],ry:y,tint:[.95,.95,.95]});
+  W.B(-30,22,-30,.4,.4,.4,'luz',{nc:1,tint:[1,.1,.05]});
+  for(const [x,z,a] of [[30,-28,.6],[-32,26,2.2]]){W.B(x,0,z,.5,2.5,.5,'metal',{nc:1,tint:[.7,.7,.72]});W.G(new THREE.SphereGeometry(2.4,16,8,0,PI*2,0,PI/3),x,3.6,z,'blanco',{rx:-.9,ry:a,tint:[.95,.95,.92]});}
+  coche(W,27,8,1,[.72,.62,.42]);coche(W,-26,-12,0,[.55,.58,.45]);
+  // red de camuflaje sobre el contenedor abierto
+  for(const r of [0,2]){W.push(0,0,r);W.B(-13,3.1,-10,7.4,.05,3.6,'blanco',{nc:1,tint:[.42,.4,.26]});for(const a of [-3.4,3.4])for(const b of [-1.6,1.6])W.B(-13+a,0,-10+b,.08,3.1,.08,'madera',{nc:1});W.pop();}
+  for(const [x,z,s] of [[5,4,1.2],[-6,-8,1],[11,-3,1.4]])W.G(GEO.cyl,x,.011,z,'blanco',{s:[s,.01,s*.6],tint:[.6,.48,.34]});
+}
+// Terminal 7: pista con marcas, torre de control, otro avión y carros de equipaje tras el muro.
+function pista(W){
+  W.B(0,-.01,48,200,.02,40,'asfalto',{nc:1});
+  for(let x=-90;x<90;x+=12)W.B(x,.012,52,6,.01,.5,'blanco',{nc:1});
+  for(const z of [32,64])W.B(0,.012,z,200,.01,.3,'blanco',{nc:1,tint:[.95,.8,.2]});
+  for(let x=-90;x<90;x+=6)for(const z of [30,66])W.B(x,.05,z,.2,.12,.2,'luz',{nc:1,tint:[.4,.7,1]});
+  // torre de control
+  W.G(GEO.cyl,-46,11,40,'hormigon',{s:[2,22,2]});
+  W.G(new THREE.CylinderGeometry(4.2,3.2,3,8),-46,23.5,40,'metal',{tint:cristal});
+  W.G(new THREE.CylinderGeometry(4.6,4.6,.5,8),-46,25.2,40,'metal',{tint:[.85,.86,.88]});
+  W.B(-46,25.5,40,.2,3,.2,'metal',{nc:1});W.B(-46,28.5,40,.3,.3,.3,'luz',{nc:1,tint:[1,.1,.05]});
+  // avión rodando en la pista
+  W.G(GEO.sph,40,3,56,'blanco',{s:[16,2.2,2.2]});
+  W.G(GEO.box,40,2.6,56,'metal',{s:[4,.3,30],ry:.2,tint:[.9,.92,.94]});
+  W.G(GEO.box,53,5.8,56,'blanco',{s:[3.4,6,.4],rz:-.4,tint:naranja});
+  for(const z of [52,60])W.G(GEO.cyl,38,1.5,z,'metal',{rz:PI/2,s:[.9,3,.9],tint:[.5,.52,.56]});
+  // carros de equipaje y vehículos de pista
+  for(let i=0;i<4;i++){const x=-20+i*3.2;W.B(x,.4,26,2.6,.12,1.4,'metal',{nc:1,tint:azul});W.B(x,.52,26,2.2,.7,1.1,'blanco',{nc:1,tint:[[.9,.4,.2],[.3,.4,.7],[.8,.8,.75],[.2,.5,.3]][i]});for(const a of [-1,1])W.G(GEO.cyl,x+a,.22,26.7,'metal',{rx:PI/2,s:[.22,.12,.22],tint:negro});}
+  coche(W,-25,25,0,[.95,.75,.1]);coche(W,18,27,1,[.95,.95,.95]);
+  for(let i=0;i<6;i++)torreFondo(W,-60+i*24,-46-(i%2)*8,10,8,8+(i*7%4)*5,[.45,.5,.58],false);
+  // jardineras y bancos dentro del vestíbulo
+  for(const s of [-1,1]){maceta(W,s*25,-17,1.2);maceta(W,s*9,-2.5,1);palmera(W,s*27,9,5.5);}
+}
 // Cabina de embarque. Los dos extremos dan al vestíbulo y la salida
 // central conecta el pasillo con el carril de equipajes.
 function avion(W){
