@@ -1,3 +1,4 @@
+import {sombraPersonajes} from './sombras.js';
 import {THREE,clamp,rng} from './util.js';
 import {pbr,texturaDesgaste,tileOf,glowTex} from './textures.js';
 import {freno} from './materiales.js';
@@ -242,14 +243,14 @@ export class World{
   finish(){
     const dirs=[],K=18;for(let i=0;i<K;i++){const u=(i+.5)/K,ph=i*2.39996,r=Math.sqrt(u);dirs.push([r*Math.cos(ph),Math.sqrt(1-u),r*Math.sin(ph)]);}
     const list=[],R=7,h=this.half,amb=this.def.amb??.3;
-    for(const name in this.groups){const g=this.groups[name],nV=g.p.length/3,bake=new Float32Array(nV*3),P=g.p,Nn=g.n;
+    for(const name in this.groups){const g=this.groups[name],nV=g.p.length/3,bake=new Float32Array(nV*3),ao=new Float32Array(nV).fill(1),P=g.p,Nn=g.n;
       if(name!=='luz')for(let i=0;i<nV;i++){const nx=Nn[i*3],ny=Nn[i*3+1],nz=Nn[i*3+2],px=P[i*3]+nx*.04,py=P[i*3+1]+ny*.04,pz=P[i*3+2]+nz*.04;
         if(Math.abs(px)>h.x+3||Math.abs(pz)>h.z+3)continue;
         this.near(px,pz,R*.8,list);let occ=0;const ax=Math.abs(nx)>.9;let ux=ax?0:1,uy=ax?1:0;let tx=uy*nz,ty=-ux*nz,tz=ux*ny-uy*nx;const l=Math.hypot(tx,ty,tz)||1;tx/=l;ty/=l;tz/=l;const bx=ny*tz-nz*ty,by=nz*tx-nx*tz,bz=nx*ty-ny*tx;
         for(const d of dirs){const dx=tx*d[0]+nx*d[1]+bx*d[2],dy=ty*d[0]+ny*d[1]+by*d[2],dz=tz*d[0]+nz*d[1]+bz*d[2],t=anyHit(list,px,py,pz,dx,dy,dz,R);if(t<R)occ+=1-t/R*.75;}
-        const v=1-(1-amb)*Math.min(1,occ/K*1.25);g.c[i*3]*=v;g.c[i*3+1]*=v;g.c[i*3+2]*=v;
+        ao[i]=1-(1-amb)*Math.min(1,occ/K*1.25);
         for(const L of this.lights){let dx=L.x-px,dy=L.y-py,dz=L.z-pz;const d2=dx*dx+dy*dy+dz*dz;if(d2>L.range*L.range)continue;const d=Math.sqrt(d2)||.01;dx/=d;dy/=d;dz/=d;const nl=(dx*nx+dy*ny+dz*nz)*.85+.15;if(nl<=0)continue;if(anyHit(list,px,py,pz,dx,dy,dz,d-.3)<d-.3)continue;const f=1-d/L.range,q=nl*f*f*1.7;bake[i*3]+=L.r*q;bake[i*3+1]+=L.g*q;bake[i*3+2]+=L.b*q;}}
-      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setAttribute('bake',new THREE.BufferAttribute(bake,3));geo.setIndex(g.i);
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setAttribute('bake',new THREE.BufferAttribute(bake,3));geo.setAttribute('ao',new THREE.BufferAttribute(ao,1));geo.setIndex(g.i);
       const m=new THREE.Mesh(geo,worldMat(name,this.q));m.castShadow=name!=='luz'&&name!=='agua';m.receiveShadow=true;m.matrixAutoUpdate=false;this.scene.add(m);}
     this.groups=null;
     if(this.glows.length){const n=this.glows.length,p=new Float32Array(n*3),c=new Float32Array(n*3),s=new Float32Array(n);this.glows.forEach((g,i)=>{p.set([g.x,g.y,g.z],i*3);c.set([g.c.r,g.c.g,g.c.b],i*3);s[i]=g.s;});
@@ -291,8 +292,10 @@ function superficie(s){
 function worldMat(name,q){const key=name+q;if(mats[key])return mats[key];let m;
   if(name==='luz')m=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
   else if(name==='agua')m=new THREE.MeshStandardMaterial({color:'#1d4650',roughness:.12,metalness:.2,normalMap:pbr('roca').normalMap,normalScale:new THREE.Vector2(.25,.25)});
-  else{const t=pbr(name);m=q>0?new THREE.MeshStandardMaterial({map:t.map,normalMap:name==='blanco'?null:t.normalMap,roughness:t.roughness,metalness:t.metalness,vertexColors:true}):new THREE.MeshLambertMaterial({map:t.map,vertexColors:true});
-    m.onBeforeCompile=s=>{if(q>0&&name!=='blanco')superficie(s);if(!['madera','arena'].includes(name))s.defines={...s.defines,SUELO:1};s.vertexShader='attribute vec3 bake;varying vec3 vBake;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBake=bake;');s.fragmentShader='varying vec3 vBake;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vBake;');};m.customProgramCacheKey=()=>'mundo'+q+(name==='blanco'?'b':'')+(['madera','arena'].includes(name)?'':'s');}
+  else{const t=pbr(name);m=q>0?new THREE.MeshStandardMaterial({map:t.map,normalMap:name==='blanco'?null:t.normalMap,roughnessMap:t.orm,aoMap:name==='blanco'?null:t.orm,metalnessMap:t.metalness>.2?t.orm:null,roughness:1,metalness:t.metalness>.2?1:0,vertexColors:true}):new THREE.MeshLambertMaterial({map:t.map,vertexColors:true});
+    m.onBeforeCompile=s=>{if(q>0&&name!=='blanco')superficie(s);if(q>0&&!['madera','arena'].includes(name))s.defines={...s.defines,SUELO:1};s.vertexShader='attribute vec3 bake;attribute float ao;varying vec3 vBake;varying float vAo;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBake=bake;vAo=ao;');s.fragmentShader='varying vec3 vBake;varying float vAo;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vBake*mix(.6,1.,vAo);')
+      // oclusion precalculada: apaga sobre todo la luz del cielo en rincones y bajo voladizos; al sol solo deja un poco de sombra de contacto
+      .replace('#include <aomap_fragment>','#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=vAo;reflectedLight.indirectSpecular*=vAo*vAo;reflectedLight.directDiffuse*=mix(1.,vAo,.35);reflectedLight.directSpecular*=mix(1.,vAo,.5);');sombraPersonajes(s);};m.customProgramCacheKey=()=>'mundo'+q+(name==='blanco'?'b':'')+(['madera','arena'].includes(name)?'':'s');}
   return mats[key]=m;}
 let gm;export function glowMat(){return gm||(gm=new THREE.ShaderMaterial({uniforms:{t:{value:glowTex()},h:{value:900}},vertexShader:'attribute float sz;attribute vec3 color;varying vec3 c;uniform float h;void main(){c=color;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(sz*1.5*h/-p.z,300.);}',fragmentShader:'uniform sampler2D t;varying vec3 c;void main(){gl_FragColor=vec4(c*texture2D(t,gl_PointCoord).a*.75,1.);}',blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));}
 const lathe=(p,s=14)=>new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0],q[1])),s);

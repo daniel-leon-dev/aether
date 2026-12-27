@@ -91,7 +91,7 @@ function prepara(){const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),q=new T
     borra:M({t:V(),p:V2()},'uniform sampler2D t;uniform vec2 p;void main(){vec3 c=texture2D(t,u).rgb*.227;c+=(texture2D(t,u+p*1.385).rgb+texture2D(t,u-p*1.385).rgb)*.316;c+=(texture2D(t,u+p*3.231).rgb+texture2D(t,u-p*3.231).rgb)*.0703;gl_FragColor=vec4(c,1.);}'),
     fin:M({t:V(),a:V(),b:V(),T:{value:0}},`uniform sampler2D t,a,b;uniform float T;float hz(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
       void main(){vec3 c=texture2D(t,u).rgb,g=texture2D(a,u).rgb*.55+texture2D(b,u).rgb*.75;c=1.-(1.-c)*(1.-min(g,1.));float l=dot(c,vec3(.3,.59,.11));
-      c=mix(vec3(l),c,1.12);c=mix(c,c*c*(3.-2.*c),.3);c*=mix(vec3(.9,.98,1.1),vec3(1.05,1.,.94),smoothstep(.05,.6,l));vec2 v=u-.5;c*=1.-smoothstep(.12,.62,dot(v,v)*1.5)*.6;c+=(hz(u*917.+fract(T)*7.)-.5)*.022;gl_FragColor=vec4(c,1.);}`)};}
+      c=mix(vec3(l),c,1.12);c=mix(c,c*c*(3.-2.*c),.3);c*=mix(vec3(.9,.98,1.1),vec3(1.05,1.,.94),smoothstep(.05,.6,l));vec2 v=u-.5;c*=1.-smoothstep(.16,.7,dot(v,v)*1.5)*.38;c+=(hz(u*917.+fract(T)*7.)-.5)*.022;gl_FragColor=vec4(c,1.);}`)};}
 export function acabado(R,t){if(!(S.set.q>0))return;P||(P=prepara());const cv=R.domElement,w=cv.width,h=cv.height;
   if(P.w!==w||P.h!==h){P.tex?.dispose();P.rt.forEach(r=>r.dispose());P.tex=new THREE.FramebufferTexture(w,h);P.tex.minFilter=P.tex.magFilter=THREE.LinearFilter;P.rt=[4,4,10,10].map(k=>new THREE.WebGLRenderTarget(Math.max(1,w/k|0),Math.max(1,h/k|0),{depthBuffer:false}));P.w=w;P.h=h;}
   const[a1,a2,b1,b2]=P.rt,pasa=(m,src,rt,x,y)=>{m.uniforms.t.value=src;m.uniforms.p?.value.set(x,y);P.q.material=m;R.setRenderTarget(rt);R.render(P.sc,P.cam);};
