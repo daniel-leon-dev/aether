@@ -83,8 +83,16 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
   pierde(v){this.limpiaRed();const j=this.estado==='juego',r=this.rival;this.rival=null;if(j){this.estado='sala';this.app.cortado(r?.nom);}else if(v)this.pinta();},
   pinta(){this.app?.ui().cur==='duelo'&&this.app.ui().duelo();},
   control(m){
-    if(m.s==='pausa')return this.pausa();
-    if(m.s==='latido')return this.vigila(this.ws);
+    if(m.s==='pausa'){
+      this.pausa();
+      if(FUERA&&this.clave){this.ctl({s:'eco'});this.vigila(this.ws);}
+      return;
+    }
+    if(m.s==='latido'){
+      this.ctl({s:'eco'});
+      if(!this.reconectando)this.vigila(this.ws);
+      return;
+    }
     if(m.s==='reanuda'){
       this.limpiaRed();
       this.ok=true;
