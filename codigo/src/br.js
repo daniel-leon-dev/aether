@@ -1,3 +1,4 @@
+import {avionModelo} from './avion-br.js';
 // Batalla real: 100 jugadores en Isla Ceniza. Avion, caida, botin, zona, derribos y el ultimo equipo en pie.
 // La partida normal (game.js) llama aqui en los puntos clave; los bots de este modo van en brbots.js,
 // la zona y los suministros en zona.js, la pantalla en brhud.js y lo de jugar entre dos en brred.js.
@@ -31,16 +32,6 @@ const FIN=['ra','no','lio','ta','mir','vo','ss','ka','nte','ro','x','th','ne','s
 function nombres(n,r){const s=new Set();while(s.size<n){let x=SIL[r()*SIL.length|0]+FIN[r()*FIN.length|0];if(r()<.35)x+=(r()*99|0);if(r()<.15)x=x.toUpperCase();s.add(x);}return[...s];}
 
 // ---------- modelos: avion y paracaidas ----------
-function avionModelo(){const g=new THREE.Group(),m=c=>new THREE.MeshStandardMaterial({color:c,roughness:.5,metalness:.4}),C='#8a9098',O='#5a6068';
-  const f=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.3,34,16),m(C));f.rotation.x=Math.PI/2;g.add(f);
-  const n=new THREE.Mesh(new THREE.SphereGeometry(2.6,16,10,0,6.3,0,1.6),m(C));n.rotation.x=Math.PI/2;n.position.z=17;g.add(n);
-  const t=new THREE.Mesh(new THREE.ConeGeometry(2.3,9,16),m(C));t.rotation.x=-Math.PI/2;t.position.set(0,.9,-21);g.add(t);
-  const ala=new THREE.Mesh(new THREE.BoxGeometry(44,.6,6),m(O));ala.position.set(0,1.8,2);g.add(ala);
-  const tim=new THREE.Mesh(new THREE.BoxGeometry(.5,7,4.5),m(O));tim.position.set(0,5,-22);g.add(tim);const est=new THREE.Mesh(new THREE.BoxGeometry(14,.4,3.5),m(O));est.position.set(0,2,-22);g.add(est);
-  const H=[];for(const x of[-14,-7.5,7.5,14]){const e=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.1,4.5,12),m('#3a3e44'));e.rotation.x=Math.PI/2;e.position.set(x,1.2,4.4);g.add(e);const h=new THREE.Mesh(new THREE.BoxGeometry(.3,4.6,.2),m('#222'));h.position.set(x,1.2,6.8);g.add(h);H.push(h);}
-  const v=new THREE.Mesh(new THREE.BoxGeometry(3.4,1,2),new THREE.MeshStandardMaterial({color:'#1a2128',roughness:.1,metalness:.6}));v.position.set(0,1.4,15);g.add(v);
-  for(let i=0;i<6;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(.05,.5,.9),new THREE.MeshBasicMaterial({color:'#ffd9a0'}));s.position.set(2.62,.8,10-i*4);g.add(s);const s2=s.clone();s2.position.x=-2.62;g.add(s2);}
-  g.userData.helices=H;g.traverse(o=>{if(o.isMesh)o.userData.keep=1;});return g;}
 function paracaidas(col){const g=new THREE.Group(),c=new THREE.Mesh(new THREE.SphereGeometry(3.2,18,6,0,Math.PI*2,0,1.05),new THREE.MeshStandardMaterial({color:col,roughness:.8,side:THREE.DoubleSide}));c.scale.set(1.2,.55,.8);c.position.y=4.6;g.add(c);
   const lm=new THREE.LineBasicMaterial({color:'#222'}),P=[];for(const[x,z]of[[-3.2,-1.8],[3.2,-1.8],[-3.2,1.8],[3.2,1.8],[0,-2.4],[0,2.4]])P.push(0,1.6,0,x*.9,4.2,z*.75);const l=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3)),lm);g.add(l);g.traverse(o=>{o.userData.keep=1;});return g;}
 function cajaModelo(col='#5a4a32'){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:col,roughness:.8});const b=new THREE.Mesh(new THREE.BoxGeometry(.9,.55,.6),m);b.position.y=.275;g.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(.95,.08,.65),new THREE.MeshStandardMaterial({color:'#2e2a22'}));t.position.y=.58;g.add(t);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.userData.keep=1;}});return g;}
@@ -83,6 +74,7 @@ export const BR={
   // ruta del avion: una linea que cruza la isla
   avion(g){const br=g.br,S2=br.G.S,r=br.r,a=r()*Math.PI*2,off=(r()-.5)*S2*.5,dx=Math.cos(a),dz=Math.sin(a),px=-dz,pz=dx,L=S2*.62;
     const A=V(-dx*L+px*off,ALT[br.km],-dz*L+pz*off),B=V(dx*L+px*off,ALT[br.km],dz*L+pz*off);const m=avionModelo();m.position.copy(A);m.lookAt(B);g.w.scene.add(m);
+    g.p.yaw=Math.atan2(-dx,-dz)+2.45;g.p.pitch=-.22;
     br.avion={A,B,dir:V().subVectors(B,A).normalize(),dur:A.distanceTo(B)/VEL_AVION,t:0,m,pos:A.clone(),son:null};},
   // tiempo de vuelo en el que el avion pasa mas cerca de un punto
   cuandoPasa(g,x,z){const a=g.br.avion;const t=clamp(((x-a.A.x)*a.dir.x+(z-a.A.z)*a.dir.z)/VEL_AVION,0,a.dur);return t;},
@@ -129,7 +121,7 @@ export const BR={
   // ---------- el jugador en fases especiales: devuelve true si se encarga del fotograma ----------
   controla(g,dt,live){const p=g.p,br=g.br;g.vmShow=false;
     if(!p.alive)return this.espectador(g,dt);
-    if(p.fase==='avion'){p.pos.copy(br.avion.pos);p.ch.root.visible=false;this.orbita(g,br.avion.pos,48,dt,8);
+    if(p.fase==='avion'){p.pos.copy(br.avion.pos);p.ch.root.visible=false;this.orbita(g,br.avion.pos,39,dt,8);
       if(!this.sobreMapa(g,br.avion.pos))br.aviso='El avión aún no está sobre la isla';else br.aviso='';return true;}
     if(p.fase==='caida'||p.fase==='para'){const K=g.keys,sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),ix=(K.KeyD?1:0)-(K.KeyA?1:0),fw=K.KeyW?1:K.KeyS?-.2:0;let x=-sy*Math.max(0,fw)-cy*-ix*.35,z=-cy*Math.max(0,fw)+sy*-ix*.35;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}
       if(live)this.cae(g,p,dt,{x,z,w:!!K.KeyW,s:!!K.KeyS,dive:clamp(-(p.pitch+.2)/1.1,0,1)});this.pinta(g,p,dt);
