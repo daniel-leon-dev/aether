@@ -1,3 +1,4 @@
+import {especiales,modeloEspecial} from './especiales.js';
 import {bastion} from './escudo.js';
 import {DOMINIO} from './dominio.js';
 import {THREE,clamp} from './util.js';
@@ -35,6 +36,7 @@ for(const id in WEAPONS)if(WEAPONS[id].cls==='precisión')WEAPONS[id].perf=9;
 // armas que ya no estan porque repetian el papel de otra, con lo que costaban: a quien las tenia se le devuelve el oro
 export const RETIRADAS={boreal:4800,arc6:2600,coyote:1800,cuervo:4000,coloso:6500,m1911:500,mp5:2400,spas:3000,ascua:700,avispon:2400,caldera:4000,centinela:3800,buitre:4400,meteoro:2200,rompehielos:4600};
 for(const k in RARAS)Object.defineProperty(WEAPONS,k,{value:RARAS[k]});
+for(const [id,value] of Object.entries(especiales))Object.defineProperty(WEAPONS,id,{value});
 Object.defineProperty(WEAPONS,'bastion',{value:{name:'Bastión',cls:'cuerpo',slot:3,dmg:85,rof:85,mag:1,rel:1,sp:.01,rec:1,rng:2,mv:.78,ads:.22,snd:{pitch:.6,body:1}}});
 // el cuchillo lo lleva todo el mundo en el 3: no se compra ni sale en listas (por eso no es enumerable)
 Object.defineProperty(WEAPONS,'cuchillo',{value:{name:'Cuchillo',cls:'cuerpo',slot:3,type:'Cuchillo',price:0,dmg:175,rof:120,mag:1,rel:1,sp:.01,rec:1,rng:3,mv:1.12,ads:.2,snd:{pitch:1,body:1},sin:['optic','boca','bajo','carg']}});
@@ -494,6 +496,7 @@ function legendaria(g,a,id){
   }
 }
 export function makeWeapon(id,c={},low=false){
+  if(especiales[id])return modeloEspecial(id);
   if(id==='bastion'){
     const g=bastion(),v=(x,y,z)=>new THREE.Vector3(x,y,z);
     g.userData={id,a:{muzzle:[.3,0],vert:true},muzzle:v(0,0,-.04),grip:v(.16,-.075,.09),fore:v(-.16,-.075,.09),sightY:.23};

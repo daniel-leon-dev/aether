@@ -1,0 +1,112 @@
+import {THREE as T,clamp} from './util.js';
+import {sfx} from './audio.js';
+
+const V=(...a)=>new T.Vector3(...a), pi=Math.PI;
+export const especiales=Object.create(null);
+const cache=new Map();
+function ficha(id,name,tipo,uso,mag,dmg,espera,modelo,accion,mv=.93){
+  especiales[id]={id,name,tipo,uso,mag,dmg,espera,modelo,accion,mv,especial:true,cls:'especial',slot:1,
+    rel:1,rof:60/espera,sp:.009,rec:.5,rng:45,ads:.2,snd:{pitch:.9,body:1}};
+}
+export function modeloEspecial(id,proyectil=false){
+  const key=id+proyectil;
+  if(!cache.has(key)){
+    const g=new T.Group(),mats={};
+    const tonos={negro:0x101821,goma:0x242c32,azul:0x264763,metal:0x8397a5,oro:0xd49746,verde:0x546349,rojo:0xc84923,marfil:0xe9ddd0};
+    function pieza(geo,c,x,y,z,rx=0,ry=0,rz=0){
+      const mat=mats[c]??=(c[0]==='#'?new T.MeshBasicMaterial({color:c}):new T.MeshStandardMaterial({color:tonos[c],metalness:c==='goma'?.1:.65,roughness:.43}));
+      const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.userData.keep=1;g.add(o);return o;
+    }
+    const caja=(c,x,y,z,w,h,d,...r)=>pieza(new T.BoxGeometry(w,h,d),c,x,y,z,...r);
+    const tubo=(c,x,y,z,r,h,rx=pi/2,rz=0)=>pieza(new T.CylinderGeometry(r,r,h,16),c,x,y,z,rx,0,rz);
+    const barra=(c,a,b,r)=>{const u=V(...a),v=V(...b),o=tubo(c,...u.clone().lerp(v,.5).toArray(),r,u.distanceTo(v),0);o.quaternion.setFromUnitVectors(V(0,1,0),v.sub(u).normalize());return o;};
+    const datos=especiales[id].modelo({caja,tubo,barra,proyectil,pieza})||{};
+    const {l=.33,y=.05,grip=[0,-.04,0],fore=[0,-.02,-.21]}=datos;
+    cache.set(key,{g,datos:{a:{muzzle:[l,y],vert:true,mag:[0,0]},id,grip:V(...grip),fore:V(...fore),muzzle:V(0,y,-l),sightY:y+.037}});
+  }
+  const {g,datos}=cache.get(key),o=g.clone();o.userData={...datos,muzzle:datos.muzzle.clone()};return o;
+}
+
+export function equipaEspecial(g,id){
+  const p=g.p;
+  p.especial=id in especiales?id:'arco';
+  p.am[4]={n:especiales[p.especial].mag};
+}
+export function usaEspecial(g,K,dt){
+  const p=g.p,s=p.st,a=p.am[4];
+  if(p.draw>.15||p.cool>0||p.melee>0||p.toss>0||p.slide>0)return;
+  const o=p.view?.isVector3&&p.view===g.view?p.view.clone():V(g.view.x,g.view.y,g.view.z);
+  const d=g.dirFrom(p.yaw,p.pitch,0,V());
+  const dispara=(coste=1,espera=s.espera)=>{
+    if(a.n<coste){if(!p.seco){g.ui.toast('Sin cargas · cambia de arma');sfx.dry();}p.seco=true;return false;}
+    a.n-=g.campo?0:coste;p.cool=espera;p.prot=0;p.sprint=false;p.fireT=g.t;p.ch.kick=1;p.kick=1;p.shake=Math.min(1,p.shake+.12);
+    g.ui.ammo(p);return true;
+  };
+  if(!K.M1&&!K.M2)p.seco=false;
+  s.accion({g,p,s,a,K,dt,o,d,dispara});
+}
+function lanza(g,s,o,d,vel,gravedad,impacto){
+  const m=modeloEspecial(s.id,true);
+  g.w.scene.add(m);m.position.copy(o);
+  g.vuelos.push({m,o,v:d.multiplyScalar(vel),gravedad,impacto,t:6});
+}
+export function avanzaEspeciales(g,dt){
+  for(let i=g.vuelos.length;i--;){
+    const n=g.vuelos[i],d=n.v.clone().normalize(),l=n.v.length()*dt;
+    const t=g.trace(n.o,d,g.p,l);
+    n.o.addScaledVector(d,Math.min(l,t.d));n.m.position.copy(n.o);n.m.lookAt(n.o.clone().sub(d));
+    n.v.y-=n.gravedad*dt;
+    if(t.hit&&t.d<=l||(n.t-=dt)<=0){
+      n.m.removeFromParent();g.vuelos.splice(i,1);
+      if(t.hit&&t.d<=l)n.impacto(n.o.addScaledVector(d,-.035),t,n);
+    }
+  }
+}
+function estalla(g,o,s,rad){
+  const carga={...s,rad};
+  g.explode(o,g.p,carga);
+  if(g.net)g.avisaEspecial('boom',o,s.id);
+}
+function flecha({caja,tubo,barra,proyectil}){
+  if(!proyectil){
+    tubo('goma',0,0,-.19,.019,.19,0);
+    for(const k of [-1,1]){
+      barra('azul',[0,.07*k,-.19],[0,.24*k,-.28],.022);
+      for(const x of [-.013,.013])barra('negro',[x,.23*k,-.28],[x,.44*k,-.135],.009);
+      tubo('oro',0,.44*k,-.135,.045,.02,0,pi/2);
+      tubo('negro',0,.44*k,-.135,.032,.024,0,pi/2);
+      tubo('metal',0,.44*k,-.135,.009,.03,0,pi/2);
+      barra('metal',[0,.44*k,-.095],[0,-.44*k,-.13],.0018);
+      barra('marfil',[0,.44*k,-.095],[0,0,.065],.002).name='cuerda'+k;
+    }
+    tubo('negro',0,-.09,-.37,.012,.27);
+    tubo('oro',0,-.09,-.5,.018,.036);
+    caja('#7ef8ee',-.025,.083,-.22,.006,.014,.006);
+  }
+  tubo('metal',-.013,.025,-.235,.004,.62).name='asta';
+  tubo('rojo',-.013,.025,-.55,.014,.075).name='punta';
+  caja('oro',-.013,.025,.02,.004,.033,.08).name='pluma';
+  return {grip:[0,.025,.065],fore:[0,-.025,-.19],l:.59,y:.025};
+}
+ficha('arco','Cénit','Arco compuesto','Mantén el clic izquierdo para tensar y suelta para lanzar una flecha explosiva. Más tensión aumenta velocidad y daño.',5,185,.82,flecha,({g,p,s,K,dt,o,d,dispara})=>{
+  if(K.M1){p.tension=clamp((p.tension||0)+dt/.95,0,1);return;}
+  if(!p.tension)return;
+  const f=p.tension;p.tension=0;
+  if(!dispara())return;
+  sfx.cuerda();lanza(g,s,o,d,21+61*f,10,pos=>estalla(g,pos,{...s,dmg:75+110*f},2.6));
+});
+export function animaEspecial(g,H,u){
+  const p=g.p;
+  if(p.id==='arco'){
+    const f=p.tension||0;
+    H.rotation.z-=.21;H.position.x+=.04;
+    u.grip=u.grip.clone().setZ(.065+.19*f);
+    for(const m of g.gun.children){
+      if(m.name.startsWith('cuerda')){
+        const k=Number(m.name.slice(6)),z=.16+.19*f;
+        m.position.z=-.095+z/2;m.scale.y=Math.hypot(.44,z)/Math.hypot(.44,.16);
+        m.quaternion.setFromUnitVectors(V(0,1,0),V(0,-k*.44,z).normalize());
+      }else if(m.name){m.position.z=({asta:-.235,punta:-.55,pluma:.02})[m.name]+.19*f;m.visible=p.am[4].n>0;}
+    }
+  }
+}

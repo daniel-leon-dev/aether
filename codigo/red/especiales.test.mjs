@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Vector3,Box3,Scene} from 'three';
+globalThis.location={protocol:'file:'};
+const {especiales,usaEspecial,avanzaEspeciales}=await import('../src/especiales.js');
+const {stats,makeWeapon}=await import('../src/weapons.js');
+for(const id in especiales)test(id+' · geometría finita, agarres y estadísticas',()=>{
+  const modelo=makeWeapon(id),b=new Box3().setFromObject(modelo);
+  assert.ok(b.getSize(new Vector3()).length()<2&&!b.isEmpty());
+  assert.ok(modelo.userData.grip.distanceTo(modelo.userData.fore)>.04);
+  assert.ok(stats(id).especial&&stats(id).mag>0);
+});
+function campo(id){
+  const st=stats(id),p={st,id,ch:{},am:[],pos:new Vector3(),shake:0,vel:new Vector3()};
+  p.am[4]={n:st.mag};
+  return {p,t:1,view:new Vector3(0,1.6,0),dirFrom:()=>new Vector3(0,0,-1),vuelos:[],w:{scene:new Scene(),los:()=>true},ui:{ammo(){},toast(){}},trace:()=>({d:.1,hit:true}),explode(o,p,s){this.explosion=s;}};
+}
+test('Cénit · la tensión aumenta velocidad y daño y solo gasta al soltar',()=>{
+  const tiros=[.1,1].map(dt=>{
+    const g=campo('arco');usaEspecial(g,{M1:true},dt);assert.equal(g.p.am[4].n,5);
+    usaEspecial(g,{},.01);assert.equal(g.p.am[4].n,4);
+    const v=g.vuelos[0].v.length();avanzaEspeciales(g,.02);assert.equal(g.vuelos.length,0);
+    return [v,g.explosion.dmg];
+  });
+  assert.ok(tiros[1].every((v,i)=>v>tiros[0][i]));
+});
