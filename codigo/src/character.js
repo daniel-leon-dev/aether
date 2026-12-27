@@ -277,6 +277,10 @@ export class Character{
     // arma y brazos
     const g=this.gun;if(g){const u=g.userData,pist=u.a.muzzle[0]<.26;B.chest.getWorldPosition(v0);this.body.worldToLocal(v0);const rl=s.reload?Math.sin(clamp(s.reload,0,1)*PI):0,run=s.sprint?1:0;this.run=lerp(this.run||0,run,1-Math.exp(-9*dt));const rr=this.run;
       this.gh.position.set(v0.x+.1-rr*.05,v0.y+(pist?.17:.1)-rr*.14-rl*.05,v0.z-(pist?.42:.27)+this.kick*.04+rr*.08);this.gh.position.y+=pi*.28;this.gh.position.z+=Math.abs(pi)*.06;this.gh.rotation.set(pi+rl*.35-rr*.35,rr*.75,rl*.25,'YXZ');
+      if(u.id==='bastion'){
+        this.gh.position.set(0,v0.y+(s.guardia?.08:-.14)-rr*.1,v0.z-.49-this.kick*.12);
+        this.gh.rotation.set(pi*.45,rr*.6,0);
+      }
       if(s.menu){this.gh.position.set(.13,v0.y-.12,v0.z-.24);this.gh.rotation.set(.32,.95,-.12,'YXZ');}
       // cuchillo en mano: el brazo se arma por detras de la cabeza, suelta y acompaña hacia abajo; la otra mano queda libre
       const filo=u.id==='filo',mano1=filo||u.id==='cuchillo';

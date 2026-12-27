@@ -4,6 +4,9 @@ Shooter en primera persona contra bots, estilo Call of Duty, con mi personaje (e
 
 ## Cómo se juega
 
+- **Bastión · escudo antidisturbios** disponible fuera de Zombis. Pulsa H para sacarlo y otra vez para recuperar el arma. De frente para las balas al torso. Mantén el botón derecho para ampliar la cobertura y proteger la cabeza. Agáchate en guardia para tapar también las piernas.
+- Con el botón izquierdo o V golpeas a menos de dos metros e interrumpes el disparo de los bots. Pierdes la cobertura al golpear, correr, deslizarte, lanzar granadas o interactuar con objetivos. Flanquea al portador o usa explosivos para contrarrestarlo.
+
 Doble clic en `Jugar.bat` (en Mac, `Jugar.command`). Abre el juego en su propia ventana y pide a Windows que use la gráfica NVIDIA. El oro y las compras se guardan en esa ventana, así que ábrelo siempre desde ahí. No necesita internet.
 
 - Partidas contra bots, con cinco modos y todos los mapas en cada uno (la Ciudad en Ruinas es la grande).
