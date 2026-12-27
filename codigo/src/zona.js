@@ -17,7 +17,7 @@ function muro(){const m=new THREE.ShaderMaterial({transparent:true,depthWrite:fa
     float l=pow(abs(sin(vW.y*.35-t*2.)),18.)*.35;vec3 c=mix(vec3(.12,.32,.95),vec3(.45,.7,1.),r*.5+l);float d=distance(cameraPosition.xz,vW.xz);float f=mix(1.,smoothstep(1600.,150.,d),dentro);gl_FragColor=vec4(c,(.2+r*.08+l)*b*f*mix(.6,1.,dentro));}`});
   const g=new THREE.CylinderGeometry(1,1,1,160,1,true);g.translate(0,.5,0);const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=5;o.userData.keep=1;return o;}
 // humo rojo de una bengala o de un suministro
-function humo(g,p,col){g.fx.smoke.add(p.x+rand(-.4,.4),p.y+.4,p.z+rand(-.4,.4),rand(-.3,.3),rand(2.4,3.6),rand(-.3,.3),col[0],col[1],col[2],.9,rand(1.2,2),rand(3.5,5),0,.25);}
+function humo(g,p,col){g.fx.smoke.add(p.x+rand(-.4,.4),p.y+.4,p.z+rand(-.4,.4),rand(-.3,.3),rand(5,7),rand(-.3,.3),col[0],col[1],col[2],.9,rand(2,3),rand(6,8),0,.65);}
 function paracaidasCaja(){const g=new THREE.Group(),c=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.1,1.4),new THREE.MeshStandardMaterial({color:'#b8432e',roughness:.7}));c.position.y=.55;g.add(c);
   const f=new THREE.Mesh(new THREE.BoxGeometry(1.45,.18,1.45),new THREE.MeshStandardMaterial({color:'#e8e2d0',roughness:.6}));f.position.y=.85;g.add(f);
   const p=new THREE.Mesh(new THREE.SphereGeometry(3,16,6,0,Math.PI*2,0,1.1),new THREE.MeshStandardMaterial({color:'#e9e4da',roughness:.8,side:THREE.DoubleSide}));p.scale.set(1,.5,1);p.position.y=6;p.name='tela';g.add(p);
@@ -27,7 +27,7 @@ function paracaidasCaja(){const g=new THREE.Group(),c=new THREE.Mesh(new THREE.B
 export class Zona{
   constructor(g){this.g=g;const br=g.br,S=br.G.S,k=br.km===4?.6:1;this.k=k;this.S=S;
     this.fase=-1;this.modo='antes';this.t=ANTES+(br.avion?br.avion.dur*.35:40);this.T=this.t;
-    this.c={x:0,z:0,r:S*.75};this.a={...this.c};this.n=null;this.dps=0;this.tick=0;this.rojas=[];this.cajas=[];this.rojaT=rand(110,170);this.cajaT=rand(150,200);
+    this.c={x:0,z:0,r:S*.75};this.a={...this.c};this.n=null;this.dps=0;this.tick=0;this.rojas=[];this.cajas=[];this.rojaT=rand(110,170);this.cajaT=rand(35,55)*k;
     this.m=muro();g.w.scene.add(this.m);this.pinta();this.r=br.r;this.manda=!g.net||net.host;}
   // un punto de tierra dentro de un circulo
   tierra(cx,cz,r){const w=this.g.w;for(let i=0;i<60;i++){const a=this.r()*6.283,d=Math.sqrt(this.r())*r,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(Math.abs(x)<this.S/2-80&&Math.abs(z)<this.S/2-80&&w.h(x,z)>AGUA+1)return{x,z};}return{x:cx,z:cz};}
@@ -46,7 +46,7 @@ export class Zona{
       else if(this.modo==='cierre'){if(this.t<=0){this.c={...this.n};if(this.fase+1<FASES.length){this.fija(this.fase+1,null);this.n=this.siguiente();}else{this.modo='fin';this.n=null;}this.envia();}}
       // zona roja y suministros
       if(this.fase>=0&&this.fase<7&&(this.rojaT-=dt)<=0){this.rojaT=rand(140,220)*this.k;const R=this.k<1?120:180,p=this.tierra(this.c.x,this.c.z,this.c.r*.8);this.roja(p.x,p.z,R);g.net&&this.envia({t:'bzr',x:Math.round(p.x),z:Math.round(p.z),r:R});}
-      if(this.fase>=1&&this.fase<7&&(this.cajaT-=dt)<=0){this.cajaT=rand(150,210)*this.k;const n=this.meta(),p=this.tierra(n.x,n.z,n.r*.8);this.suministro(p.x,p.z);}}
+      if(this.fase>=0&&this.fase<7&&(this.cajaT-=dt)<=0){this.cajaT=rand(115,155)*this.k;const n=this.meta(),p=this.tierra(n.x,n.z,n.r*.8);this.suministro(p.x,p.z);}}
     if(this.modo==='cierre'){const f=1-clamp(this.t/this.T,0,1);this.c.x=lerp(this.a.x,this.n.x,f);this.c.z=lerp(this.a.z,this.n.z,f);this.c.r=lerp(this.a.r,this.n.r,f);}
     this.pinta();
     // quema a quien este fuera: cada ordenador a los suyos
@@ -67,9 +67,9 @@ export class Zona{
     if(this.manda&&g.net)this.envia({t:'bzs',x:Math.round(x),z:Math.round(z),L:c.L,id:c.id});const p=g.p;g.ui.toast(Math.hypot(p.pos.x-x,p.pos.z-z)<900?'¡Un suministro cae cerca!':'Suministro aéreo en camino');sfx.beep(true);return c;}
   cajasPaso(dt){const g=this.g;for(let i=this.cajas.length;i--;){const c=this.cajas[i];if(!c.suelo){c.alto=Math.max(c.y,c.alto-dt*10);c.m.position.y=c.alto;c.m.rotation.y+=dt*.2;if(c.alto<=c.y){c.suelo=true;c.m.traverse(o=>{if(o.name==='tela')o.visible=false;});
           // el contenido va a la caja: lo deja quien manda
-          const L=c.L.map(o=>({...o}));c.caja=g.brCaja?.(c,L);c.m.removeFromParent();c.t=60;}}
+          const L=c.L.map(o=>({...o}));c.caja=g.brCaja?.(c,L);c.m.removeFromParent();c.t=120;}}
       else{c.t-=dt;if(c.t<=0){this.cajas.splice(i,1);continue;}}
-      if((c.humo-=dt)<=0){c.humo=.12;const d=g.cam.position.distanceTo(c.m.position);if(d<1500)humo(g,{x:c.x,y:c.suelo?c.y:c.alto,z:c.z},[.95,.18,.12]);}}}
+      if((c.humo-=dt)<=0){c.humo=.12;const d=g.cam.position.distanceTo(c.m.position);if(d<1500)humo(g,{x:c.x,y:c.suelo?c.y:c.alto,z:c.z},[1,.045,.02]);}}}
   // al invitado le llega todo hecho
   envia(o){if(!this.g.net||!net.host)return;net.manda(o||{t:'bz',f:this.fase,m:this.modo,t2:Math.round(this.t*10)/10,c:[Math.round(this.c.x),Math.round(this.c.z),Math.round(this.c.r)],n:this.n?[Math.round(this.n.x),Math.round(this.n.z),Math.round(this.n.r)]:null,a:[Math.round(this.a.x),Math.round(this.a.z),Math.round(this.a.r)]});}
   recibe(m){const F=(a)=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)?{x:a[0],z:a[1],r:a[2]}:null;
