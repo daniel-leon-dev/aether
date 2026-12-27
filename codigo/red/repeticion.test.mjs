@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Vector3,Object3D,PerspectiveCamera,Scene} from 'three';
 
 globalThis.location={protocol:'file:'};
-const {Killcam}=await import('../src/killcam.js');
+const {Killcam,valora}=await import('../src/killcam.js');
 
 const actor=(name,x)=>({
   name,alive:true,pos:new Vector3(x,0,0),vel:new Vector3(),yaw:0,pitch:0,ground:true,
@@ -70,4 +70,36 @@ test('una baja propia o con el rival ya muerto no rompe la cámara',()=>{
     for(let i=0;i<900&&k.clip;i++)k.update(g,1/60);
     assert.equal(fin,1);
   }
+});
+
+test('la jugada de la partida es la mejor baja, no la última',()=>{
+  const {g,a,b,k}=partida();
+  const c={...b,name:'Ciro',pos:new Vector3(-6,0,0),ch:{root:new Object3D(),gun:{},setGun(){},update(dt,s){this.visto=s;}}};
+  g.ents.push(c);
+  graba(g,k,3);
+  // doble baja de Ana a la cabeza
+  k.remember(g,b,a,'Fusil','shot',a.pos,arma,true);b.alive=false;
+  graba(g,k,2);
+  k.remember(g,c,a,'Fusil','shot',a.pos,arma,true);c.alive=false;
+  graba(g,k,6);
+  // después, una baja normal de Blas, ya vivo otra vez
+  b.alive=true;c.alive=true;graba(g,k,1);
+  k.remember(g,c,b,'Fusil','shot',b.pos,arma,false);
+  assert.equal(k.last.killer,a);
+  assert.match(k.last.motivo,/Doble baja/);
+  assert.deepEqual(k.last.caidos,[b]);
+  // la serie entera entra en la repetición
+  assert.ok(k.last.end-k.last.frames[0].time>2.4);
+  let fin=0;
+  assert.equal(k.final(g,()=>fin++),true);
+  assert.equal(k.clip.final,true);
+  for(let i=0;i<1200&&k.clip;i++)k.update(g,1/60);
+  assert.equal(fin,1);
+});
+
+test('lo que hace especial una baja suma',()=>{
+  const base=valora({victim:{},killer:{ground:true},s:{name:'Fusil'}}).nota;
+  for(const extra of [{head:true},{dist:50},{serie:3},{s:{muro:1}},{s:{name:'Cuchillo'}},{victim:{streak:5}},{killer:{ground:false}},{killer:{player:true,ground:true}}])
+    assert.ok(valora({victim:{},killer:{ground:true},s:{name:'Fusil'},...extra}).nota>base,JSON.stringify(extra));
+  assert.equal(valora({victim:{},killer:{ground:true},s:{},serie:3}).motivo,'Triple baja');
 });

@@ -12,10 +12,32 @@ const LENTO = .45;
 const CAMARA = .3;
 const CORTE = .12;
 const BALA = .04;
+// una serie de bajas seguidas se repite entera, hasta estos segundos
+const SERIE = 4.4;
+const ENTRE = 4;
 const pose = e => ({
   pos:e.pos.clone(), vel:e.vel.clone(), yaw:e.yaw, pitch:e.pitch,
   ground:e.ground, crouch:e.crouch, sprint:e.sprint, zom:!!e.z
 });
+
+// cuánto vale una baja para ser la jugada de la partida, y por qué
+export function valora({victim, killer, s, head, serie=1, dist=0}) {
+  const m = [];
+  let nota = 1;
+  if(serie>1){nota += 2.5*(serie-1);m.push(['','','Doble baja','Triple baja','Cuádruple baja'][serie] || 'Multibaja');}
+  if(s?.muro){nota += 2;m.push('A través de la pared');}
+  if(s?.name==='Cuchillo' || s?.hoja){nota += 1.5;m.push('A cuchillo');}
+  if(dist>45){nota += 2.5;m.push('Tiro lejanísimo');}
+  else if(dist>28){nota += 1.2;m.push('Tiro lejano');}
+  if(head){nota += 1;m.push('A la cabeza');}
+  if((victim?.streak||0)>=3){nota += 1+victim.streak*.1;m.push('Racha cortada');}
+  const otro = killer && killer!==victim;
+  if(otro && killer.ground===false){nota += 1.5;m.push('En el aire');}
+  if(otro && killer.alive && killer.max && killer.hp<=killer.max*.2){nota += 1.2;m.push('Por los pelos');}
+  if(otro && killer.player)nota += .75;
+  if(!otro)nota -= .5;
+  return {nota, motivo:m.slice(0,3).join(' · ')};
+}
 
 export class Killcam {
   constructor() {
@@ -24,6 +46,7 @@ export class Killcam {
     this.clip = null;
     this.shots = [];
     this.last = null;
+    this.series = new Map();
   }
 
   record(g) {
@@ -36,7 +59,7 @@ export class Killcam {
       poses:new Map(g.ents.filter(e=>e.alive).map(e=>[e,pose(e)])),
       nades:g.z ? [] : g.nades.map(n=>({by:n.by,m:n.m,pos:n.p.clone(),rot:n.m.quaternion.clone()}))
     });
-    const keep = g.z ? 1 : FINAL+.2;
+    const keep = g.z ? 1 : SERIE+.2;
     while(this.frames[0].time < g.t - keep)this.frames.shift();
     while(this.shots.length && this.shots[0].time < g.t - keep)this.shots.shift();
   }
@@ -46,17 +69,31 @@ export class Killcam {
     if(!g.z && !g.campo)this.shots.push({time:g.t,by,to:to.clone(),s});
   }
 
-  // guarda la baja: si la partida acaba sin otra, es la que se repite
-  remember(g, victim, killer, weapon, effect, from, s) {
+  // guarda la baja si es la mejor hasta ahora: al acabar la partida se repite la jugada de la partida
+  remember(g, victim, killer, weapon, effect, from, s, head) {
     const both = killer?.ch && killer!==victim && killer.alive;
     const stars = both ? [killer,victim] : [victim];
+    // bajas seguidas del mismo: la serie entera cuenta como una jugada
+    let serie = null;
+    if(killer && killer!==victim) {
+      serie = this.series.get(killer);
+      if(!serie || g.t-serie.ult>ENTRE)serie = {t0:g.t,n:0,caidos:[]};
+      serie.n++;serie.ult = g.t;
+      this.series.set(killer,serie);
+    }
+    const n = serie?.n || 1;
+    const {nota,motivo} = valora({victim,killer,s,head,serie:n,dist:victim.pos.distanceTo(from)});
+    const caidos = serie ? [...serie.caidos] : [];
+    serie?.caidos.push(victim);
+    if(this.last && this.last.nota>nota)return;
     const poses = new Map(g.ents.filter(e=>e.alive).map(e=>[e,pose(e)]));
     // solo el tramo seguido en el que los dos estaban vivos
+    const desde = n>1 ? Math.max(g.t-SERIE,Math.min(serie.t0-1.2,g.t-FINAL)) : g.t-FINAL;
     let i = this.frames.length;
-    while(i>0 && this.frames[i-1].time >= g.t-FINAL && stars.every(e=>this.frames[i-1].poses.has(e)))i--;
+    while(i>0 && this.frames[i-1].time >= desde && stars.every(e=>this.frames[i-1].poses.has(e)))i--;
     const dx = victim.pos.x-from.x, dz = victim.pos.z-from.z;
     this.last = {
-      victim, killer, stars, effect, s, from:from.clone(), end:g.t,
+      victim, killer, stars, effect, s, from:from.clone(), end:g.t, nota, motivo, caidos,
       weapon:`${killer && killer!==victim ? killer.name+' → ' : ''}${victim.name} · ${weapon}`,
       gun:killer?.ch?.gun, deadF:-Math.sin(victim.yaw)*dx-Math.cos(victim.yaw)*dz>0 ? -1 : 1,
       frames:[...this.frames.slice(i),{time:g.t,poses,nades:[]}],
@@ -79,7 +116,7 @@ export class Killcam {
     const models = [...new Set(last.frames.flatMap(f=>f.nades.filter(n=>n.by===last.killer).map(n=>n.m)))];
     for(const m of models)g.w.scene.add(m);
     this.clip = {
-      ...last, final:true, done, actors, models, time:last.frames[0].time, real:0, nextShot:0,
+      ...last, final:true, done, actors, models, time:last.frames[0].time, real:0, nextShot:0, ultima:new Map(),
       visible:actors.map(e=>e.ch.root.visible), oldGun:last.killer?.ch?.gun
     };
     if(last.gun && last.gun!==this.clip.oldGun)last.killer.ch.setGun(last.gun);
@@ -97,6 +134,7 @@ export class Killcam {
     for(const m of clip.models)m.removeFromParent();
     if(clip.gun && clip.gun!==clip.oldGun)clip.killer.ch.setGun(clip.oldGun);
     this.clip = this.last = null;
+    this.series.clear();
     this.frames.length = this.shots.length = 0;
     clip.done();
   }
@@ -119,6 +157,12 @@ export class Killcam {
     for(const e of clip.actors) {
       const p = b.poses.get(e), q = a.poses.get(e) || p;
       e.ch.root.visible = !!p && !(clip.gone && e===victim);
+      // los que ya cayeron en la misma serie se quedan en el suelo
+      if(!p && clip.caidos.includes(e) && clip.ultima.has(e)) {
+        e.ch.root.visible = true;
+        e.ch.update(step,{...clip.ultima.get(e),dead:true,deadF:1});
+        continue;
+      }
       if(!p)continue;
       const cur = {
         ...p, pos:q.pos.clone().lerp(p.pos,mix), vel:q.vel.clone().lerp(p.vel,mix),
@@ -126,6 +170,7 @@ export class Killcam {
       };
       if(impact)cur.vel.set(0,0,0);
       now.set(e,cur);
+      clip.ultima.set(e,{...cur,vel:cur.vel.clone().set(0,0,0)});
       e.ch.update(step,{...cur,dead:impact && e===victim,deadF:clip.deadF});
       // el orbe del Nómada flota justo delante del objetivo
       if(e.ch.orb)e.ch.orb.visible = false;

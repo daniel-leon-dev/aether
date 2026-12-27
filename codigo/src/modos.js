@@ -5,7 +5,10 @@ export const TIPOS={
   tdm:{n:'Duelo por equipos',d:'Dos equipos. Gana el que haga más bajas.'},
   dom:{n:'Dominio',d:'Tres banderas: A, B y C. Cada una que tengas da un punto cada 5 segundos. A mitad de partida se cambia de lado.'},
   sd:{n:'Buscar y destruir',d:'Por rondas y con una sola vida. Unos ponen la bomba en A o en B; los otros lo impiden. Cada ronda se cambia de lado.'},
-  ctf:{n:'Capturar la bandera',d:'Roba la bandera rival y llévala a tu base con la tuya en su sitio. A mitad de partida se cambia de lado.'}
+  ctf:{n:'Capturar la bandera',d:'Roba la bandera rival y llévala a tu base con la tuya en su sitio. A mitad de partida se cambia de lado.'},
+  escalada:{n:'Escalada de armas',d:'Cada baja te da el arma siguiente: 16 armas y la última, a cuchillo. Si te matan a cuchillo, bajas un nivel.'},
+  infeccion:{n:'Infección',d:'Un bot empieza infectado y va a cuchillo. Quien cae se pasa a su bando. Aguanta hasta el final para ganar.'},
+  unabala:{n:'Una bala',d:'Una Cobra .50 con una sola bala que mata de un tiro. Cada baja te da otra. Tienes tres vidas y gana el último en pie.'}
 };
 export const porEquipos=m=>['tdm','dom','sd','ctf'].includes(m);
 export const conObjetivo=m=>['dom','sd','ctf'].includes(m);
