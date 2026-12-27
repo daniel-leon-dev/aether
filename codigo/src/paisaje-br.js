@@ -95,9 +95,50 @@ export function paisaje(G){
   for(const p of G.pueblos)for(const c of G.carreteras){let mejor=null,bd=1e9;for(const q of c.P){const d=Math.abs(Math.hypot(q[0]-p.x,q[1]-p.z)-(p.R+30));if(d<bd){bd=d;mejor=q;}}
     if(mejor&&bd<14){const dx=mejor[0]-p.x,dz=mejor[1]-p.z,l=Math.hypot(dx,dz)||1,x=mejor[0]+(-dz/l)*6,z=mejor[1]+(dx/l)*6;if(!casaCerca(x,z,4))carteles.push([x,alto(x,z),z,Math.atan2(dx,dz),p.n]);}}
 
+
+  // ---------- segunda tanda (otra semilla, para no mover lo de arriba) ----------
+  const Q=rng(G.seed+9101),mil=[],costa=[],pueblo=[],via=[];
+  // base militar al estilo de Verdansk: barreras de gaviones, sacos terreros, contenedores apilados,
+  // depositos de combustible, helipuerto y camiones aparcados en el anillo entre los hangares y el muro
+  for(const p of G.pueblos){if(!p.mil||!p.muro)continue;const s=p.muro,dentro=86+12,fuera=s-7;
+    const libreBase=(x,z,r)=>!casaCerca(x,z,r+7)&&Math.abs(x-p.x)<s-4-r&&Math.abs(z-p.z)<s-4-r&&
+      // fuera de las puertas del muro (en el centro de cada lado y a un 40 % del borde)
+      ![0,-.6*s].some(o=>Math.abs(x-p.x-o)<9&&Math.abs(Math.abs(z-p.z)-s)<16||Math.abs(z-p.z-o)<9&&Math.abs(Math.abs(x-p.x)-s)<16);
+    const enAnillo=()=>{for(let t=0;t<40;t++){const l=Q()*4|0,u=(Q()*2-1)*(fuera-4),v=lerp(dentro,fuera,Q()),x=p.x+(l<2?u:(l===2?v:-v)),z=p.z+(l<2?(l?v:-v):u);if(libreBase(x,z,4))return[x,z,l<2?0:Math.PI/2];}return null;};
+    for(let k=0;k<16;k++){const q=enAnillo();if(!q)continue;const[x,z,a]=q,n=4+(Q()*6|0);for(let i=0;i<n;i++){const ox=Math.cos(a)*(i-n/2)*1.12,oz=-Math.sin(a)*(i-n/2)*1.12;if(libreBase(x+ox,z+oz,.6))mil.push(['hesco',x+ox,alto(x+ox,z+oz),z+oz,a,Q()<.25?2:1]);}}
+    for(let k=0;k<12;k++){const q=enAnillo();if(!q)continue;const[x,z,a]=q;mil.push(['sacos',x,alto(x,z),z,a+(Q()<.5?0:Math.PI/2),Q()<.5?1:0]);}
+    for(let k=0;k<10;k++){const q=enAnillo();if(!q)continue;const[x,z,a]=q,n=1+(Q()*3|0);for(let i=0;i<n;i++){const ox=Math.cos(a)*i*2.6,oz=-Math.sin(a)*i*2.6;if(!libreBase(x+ox,z+oz,3))continue;const alto2=Q()<.4?2:1;for(let h=0;h<alto2;h++)mil.push(['contenedor',x+ox,alto(x,z)+h*2.6,z+oz,a,Q()*5|0]);}}
+    for(let k=0;k<3;k++){const q=enAnillo();if(q)mil.push(['tanque',q[0],alto(q[0],q[1]),q[1],q[2]]);}
+    for(let k=0;k<6;k++){const q=enAnillo();if(q)mil.push(['camion',q[0],alto(q[0],q[1]),q[1],q[2]+(Q()-.5)*.4]);}
+    {const q=enAnillo();if(q)mil.push(['helipuerto',q[0],alto(q[0],q[1]),q[1],q[2]]);}
+    // alambrada sobre el muro
+    for(const[ax,x0,z0]of[['x',p.x-s,p.z-s],['x',p.x-s,p.z+s],['z',p.x-s,p.z-s],['z',p.x+s,p.z-s]])for(let t=2;t<s*2-2;t+=3){const x=ax==='x'?x0+t:x0,z=ax==='x'?z0:z0+t;if(Math.abs(t-s)<6||Math.abs(t-s*.4)<4)continue;mil.push(['alambre',x,p.y+3.2,z,ax==='x'?0:Math.PI/2]);}}
+  // faros en los cabos, con su caseta, y embarcaderos de madera donde hay barcas
+  const orilla=(x,z)=>{for(let q=0;q<12;q++){const a=q/12*6.283;if(alto(x+Math.cos(a)*26,z+Math.sin(a)*26)<-1)return a;}return null;};
+  for(let t=0,n=0;t<4000&&n<(ocho?4:2);t++){const a=Q()*6.283,r=half*lerp(.4,.97,Q()),x=Math.cos(a)*r,z=Math.sin(a)*r,y=alto(x,z);if(y<4||y>30)continue;const mar=orilla(x,z);if(mar==null)continue;
+    if(costa.some(c=>c[0]==='faro'&&Math.hypot(c[1]-x,c[3]-z)<1500)||enPueblo(x,z)||casaCerca(x,z,14)||aVia(x,z)<10)continue;costa.push(['faro',x,y,z,mar]);n++;}
+  for(const v of G.vehiculos||[]){if(v.t!=='lancha'||Math.abs(v.x)>half*.99)continue;// el punto de tierra mas cercano a la barca
+    let best=null;for(let q=0;q<16;q++){const a=q/16*6.283;for(let d=6;d<60;d+=3){const x=v.x+Math.cos(a)*d,z=v.z+Math.sin(a)*d;if(alto(x,z)>.6){if(!best||d<best[2])best=[x,z,d,a];break;}}}
+    if(!best||aVia(best[0],best[1],'rio')<rioAncho*.4&&false)continue;const[x,z,,a]=best;if(casaCerca(x,z,8))continue;costa.push(['muelle',x,Math.max(alto(x,z),.4),z,a+Math.PI]);}
+  // casetas de playa de colores en la arena
+  for(let t=0,n=0;t<6000&&n<(ocho?40:16);t++){const a=Q()*6.283,r=half*lerp(.4,.97,Q()),x=Math.cos(a)*r,z=Math.sin(a)*r,y=alto(x,z);if(y<.9||y>2.6)continue;const mar=orilla(x,z);if(mar==null||casaCerca(x,z,8)||aVia(x,z)<8)continue;
+    const k=1+(Q()*3|0);for(let i=0;i<k;i++){const ox=Math.cos(mar+1.57)*i*3.4,oz=Math.sin(mar+1.57)*i*3.4;costa.push(['caseta',x+ox,alto(x+ox,z+oz),z+oz,mar,Q()*5|0]);}n++;}
+  // pueblos: setos entre las parcelas, contenedores de basura en las esquinas y buzones
+  for(const p of G.pueblos){if(p.mil)continue;const paso=36,nb=Math.ceil(p.R/paso);
+    for(let a=-nb;a<=nb;a++)for(let b=-nb;b<=nb;b++){const cx=p.x+a*paso,cz=p.z+b*paso;if(Math.hypot(a*paso,b*paso)>p.R)continue;
+      if(!G.edificios.some(e=>e.pueblo>=0&&Math.abs(e.x-cx)<3&&Math.abs(e.z-cz)<9))continue;
+      if(Q()<.7)for(const sx of[-1,1]){if(Q()<.3)continue;const x=cx+sx*12.2,tipo=Q()<.6?'seto':'tapia';for(let t=-11;t<11;t+=2)pueblo.push([tipo,x,alto(x,cz+t),cz+t+1,Math.PI/2]);}
+      if(Q()<.35){const x=cx+(Q()<.5?-1:1)*14.6,z=cz+(Q()<.5?-1:1)*14.6;pueblo.push(['basura',x,alto(x,z),z,Q()*6.28,Q()*3|0]);}}}
+  // carreteras: quitamiedos donde el terraplen cae y un hito cada 500 m
+  for(const c of G.carreteras){const Y=c.Y||c.P.map(([x,z])=>alto(x,z));let acc=0;
+    for(let i=1;i<c.P.length;i++){const[x0,z0]=c.P[i-1],[x1,z1]=c.P[i],l=Math.hypot(x1-x0,z1-z0);if(!l)continue;const nx=-(z1-z0)/l,nz=(x1-x0)/l,yy=Y[i];
+      for(const sd of[-1,1]){const xm=(x0+x1)/2+nx*4.3*sd,zm=(z0+z1)/2+nz*4.3*sd,caida=yy-alto((x0+x1)/2+nx*9*sd,(z0+z1)/2+nz*9*sd);
+        if(caida>1.6&&yy>1.2&&!enPueblo(xm,zm,1.1))via.push(['quita',xm,(Y[i-1]+yy)/2+.07,zm,Math.atan2(-(z1-z0),x1-x0),l]);}
+      const a0=acc;acc+=l;if(Math.floor(a0/500)!==Math.floor(acc/500)){const x=x1+nx*5,z=z1+nz*5;if(!enPueblo(x,z,1.05))via.push(['hito',x,alto(x,z),z,Math.atan2(nx,nz)]);}}}
+  for(const q of costa)if(q[0]==='faro')for(let i=G.arboles.length;i--;)if(Math.hypot(G.arboles[i][0]-q[1],G.arboles[i][2]-q[3])<14)G.arboles.splice(i,1);
   // los arboles que caen dentro de un campo se quitan (en la granja no hay bosque)
   for(let i=G.arboles.length;i--;){const a=G.arboles[i];if(campoEn(a[0],a[2],2))G.arboles.splice(i,1);}
-  return G.paisaje={campos,campoEn,vallas,postes,balas,coches,ruinas,arbustos,silos,depositos,carteles};
+  return G.paisaje={campos,campoEn,vallas,postes,balas,coches,ruinas,arbustos,silos,depositos,carteles,mil,costa,pueblo,via};
 }
 
 // choque de lo grande: coches, balas, muros, silos y depositos. Se llama en la pasada de cajas
@@ -109,6 +150,11 @@ export function chocaPaisaje(W,P){
   for(const L of P.ruinas)for(const[x,y,z,w,h,d,a]of L)caja(x,y-.3,z,w,h+.3,d,a);
   for(const[x,y,z,h]of P.silos)W.B(x,y,z,4.6,h,4.6,'metal',{nv:1});
   for(const[x,y,z]of P.depositos)for(const a of[-1,1])for(const b of[-1,1])W.B(x+a*2.4,y,z+b*2.4,.45,12,.45,'metal',{nv:1});
+  for(const[t,x,y,z,a,v]of P.mil){if(t==='hesco')caja(x,y-.2,z,1.1,1.1*v+.2,1.1,a);else if(t==='sacos')caja(x,y-.1,z,v?4.2:2.6,1.05,.8,a);else if(t==='contenedor')caja(x,y-.05,z,6,2.6,2.45,a);else if(t==='tanque')caja(x,y,z,8,3.2,3.2,a);else if(t==='camion')caja(x,y-.1,z,2.4,2.9,6.8,a);}
+  for(const[t,x,y,z,a]of P.costa){if(t==='faro'){W.B(x,y-1,z,4.2,20,4.2,'piedra',{nv:1});W.B(x+Math.cos(a+3.14)*5.5,y-.3,z+Math.sin(a+3.14)*5.5,5,3.3,5,'piedra',{nv:1});}
+    else if(t==='muelle'){const dx=Math.cos(a),dz=Math.sin(a);for(let i=0;i<7;i++)W.B(x+dx*(i*3.4+1.7),y-.32+.1,z+dz*(i*3.4+1.7),3,.3,3,'madera',{nv:1});}
+    else if(t==='caseta')caja(x,y,z,2.1,2.4,2.1,a);}
+  for(const[t,x,y,z,a]of P.pueblo)if(t==='basura')caja(x,y,z,1.6,1.3,1,a);
 }
 
 // ---------- dibujo ----------
@@ -164,9 +210,41 @@ function pieza(L,tipo,q,r){
     for(const h of[4,8])for(const[u,v,w,d]of[[0,-2.4,4.8,.12],[0,2.4,4.8,.12],[-2.4,0,.12,4.8],[2.4,0,.12,4.8]])L.caja('metal',x+u,y+h,z+v,w,.12,d,0,metal);
     L.cil('metal',x,y+14.2,z,3.6,4.2,a,tanque,{tile:1.5});L.geo(CUPULA,'metal',x,y+16.3,z,3.7,1.3,3.7,E.set(0,0,0),tanque.map(c=>c*.9));L.cil('metal',x,y+12.2,z,3.9,.25,0,metal);
     for(let i=0;i<32;i++)L.caja('metal',x+3.95,y+i*.5,z,.05,.04,.5,0,metal);L.caja('metal',x+3.95,y,z+.27,.05,16,.05,0,metal);L.caja('metal',x+3.95,y,z-.27,.05,16,.05,0,metal);return;}
+  // ---- base militar ----
+  if(tipo==='hesco'){const[,,,a,n]=q,c=rgb('#a39370',.85+r()*.2);for(let h=0;h<n;h++){L.caja('liso',x,y+h*1.1-.2,z,1.08,1.12,1.08,a,c);L.caja('metal',x,y+h*1.1+.85,z,1.12,.05,1.12,a,[.45,.46,.44]);}return;}
+  if(tipo==='sacos'){const[,,,a,largo]=q,n=largo?6:4,ca=Math.cos(a),sa=Math.sin(a);for(let f=0;f<3;f++)for(let i=0;i<n-(f%2);i++){const o=(i-(n-1-(f%2))/2)*.7,c=rgb('#9d8c62',.8+r()*.3);L.geo(BOLA,'liso',x+ca*o,y+.17+f*.33,z-sa*o,.38,.17,.27,E.set(0,a+(r()-.5)*.2,0),c);}return;}
+  if(tipo==='contenedor'){const[,,,a,k]=q,c=rgb(['#8a3524','#2f5d7a','#5d6b3a','#b58a2a','#6a6d70'][k],.8+r()*.25),dx=Math.cos(a),dz=-Math.sin(a);
+    L.caja('metal',x,y,z,6,2.6,2.45,a,c,{tile:.6});for(let i=-2;i<=2;i++)L.caja('metal',x+dx*i*1.3,y+.1,z+dz*i*1.3,.08,2.4,2.5,a,c.map(v=>v*.85));L.caja('metal',x-dx*3.02,y+.15,z-dz*3.02,.06,2.3,2.3,a,c.map(v=>v*.7));return;}
+  if(tipo==='tanque'){const a=q[3],c=rgb('#c9ccc8'),dx=Math.cos(a),dz=-Math.sin(a);L.cil('metal',x,y+1.8,z,1.55,7.6,a,c,{rz:Math.PI/2,tile:1.2});for(const s of[-1,1])L.geo(CUPULA,'metal',x+dx*3.8*s,y+1.8,z+dz*3.8*s,1.55,.6,1.55,E.set(0,a,-s*Math.PI/2,'YXZ'),c);
+    for(const s of[-2.6,0,2.6])L.caja('metal',x+dx*s,y,z+dz*s,.3,1,2.6,a,[.35,.35,.33]);L.caja('liso',x,y+1.8,z,7.65,.35,3.14,a,[.7,.15,.1]);return;}
+  if(tipo==='camion'){const a=q[3],c=rgb('#4d5636',.85+r()*.2),ox=Math.sin(a),oz=Math.cos(a),put=(lx,ly,lz,w,h,d,m,col)=>L.caja(m,x+ox*lz+oz*lx,y+ly,z+oz*lz-ox*lx,w,h,d,a,col);
+    put(0,.55,2.2,2.3,1.5,1.9,'metal',c);put(0,2.05,2.35,2.1,.55,1.5,'liso',[.08,.09,.1]);put(0,.9,-1.1,2.4,.25,4.6,'metal',c.map(v=>v*.9));put(0,1.15,-1.1,2.45,1.65,4.5,'liso',rgb('#5c6342',.9));
+    for(const s of[-1,1])for(const t of[2.3,-.4,-2.4])L.cil('liso',x+ox*t+oz*s*1.02,y+.52,z+oz*t-ox*s*1.02,.52,.42,a,[.07,.07,.07],{rz:Math.PI/2});return;}
+  if(tipo==='helipuerto'){const a=q[3];L.caja('liso',x,y+.02,z,20,.1,20,a,[.42,.43,.42]);const ca=Math.cos(a),sa=Math.sin(a),k=(lx,lz,w,d)=>L.caja('liso',x+ca*lx+sa*lz,y+.07,z-sa*lx+ca*lz,w,.06,d,a,[.95,.8,.2]);
+    for(let i=0;i<24;i++){const t=i/24*6.283;L.caja('liso',x+Math.cos(t)*8,y+.07,z+Math.sin(t)*8,1.8,.06,.4,-t+Math.PI/2,[.92,.92,.9]);}k(-2.2,0,.8,7);k(2.2,0,.8,7);k(0,0,3.6,.8);return;}
+  if(tipo==='alambre'){const a=q[3];for(let i=0;i<3;i++)L.geo(ARO,'liso',x+Math.cos(a)*(i-1),y+.35,z-Math.sin(a)*(i-1),.38,.38,.38,E.set(0,a+Math.PI/2,0),[.32,.32,.3]);return;}
+  // ---- costa ----
+  if(tipo==='faro'){const a=q[3],b=rgb('#f2efe8'),rojo=rgb('#b8322a');for(let i=0;i<6;i++){const r0=lerp(2.1,1.5,i/6);L.cil('piedra',x,y+i*3+1.5,z,r0,3,0,i%2?rojo:b,{tile:2});}
+    L.cil('metal',x,y+18.2,z,2.2,.3,0,[.25,.25,.25]);for(let i=0;i<16;i++){const t=i/16*6.283;L.caja('metal',x+Math.cos(t)*2.1,y+18.3,z+Math.sin(t)*2.1,.06,1,.06,0,[.2,.2,.2]);}
+    L.cil('luz',x,y+19.6,z,1.1,2,0,[1.6,1.4,.8]);L.geo(CUPULA,'metal',x,y+20.6,z,1.3,1.1,1.3,E.set(0,0,0),rojo);
+    const cx=x+Math.cos(a+3.14)*5.5,cz=z+Math.sin(a+3.14)*5.5;L.caja('piedra',cx,y-.3,cz,5,3.3,5,0,b);L.caja('liso',cx,y+3,cz,5.4,.3,5.4,0,rojo);return;}
+  if(tipo==='muelle'){const a=q[3],dx=Math.cos(a),dz=Math.sin(a),yaw=Math.atan2(-dz,dx),col=rgb('#7a6248');
+    for(let i=0;i<7;i++){const cx=x+dx*(i*3.4+1.7),cz=z+dz*(i*3.4+1.7);for(let k=0;k<9;k++)L.caja('madera',cx+dx*(k-4)*.38,y-.1,cz+dz*(k-4)*.38,.34,.08,3,yaw,col.map(v=>v*(.85+r()*.3)));
+      for(const s of[-1,1])L.cil('madera',cx-dz*1.4*s,y-1.8,cz+dx*1.4*s,.13,3.6,0,col.map(v=>v*.7),{lados:6});}
+    for(const s of[-1,1])for(let i=0;i<8;i++)L.cil('madera',x+dx*i*3.3-dz*1.55*s,y+.35,z+dz*i*3.3+dx*1.55*s,.07,.9,0,col,{lados:6});return;}
+  if(tipo==='caseta'){const a=q[3],k=q[4],c=rgb(['#d9534a','#4a8fd9','#e8c33a','#57b56b','#f2f0e8'][k]),ca=Math.cos(a),sa=Math.sin(a);
+    L.caja('madera',x,y,z,2,2.3,2,-a,c,{tile:1});L.caja('liso',x,y+2.3,z,2.3,.15,2.3,-a,[.92,.9,.86]);L.caja('liso',x+ca*1.01,y+.1,z+sa*1.01,.05,1.8,.8,-a,c.map(v=>v*.6));
+    for(let i=0;i<5;i++)L.caja('madera',x+ca*1.6,y+.06+i*.001,z+sa*1.6,1.2,.06,2,-a,[.7,.6,.45]);return;}
+  // ---- pueblos ----
+  if(tipo==='seto'){const c=rgb('#476a2e',.8+r()*.25);L.geo(CAJA,'liso',x,y+.6,z,.9,1.2+r()*.25,2.2,E.set(0,q[3]+(r()-.5)*.08,0),c);L.geo(BOLA,'liso',x,y+1.15,z,.55,.35,1.1,E.set(0,q[3],0),c.map(v=>v*1.1));return;}
+  if(tipo==='tapia'){const c=rgb('#d8cfbf',.85+r()*.2);L.caja('piedra',x,y-.2,z,.3,1.25,2.02,q[3]-Math.PI/2,c,{tile:2});L.caja('piedra',x,y+1.05,z,.4,.1,2.04,q[3]-Math.PI/2,c.map(v=>v*.9));return;}
+  if(tipo==='basura'){const a=q[3],c=rgb(['#2f6a3a','#3a4f6e','#5a5a5a'][q[4]]);L.caja('metal',x,y,z,1.5,1.15,.95,a,c);L.caja('metal',x,y+1.15,z,1.56,.1,1.02,a,c.map(v=>v*.7),{rx:.08});return;}
+  // ---- carreteras ----
+  if(tipo==='quita'){const[,,,a,l]=q,c=[.72,.74,.76],dx=Math.cos(a),dz=-Math.sin(a);L.caja('metal',x,y+.45,z,l+.1,.32,.06,a,c);for(let t=-l/2;t<l/2;t+=4)L.caja('metal',x+dx*t,y-.3,z+dz*t,.1,1,.1,a,[.5,.5,.5]);return;}
+  if(tipo==='hito'){L.caja('liso',x,y,z,.22,1,.14,q[3],[.95,.95,.92]);L.caja('liso',x,y+.82,z,.23,.16,.15,q[3],[.75,.12,.1]);return;}
   if(tipo==='cartel'){const a=q[3],ca=Math.cos(a),sa=Math.sin(a);for(const s of[-1,1])L.caja('metal',x+ca*s*.9,y,z-sa*s*.9,.08,2.2,.08,a,[.4,.4,.4]);L.caja('liso',x,y+1.6,z,2.2,.7,.06,a,[.9,.9,.86]);L.caja('liso',x,y+1.57,z,2.3,.76,.04,a,[.1,.25,.55]);return;}
 }
-const BOLA=new THREE.IcosahedronGeometry(1,0).toNonIndexed(),CUPULA=new THREE.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI/2).toNonIndexed();
+const ARO=new THREE.TorusGeometry(1,.06,4,10).toNonIndexed(),BOLA=new THREE.IcosahedronGeometry(1,0).toNonIndexed(),CUPULA=new THREE.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI/2).toNonIndexed();
 
 // el tendido: postes con cruceta y tres cables que cuelgan entre poste y poste
 function tendido(L,p,r){const[x,y,z,a,ant]=p,ca=Math.cos(a),sa=Math.sin(a),col=rgb('#5d4a38',.85+r()*.2);
@@ -190,10 +268,13 @@ export function montaPaisaje(w){
   // lo alto se ve desde lejos: va aparte y se enseña a mas distancia
   for(const q of P.silos)pieza(de(q[0],q[2]).lejos,'silo',q,R);
   for(const q of P.depositos)pieza(de(q[0],q[2]).lejos,'deposito',q,R);
+  for(const g of[P.mil,P.pueblo,P.via])for(const q of g)pieza(de(q[1],q[3]).L,q[0],q.slice(1),R);
+  for(const q of P.costa)pieza(q[0]==='faro'?de(q[1],q[3]).lejos:de(q[1],q[3]).L,q[0],q.slice(1),R);
   const liso=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88});liso.onBeforeCompile=s=>sombraPersonajes(s);
   // chapa galvanizada para silos, depositos y coches: el metal de los edificios sale casi negro a la luz del dia
   const ch=pbr('chapa'),metal=new THREE.MeshStandardMaterial({vertexColors:true,map:ch.map,normalMap:ch.normalMap,roughness:.62,metalness:.18});metal.onBeforeCompile=s=>sombraPersonajes(s);
-  const mats=k=>k==='liso'?liso:k==='metal'?metal:w.mat(k);
+  const luz=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+  const mats=k=>k==='liso'?liso:k==='metal'?metal:k==='luz'?luz:w.mat(k);
   const lista=[];for(const t of trozos.values()){t.cerca=new THREE.Group();t.alto=new THREE.Group();for(const m of t.L.mallas(mats))t.cerca.add(m);for(const m of t.lejos.mallas(mats))t.alto.add(m);t.L=t.lejos=null;
     w.scene.add(t.cerca,t.alto);t.cerca.visible=t.alto.visible=false;lista.push(t);}
   // segun la distancia al jugador: lo pequeño hasta 900 m, silos y depositos hasta 3 km

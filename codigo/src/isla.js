@@ -556,7 +556,11 @@ export class Isla extends World{
       for(const s of[-1,1]){const X=x+nx*ancho/2*s,Z=z+nz*ancho/2*s;let y=this.h(X,Z);const mid=this.h(x,z);y=Math.max(y,mid)+sube;P.push(X,y,Z);U.push(s<0?0:1,acc/ancho);Cc.push(...col);}
       if(k){const i=b+(k-1)*2;Ix.push(i,i+1,i+2,i+1,i+3,i+2);}}};
     // las carreteras se trocean donde pasan por un puente (alli hay tablero)
-    for(const c of G.carreteras){let L=[];for(const q of c.P){const enP=G.puentes.some(b=>b.c===c&&Math.hypot(b.x-q[0],b.z-q[1])<b.L/2-16);if(enP){if(L.length>1)cinta(L,7.5,[.36,.37,.39]);L=[];}else L.push(q);}if(L.length>1)cinta(L,7.5,[.36,.37,.39]);}
+    // lineas blancas de borde y discontinua en el centro, como en las carreteras de Erangel
+    const desplaza=(L,o)=>L.map((q,k)=>{const a=L[Math.max(0,k-1)],c=L[Math.min(L.length-1,k+1)],dx=c[0]-a[0],dz=c[1]-a[1],l=Math.hypot(dx,dz)||1;return[q[0]-dz/l*o,q[1]+dx/l*o];});
+    const tramo=L=>{cinta(L,7.5,[.36,.37,.39]);for(const o of[-3.2,3.2])cinta(desplaza(L,o),.14,[.86,.86,.82],.085);
+      let acc=0;for(let k=1;k<L.length;k++){const[x,z]=L[k-1],[u,v]=L[k],l=Math.hypot(u-x,v-z);for(let t=(6-acc%12+12)%12;t<l;t+=12){const a=t/l,b=Math.min(1,(t+4)/l);cinta([[lerp(x,u,a),lerp(z,v,a)],[lerp(x,u,b),lerp(z,v,b)]],.13,[.86,.86,.82],.085);}acc+=l;}};
+    for(const c of G.carreteras){let L=[];for(const q of c.P){const enP=G.puentes.some(b=>b.c===c&&Math.hypot(b.x-q[0],b.z-q[1])<b.L/2-16);if(enP){if(L.length>1)tramo(L);L=[];}else L.push(q);}if(L.length>1)tramo(L);}
     for(const L of G.calles){const pts=[];const n=Math.ceil(Math.hypot(L[1][0]-L[0][0],L[1][1]-L[0][1])/8);for(let i=0;i<=n;i++)pts.push([lerp(L[0][0],L[1][0],i/n),lerp(L[0][1],L[1][1],i/n)]);// Aceras a ambos lados y marcas discontinuas en el centro.
       const nivel=L[0][0]===L[1][0]?.11:.13;
       cinta(pts,10.4,[.72,.69,.62],.08);
