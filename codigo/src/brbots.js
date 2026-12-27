@@ -14,6 +14,7 @@ import {conduce} from './vehiculos.js';
 import {maniobra,flanco,rescate} from './brtacticas.js';
 import {FASES} from './zona.js';
 import {BR,REANIMA} from './br.js';
+import {Puertas} from './aberturas.js';
 import {invNuevo,OBJ,MUN,CALIBRE,ACC,admite,caben,saca,hay,esPistola} from './botin.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V(),CERO=V();
 // a cuantos metros de alguien de verdad un bot pasa a moverse con todo detalle
@@ -24,8 +25,8 @@ const ALCANCE={escopetas:32,pistolas:70,subfusiles:85,asalto:230,ligeras:230,'pr
 const alcance=a=>{if(!a)return 2;const c=WEAPONS[a.id]?.cls;let r=ALCANCE[c]||80;if(a.cfg?.optic==='x4')r*=1.5;if(a.cfg?.optic==='x8')r*=1.9;return Math.min(r,560);};
 // lo que le vale a un bot un objeto (0: no lo quiere)
 function valor(e,o){const inv=e.inv;
-  if(o.k==='arma'){const a=o.a,w=WEAPONS[a.id];if(!w||a.id==='bengala')return 0;const cal=CALIBRE[a.id];const sc=nota(a.id);
-    if(esPistola(a.id))return inv.pistola||inv.armas[0]?0:3+sc;const peor=Math.min(...inv.armas.map(x=>x?nota(x.id):-1));return sc>peor+.5?6+sc+(cal&&hay(inv,cal)?2:0):0;}
+  if(o.k==='arma'){const a=o.a,w=WEAPONS[a.id];if(!w||a.id==='bengala')return 0;const cal=CALIBRE[a.id];const sc=notaDe(e,a.id);
+    if(esPistola(a.id))return inv.pistola||inv.armas[0]?0:3+sc;const peor=Math.min(...inv.armas.map(x=>x?notaDe(e,x.id):-1));return sc>peor+.5?6+sc+(cal&&hay(inv,cal)?2:0):0;}
   if(o.k==='mun'){const usa=[...inv.armas,inv.pistola].some(a=>a&&CALIBRE[a.id]===o.m);return usa&&hay(inv,o.m)<MUN[o.m].caja*4&&caben(inv,o.m,1)?5:0;}
   if(o.k==='casco'||o.k==='chaleco'){const t=inv[o.k];return!t||t.lv<o.lv?7+o.lv:0;}
   if(o.k==='mochila')return(inv.mochila|0)<o.lv?5+o.lv:0;
@@ -35,10 +36,12 @@ function valor(e,o){const inv=e.inv;
   return 0;}
 // lo bueno que es un arma para un bot
 const NOTA={'precisión':4,asalto:5,ligeras:5,subfusiles:4,escopetas:3.5,pistolas:1};
-const nota=id=>(NOTA[WEAPONS[id]?.cls]||1)+(['m4a1','ak47','scar','orion','m250','awp','interv'].includes(id)?1:0);
+const nota=id=>(NOTA[WEAPONS[id]?.cls]||1)+(['m4a1','ak47','scar','orion','m250','awp','interv','kar98','m24'].includes(id)?1:0);
+// uno de cada tres bots es tirador: quiere un cerrojo y lo guarda aunque encuentre un fusil de asalto
+const notaDe=(e,id)=>nota(id)+(e.tirador&&WEAPONS[id]?.bolt?2.5:0);
 const D2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const Bots={
-  crea(g,bi,name,team){const e={brb:true,name,bi,team,ni:bi+3,aj:!!(g.net&&!net.host),pos:V(0,-500,0),vel:V(),yaw:0,pitch:0,r:.34,h:1.8,max:100,hp:100,skill:rand(.8,1.25),agr:Math.random(),
+  crea(g,bi,name,team){const e={brb:true,name,bi,team,ni:bi+3,aj:!!(g.net&&!net.host),pos:V(0,-500,0),vel:V(),yaw:0,pitch:0,r:.34,h:1.8,max:100,hp:100,skill:rand(.8,1.25),agr:Math.random(),tirador:bi%3===0,
       ch:new Character('sol',bi%8,-1),wid:'cuchillo',st:stats('cuchillo',{},false),sn:[],dmgBy:new Map(),alive:true,fase:'avion',inv:invNuevo(),eyeV:V(),aim:V(),
       next:rand(.3),see:false,target:null,seenT:0,cool:0,burst:0,reload:0,nz:rand(99),ruta:null,ri:0,meta:null,lejos:true,cura:null,stT:0,std:0,lastT:-99,lastHit:-9,lootT:0,negro:new Set(),visto:new Set()};
     e.ch.root.visible=false;g.w.scene.add(e.ch.root);return e;},
@@ -217,7 +220,7 @@ export const Bots={
   // mover con fisica, girar y pintar
   mueve(g,e,dt,mx,mz,spd,wantY,wantP,see){const W=g.w,D=dif();
     for(const o of g.ents)if(o!==e&&o.alive&&!o.lejos&&!o.fase&&!o.veh){const dx=e.pos.x-o.pos.x,dz=e.pos.z-o.pos.z,d=dx*dx+dz*dz;if(d<.6&&d>1e-4&&Math.abs(e.pos.y-o.pos.y)<1.5){const q=Math.sqrt(d);mx+=dx/q*.9;mz+=dz/q*.9;spd=Math.max(spd,2);}}
-    if(e.nada)spd*=.55;e.vel.x=damp(e.vel.x,mx*spd,see?14:9,dt);e.vel.z=damp(e.vel.z,mz*spd,see?14:9,dt);e.h=e.cae?.6:e.crouch?1.35:1.8;W.move(e,dt);e.stepUp=damp(e.stepUp||0,0,12,dt);e.gy=e.pos.y;
+    if(e.nada)spd*=.55;e.vel.x=damp(e.vel.x,mx*spd,see?14:9,dt);e.vel.z=damp(e.vel.z,mz*spd,see?14:9,dt);e.h=e.cae?.6:e.crouch?1.35:1.8;if(!e.aj)Puertas.empuja(g,e);W.move(e,dt);e.stepUp=damp(e.stepUp||0,0,12,dt);e.gy=e.pos.y;
     // atascado: salta, y si no, rodea
     if(spd>1){e.skT=(e.skT||0)+dt;if(e.skT>.8){if(e.skP&&Math.hypot(e.pos.x-e.skP.x,e.pos.z-e.skP.z)<.4){e.sk=(e.sk||0)+1;if(e.ground&&!e.cae){e.vel.y=6.4;e.ground=false;}if(e.sk>1){const a=Math.atan2(mz,mx)+(Math.random()<.5?1.6:-1.6);e.rodeo={x:Math.cos(a),z:Math.sin(a),t:g.t+rand(.8,1.6)};e.sk=0;if(e.ruta)e.ri++;}}else e.sk=0;e.skP=(e.skP||V()).copy(e.pos);e.skT=0;}}
     const tn=D.turn*(see?1:.8),dy=angDiff(wantY,e.yaw);e.yaw+=clamp(dy*(1-Math.exp(-tn*dt*1.5)),-tn*dt,tn*dt);e.pitch=damp(e.pitch,wantP,tn*1.4,dt);
@@ -248,7 +251,7 @@ export const Bots={
   arma(g,e){const inv=e.inv;if(e.manoI==null||!this.mano(e)){const i=inv.armas[0]?0:inv.armas[1]?1:inv.pistola?6:null;e.manoI=i;}this.viste(e);
     for(const a of[...inv.armas,inv.pistola])if(a&&a.n<=0)this.recarga(e,a,true);},
   viste(e){const a=this.mano(e),id=a?a.id:'cuchillo';if(e.wid===id&&e.wcf===a?.cfg)return;e.wid=id;e.wcf=a?.cfg;e.st=stats(id,a?.cfg||{},false);e.ch.setGun(makeWeapon(id,a?.cfg||{},true));},
-  mejor(e,d){let b=null,bs=-1;for(const a of[...e.inv.armas,e.inv.pistola]){if(!a)continue;const s=(a.n>0||hay(e.inv,CALIBRE[a.id])?1:0)*(nota(a.id)+(d<20&&WEAPONS[a.id].cls==='escopetas'?3:0)+(d>100&&WEAPONS[a.id].cls==='precisión'?3:0));if(s>bs){bs=s;b=a;}}return bs>0?b:null;},
+  mejor(e,d){let b=null,bs=-1;for(const a of[...e.inv.armas,e.inv.pistola]){if(!a)continue;const s=(a.n>0||hay(e.inv,CALIBRE[a.id])?1:0)*(notaDe(e,a.id)+(d<20&&WEAPONS[a.id].cls==='escopetas'?3:0)+(d>100&&WEAPONS[a.id].cls==='precisión'?3:0));if(s>bs){bs=s;b=a;}}return bs>0?b:null;},
   // recarga: ya (de golpe) o empezando la animacion
   recarga(e,a,ya){if(!a)return false;const cal=CALIBRE[a.id],st=stats(a.id,a.cfg,false);if(!cal||a.n>=st.mag||!hay(e.inv,cal))return false;if(!ya){e.reload=1;return true;}a.n+=saca(e.inv,cal,st.mag-a.n);return true;},
   // ---------- coches ----------

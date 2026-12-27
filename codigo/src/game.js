@@ -4,6 +4,7 @@ import {instinto,recuerda,rodea} from './instinto.js';
 import {recoge,suministros,marca,interviene,absorbeClase,cura,naceClase,activo,acredita,activaClase} from './clases.js';
 import {paraliza,sector,equipaEspecial,usaEspecial,avanzaEspeciales,animaEspecial} from './especiales.js';
 import {rompe} from './cristales.js';
+import {Puertas} from './aberturas.js';
 import {Astral} from './astral.js';
 import {Horda} from './horda.js';
 import {Noche} from './noche.js';
@@ -250,7 +251,7 @@ export class Game{
       // de un zombi cuenta ademas que brazo o pierna se le ha tocado: asoman por fuera del cuerpo o quedan justo detras
       if(q.z&&!q.jefe&&by&&by.player&&q.ch&&!(e===q&&part==='head')){const r=miembro(o,d,q);if(r&&r.t<t){t=r.t;e=q;part=r.m<4?'body':'leg';}if(r&&e===q&&r.t<t+.35)m=r.m;}}
     return{d:t===Infinity?max:t,e,part,m,box,hit:t<Infinity};}
-  shoot(by,o,d,s,mz,fx=true,over=false,nv=0,sal){const n=this.w.hn||(this.w.hn=[0,1,0]);const t=this.trace(o,d,by,this.br?700:260,sal);if(s.llama&&t.d>s.rng*1.25){t.e=null;t.hit=false;t.d=s.rng;}const e=V().copy(o).addScaledVector(d,t.d),L=t.d+(s.lleva||0),de=s.desde||o;if(this.z&&!s.llama)rompe(this,o,d,t.d);if(fx&&!nv)this.killcam?.shot(this,by,e,s);if(s.llama)this.fx.llama(mz,v0.copy(e).sub(mz).normalize(),by.vel,s.rng/9);else if(fx){if(s.haz){this.fx.seg(mz,e,.03,s.haz,.22,0);this.fx.seg(mz,e,.01,'#ffffff',.14,0);}else this.fx.tracer(mz,e,s.arc,over);}
+  shoot(by,o,d,s,mz,fx=true,over=false,nv=0,sal){const n=this.w.hn||(this.w.hn=[0,1,0]);const t=this.trace(o,d,by,this.br?700:260,sal);if(s.llama&&t.d>s.rng*1.25){t.e=null;t.hit=false;t.d=s.rng;}const e=V().copy(o).addScaledVector(d,t.d),L=t.d+(s.lleva||0),de=s.desde||o;if((this.z||this.br)&&!s.llama)rompe(this,o,d,t.d);if(fx&&!nv)this.killcam?.shot(this,by,e,s);if(s.llama)this.fx.llama(mz,v0.copy(e).sub(mz).normalize(),by.vel,s.rng/9);else if(fx){if(s.haz){this.fx.seg(mz,e,.03,s.haz,.22,0);this.fx.seg(mz,e,.01,'#ffffff',.14,0);}else this.fx.tracer(mz,e,s.arc,over);}
     if(t.e&&!s.llama&&cubre(t.e,de,t.part)){
       const p=t.e;
       if(p.player){p.shake=Math.min(.65,p.shake+.16);p.rebote=1;}
@@ -306,7 +307,7 @@ export class Game{
   mancha(p){const W=this.w,b=(x,z)=>p.y+.25-W.ray(x,p.y+.25,z,0,-1,0,2.2),y=b(p.x,p.z);if(!isFinite(y))return null;for(const s of[3.4,2.3,1.4,.8]){let ok=true;for(let i=0;i<8&&ok;i++){const a=i*PI/4,x=Math.cos(a)*s*.42,z=Math.sin(a)*s*.42;if(!(Math.abs(b(p.x+x,p.z+z)-y)<.05)||W.ray(p.x,y+.12,p.z,Math.cos(a),0,Math.sin(a),s*.42)<s*.42)ok=false;}if(ok)return{y,s};}return null;}
   avisaEspecial(k,o,id,v,h){net.manda({t:'especial',k,p:o.toArray(),id,v:v?.toArray(),h});}
   barril(p,by){this.explode(p,by,{name:'Barril',dmg:165,rad:5});}
-  explode(p,by,s,arc){if(this.z)rompe(this,p);this.fx.boom(p,arc,this.mancha(p));sfx.boom(p);const d0=this.cam.position.distanceTo(p);this.p.shake=Math.min(2.4,this.p.shake+Math.max(0,(16-d0)*.13));for(const e of[...this.ents]){if(!e.alive||(e!==by&&!this.enemies(by,e)))continue;v0.set(e.pos.x,e.pos.y+.9,e.pos.z);const d=v0.distanceTo(p),RR=s.rad||6.2;if(d>RR||s.cono&&!sector(p,s.cono,e.pos))continue;
+  explode(p,by,s,arc){if(this.z||this.br)rompe(this,p);if(this.br)Puertas.explota(this,p);this.fx.boom(p,arc,this.mancha(p));sfx.boom(p);const d0=this.cam.position.distanceTo(p);this.p.shake=Math.min(2.4,this.p.shake+Math.max(0,(16-d0)*.13));for(const e of[...this.ents]){if(!e.alive||(e!==by&&!this.enemies(by,e)))continue;v0.set(e.pos.x,e.pos.y+.9,e.pos.z);const d=v0.distanceTo(p),RR=s.rad||6.2;if(d>RR||s.cono&&!sector(p,s.cono,e.pos))continue;
       // salto con cohete: tu propia explosion te lanza lejos de ella a cambio de algo de vida
       if(s.rocket&&e===by&&e.player&&d<4.5){const f=14*(1-d/6);v1.copy(v0).sub(p).normalize();e.vel.x+=v1.x*f*.8;e.vel.z+=v1.z*f*.8;e.vel.y=Math.max(e.vel.y*.5,0)+Math.max(.55,v1.y)*f;e.ground=false;e.jumped=true;e.slide=0;}v1.copy(p).setY(p.y+.35);if(d>1.4&&!this.w.los(v1,v0)&&!this.w.los(v1,v0.setY(e.pos.y+1.55)))continue;const dano=danoExplosion(s,d,e===by);if(s.fuego&&e!==by&&!(e.prot>0)&&(!by.rem||e.player)){e.qm=2.4;e.qb=by;e.qs={...s,name:s.name+' · fuego',sil:1,rad:0};}this.damage(e,dano,by,false,p.clone(),s);
       if(e.z&&by.player&&s.elemento!==undefined)Astral.impacto(this,e,dano,s);}

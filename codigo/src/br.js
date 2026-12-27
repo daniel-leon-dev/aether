@@ -17,11 +17,12 @@ import {net} from './duelo.js';
 import {dado} from './coop.js';
 import {AGUA} from './isla.js';
 import {Vehiculo,TIPOS_V} from './vehiculos.js';
-import {Suelo,siembra,invNuevo,OBJ,MUN,CALIBRE,ACC,PROT,MOCHILA,NIVEL,admite,caben,mete,saca,hay,pesoDe,peso,capacidad,armaNueva,esPistola,nombreObjeto,textoObjeto,accNombre,suministro} from './botin.js';
+import {Suelo,siembra,invNuevo,OBJ,MUN,CALIBRE,ACC,PROT,MOCHILA,NIVEL,admite,caben,mete,saca,hay,pesoDe,peso,capacidad,armaNueva,esPistola,nombreObjeto,textoObjeto,accNombre,suministro,modeloObjeto} from './botin.js';
 import {Zona} from './zona.js';
 import {Bots} from './brbots.js';
 import {BRH} from './brhud.js';
 import {Red} from './brred.js';
+import {Puertas,atraviesa} from './aberturas.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V(0,1,0),CERO=V();
 export const TOTAL=100;
 // tiempos de curas, reanimar y aguantar en el suelo
@@ -72,6 +73,7 @@ export const BR={
     // la luz del sol: su sombra sigue al jugador
     w.scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)br.sol=o;});if(br.sol){const c=br.sol.shadow.camera;c.left=c.bottom=-95;c.right=c.top=95;c.near=1;c.far=600;c.updateProjectionMatrix();}
     br.zona=new Zona(g);sfx.beep(true);
+    Puertas.limpia();if(g.net)Puertas.avisa=d=>Red.puerta(g,d);
   },
   // ruta del avion: una linea que cruza la isla
   avion(g){const br=g.br,S2=br.G.S,r=br.r,a=r()*Math.PI*2,off=(r()-.5)*S2*.5,dx=Math.cos(a),dz=Math.sin(a),px=-dz,pz=dx,L=S2*.62;
@@ -102,6 +104,8 @@ export const BR={
     for(const e of g.ents){if(!e.alive)continue;this.estado(g,e,dt,live);}
     if(p.alive&&live)this.jugador(g,dt);
     br.suelo.pinta(g.cam.position,dt);this.cajas(g,dt);
+    // puertas que se mueven y cristales que se rompen al pasar (solo cerca de la cámara)
+    Puertas.update(dt);if(live)for(const e of g.ents)if(e.alive&&!e.fase&&!e.veh&&(e===p||e.pos.distanceToSquared(g.cam.position)<6400))atraviesa(g,e);
     // el mundo: terreno cercano, edificios que se montan al acercarse y la sombra del sol
     g.w.lento=br.t<1;g.w.actualiza(g.cam.position);this.sol(g,dt);
     if(g.net)Red.update(g,dt);
@@ -372,7 +376,8 @@ export const BR={
       if(this.compaCaido(g,p))return true; // se mantiene pulsada
       const caja=this.cajaCerca(g);
       if(caja){this.saquea(g,caja);return true;}
-      const o=this.mirado(g),v=this.vehiculoCerca(g,p);
+      const o=this.mirado(g),v=this.vehiculoCerca(g,p),pu=Puertas.mirada(g);
+      if(pu&&!v&&(!o||pu.dm<Math.hypot(o.x-p.pos.x,o.z-p.pos.z))){Puertas.alterna(g,pu,p);return true;}
       if(v&&(!o||Math.hypot(o.x-p.pos.x,o.z-p.pos.z)>1.4)){this.monta(g,p,v);return true;}
       if(o){this.coge(g,p,o);return true;}
       if(v){this.monta(g,p,v);return true;}
@@ -398,7 +403,7 @@ export const BR={
     return false;},
   // ---------- coctel incendiario ----------
   molotov(g,e){if(!saca(e.inv,'molotov',1))return;if(e.player)this.sincroniza(g);const o=v0.set(e.pos.x,e.pos.y+(e.player?e.eye:1.5),e.pos.z).clone(),d=g.dirFrom(e.yaw,e.pitch+.15,0,V());
-    const m=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.22,8),new THREE.MeshStandardMaterial({color:'#6a8a4a'}));m.position.copy(o);g.w.scene.add(m);
+    const m=modeloObjeto('molotov');m.position.copy(o);g.w.scene.add(m);
     (g.br.fuegosV||(g.br.fuegosV=[])).push({m,p:o,v:d.multiplyScalar(15).add(v1.set(e.vel.x*.5,2,e.vel.z*.5)),by:e,t:0});if(e.player)e.toss=1;sfx.whiz(null);},
   fuegos(g,dt){const br=g.br;for(let i=(br.fuegosV||[]).length;i--;){const n=br.fuegosV[i];n.t+=dt;n.v.y-=15*dt;const sp=n.v.length(),d=v0.copy(n.v).divideScalar(sp),h=g.w.ray(n.p.x,n.p.y,n.p.z,d.x,d.y,d.z,sp*dt+.1);
       if(h<sp*dt+.1||n.t>4){n.p.addScaledVector(d,Math.min(h,sp*dt));n.m.removeFromParent();br.fuegosV.splice(i,1);(br.fuegos||(br.fuegos=[])).push({p:n.p.clone(),t:9,by:n.by,tick:0});sfx.boom(n.p);continue;}n.p.addScaledVector(n.v,dt);n.m.position.copy(n.p);n.m.rotation.x+=dt*8;}
@@ -412,7 +417,7 @@ export const BR={
   // al salir de la partida: sonidos, modelos y pantalla
   limpia(g){const br=g.br;if(!br)return;br.avion?.son?.stop();br.avion?.m?.removeFromParent();br.viento?.stop();for(const v of br.veh){v.so?.stop();v.so=null;}br.zona?.quita();br.suelo.limpia();for(const c of br.cajas)c.m.removeFromParent();
     for(const e of g.ents){if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.veh=null;e.cae=0;e.fase=null;e.caido=0;if(e.ch)e.ch.root.rotation.x=0;}
-    for(const f of br.fuegosV||[])f.m.removeFromParent();BRH.limpia();g.p.brVel=1;g.p.inv=null;g.brCaja=null;g.br=null;},
+    for(const f of br.fuegosV||[])f.m.removeFromParent();BRH.limpia();Puertas.limpia();g.p.brVel=1;g.p.inv=null;g.brCaja=null;g.br=null;},
   // ---------- espectador ----------
   espectador(g,dt){const p=g.p,br=g.br;p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:p.df||1});const L=g.ents.filter(e=>e.alive&&e.team===p.team&&e!==p);let t=L.find(e=>e===br.mira)||L[0];
     if(!t&&g.riv?.alive)t=g.riv;if(!t&&p.killer?.alive)t=p.killer;if(!t){p.dt=(p.dt||0)+dt;g.deathCam(dt);return true;}br.mira=t;

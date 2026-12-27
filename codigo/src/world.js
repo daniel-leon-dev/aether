@@ -42,8 +42,8 @@ export class World{
   // muro con huecos. eje x: va de x a x+len en z ; eje z: idem. op: [centro,ancho,base,alto]
   wall(ax,x,z,len,h,t,op=[],mat,y=0,o={}){
     const put=(a,b,y0,y1)=>{if(b-a<.01||y1-y0<.01)return;const c=(a+b)/2;ax==='x'?this.B(x+c,y+y0,z,b-a,y1-y0,t,mat,o):this.B(x,y+y0,z+c,t,y1-y0,b-a,mat,o);const S=(yy,hh,e,q)=>ax==='x'?this.B(x+c,y+yy,z,b-a+.02,hh,t+e,'piedra',{nc:1,tint:q}):this.B(x,y+yy,z+c,t+e,hh,b-a+.02,'piedra',{nc:1,tint:q});if(o.plinth&&y0===0&&y1>.8)S(0,.38,.09,o.plinth);if(o.corn&&y1>h-.01&&h>2)S(h-.15,.13,.13,o.corn);};
-    let at=0;for(const[c,w,b0,hh]of[...op].sort((p,q)=>p[0]-q[0])){put(at,c-w/2,0,h);put(c-w/2,c+w/2,0,b0);put(c-w/2,c+w/2,b0+hh,h);at=c+w/2;if(b0<.1&&hh>1.8){const q=ax==='x'?this.tp(x+c,z):this.tp(x,z+c),R=this.T[this.T.length-1];this.doors.push({x:q[0],z:q[1],y:R.y+y+b0,w,nx:(ax==='x')===!(R.r&1)?0:1});}
-      if(this.def.mode==='zom'&&b0>.5&&hh>1&&y<4){
+    let at=0;for(const[c,w,b0,hh]of[...op].sort((p,q)=>p[0]-q[0])){put(at,c-w/2,0,h);put(c-w/2,c+w/2,0,b0);put(c-w/2,c+w/2,b0+hh,h);at=c+w/2;if(b0<.1&&hh>1.8){const q=ax==='x'?this.tp(x+c,z):this.tp(x,z+c),R=this.T[this.T.length-1];this.doors.push({x:q[0],z:q[1],y:R.y+y+b0,w,h:hh,nx:(ax==='x')===!(R.r&1)?0:1});}
+      if((this.def.mode==='zom'&&y<4||this.vidrios)&&b0>.5&&hh>1){
         const [X,Z]=ax==='x'?this.tp(x+c,z):this.tp(x,z+c),r=this.T.at(-1);
         (this.ventanas??=[]).push({x:X,y:r.y+y+b0+hh/2,z:Z,w,h:hh,giro:(ax==='z')!==!!(r.r&1)});
       }

@@ -1,4 +1,5 @@
 import {arbol,pradera,sueloNatural} from './naturaleza.js';
+import {preparaVidrios,montaVidrios,preparaPuertas,montaPuertas} from './aberturas.js';
 // Isla Ceniza: el mapa de Batalla real. Se genera entero a partir de una semilla, igual en los dos ordenadores.
 // isla() calcula los datos (alturas, pueblos, carreteras, rio, puentes, edificios, botin, vehiculos, arboles) sin dibujar nada;
 // Isla (la clase) los convierte en el mundo jugable: terreno por alturas, edificios por zonas y colisiones en una rejilla dispersa.
@@ -329,7 +330,7 @@ export class Isla extends World{
   // en la pasada de las cajas no hace falta dibujar nada
   grpVacio(){return{p:[],n:[],u:[],c:[],i:[],far:[]};}
   build(){
-    const d=this.def,G=this.gen=isla(d.semilla,d.km);this.modo='cajas';
+    const d=this.def,G=this.gen=isla(d.semilla,d.km);this.modo='cajas';this.vidrios=true;this.ventanas=[];this.puertas=[];
     this.half={x:G.half,z:G.half};this.def.half=this.half;this.H=G.H;this.res=G.res;this.alto=G.alto;
     this.edificios=[];this.botinSitios=[];
     // pueblos: un trozo cada uno; casas sueltas: trozos de 1 km
@@ -340,8 +341,13 @@ export class Isla extends World{
     for(const b of G.puentes){const t=this.trozo=trozoDe(b.x,b.z);t.r=Math.max(t.r,Math.hypot(b.x-t.x,b.z-t.z)+b.L/2);(t.puentes||(t.puentes=[])).push(b);this.puente(b);}
     // arboles y rocas: solo choque (se dibujan aparte con instancias)
     for(const[x,y,z,h]of G.arboles)this.B(x,y-.5,z,.55,h*.55+.5,.55,'madera',{nv:1});for(const[x,y,z,s]of G.rocas){this.B(x,y-.4,z,s*1.5,s*1.1,s*1.5,'roca',{nv:1});}
+    // cristales y puertas: se apuntan en esta pasada; las caras se rehacen al acercarse y no las repiten
+    this.vidrios=false;preparaVidrios(this);preparaPuertas(this);
     this.index();this.groups={...this.mats};return this;}
-  edificio(e){const o=construye(this,e,this.def.semilla);const E={...e,...o,id:this.edificios.length};this.edificios.push(E);for(const p of o.sp)this.botinSitios.push({x:p[0],y:p[1],z:p[2],e:E.id,tier:e.tier});
+  edificio(e){const v0=this.ventanas.length,d0=this.doors.length,o=construye(this,e,this.def.semilla);const E={...e,...o,id:this.edificios.length};
+    for(let i=v0;i<this.ventanas.length;i++)this.ventanas[i].t=this.trozo;
+    // puertas de paso (no los portones de las naves ni los huecos del muro de la base), abriendo hacia dentro
+    for(let i=d0;i<this.doors.length;i++){const d=this.doors[i];if(d.w>1.6||d.h>2.6)continue;this.puertas.push({...d,id:this.puertas.length,t:this.trozo,dentro:Math.sign(d.nx?e.x-d.x:e.z-d.z)||1});}this.edificios.push(E);for(const p of o.sp)this.botinSitios.push({x:p[0],y:p[1],z:p[2],e:E.id,tier:e.tier});
     // silueta para verla de lejos
     if(this.trozo.lod){const dim={terminal:[23,13,17],radar:[10,21,10],casa:[10,8,6.4],casagrande:[12,10,6.4],bloque:[14,10,9.6],escuela:[24,14,6.4],central:[26,18,9],cabana:[6,5,2.8],nave:[18,12,6],hangar:[24,16,8],barracon:[16,8,3.2],torre:[4,4,10]}[e.tipo];let[w,d,h]=dim;if(e.r&1)[w,d]=[d,w];this.trozo.lod.push([e.x,e.y,e.z,w,h,d,e.tipo]);}}
   muroBase(p){const s=p.muro,h=3.2;for(const[ax,x,z]of[['x',p.x-s,p.z-s],['x',p.x-s,p.z+s],['z',p.x-s,p.z-s],['z',p.x+s,p.z-s]])this.wall(ax,x,z,s*2,h,.5,[[s,9,0,h],[s*.4,4,0,h]],'hormigon',p.y,{tint:[.8,.82,.78]});}
@@ -451,7 +457,7 @@ export class Isla extends World{
     // edificios: detalle cerca (se monta al acercarse, de uno en uno) y silueta lejos
     let hecho=false;for(const t of this.trozos){const d=Math.hypot(t.x-x,t.z-z)-t.r;
       if(d<700&&!t.det&&!hecho&&!this.lento){this.monta(t);hecho=true;}
-      if(d>1600&&t.det){for(const m of t.det.children)m.geometry.dispose();t.det.removeFromParent();t.det=null;}
+      if(d>1600&&t.det){for(const m of t.det.children){m.geometry.dispose();if(m.isInstancedMesh)m.dispose();}t.det.removeFromParent();t.det=null;t.vidrio=t.puertasM=null;}
       const det=!!t.det&&d<700;if(t.det)t.det.visible=det;if(t.far)t.far.visible=!det&&d<5200;}
     this.prado?.(cam);
     for(const t of this.arbolesT||[]){
@@ -460,7 +466,7 @@ export class Isla extends World{
     }}
   // caras de los edificios de una zona
   monta(t){this.doors.length=0;this.modo='caras';this.trozo=t;t.g={};for(const e of t.lista||[])construye(this,e,this.def.semilla);if(t.mil)this.muroBase(t.mil);for(const b of t.puentes||[])this.puente(b);
-    t.det=new THREE.Group();this.raiz.add(t.det);
+    t.det=new THREE.Group();this.raiz.add(t.det);montaVidrios(this,t);montaPuertas(this,t);
     for(const name in t.g){const g=t.g[name];if(!g.p.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setIndex(g.p.length/3>65535?new THREE.Uint32BufferAttribute(g.i,1):new THREE.Uint16BufferAttribute(g.i,1));geo.computeBoundingSphere();
       const m=new THREE.Mesh(geo,this.mat(name));m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;t.det.add(m);}
     t.g=null;}
