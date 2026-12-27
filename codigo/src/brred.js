@@ -24,7 +24,8 @@ export const Red={
   id(g){return(net.host||!g.net?1e6:2e6)+SIG++;},
   update(g,dt){const br=g.br,p=g.p;
     // mi estado propio de este modo
-    if((br.envT-=dt)<=0){br.envT=.1;net.manda({t:'bp',f:faseN(p.fase),c:p.cae?1:0,v:p.veh?p.veh.id:0,a:p.asi??-1,h:Math.ceil(p.hp)});}
+    if((br.envT-=dt)<=0){br.envT=.1;const marca=br.marca&&g.riv?.team===p.team?[r2(br.marca.x),r2(br.marca.z)]:null;
+      net.manda({t:'bp',marca,f:faseN(p.fase),c:p.cae?1:0,v:p.veh?p.veh.id:0,a:p.asi??-1,h:Math.ceil(p.hp)});}
     // el anfitrion cuenta como van los bots
     if(net.host&&(br.botT-=dt)<=0){br.botT=.25;const l=[];for(const e of g.ents)if(e.brb&&e.alive)l.push([e.ni,faseN(e.fase),e.cae?1:0,e.veh?e.veh.id:0,e.asi??-1,ARMAS.indexOf(e.wid)]);net.manda({t:'bb',l});}
     // los coches que muevo yo
@@ -65,7 +66,11 @@ export const Red={
     e.ch.update(e.lod,{pos:e.pos,yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground,crouch:e.crouch,reload:a.r,sprint:Math.hypot(e.vel.x,e.vel.z)>5.2,rastra:!!e.cae});e.lod=0;},
   // ---------- recibir ----------
   rx:{
-    bp(g,R,m){if(!g.br)return;const f=FASE[m.f|0]??null;if(R.fase!==f){if(f==='para'&&!R.paraca){R.fase='caida';BR.abre(g,R);}R.fase=f;}R.cae=m.c?1:0;R.caido=R.cae;
+    bp(g,R,m){if(!g.br)return;
+      const a=m.marca;
+      g.br.marcaAliada=R.team===g.p.team&&Array.isArray(a)&&a.length===2&&a.every(v=>fin(v)&&Math.abs(v)<=g.br.G.half)
+        ?{x:a[0],z:a[1]}:null;
+      const f=FASE[m.f|0]??null;if(R.fase!==f){if(f==='para'&&!R.paraca){R.fase='caida';BR.abre(g,R);}R.fase=f;}R.cae=m.c?1:0;R.caido=R.cae;
       const v=m.v?g.br.veh.find(x=>x.id===m.v):null;if(v!==R.veh||v&&R.asi!==m.a){if(R.veh)R.veh.baja(g,R,false);if(v&&m.a>=0&&!v.asientos[m.a])v.sube(R,m.a|0);}},
     bb(g,R,m){if(!g.br||net.host||!Array.isArray(m.l))return;for(const q of m.l.slice(0,128)){if(!Array.isArray(q)||!q.every(fin))continue;const e=de(g,q[0]);if(!e?.aj)continue;const f=FASE[q[1]|0]??null;
         if(f!==e.fase){if(f==='para'&&!e.paraca){e.fase='caida';BR.abre(g,e);}e.fase=f;if(!f&&e.paraca){e.paraca.removeFromParent();e.paraca=null;}}e.cae=q[2]?1:0;
