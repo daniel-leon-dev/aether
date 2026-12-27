@@ -153,3 +153,22 @@ test('los objetivos suman varios puntos, dan todas las rachas que cruzan y se pi
   Ra.suma(g,3);
   assert.equal(g.racha.puntos,0);
 });
+
+test('asiste quien ha quitado 20 o más a un enemigo que elimina otro',()=>{
+  const g=campo(),e=g.rival,otro={pos:e.pos,alive:true};
+  g.ents.push(otro);
+  g.enemies=(a,b)=>a!==b&&(a===e||b===e);
+  const hiere=(by,q,name='AK-47')=>Ra.hiere(e,by,q,{name});
+  e.dmgBy=new Map();
+  hiere(g.p,12);
+  hiere(g.p,100,'Torreta');
+  hiere(e,50);
+  assert.deepEqual(Ra.ayudan(g,e,g.amigo),[]);
+  hiere(g.p,8);
+  hiere(otro,40);
+  assert.ok(Ra.ayudan(g,e,g.amigo).length===2);
+  // quien remata no se asiste a sí mismo, y si cae solo no asiste nadie
+  assert.ok(Ra.ayudan(g,e,g.p).every(x=>x===otro));
+  assert.equal(Ra.ayudan(g,e,e).length,0);
+  assert.equal(Ra.ayudan(g,e,null).length,0);
+});
