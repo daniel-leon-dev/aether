@@ -96,7 +96,7 @@ export class Game{
   ammo(){const p=this.p;p.am=this.eq().map(id=>{const s=this.est(id);return{n:s.mag,r:this.z?reserva(s):0};});if(this.fi?.eq)return F.municion(this);if(!this.z){p.am.push({n:1},{n:1});p.cargasEspeciales=new Map();equipaEspecial(this,S.principalExtra||null,1);equipaEspecial(this,S.secundariaExtra||null,2);}}
   // monta el arma equipada en las manos
   equip(refill){const p=this.p;if(p.slot>=2&&this.z)p.slot=0;const id=this.en(p.slot);p.tension=0;p.seco=false;p.id=id;p.cu=null;p.ads=0;p.melee=0;p.st=this.est(id);if(refill||!p.am[p.slot])this.ammo();p.am.forEach((a,i)=>{const m=this.est(this.en(i)).mag;if(a.n>m){if(this.z)a.r+=a.n-m;a.n=m;}});
-    if(this.gun)this.hold.remove(this.gun);this.gun=makeWeapon(id,this.cf(id));this.hold.add(this.gun);p.ch.setGun(makeWeapon(id,this.cf(id),true));p.reload=0;p.draw=1;this.tacto.limpia();p.cool=Math.max(p.cool,.05);p.gir=0;this.charmV=V();this.charmA=V();sfx.click(1900,.35);this.ui.weapon(p);if(this.net)net.arma();}
+    if(this.gun)this.hold.remove(this.gun);this.gun=makeWeapon(id,this.cf(id));this.hold.add(this.gun);p.ch.setGun(makeWeapon(id,this.cf(id),true));p.reload=0;p.draw=1;this.tacto.limpia();p.cool=Math.max(p.cool,.05);p.gir=0;this.charmV=V();this.charmA=V();sfx.mecanismo(0,p.st.snd);this.ui.weapon(p);if(this.net)net.arma();}
   swap(i){if(this.killcam.clip||this.p.caido)return;const p=this.p;if(i>2)return;
     if(this.fi&&!F.cambia(this,i))return;
     if(i===0&&!this.z)i=p.principal;
@@ -132,7 +132,7 @@ export class Game{
     if(cr&&!p.cr&&!p.ground&&p.vel.y<0&&libre)p.aterriza=this.t+.18;
     const enlace=p.aterriza>=this.t&&Math.hypot(p.vel.x,p.vel.z)>4;
     if(p.ground||!libre)p.aterriza=-1;
-    if(libre&&p.ground&&((cr&&!p.cr&&p.sprint)||enlace)&&!(p.slide>0)){p.slide=.75;p.sv=V(p.vel.x,0,p.vel.z).normalize().multiplyScalar(9.6);sfx.step(null,.5,this.def.snow);}p.cr=cr;if(p.slide>0){p.slide-=dt;if(!p.ground&&p.slide<.4)p.slide=0;}
+    if(libre&&p.ground&&((cr&&!p.cr&&p.sprint)||enlace)&&!(p.slide>0)){p.slide=.75;p.sv=V(p.vel.x,0,p.vel.z).normalize().multiplyScalar(9.6);sfx.slide(this.def.snow);}p.cr=cr;if(p.slide>0){p.slide-=dt;if(!p.ground&&p.slide<.4)p.slide=0;}
     const low=cr||p.slide>0;if(low)p.h=1.25;else if(p.h<1.8&&this.w.free(p.pos.x,p.pos.y+.1,p.pos.z,p.r,1.7))p.h=1.8;p.crouch=p.h<1.5;
     const shift=K.ShiftLeft||K.ShiftRight;
     p.sprint=!!(shift&&iz>0&&!p.crouch&&!K.M2&&p.ads<.2&&!(K.M1&&p.cool>0&&!p.reload));
@@ -167,10 +167,10 @@ export class Game{
         if(n>am.n){
           if(this.z)Z.mete(am,{mag:n});else am.n=n;
           if(this.z&&!am.r)p.reload=0;
-          sfx.click(1850,.65);this.ui.ammo(p);
+          sfx.mecanismo(1,p.st.snd);this.ui.ammo(p);
         }
-      }else for(const [a,fr] of [[.2,1500],[.55,2300],[.72,1300],[.86,2900]]){
-        if(f>=a&&p.rs<a){p.rs=a;sfx.click(fr,.55);}
+      }else for(const [fase,a] of [.2,.55,.72,.86].entries()){
+        if(f>=a&&p.rs<a){p.rs=a;sfx.mecanismo(fase,p.st.snd);}
       }
       if(!p.reload){
         if(!tubular){if(this.z&&!p.st.rocket)Z.mete(am,p.st);else am.n=p.st.mag;}
@@ -249,7 +249,7 @@ export class Game{
     }
     if(t.e){const q=danoImpacto(s,L,t.part,by.player&&t.e.z)*(s.queda||1);if(!s.llama&&!(t.e.prot>0))this.fx.hitBody(e,d,s.arc);if(!s.llama&&!(t.e.prot>0))Sangre.impacto(this,t.e,e,d,q,t.part);this.parte=t.part;this.miem=t.m;if(s.fuego&&(!by.rem||t.e.player)&&!(t.e.prot>0)){t.e.qm=2.4;t.e.qb=by;t.e.qs={...s,name:s.name+' · fuego',sil:1};}this.damage(t.e,q,by,t.part==='head'&&!s.llama,de,s);if(t.e.z&&by.player&&s.elemento!==undefined)Astral.impacto(this,t.e,q,s);if((s.perf||0)>nv)this.shoot(by,V().copy(e).addScaledVector(d,.3),d,{...s,dmg:s.dmg*.85,k:s.k&&{...s.k,d:s.k.d*.85},lleva:L+.3,desde:de},e.clone(),fx,over,nv+1,t.e);if(over&&by.player){let c=0;for(const x of this.ents)if(x!==t.e&&x.alive&&this.enemies(by,x)&&x.pos.distanceTo(t.e.pos)<7&&c<2){c++;this.fx.bolt(e,v0.set(x.pos.x,x.pos.y+1.2,x.pos.z));sfx.arc(x.pos);this.damage(x,q*.55,by,false,de,s);}}}
     else if(t.hit&&t.box?.drum)this.w.ignite(t.box,p=>this.barril(p,by));
-    else if(t.hit&&s.llama){if(Math.random()<.4)this.fx.spark.add(e.x,e.y,e.z,rand(-.5,.5),rand(.5,1.6),rand(-.5,.5),2.2,.8,.14,.7,.25,.35);}else if(t.hit){this.fx.hitWall(e,n.slice(),s.arc,this.def.snow);if(this.z&&by.player)Noche.impacto(this,e);if(Math.random()<.6)sfx.impact(e);this.cala(by,o,d,s,t.d,fx,over,nv,sal);}
+    else if(t.hit&&s.llama){if(Math.random()<.4)this.fx.spark.add(e.x,e.y,e.z,rand(-.5,.5),rand(.5,1.6),rand(-.5,.5),2.2,.8,.14,.7,.25,.35);}else if(t.hit){this.fx.hitWall(e,n.slice(),s.arc,this.def.snow);if(this.z&&by.player)Noche.impacto(this,e);if(!s.pel||Math.random()<2/s.pel)sfx.impact(e,t.box?.m);this.cala(by,o,d,s,t.d,fx,over,nv,sal);}
     if(!by.player&&this.p.alive&&this.enemies(by,this.p)&&t.e!==this.p){v0.set(this.view.x,this.view.y,this.view.z).sub(o);const b=v0.dot(d);if(b>2&&b<t.d&&v0.addScaledVector(d,-b).length()<1.3)sfx.whiz(v0.add(this.cam.position));}}
   // la bala ha dado en una pared: si el arma puede con ese material, sigue por el otro lado con menos daño
   cala(by,o,d,s,t,fx,over,nv,sal){const f=s.fuerza??potencia(s);if(!f)return;const c=this.w.cruza(o,d,t,f);if(!c)return;const p=V().copy(o).addScaledVector(d,c.t);

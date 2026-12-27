@@ -84,6 +84,11 @@ export function devuelve(id,{p=[],s=[],c=[]}={}){
   return p.reduce((n,k)=>n+precioSegun(vale,pieza(k)),vale)+s.reduce((n,k)=>n+((SKINS[k]||CAMOS[k])?.price||0),0)+c.reduce((n,k)=>n+(CHARMS[k]?.price||0),0);
 }
 for(const id in ESP)for(const k in ESP[id])ESP[id][k].price=2500;
+// El perfil viaja con snd también en bots, multijugador y repeticiones.
+for(const id of Object.getOwnPropertyNames(WEAPONS)){
+  const w=WEAPONS[id];
+  if(w.snd)w.snd={...w.snd,id,familia:w.pel?'escopetas':w.cls};
+}
 for(const [id,{extras}] of Object.entries(DOMINIO)){
   [ESP[id].serie,ESP[id].elite]=extras;
 }

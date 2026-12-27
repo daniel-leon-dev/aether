@@ -265,7 +265,7 @@ export const Horda={
     if(f===2||head||miem||g.parte==='leg')return q;
     const dx=e.pos.x-g.p.pos.x,dz=e.pos.z-g.p.pos.z;
     if(dx*Math.sin(e.yaw)+dz*Math.cos(e.yaw)<0)return q;
-    if(!(e.hMetal>g.t)){sfx.impact(e.pos);e.hMetal=g.t+.18;}
+    if(!(e.hMetal>g.t)){sfx.impact(e.pos,'metal');e.hMetal=g.t+.18;}
     return q*.42;
   },
   rx(g,R,m){
