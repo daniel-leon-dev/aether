@@ -671,6 +671,9 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #hud.br #kf {top:70px}
 #hud.fuera #vig {box-shadow:inset 0 0 120px 30px #2a5ad8aa}
 #br {position:absolute;inset:0}
+.brpin {position:absolute;pointer-events:none;transform:translate(-50%,calc(-100% - 19px));padding:1px 6px;border-radius:4px;background:#081021cf;color:#f0b45a;font-weight:700;font-size:14px;white-space:nowrap}
+#pinEquipo {color:#67dfff}
+.brpin::after {content:"";position:absolute;top:calc(100% + 7px);left:50%;width:7px;height:7px;border:2px solid currentColor;box-shadow:0 0 3px #000;transform:translateX(-50%) rotate(45deg)}
 #brc {position:absolute;top:12px;left:50%;width:min(520px,44vw);height:34px;transform:translateX(-50%);overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
 #brc .cinta {position:absolute;left:50%;top:0;height:100%}
 #brc .cinta span {position:absolute;top:2px;width:30px;margin-left:-15px;text-align:center;font:600 .95rem/1 var(--tit);color:var(--tx)}

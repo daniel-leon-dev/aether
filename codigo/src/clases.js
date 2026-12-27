@@ -64,7 +64,7 @@ export function panelClases(){
   const actual=clases[S.rol];
   return `<div class="gear catalogo roles"><div class="coleccion">
     <div class="cabecera-rol"><h2>Clases</h2><button class="tb" data-a="rol" data-v="libre" ${actual?'':'disabled'}>${actual?'Quitar clase':'Sin clase'}</button></div>
-    <p>Haz clic en la rueda para usar tu habilidad. Puedes llevar cualquier arma. El cambio se aplica al reaparecer.</p>
+    <p>Usa Mayús + clic de rueda para activar tu habilidad. Puedes llevar cualquier arma. El cambio se aplica al reaparecer.</p>
     <div class="gr">${Object.values(clases).map(c=>{
       const r=grado(c.id),on=S.rol===c.id;
       const espera=(c.recarga*(r.nivel>=3?.9:1)).toFixed(1).replace(/\.0$/,'').replace('.',',');

@@ -1,4 +1,4 @@
-import {amenaza,lateral} from './amenaza.js';
+import {amenaza,lateral,roza,agresor} from './amenaza.js';
 import {ladoGolpe} from './impacto.js';
 import {dirige,salto} from './impulso.js';
 import {instinto,recuerda,rodea} from './instinto.js';
@@ -83,7 +83,7 @@ export class Game{
     this.p.slot=0;this.p.ant=0;this.p.lost=0;this.p.ni=!this.net||net.host?1:2;if(this.riv)this.riv.ni=3-this.p.ni;const order=baraja(this.ents.slice(this.net?2:1),az);this.ents.forEach(e=>{e.team=-1;});if(this.eqs){const sep=this.net&&net.sep;this.gira=sep&&!net.host?1:0;this.p.team=0;if(this.riv)this.riv.team=sep?1:0;order.forEach((e,i)=>e.team=(i<gente/2-(this.net&&!sep?2:1)?0:1)^this.gira);}
     // sin limite de bajas se juega todo el tiempo y gana quien mas lleve
     this.limit=this.net?net.op.lim||Infinity:!S.set.gana?Infinity:def.tope?Math.round(S.set.min*def.tope/5):this.mode==='tdm'?Math.round(S.set.min*8):Math.round(S.set.min*3);
-    for(const e of this.ents){Object.assign(e,{emboscada:null,lastHit:-9,thr:0,fireT:-9,loud:-9,lastT:-99,alert:-99,k:0,d:0,s:0,hs:0,as:0,ob:0,gold:0,streak:0,multi:0,lastK:-9,nacio:null,us:0,usa:'',puede:'',cuerpo:e.wid==='cuchillo',quieto:0,apostado:0});if(e.rem)this.w.scene.add(e.ch.root);else if(!e.player){if(e.ch)e.ch.root.removeFromParent();Object.assign(e,{ni:e.bi+3,aj:this.net&&!net.host,sn:[],prot:0,qm:0,dmgBy:new Map(),alive:false,pos:V(),vel:V(),yaw:0,pitch:0,r:.34,h:1.8,max:100,skill:rand(.8,1.25),ch:new Character('sol',e.bi,e.team),st:stats(e.wid,{},this.val),aim:V(),stT:0,std:0,cr:false,see:false,lastT:-99,ng:0,loud:-9,cool:0,burst:0,sk:0,nz:rand(99),next:rand(.3)});e.ch.setGun(makeWeapon(e.wid,{},true));this.w.scene.add(e.ch.root);}}
+    for(const e of this.ents){Object.assign(e,{emboscada:null,lastHit:-9,thr:0,fireT:-9,loud:-9,lastT:-99,alert:-99,atacante:null,atacadoT:-99,k:0,d:0,s:0,hs:0,as:0,ob:0,gold:0,streak:0,multi:0,lastK:-9,nacio:null,us:0,usa:'',puede:'',cuerpo:e.wid==='cuchillo',quieto:0,apostado:0});if(e.rem)this.w.scene.add(e.ch.root);else if(!e.player){if(e.ch)e.ch.root.removeFromParent();Object.assign(e,{ni:e.bi+3,aj:this.net&&!net.host,sn:[],prot:0,qm:0,dmgBy:new Map(),alive:false,pos:V(),vel:V(),yaw:0,pitch:0,r:.34,h:1.8,max:100,skill:rand(.8,1.25),ch:new Character('sol',e.bi,e.team),st:stats(e.wid,{},this.val),aim:V(),stT:0,std:0,cr:false,see:false,lastT:-99,ng:0,loud:-9,cool:0,burst:0,sk:0,nz:rand(99),next:rand(.3)});e.ch.setGun(makeWeapon(e.wid,{},true));this.w.scene.add(e.ch.root);}}
     this.w.scene.add(this.p.ch.root,this.lzDot);this.z=this.campo=this.uno=null;if(this.mode==='zom')Z.start(this);if(this.mode==='campo')C.start(this);if(this.mode==='uno')U.start(this,net.op.meta);Ra.start(this);Ta.start(this);O.start(this);F.start(this,this.net?dado(net.sm):Math.random);this.p.ven=null;this.blob();for(const e of this.ents)if(!e.player&&!e.z&&e.ch)e.ch.enemigo(this.enemies(this.p,e));for(const e of this.ents)if(e.rem||e.tiro)e.alive=false;else if(e.aj)e.ch.root.visible=false;else this.spawn(e,true);this.equip(true);this.setThird(false);this.ui.newMatch(this);}
   // armas que llevas: en zombis pueden ser las compradas durante la partida
   eq(){if(this.br)return BR.eq(this);return this.z?this.z.eq:this.fi?.eq||(this.campo||this.net&&net.justo?eq1():S.eq);}
@@ -253,6 +253,14 @@ export class Game{
       if(q.z&&!q.jefe&&by&&by.player&&q.ch&&!(e===q&&part==='head')){const r=miembro(o,d,q);if(r&&r.t<t){t=r.t;e=q;part=r.m<4?'body':'leg';}if(r&&e===q&&r.t<t+.35)m=r.m;}}
     return{d:t===Infinity?max:t,e,part,m,box,hit:t<Infinity};}
   shoot(by,o,d,s,mz,fx=true,over=false,nv=0,sal){const n=this.w.hn||(this.w.hn=[0,1,0]);const t=this.trace(o,d,by,this.br?700:260,sal);if(s.llama&&t.d>s.rng*1.25){t.e=null;t.hit=false;t.d=s.rng;}const e=V().copy(o).addScaledVector(d,t.d),L=t.d+(s.lleva||0),de=s.desde||o;if((this.z||this.br)&&!s.llama)rompe(this,o,d,t.d);if(fx&&!nv)this.killcam?.shot(this,by,e,s);if(s.llama)this.fx.llama(mz,v0.copy(e).sub(mz).normalize(),by.vel,s.rng/9);else if(fx){if(s.haz){this.fx.seg(mz,e,.03,s.haz,.22,0);this.fx.seg(mz,e,.01,'#ffffff',.14,0);}else this.fx.tracer(mz,e,s.arc,over);}
+    if((by.player||by.rem)&&!this.z&&!s.llama&&!nv&&this.state==='play'){
+      for(const bot of this.ents){
+        if(bot.player||bot.rem||bot.aj||!bot.alive||bot.cae||bot.fase||!this.enemies(by,bot))continue;
+        if(this.t-(bot.atacadoT??-99)<.6||!roza(bot,o,d,t.d))continue;
+        if(bot.brb)Bots.herido(this,bot,by);
+        else this.alertaBot(bot,by);
+      }
+    }
     if(t.e&&!s.llama&&cubre(t.e,de,t.part)){
       const p=t.e;
       if(p.player){p.shake=Math.min(.65,p.shake+.16);p.rebote=1;}
@@ -275,7 +283,7 @@ export class Game{
     // con 150 de vida, lo que no viene de Valorant (explosiones, fuego) pega en la misma proporcion que antes
     if(this.fi)q=F.dano(this,e,q,by,s);if(this.val&&!red&&!s.v&&s.name!=='Guantelete')q*=1.5;if(this.val&&q>4&&(red||s.v))e.tag=1;if(by&&!by.player&&!by.rem&&!red)q*=e.player||e.rem?(this.br?this.brD||DIFF[this.brDif|0]:DIFF[S.set.diff]).dmg:.8;if(e.z){if(by===this.p)q=Horda.dano(this,e,q,head,miem);q=Z.golpe(this,e,q,by,s,head);}if(e.rem||e.aj){if(!by||by!==this.p&&!net.host)return;e.muro=s.muro?performance.now():0;D.dano(this,e,q,by,head,from,s,miem);}if(this.br&&!e.rem&&!e.aj)q=BR.dano(this,e,q,by,head,s);if(e.player)q=Ra.absorbe(this,absorbeClase(e,q));if(e.rem||e.aj)e.hp=Math.max(1,e.hp-q);else e.hp-=q;e.lastHit=this.t;if(by===this.p&&!e.player&&from)e.lateral=ladoGolpe(e,from);if(this.campo&&by===this.p&&s.v)C.golpe(this,e,q,this.parte);Ra.hiere(e,by,q,s);
     if(by&&by.player&&e!==by){if(!s.sil||e.hp<=0&&!e.rem){this.ui.hit(head,e.hp<=0,s.muro);sfx.hit(head,s.muro);}if(s.arc&&by.over<=0&&by.charge<100){const c=by.charge;by.charge=Math.min(100,c+q*.36*(s.carga||1));if(by.charge>=100&&c<100){sfx.ui(3);this.ui.toast('Núcleo cargado · pulsa Q');}}}
-    if(e.player){sfx.hurt();e.shake=Math.min(1.6,e.shake+q*.03);this.ui.hurt(from,q);}else if(e.brb){if(by&&by!==e&&by.alive!==false)Bots.herido(this,e,by);}else if(by&&(!e.target||Math.random()<.4)&&by.alive!==false&&by!==e){if(!Ta.oculto(this,e,by)){e.target=by;e.seenT=0;}e.last=by.pos.clone();e.lastT=this.t;e.alert=this.t;}
+    if(e.player){sfx.hurt();e.shake=Math.min(1.6,e.shake+q*.03);this.ui.hurt(from,q);}else if(e.brb){if(by&&by!==e&&by.alive!==false)Bots.herido(this,e,by);}else if(by&&by.alive!==false&&by!==e)this.alertaBot(e,by);
     if(e.z&&!e.aj&&!(e.frio>=1))Mu.corta(this,e,pierde(e,q,miem,head,s));
     if(e.hp<=0&&this.z&&Z.salva(this,e))return;if(e.hp<=0&&this.br&&BR.derriba(this,e,by,head,from,s))return;if(e.hp<=0)this.kill(e,by,head,from,s);else if(!head&&!e.player&&!e.z&&!e.rem&&!e.aj&&!e.tiro&&!e.brb&&by&&by!==e&&by.alive&&DIFF[S.set.diff].mueve)this.cubre(e,by);}
   // le han dado al cuerpo y sigue vivo: si tiene donde taparse cerca, se tapa
@@ -313,6 +321,19 @@ export class Game{
       if(s.rocket&&e===by&&e.player&&d<4.5){const f=14*(1-d/6);v1.copy(v0).sub(p).normalize();e.vel.x+=v1.x*f*.8;e.vel.z+=v1.z*f*.8;e.vel.y=Math.max(e.vel.y*.5,0)+Math.max(.55,v1.y)*f;e.ground=false;e.jumped=true;e.slide=0;}v1.copy(p).setY(p.y+.35);if(d>1.4&&!this.w.los(v1,v0)&&!this.w.los(v1,v0.setY(e.pos.y+1.55)))continue;const dano=danoExplosion(s,d,e===by);if(s.fuego&&e!==by&&!(e.prot>0)&&(!by.rem||e.player)){e.qm=2.4;e.qb=by;e.qs={...s,name:s.name+' · fuego',sil:1,rad:0};}this.damage(e,dano,by,false,p.clone(),s);
       if(e.z&&by.player&&s.elemento!==undefined)Astral.impacto(this,e,dano,s);}
     this.w.chain?.(p,Math.min(4,s.rad||6.2),q=>this.barril(q,by));if(this.br)BR.explosion(this,p,s);
+  }
+  alertaBot(e,by){
+    if(e.z){
+      if(!e.target||Math.random()<.4){
+        if(!Ta.oculto(this,e,by)){e.target=by;e.seenT=0;}
+        e.last=by.pos.clone();e.lastT=this.t;e.alert=this.t;
+      }
+      return;
+    }
+    if(Ta.oculto(this,e,by))return;
+    if(e.target!==by){e.target=by;e.seenT=0;e.see=false;}
+    e.atacante=by;e.atacadoT=this.t;e.next=this.t;
+    e.last=by.pos.clone();e.lastT=this.t;e.alert=this.t;
   }
   rocket(by,o,d){const m=rocketModel();m.position.copy(o);m.lookAt(v0.copy(o).sub(d));this.w.scene.add(m);this.lanza({m,p:o.clone(),v:d.clone().multiplyScalar(42*(by.st.vel||1)),by,t:5,r:1,s:by.st});}
   lanza(n){this.nades.push(n);if(this.net)D.lanza(this,n);}
@@ -513,7 +534,7 @@ export class Game{
     const hs=Math.hypot(e.vel.x,e.vel.z);e.sd=(e.sd||0)+hs*dt;if(e.sd>2.2&&e.ground){e.sd=0;const d=this.cam.position.distanceTo(e.pos);if(d<20)sfx.step(e.pos,(this.enemies(e,this.p)?.6:.22),this.def.snow);}
     const cd=this.cam.position.distanceTo(e.pos);e.lod=(e.lod||0)+dt;e.fr=(e.fr||0)+1;if(cd<30||e.fr%2===0){e.ch.update(e.lod,{pos:v2.copy(e.pos).setY(e.pos.y-e.stepUp).clone(),yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground,crouch:e.crouch,reload:e.reload?1-e.reload:0,sprint:!see&&hs>5.2,golpe:(e.lateral||0)*Math.max(0,1-(this.t-e.lastHit)/.16)});e.lod=0;}
   }
-  think(e,eye,D){if(Ta.ciego(this,e)){e.see=false;return;}let best=null,bs=1e9;for(const o of this.ents){if(!o.alive||!this.enemies(e,o)||o.prot>.2)continue;const dx=o.pos.x-e.pos.x,dz=o.pos.z-e.pos.z,d=Math.hypot(dx,dz);if(d>62)continue;const a=Math.abs(angDiff(Math.atan2(-dx,-dz),e.yaw)),known=e.target===o&&e.see;if(a>(known?2.6:1.05)&&d>3.5&&!(e.alert&&this.t-e.alert<1&&e.target===o))continue;
+  think(e,eye,D){if(Ta.ciego(this,e)){e.see=false;return;}let best=null,bs=1e9;for(const o of this.ents){if(!o.alive||!this.enemies(e,o)||o.prot>.2)continue;const dx=o.pos.x-e.pos.x,dz=o.pos.z-e.pos.z,d=Math.hypot(dx,dz);if(d>(agresor(e,o,this.t)?95:62))continue;const a=Math.abs(angDiff(Math.atan2(-dx,-dz),e.yaw)),known=e.target===o&&e.see;if(a>(known?2.6:1.05)&&d>3.5&&!(e.alert&&this.t-e.alert<1&&e.target===o))continue;
       if(!this.w.los(eye,v0.set(o.pos.x,o.pos.y+o.h*.66,o.pos.z))&&!this.w.los(eye,v0.setY(o.pos.y+o.h-.12))||Ta.tapa(this,eye,v0.set(o.pos.x,o.pos.y+o.h*.66,o.pos.z)))continue;const s=amenaza(o,e,this.t,d,a,known);if(s<bs){bs=s;best=o;}}
     if(best){if(e.target!==best){e.seenT=0;e.aimH=Math.random()<[.05,.13,.26,.45][S.set.diff];}e.target=best;e.see=true;e.last=(e.last||V()).copy(best.pos);e.lastT=this.t;return;}
     // si te pierden de vista te siguen un rato, y bastante mas si has cambiado de altura (metro, escaleras, azoteas)
