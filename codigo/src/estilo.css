@@ -95,10 +95,18 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #menu .lista {display:flex;flex-direction:column;justify-content:center;min-height:0;grid-row:1;grid-column:1}
 #menu.raiz h1 {font-size:clamp(3rem,11vh,6rem);line-height:.8;text-transform:uppercase;margin-left:-.04em}
 #menu nav {display:grid;justify-items:start;margin-top:clamp(12px,4.500vh,46px)}
-#menu nav button {position:relative;padding:.14em .5em .14em 0;font:600 clamp(1.200rem,3.900vh,2.300rem)/1.15 var(--tit);text-align:left;color:#dfe5f3;text-shadow:inherit;outline:0;transition:color var(--t),transform var(--t)}
-#menu nav button::before {content:"";position:absolute;left:-.62em;top:.33em;width:.16em;height:.86em;background:var(--laton);transform:scaleY(0);transition:transform var(--t)}
-#menu nav .on {color:var(--laton2);transform:translateX(.62em)}
-#menu nav .on::before {transform:none}
+#menu nav button {position:relative;padding:.14em .5em .14em 0;font:600 clamp(1.200rem,3.900vh,2.300rem)/1.15 var(--tit);text-align:left;color:#dfe5f3;text-shadow:inherit;outline:0;transition:color var(--t)}
+/* Estrella de la bandera. El cursor ocupa el margen sin mover el texto. */
+#menu nav button::before,#menu .modos button::before {
+  content:"";position:absolute;width:.68em;height:.68em;background:currentColor;
+  clip-path:polygon(50% 0,57% 35%,79% 21%,65% 43%,100% 50%,65% 57%,79% 79%,57% 65%,50% 100%,43% 65%,21% 79%,35% 57%,0 50%,35% 43%,21% 21%,43% 35%);
+  opacity:0;transform:scale(.6);transition:opacity var(--t),transform var(--t);pointer-events:none
+}
+#menu nav button::before {right:calc(100% + .32em);top:.375em}
+#menu nav .ya::before {top:.3em}
+#menu nav .on {color:var(--laton2)}
+#menu nav .on::before,#menu .modos .on::before {opacity:1;transform:none}
+#menu.raiz {padding-left:max(var(--mx),calc(clamp(1.7rem,5.4vh,3.2rem) + 4px))}
 #menu nav .ya {font-weight:700;font-size:clamp(1.700rem,5.400vh,3.200rem);line-height:1}
 #menu nav .ya small {display:block;margin-top:.3em;font:400 1rem/1.3 var(--ui);color:var(--mu)}
 #menu nav .ya+button {margin-top:clamp(6px,1.800vh,18px)}
@@ -131,12 +139,11 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #menu .op:first-child {margin-top:0}
 #menu .op:has(.modos)>span,#menu .mapa .op>span {position:absolute;clip-path:inset(50%)}
 #menu .sg.modos {grid-template-columns:1fr;gap:0}
-#menu .modos button {grid-column:auto;min-height:0;position:relative;padding:7px 0;text-align:left;font:600 clamp(1.200rem,2.900vh,1.600rem)/1.2 var(--tit);color:var(--mu);background:none;border:0}
+#menu .modos button {grid-column:auto;min-height:0;position:relative;padding:7px 0 7px 1em;text-align:left;font:600 clamp(1.200rem,2.900vh,1.600rem)/1.2 var(--tit);color:var(--mu);background:none;border:0}
 #menu .modos button:hover {color:var(--tx);background:none}
 /* la misma marca que en el menu principal */
-#menu .modos button::before {content:"";position:absolute;left:0;top:50%;width:.16em;height:.86em;margin-top:-.4em;background:var(--laton);transform:scaleY(0);transition:transform var(--t)}
-#menu .modos .on {padding-left:.62em;color:var(--laton2);background:none}
-#menu .modos .on::before {transform:none}
+#menu .modos button::before {left:0;top:calc(50% - .34em)}
+#menu .modos .on {color:var(--laton2);background:none}
 #menu .ops .note {margin-top:12px}
 #menu [data-a=poder] {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin-top:12px;padding:0 14px;text-align:left;font-weight:600;background:var(--alto);border:1px solid var(--linea);border-radius:var(--r)}
 #menu [data-a=poder] svg {flex:none;width:16px;fill:none;stroke:var(--laton);stroke-width:1.8}
