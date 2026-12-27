@@ -120,9 +120,12 @@ export function pradera(w){
         if(y<2.8||Math.abs(G.alto(x+.6,z)-y)>.29||Math.abs(G.alto(x,z+.6)-y)>.29)continue;
         if(G.pueblos.some(p=>(p.x-x)**2+(p.z-z)**2<(p.R+24)**2)||casas.some(e=>Math.abs(e.x-x)<12&&Math.abs(e.z-z)<12))continue;
         if(vias.some(([u,v])=>(x-u)**2+(z-v)**2<115))continue;
-        const verde=.5+.24*Math.sin(x*.45+z*.13)+.26*Math.cos(z*.32-x*.29);
-        obj.position.set(x,y,z);obj.rotation.y=r()*6.28;obj.scale.set(1,.48+verde*.85,1);obj.updateMatrix();
-        m.setMatrixAt(n,obj.matrix);m.setColorAt(n++,color.setRGB(1.05-verde*.3,.85+verde*.12,.72));
+        const verde=.5+.24*Math.sin(x*.45+z*.13)+.26*Math.cos(z*.32-x*.29),campo=G.paisaje?.campoEn(x,z);
+        // en los campos: espigas altas y doradas en el trigo, rastrojo corto y nada en lo arado o la huerta
+        if(campo&&(campo.tipo===2||campo.tipo===3))continue;
+        const trigo=campo?.tipo===1,rastrojo=campo?.tipo===4;
+        obj.position.set(x,y,z);obj.rotation.y=r()*6.28;obj.scale.set(1,trigo?1.3+verde*.4:rastrojo?.3+verde*.15:.48+verde*.85,1);obj.updateMatrix();
+        m.setMatrixAt(n,obj.matrix);m.setColorAt(n++,trigo?color.setRGB(1.75-verde*.2,1.25,.42):rastrojo?color.setRGB(1.5,1.25,.7):color.setRGB(1.05-verde*.3,.85+verde*.12,.72));
       }
       m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;if(n)m.instanceColor.needsUpdate=true;
       m.computeBoundingSphere();bloques.set(k,{m,i:a,j:b});
