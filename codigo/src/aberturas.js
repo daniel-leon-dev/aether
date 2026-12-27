@@ -52,11 +52,13 @@ export function atraviesa(g,e){const G=g.w.vidriosG;if(!G)return;const p=e.pos;
     if(Math.abs(n)<(e.r||.35)+.08&&Math.abs(l)<v.w/2&&p.y<v.y+v.h/2&&p.y+(e.h||1.8)>v.y-v.h/2)rompeUna(g,v,V.set(v.giro?-Math.sign(n):0,0,v.giro?0:-Math.sign(n)).clone());}}
 
 // ---------- puertas ----------
-// hoja de 1,3 x 2,3 m con su bisagra en el origen: largueros, dos cuarterones a cada lado y pomo
-let HOJA=null;
-function hoja(){if(HOJA)return HOJA;const L=[],pieza=(x0,x1,y0,y1,z,gr,c)=>{const b=new THREE.BoxGeometry(x1-x0,y1-y0,gr);b.translate((x0+x1)/2,(y0+y1)/2,z);
+// hoja de 1,3 x 2,3 m con su bisagra en el origen: largueros, dos cuarterones a cada lado y pomo.
+// Con tope, la mitad de abajo de una hoja partida: lo de encima del tope no está y el corte queda astillado.
+const HOJAS={};
+function hoja(tope=0){if(HOJAS[tope])return HOJAS[tope];const L=[],pieza=(x0,x1,y0,y1,z,gr,c)=>{if(tope){if(y0>=tope)return;y1=Math.min(y1,tope);}
+    const b=new THREE.BoxGeometry(x1-x0,y1-y0,gr);b.translate((x0+x1)/2,(y0+y1)/2,z);
     const n=b.attributes.position.count,C=new Float32Array(n*3);for(let i=0;i<n;i++)C.set(c,i*3);b.setAttribute('color',new THREE.BufferAttribute(C,3));L.push(b);};
-  const MAD=[.82,.6,.42],OSC=[.58,.4,.28],POMO=[.35,.3,.22],W=1.3,H=2.3;
+  const MAD=[.82,.6,.42],OSC=[.58,.4,.28],POMO=[.35,.3,.22],CLARA=[.95,.78,.58],W=1.3,H=2.3;
   pieza(.01,W-.01,0,H,0,.045,MAD);
   for(const z of[-1,1]){const q=z*.024;
     // marco en relieve y dos cuarterones
@@ -65,37 +67,86 @@ function hoja(){if(HOJA)return HOJA;const L=[],pieza=(x0,x1,y0,y1,z,gr,c)=>{cons
     pieza(W-.2,W-.12,.95,1.03,z*.05,.05,POMO);pieza(W-.215,W-.105,.96,1.02,z*.08,.02,POMO);}
   // bisagras
   for(const y of[.25,1.15,2.05])pieza(-.02,.03,y,y+.14,0,.06,POMO);
-  HOJA=mergeGeometries(L.map(g=>g.index?g.toNonIndexed():g));return HOJA;}
+  // el corte: puntas de madera clara de distinta altura
+  if(tope){const t=tope;let k=0;for(let x=.02;x<W-.06;x+=.075,k++){const h=.03+((k*37)%11)/11*.26,a=x+.012+((k*13)%5)*.004;
+      const b=new THREE.BoxGeometry(.06,h,.04);b.translate(a+.03,t+h/2-.01,0);const n=b.attributes.position.count,C=new Float32Array(n*3);for(let i=0;i<n;i++)C.set(k%3?MAD:CLARA,i*3);b.setAttribute('color',new THREE.BufferAttribute(C,3));L.push(b);}}
+  return HOJAS[tope]=mergeGeometries(L.map(g=>g.index?g.toNonIndexed():g));}
 export const DIM_HOJA=[1.3,2.3];
-// a qué lado se abre: siempre hacia dentro del edificio
-function angulo(d){const k=d.k*Math.PI*.48;return d.nx?-Math.PI/2+(d.dentro>0?k:-k):(d.dentro>0?-k:k);}
-function matrizPuerta(d){E.set(0,angulo(d),0);return M4.compose(P.set(d.nx?d.x:d.x-d.w/2,d.y,d.nx?d.z-d.w/2:d.z),Q.setFromEuler(E),S.set(d.w/DIM_HOJA[0],d.h/DIM_HOJA[1],1));}
+// Una puerta aguanta unos cuantos tiros (los de francotirador o escopeta de cerca, menos). Al romperse lo hace de
+// una de estas maneras, siempre hacia donde iba el golpe:
+//   astillas: revienta entera en tablas y astillas
+//   cae: se suelta de las bisagras y cae plana al suelo, con su rebote
+//   cuelga: se queda torcida de una sola bisagra, medio abierta
+//   mitad: la parte de arriba salta en pedazos y la de abajo se abre de golpe
+export const VIDA_PUERTA=150,ROTURAS=['astillas','cae','cuelga','mitad'];
+const MEDIA=1.15/DIM_HOJA[1];
+// a qué lado gira: k de 0 (cerrada) a 1 (abierta), lado +1/-1 en el eje que cruza la puerta
+function angulo(d,k=d.k,lado=d.dentro){k*=Math.PI*.48;return d.nx?-Math.PI/2+(lado>0?k:-k):(lado>0?-k:k);}
+const CERO=new THREE.Matrix4().makeScale(0,0,0);
+function matrizPuerta(d,media){const r=d.rota;
+  if(r==='astillas'||(r==='mitad')!==!!media)return CERO;
+  let yaw=angulo(d),rx=0,rz=0;
+  if(!r){if(d.tiembla>0)yaw+=Math.sin(d.tiembla*70)*d.tiembla*.1;}
+  else if(r==='cae'){yaw=angulo(d,d.k0);rx=d.rk*(d.nx?-d.lado:d.lado);}
+  else if(r==='cuelga'){const k=clamp(d.rk,0,1.25);yaw=angulo(d,d.k0+(.62-d.k0)*k,d.lado);rx=.17*k*(d.nx?-d.lado:d.lado);rz=.07*k;}
+  else if(r==='mitad')yaw=angulo(d,d.k0+(.86-d.k0)*clamp(d.rk,0,1.2),d.lado);
+  E.set(rx,yaw,rz,'YXZ');return M4.compose(P.set(d.nx?d.x:d.x-d.w/2,d.y,d.nx?d.z-d.w/2:d.z),Q.setFromEuler(E),S.set(d.w/DIM_HOJA[0],d.h/DIM_HOJA[1],1));}
 // caja de choque de la puerta cerrada (la madera se atraviesa a tiros, como en el resto del mapa)
-function cajaPuerta(d){const a=d.w/2,e=.06;return d.nx?{x0:d.x-e,x1:d.x+e,z0:d.z-a,z1:d.z+a,y0:d.y,y1:d.y+d.h,m:'madera'}:{x0:d.x-a,x1:d.x+a,z0:d.z-e,z1:d.z+e,y0:d.y,y1:d.y+d.h,m:'madera'};}
+function cajaPuerta(d){const a=d.w/2,e=.06,c=d.nx?{x0:d.x-e,x1:d.x+e,z0:d.z-a,z1:d.z+a,y0:d.y,y1:d.y+d.h,m:'madera'}:{x0:d.x-a,x1:d.x+a,z0:d.z-e,z1:d.z+e,y0:d.y,y1:d.y+d.h,m:'madera'};
+  Object.defineProperty(c,'puerta',{value:d});return c;}
 // estado inicial: una de cada cuatro, abierta. Sale igual en los dos ordenadores.
-export function preparaPuertas(w){const L=w.puertas||[];for(const d of L){d.ab=((d.id*2654435761)>>>0)%100<25;d.k=d.ab?1:0;d.caja=cajaPuerta(d);if(!d.ab)w.boxes.push(d.caja);}
+export function preparaPuertas(w){const L=w.puertas||[];for(const d of L){d.ab=((d.id*2654435761)>>>0)%100<25;d.k=d.ab?1:0;d.rota=null;d.vida=VIDA_PUERTA;d.tiembla=0;d.caja=cajaPuerta(d);if(!d.ab)w.boxes.push(d.caja);}
   w.puertasG=rejilla(L,d=>d.w/2+.2);}
-export function montaPuertas(w,t){const L=(w.puertas||[]).filter(d=>d.t===t);t.puertasM=null;if(!L.length)return;
-  const m=new THREE.InstancedMesh(hoja().clone(),w.mat('madera'),L.length);L.forEach((d,i)=>{d.i=i;m.setMatrixAt(i,matrizPuerta(d));});
-  m.castShadow=m.receiveShadow=true;m.computeBoundingSphere();m.boundingSphere.radius+=2;m.matrixAutoUpdate=false;t.det.add(m);t.puertasM=m;}
+function pinta(d){const t=d.t;if(!t)return;for(const[m,media]of[[t.puertasM,false],[t.puertasB,true]])if(m){m.setMatrixAt(d.i,matrizPuerta(d,media));m.instanceMatrix.needsUpdate=true;}}
+export function montaPuertas(w,t){const L=(w.puertas||[]).filter(d=>d.t===t);t.puertasM=t.puertasB=null;if(!L.length)return;
+  for(const media of[false,true]){const m=new THREE.InstancedMesh(hoja(media?MEDIA*DIM_HOJA[1]:0).clone(),w.mat('madera'),L.length);L.forEach((d,i)=>{d.i=i;m.setMatrixAt(i,matrizPuerta(d,media));});
+    m.castShadow=m.receiveShadow=true;m.computeBoundingSphere();m.boundingSphere.radius+=2;m.matrixAutoUpdate=false;t.det.add(m);if(media)t.puertasB=m;else t.puertasM=m;}}
+// astillas: n trozos de madera que salen de p hacia dir
+function astillas(g,d,p,dir,n,fuerza){if(V.set(p.x,p.y,p.z).distanceToSquared(g.cam.position)>70*70)return;
+  for(let j=0;j<n;j++){const tabla=j%4===0,c=j%3?'#8a6342':j%3===1?'#c9a27a':'#5e4230';
+    g.fx.trozo(1,[p.x+rand(-.2,.2),p.y+rand(-.2,.2),p.z+rand(-.2,.2)],[dir.x*fuerza*rand(.4,1.4)+rand(-1.2,1.2),rand(.3,2.6)+dir.y*fuerza*.5,dir.z*fuerza*rand(.4,1.4)+rand(-1.2,1.2)],tabla?rand(.09,.16):rand(.025,.07),rand(1.6,3),c,d.y);}}
 const moviendo=new Set();
 export const Puertas={
-  avisa:null,
+  avisa:null,avisaRotura:null,
   // la puerta a la que mira el jugador, a menos de 2,4 m
   mirada(g){const G=g.w.puertasG;if(!G)return null;const c=g.cam.position,p=g.p.pos,f=V.set(0,0,-1).applyQuaternion(g.cam.quaternion);let b=null,bs=1e9;
-    for(const d of enCelda(G,p.x,p.z)){const dm=Math.hypot(d.x-p.x,d.z-p.z);if(dm>2.4||Math.abs(d.y-p.y)>1.6)continue;
+    for(const d of enCelda(G,p.x,p.z)){if(d.rota)continue;const dm=Math.hypot(d.x-p.x,d.z-p.z);if(dm>2.4||Math.abs(d.y-p.y)>1.6)continue;
       const dx=d.x-c.x,dy=d.y+1.05-c.y,dz=d.z-c.z,l=Math.hypot(dx,dy,dz),a=Math.acos(clamp((dx*f.x+dy*f.y+dz*f.z)/l,-1,1)),s=a*2.5+dm*.4;
       if((a<.75||dm<.9)&&s<bs){bs=s;b=d;d.dm=dm;}}return b;},
   // abre o cierra. No se cierra sobre nadie que esté en el hueco (salvo si lo manda el otro ordenador).
-  alterna(g,d,quien,remoto){const w=g.w;
+  alterna(g,d,quien,remoto){const w=g.w;if(d.rota)return false;
     if(d.ab&&!remoto){const c=d.caja;for(const e of g.ents)if(e.alive&&!e.fase&&e.pos.x+(e.r||.35)>c.x0&&e.pos.x-(e.r||.35)<c.x1&&e.pos.z+(e.r||.35)>c.z0&&e.pos.z-(e.r||.35)<c.z1&&e.pos.y<c.y1&&e.pos.y+1.8>c.y0){if(quien?.player)g.ui.toast('Hay alguien en la puerta');return false;}}
-    d.ab=!d.ab;if(d.ab)w.quita(d.caja);else w.pon(d.caja);moviendo.add(d);
+    d.ab=!d.ab;d.tiembla=0;if(d.ab)w.quita(d.caja);else w.pon(d.caja);moviendo.add(d);
     const pos=V.set(d.x,d.y+1,d.z);d.ab?sfx.click(380,.75,pos):sfx.click(240,.95,pos);
     if(!remoto)this.avisa?.(d);return true;},
+  // un tiro en la hoja cerrada: astillas y un temblor; si se queda sin vida, se rompe.
+  // manda: este ordenador decide cómo se rompe (el tirador es suyo) y se lo cuenta al otro
+  tiro(g,d,p,dir,s,manda=true){if(d.rota||d.ab)return false;const q=(s.dmg||20)*(s.queda||1);
+    astillas(g,d,p,{x:dir.x,y:dir.y,z:dir.z},s.pel?1:3,2.2);d.vida-=q;d.tiembla=Math.min(.35,d.tiembla+.12+q/400);moviendo.add(d);
+    if(d.vida>0||!manda)return false;
+    const alto=clamp((p.y-d.y)/d.h,0,1),r=Math.random(),lado=Math.sign(d.nx?dir.x:dir.z)||d.dentro;
+    const u=Math.random(),modo=s.pel&&r<.45?'astillas':alto>.55&&r<.55?'mitad':q>=60?(u<.4?'astillas':u<.7?'cae':'cuelga'):u<.5?'cae':'cuelga';
+    this.rompe(g,d,modo,lado,false,dir);return true;},
+  rompe(g,d,modo,lado,remoto,dir){if(d.rota)return false;const w=g.w;
+    if(!d.ab)w.quita(d.caja);d.k0=d.k;d.ab=true;d.rota=ROTURAS.includes(modo)?modo:'astillas';d.lado=lado<0?-1:1;d.tiembla=0;
+    // cae: arranca con un empujón; cuelga y mitad: un muelle que se pasa un poco y vuelve
+    d.rk=d.rota==='cae'?.06:0;d.rv=d.rota==='cae'?1.6:d.rota==='mitad'?7:5.5;moviendo.add(d);pinta(d);
+    const nx=d.nx?d.lado:0,nz=d.nx?0:d.lado,D={x:dir?.x??nx,y:dir?.y??.1,z:dir?.z??nz},c={x:d.x,y:d.y+(d.rota==='mitad'?1.7:1.15),z:d.z};
+    astillas(g,d,c,D,d.rota==='astillas'?38:d.rota==='mitad'?24:10,d.rota==='astillas'?5:3.5);
+    sfx.madera?.(V.set(d.x,d.y+1,d.z),d.rota==='astillas'||d.rota==='mitad'?1:.6);
+    if(!remoto)this.avisaRotura?.(d);return true;},
   // los bots abren las puertas cerradas que tienen delante
   empuja(g,e){const G=g.w.puertasG;if(!G)return;for(const d of enCelda(G,e.pos.x,e.pos.z))if(!d.ab&&Math.hypot(d.x-e.pos.x,d.z-e.pos.z)<1.25&&Math.abs(d.y-e.pos.y)<1.2)this.alterna(g,d,e,false);},
-  // una explosión cerca las abre de golpe
-  explota(g,o){const G=g.w.puertasG;if(!G)return;for(const d of enCelda(G,o.x,o.z))if(!d.ab&&Math.hypot(d.x-o.x,d.z-o.z)<3.5&&Math.abs(d.y-o.y)<2.5)this.alterna(g,d,null,false);},
-  update(dt){for(const d of moviendo){const meta=d.ab?1:0;d.k+=clamp(meta-d.k,-dt*2.8,dt*2.8);const m=d.t?.puertasM;if(m){m.setMatrixAt(d.i,matrizPuerta(d));m.instanceMatrix.needsUpdate=true;}if(d.k===meta)moviendo.delete(d);}},
-  limpia(){moviendo.clear();this.avisa=null;}
+  // una explosión al lado revienta las puertas cerradas; un poco más lejos, las abre de golpe
+  explota(g,o,manda=true){const G=g.w.puertasG;if(!G)return;for(const d of enCelda(G,o.x,o.z)){if(d.ab||Math.abs(d.y-o.y)>2.5)continue;const r=Math.hypot(d.x-o.x,d.z-o.z);if(r>=3.5)continue;
+    if(r<2.4){if(manda){const lado=Math.sign(d.nx?d.x-o.x:d.z-o.z)||d.dentro,l=r||1;this.rompe(g,d,r<1.4||Math.random()<.4?'astillas':'cae',lado,false,{x:(d.x-o.x)/l,y:.3,z:(d.z-o.z)/l});}}
+    else this.alterna(g,d,null,false);}},
+  update(dt){for(const d of moviendo){let fin=false;
+    if(!d.rota){const meta=d.ab?1:0;d.k+=clamp(meta-d.k,-dt*2.8,dt*2.8);d.tiembla=Math.max(0,d.tiembla-dt);fin=d.k===meta&&!d.tiembla;}
+    else if(d.rota==='cae'){// una tabla que cae girando sobre su canto: cuanto más tumbada, más acelera; rebota un poco al tocar el suelo
+      const T=1.53;d.rv+=6.4*Math.sin(d.rk)*dt;d.rk+=d.rv*dt;if(d.rk>=T){d.rk=T;if(d.rv>.6)d.rv*=-.22;else{d.rv=0;fin=true;}}}
+    else if(d.rota==='astillas')fin=true;
+    else{d.rv+=(80*(1-d.rk)-9*d.rv)*dt;d.rk+=d.rv*dt;fin=Math.abs(1-d.rk)<.004&&Math.abs(d.rv)<.05;if(fin)d.rk=1;}
+    pinta(d);if(fin)moviendo.delete(d);}},
+  limpia(){moviendo.clear();this.avisa=this.avisaRotura=null;}
 };
