@@ -359,12 +359,26 @@ B.vectra=g=>{
   g.ex([[-.05,-.088],[-.1,-.09],[-.102,-.1],[-.052,-.1]],.034,'metal',{g:'mag',b:.002});g.box(-.095,-.055,-.088,-.02,.02,'glow',{g:'mag'});g.screws([[.15,.075],[-.07,.1],[.1,.032]],.0235,'gold');
   return{muzzle:[.23,.079],rail:[.03,.126],sight:.134,under:[.12,.014],fore:[-.05,-.02],grip:[-.06,-.012],mag:[-.075,-.05],charm:[-.1,-.055],eject:[.01,.1],core:[0,.077,.036,.027]};};
 
+// karambit: hoja curva en garra (filo por dentro), mango de goma con relieve y anilla abajo para meter el dedo y hacerlo girar
 B.cuchillo=g=>{
-  g.ex([[-.016,-.075],[.016,-.075],[.013,-.02],[.017,.045],[-.015,.045],[-.02,-.02]],.024,'dark',{b:.005});for(let i=0;i<5;i++)g.box(-.019,.0175,-.058+i*.02,-.054+i*.02,.026,'metal',{b:.0008});
-  g.ex([[-.02,-.075],[.02,-.075],[.012,-.1],[-.004,-.112],[-.016,-.098]],.022,'gold',{b:.003});g.ex([[-.042,.052],[-.03,.043],[.03,.043],[.056,.062],[.05,.068],[.026,.058],[-.03,.058]],.026,'gold',{b:.003});
-  g.ex([[-.014,.056],[.024,.056],[.03,.12],[.028,.2],[.004,.292],[-.004,.24],[-.016,.15]],.007,'metal',{b:.0025});g.ex([[.024,.06],[.03,.06],[.037,.12],[.034,.205],[.004,.3],[.026,.2],[.029,.12]],.003,'glow',{b:0});
-  for(const s of[-1,1]){g.ex([[.002,.075],[.009,.075],[.011,.19],[.006,.215],[.001,.18]],.002,'glow',{x:s*.0036,b:0});g.disc(.0,.05,.009,.004,'glow',{x:s*.0145,s:12});g.ring(.0,.05,.011,.002,'gold',{side:1,x:s*.0145});}
-  return{muzzle:[.02,.2],rail:[0,.05],sight:.1,under:[0,0],fore:[.05,-.16],grip:[0,-.01],mag:[0,-.05],charm:[-.01,-.11],eject:[0,.05]};};
+  const C=[.086,.046],R=.086,A=1.95,N=24,fuera=[],dentro=[],filo=[],brillo=[],brillo2=[];
+  for(let i=0;i<=N;i++){const a=i/N*A,w=.0165*(1-Math.pow(i/N,1.6))+.0008,x=C[0]-Math.cos(a)*R,y=C[1]+Math.sin(a)*R,nx=-Math.cos(a),ny=Math.sin(a);
+    fuera.push([x+nx*w,y+ny*w]);dentro.push([x-nx*w,y-ny*w]);filo.push([x-nx*w*.25,y-ny*w*.25]);brillo.push([x+nx*w*.3,y+ny*w*.3]);brillo2.push([x+nx*w*.5,y+ny*w*.5]);}
+  const tip=[C[0]-Math.cos(A+.07)*R,C[1]+Math.sin(A+.07)*R];
+  g.ex([...fuera,tip,...dentro.slice().reverse()],.0055,'dark',{r:.0012});
+  g.ex([...filo,tip,...dentro.slice().reverse()],.0062,'metal',{r:.0008});
+  g.ex([...brillo.slice(2,N-4),...brillo2.slice(2,N-4).reverse()],.0058,'glow',{r:0});
+  // lomo dentado cerca del mango
+  for(let i=0;i<4;i++){const a=(1.5+i*1.1)/N*A,x=C[0]-Math.cos(a)*(R+.018),y=C[1]+Math.sin(a)*(R+.018);g.box(x-.003,x+.003,y-.003,y+.004,.005,'dark',{b:0});}
+  // mango algo curvo con relieve de goma, guarda y pasadores
+  g.ex([[-.017,-.07],[.015,-.07],[.019,-.02],[.016,.046],[-.014,.05],[-.02,-.02]],.022,'goma',{b:.004});
+  for(let i=0;i<5;i++)g.box(-.0205,.0195,-.058+i*.02,-.053+i*.02,.0235,'dark',{b:.0008});
+  g.ex([[-.026,.044],[.03,.044],[.034,.054],[-.022,.056]],.026,'gold',{b:.002});
+  for(const y of[-.045,.0,.03])g.disc(.0,y,.0045,.025,'gold',{s:10});
+  // anilla para el dedo
+  g.ex([[-.017,-.07],[.015,-.07],[.01,-.082],[-.012,-.082]],.02,'gold',{b:.002});
+  g.ring(0,-.097,.017,.0045,'metal',{side:1});
+  return{muzzle:[.08,.12],rail:[0,.05],sight:.1,under:[0,0],fore:[.05,-.16],grip:[0,-.01],mag:[0,-.05],charm:[-.01,-.11],eject:[0,.05],anilla:[0,-.097]};};
 
 // ---------- armas nuevas ----------
 // Matador: revólver largo con tambor de seis; el tambor es el grupo del cargador

@@ -110,7 +110,7 @@ export class Game{
   en(i){if(this.br)return BR.en(this,i);if(i===4&&!this.z)return this.p.especial||'arco';if(i===5&&!this.z)return this.p.especial2||'duales';return i===3&&!this.z?'bastion':i===2?'cuchillo':this.eq()[i];}
   ammo(){if(this.br)return BR.ammo(this);const p=this.p;p.am=this.eq().map(id=>{const s=this.est(id);return{n:s.mag,r:this.z?reserva(s):0};});if(this.fi?.eq)return F.municion(this);if(!this.z){p.am.push({n:1},{n:1});p.cargasEspeciales=new Map();equipaEspecial(this,S.principalExtra||null,1);equipaEspecial(this,S.secundariaExtra||null,2);}}
   // monta el arma equipada en las manos
-  equip(refill){const p=this.p;if(p.slot>=2&&this.z)p.slot=0;const id=this.en(p.slot);p.tension=0;p.seco=false;p.id=id;p.cu=null;p.ads=0;p.melee=0;p.st=this.est(id);if(refill||!p.am[p.slot])this.ammo();p.am.forEach((a,i)=>{const m=this.est(this.en(i)).mag;if(a.n>m){if(this.z)a.r+=a.n-m;a.n=m;}});
+  equip(refill){const p=this.p;if(p.slot>=2&&this.z)p.slot=0;const id=this.en(p.slot);p.tension=0;p.seco=false;p.id=id;p.cu=null;p.trk=id==='cuchillo'&&p.slot===2?{k:0,t:-.22,fin:1,corto:1}:null;p.ads=0;p.melee=0;this.rapido=false;p.st=this.est(id);if(refill||!p.am[p.slot])this.ammo();p.am.forEach((a,i)=>{const m=this.est(this.en(i)).mag;if(a.n>m){if(this.z)a.r+=a.n-m;a.n=m;}});
     if(this.gun)this.hold.remove(this.gun);this.gun=makeWeapon(id,this.cf(id));this.hold.add(this.gun);p.ch.setGun(makeWeapon(id,this.cf(id),true));p.reload=0;p.draw=1;this.tacto.limpia();p.cool=Math.max(p.cool,.05);p.gir=0;this.charmV=V();this.charmA=V();sfx.mecanismo(0,p.st.snd);this.ui.weapon(p);if(this.net)net.arma();}
   swap(i){if(this.killcam.clip||this.p.caido)return;const p=this.p;if(i>2&&!(this.br&&i===6))return;
     if(this.fi&&!F.cambia(this,i))return;
@@ -416,9 +416,11 @@ export class Game{
       if(p.draw>.15||p.cool>0||p.sprint||p.toss>0||p.slide>0)return;
       p.cool=.7;p.prot=0;p.ch.kick=1;
     }
-    p.melee=1;sfx.whiz(null,.54);}
-  cuchillo(dt,K,live){const p=this.p,c=p.cu;if(c){const a=c.t;c.t+=dt;if(a<c.da&&c.t>=c.da&&live)this.corta();if(c.t>=c.fin)p.cu=null;}
-    if(live&&!p.cu&&p.draw<=.15&&!(p.melee>0)&&(K.M1||K.M2)){const f=!K.M1;p.lado=!p.lado;p.cu=f?{f,t:0,da:.26,fin:.95}:{f,t:0,da:.12,fin:.5,l:p.lado?1:-1};sfx.whiz(null);p.ch.kick=1;}}
+    p.melee=1;this.rapido=p.slot!==3;p.trk=null;sfx.whiz(null,.54);}
+  // Y: con el cuchillo en la mano hace un truco (girarlo en la anilla, mirarlo, lanzarlo y cogerlo); con otra arma, la inspeccion de siempre
+  inspecciona(){const p=this.p;if(!p.alive)return;if(p.slot===2){if(!p.cu&&!(p.melee>0)&&!p.trk){this.nTruco=((this.nTruco??-1)+1)%3;p.trk={k:this.nTruco,t:0,fin:[1.7,2.2,1.55][this.nTruco]};}return;}this.tacto.inspecciona();}
+  cuchillo(dt,K,live){const p=this.p,c=p.cu;if(p.trk){p.trk.t+=dt;if(p.trk.t>=p.trk.fin)p.trk=null;}if(c){const a=c.t;c.t+=dt;if(a<c.da&&c.t>=c.da&&live)this.corta();if(c.t>=c.fin)p.cu=null;}
+    if(live&&!p.cu&&p.draw<=.15&&!(p.melee>0)&&(K.M1||K.M2)){const f=!K.M1;p.lado=!p.lado;p.trk=null;p.cu=f?{f,t:0,da:.26,fin:.95}:{f,t:0,da:.12,fin:.5,l:p.lado?1:-1};sfx.whiz(null);p.ch.kick=1;}}
   corta(){const p=this.p;const escudo=p.slot===3;let b=null,bd=escudo?1.95:2.4;FW.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw));const o=V(this.view.x,this.view.y,this.view.z);for(const e of this.ents){if(!e.alive||!this.enemies(p,e))continue;v0.set(e.pos.x-p.pos.x,0,e.pos.z-p.pos.z);const d=v0.length();if(d<bd&&Math.abs(e.pos.y-p.pos.y)<1.6&&(d<.5||v0.normalize().dot(FW)>.6)&&this.w.los(o,v1.set(e.pos.x,e.pos.y+e.h*.65,e.pos.z))){b=e;bd=d;}}
     if(!escudo&&(this.br||this.z)){
       const origen=V(p.pos.x,o.y,p.pos.z),dir=this.cam.getWorldDirection(V());
@@ -466,7 +468,7 @@ export class Game{
       else{H.rotation.y+=golpe*.14;H.position.z+=golpe*.022;}
     }
     H.rotation.x+=rw*(pist?.42:.2);H.rotation.z+=rw*(pist?-.12:-.38);H.rotation.y+=rw*.16;H.position.y+=rw*(pist?.045:.0);H.position.x-=rw*.02;if(rl>.68&&rl<.8)H.position.y+=Math.sin((rl-.68)/.12*PI)*.012;
-    const dr=smooth(p.draw);H.position.y-=dr*.26;H.rotation.x-=dr*.75;if(p.melee>0){const m=Math.sin(clamp(p.melee,0,1)*PI);H.rotation.y+=m*.95;H.rotation.z-=m*.5;H.position.z-=m*.16;H.position.x-=m*.06;}if(p.slot===2){H.position.x+=.045;H.position.y+=.02;H.position.z-=.05;H.rotation.x-=.62;H.rotation.z+=.3;const c=p.cu;if(c){const k=c.t/c.fin;if(c.f){const a=smooth(clamp(c.t/.2,0,1))*(1-smooth(clamp((c.t-.2)/.1,0,1))),b=smooth(clamp((c.t-.2)/.09,0,1))*(1-smooth(clamp((k-.5)/.5,0,1)));H.position.y+=a*.1-b*.02;H.position.z+=a*.08-b*.24;H.position.x-=b*.1;H.rotation.x+=a*.55-b*.75;}else{const a=Math.sin(clamp(c.t/.3,0,1)*PI),b=1-2*smooth(clamp((c.t-.03)/.2,0,1));H.position.x+=-a*.1+a*b*.13*c.l;H.position.z-=a*.14;H.position.y+=a*.05;H.rotation.x-=a*.35;H.rotation.z-=a*b*1.1*c.l;H.rotation.y-=a*b*.5*c.l;}}}
+    const dr=smooth(p.draw);H.position.y-=dr*.26;H.rotation.x-=dr*.75;if(p.melee>0&&this.rapido){const k=1-clamp(p.melee,0,1),o=smooth(k/.16)*(1-smooth((k-.72)/.28));H.position.y-=o*.32;H.position.x+=o*.1;H.rotation.x-=o*.7;H.rotation.z-=o*.25;}else if(p.melee>0){const m=Math.sin(clamp(p.melee,0,1)*PI);H.rotation.y+=m*.95;H.rotation.z-=m*.5;H.position.z-=m*.16;H.position.x-=m*.06;}if(p.slot===2){H.position.x+=.045;H.position.y+=.02;H.position.z-=.05;H.rotation.x-=.62;H.rotation.z+=.3;const c=p.cu;if(c){const k=c.t/c.fin;if(c.f){const a=smooth(clamp(c.t/.2,0,1))*(1-smooth(clamp((c.t-.2)/.1,0,1))),b=smooth(clamp((c.t-.2)/.09,0,1))*(1-smooth(clamp((k-.5)/.5,0,1)));H.position.y+=a*.1-b*.02;H.position.z+=a*.08-b*.24;H.position.x-=b*.1;H.rotation.x+=a*.55-b*.75;}else{const a=Math.sin(clamp(c.t/.3,0,1)*PI),b=1-2*smooth(clamp((c.t-.03)/.2,0,1));H.position.x+=-a*.1+a*b*.13*c.l;H.position.z-=a*.14;H.position.y+=a*.05;H.rotation.x-=a*.35;H.rotation.z-=a*b*1.1*c.l;H.rotation.y-=a*b*.5*c.l;}}}
     if(p.st.hoja){
       // armar el brazo, soltar, acompañar hacia abajo y sacar otro cuchillo de la funda
       const f=t-(p.fireT??-9),n=p.am[p.slot].n;
@@ -490,10 +492,11 @@ export class Game{
       H.position.set(.03*(1-ad)+sw2,-.455+.225*ad-.29*dr-.07*sp+.007*b*Math.sin(p.bob)+.09*golpe,-.49-.16*golpe+.035*impacto);
       H.rotation.set(-.1*(1-ad)-.32*dr+.05*impacto,.32*sp-.09*golpe,-.05*(1-ad)-ix*.015,'YXZ');
     }
+    this.manoK=null;if(p.slot===2&&p.trk)this.truco(H,u,p.trk);this.cuchilloRapido(p,show);
     if(p.slot>=4)animaEspecial(this,H,u);
     H.updateMatrixWorld(true);
     // manos
-    const R=this.aR,L=this.aL,Hq=H.quaternion;const gp=v0.copy(u.grip).applyMatrix4(H.matrixWorld);R.hand.position.copy(gp);R.hand.quaternion.copy(Hq).multiply(QG);const boltK=p.st.bolt&&this.slz>.004;if(boltK){R.hand.position.add(v1.set(.05,.1,-.03+this.slz).applyQuaternion(Hq));}
+    const R=this.aR,L=this.aL,Hq=H.quaternion;const gp=v0.copy(u.grip).applyMatrix4(H.matrixWorld);R.hand.position.copy(gp);R.hand.quaternion.copy(Hq).multiply(QG);if(this.manoK){R.hand.position.copy(this.manoK.p);R.hand.quaternion.copy(this.manoK.q).multiply(QG);}const boltK=p.st.bolt&&this.slz>.004;if(boltK){R.hand.position.add(v1.set(.05,.1,-.03+this.slz).applyQuaternion(Hq));}
     this.fore(R,v1.set(.041,-.002,.05),v2.set(lerp(.27,.2,ad),-.42,.17));
     const vert=pist||a.vert||u.id==='px90'||u.id==='rpg';let f=v0.copy(u.fore);f.y+=vert?0:.02;if(p.st.pump)f.z+=this.slz;if(rl){const k=smooth(rl/.14)*smooth((1-rl)/.18),mg=v1.set(a.par||-.012,(p.st.rocket?.02:a.mag[1]-.03)-mo*.24,-a.mag[0]+mo*.03);if(p.st.rocket)mg.set(-.03,.06-mo*.1,-.5);f.lerp(mg,k);this.lk=k;}else this.lk=0;if(p.toss>0){f.y+=Math.sin(p.toss*PI)*.16;f.z-=Math.sin(p.toss*PI)*.2;f.x-=.12*Math.sin(p.toss*PI);}
     f.applyMatrix4(H.matrixWorld);L.hand.position.copy(f);L.hand.quaternion.copy(Hq);Q1.identity();if(vert)Q1.copy(QV);else Q1.copy(QH);if(this.lk)Q1.slerp(QV,this.lk);L.hand.quaternion.multiply(Q1);this.fore(L,v1.set(.044,-.002,.05),v2.set(lerp(-.2,-.17,ad),-.4,.02));
@@ -504,6 +507,26 @@ export class Game{
     // luz del arma segun este al sol o a la sombra
     this.shT=(this.shT||0)-dt;if(this.shT<0){this.shT=.12;const s=this.w.sunDir,c=this.cam.position;this.lit=this.w.ray(c.x,c.y,c.z,s.x,s.y,s.z,60)===Infinity?1:.12;}this.sh=damp(this.sh??1,this.lit,7,dt);this.vmL.intensity=this.w.def.sunI*this.sh*.8;this.vmL.color.set(this.w.def.sunC);this.vmL.position.copy(this.w.sunDir).applyQuaternion(Q1.copy(this.cam.quaternion).invert()).multiplyScalar(5);this.vm.environmentIntensity=this.w.def.envI*lerp(1.25,1.9,this.sh);for(const l of this.vmK)l.intensity=l.userData.i*lerp(.5,1,this.sh)/(this.w.def.exp||1);this.vm.environmentRotation.y=-p.yaw;
   }
+  // gira el grupo H un angulo alrededor del eje x del arma, por un punto suyo (la anilla, el centro de la hoja...)
+  giraEn(H,piv,ang){KP.copy(piv).applyQuaternion(H.quaternion);H.position.add(KP);H.quaternion.multiply(KQ.setFromAxisAngle(EJX,ang));KP.copy(piv).applyQuaternion(H.quaternion);H.position.sub(KP);}
+  // trucos del cuchillo: 0 girarlo en el dedo por la anilla, 1 acercarlo y mirarlo por las dos caras, 2 lanzarlo dando una vuelta y cogerlo
+  truco(H,u,c){const k=clamp(c.t/c.fin,0,1);if(c.t<0)return;const e=smooth(k/.14)*smooth((1-k)/.16);
+    H.position.x-=e*.07;H.position.y+=e*.06;H.position.z+=e*.02;H.rotation.x+=e*.3;H.rotation.z-=e*.2;
+    const mano={p:u.grip.clone().applyQuaternion(H.quaternion).add(H.position),q:H.quaternion.clone()};
+    // al girarlo en la anilla la hoja da la vuelta entera: se sube y se aleja un poco para que se vea toda
+    if(c.k===0){H.position.y+=e*.13;H.position.x-=e*.02;H.position.z-=e*.05;}
+    if(c.k===0){const a=smooth((k-.14)/.72),w=smooth((k-.08)/.08)*(1-smooth((k-.86)/.08)),anilla=KA.set(0,-.097,0);
+      const pa=anilla.clone().applyQuaternion(H.quaternion).add(H.position);this.giraEn(H,anilla,-a*PI*2*(c.corto?1:2));
+      mano.p.lerp(pa,w);this.manoK=mano;}
+    else if(c.k===1){const g=smooth((k-.3)/.3),b=smooth((k-.62)/.2);H.rotation.y+=e*(.9-g*2.2+b*.6);H.rotation.z+=e*(-.3+g*.7);H.rotation.x+=e*Math.sin(k*7)*.04;H.position.x+=e*g*.03;}
+    else{const s=clamp((k-.22)/.42,0,1),vuela=s>0&&s<1,alto=4*s*(1-s)*.17;
+      if(vuela){H.position.y+=alto;H.position.z-=alto*.2;this.giraEn(H,KA.set(0,.06,0),-smooth(s)*PI*2);}
+      const baja=Math.sin(clamp((k-.6)/.12,0,1)*PI)*.025;H.position.y-=baja;mano.p.y-=baja-(vuela?.015:0);this.manoK=mano;}}
+  // V con un arma: el arma baja, la mano saca el cuchillo, tajo de derecha a izquierda y vuelve. Dura lo mismo que el golpe de antes
+  cuchilloRapido(p,show){const on=p.melee>0&&this.rapido&&p.slot!==2;if(!this.vk){if(!on)return;this.vk=makeWeapon('cuchillo',this.cf('cuchillo'));this.vm.add(this.vk);}
+    const K=this.vk;K.visible=on&&show;if(!on)return;const k=1-clamp(p.melee,0,1),a=1-smooth(k/.2),b=smooth((k-.14)/.36),c=smooth((k-.68)/.32),m=Math.sin(b*PI);
+    K.position.set(.22-b*.34,-.095-a*.34-c*.36+m*.06,-.43-m*.12);K.rotation.set(-.75-m*.25+c*.5,.4-b*.9,.7-b*1.5,'YXZ');
+    this.manoK={p:K.userData.grip.clone().applyQuaternion(K.quaternion).add(K.position),q:K.quaternion.clone()};}
   fore(A,w,el){const h=A.hand;v0.copy(w);if(h.scale.x<0)v0.x*=-1;v0.applyQuaternion(h.quaternion).add(h.position);A.arm.position.copy(v0);A.arm.quaternion.setFromUnitVectors(v0.set(0,0,1),el.sub(A.arm.position).normalize());}
   // ---------- BOTS ----------
   // si la IA de un bot falla, ese bot olvida su camino y la partida sigue (antes el error cortaba el fotograma y se paraban todos)
@@ -572,7 +595,7 @@ export class Game{
 }
 // 103 grados a lo ancho en 16:9, el campo de vision fijo de Valorant
 const FOVV=2*Math.atan(Math.tan(51.5*PI/180)*9/16)*180/PI;
-const EJX=V(1,0,0),HP=V(),M4=new THREE.Matrix4(),ZERO=V(),Q1=new THREE.Quaternion(),QG=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.28,0,0)),QV=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.2,0,0)),QH=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0,1,0),V(0,0,-1),V(-1,0,0)));
+const KP=V(),KA=V(),KQ=new THREE.Quaternion(),EJX=V(1,0,0),HP=V(),M4=new THREE.Matrix4(),ZERO=V(),Q1=new THREE.Quaternion(),QG=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.28,0,0)),QV=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.2,0,0)),QH=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0,1,0),V(0,0,-1),V(-1,0,0)));
 function sph(o,d,x,y,z,r){const a=x-o.x,b=y-o.y,c=z-o.z,t=a*d.x+b*d.y+c*d.z,q=a*a+b*b+c*c-t*t;return q>r*r||t<0?-1:t-Math.sqrt(r*r-q);}
 // zonas del muñeco para lo que dispara el jugador: siguen a los huesos, asi que lo que se ve es lo que cuenta (brazos y piernas en movimiento incluidos).
 // Devuelve el primer golpe antes de max; los brazos cuentan como cuerpo
