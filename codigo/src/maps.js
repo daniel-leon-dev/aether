@@ -18,7 +18,7 @@ function stall(W,x,z,r,col){W.push(x,z,r);W.B(0,0,0,2.8,.95,1,'madera');for(cons
 function palm(W,x,z,h=6){const lean=.5;for(let i=0;i<8;i++)W.G(GEO.cyl,x+lean*(i/8)**2,h*(i+.5)/8,z,'madera',{s:[.2-.01*i,h/8+.05,.2-.01*i],tint:[.75,.68,.58]});W.B(x,0,z,.4,h,.4,'madera',{nv:1});
   copaPalmera(W,x+lean,h,z);}
 function pine(W,x,z,h=6,solid=true){const b=solid?2.15:h*.16,H=h+(solid?1:0)-b;W.G(GEO.cyl,x,b*.5+.4,z,'madera',{s:[.24,b+.8,.24],tint:[.5,.4,.35]});if(solid)W.B(x,0,z,.46,b+.2,.46,'madera',{nv:1});for(let i=0;i<4;i++){const r=h*.26*(1-i*.21),y=b+H*(.19+i*.205),q=H*.38;W.G(GEO.cone,x,y,z,'blanco',{s:[r,q,r],ry:i,tint:[.06,.15,.11]});W.G(GEO.cone,x,y+q*.33,z,'nieve',{s:[r*.6,q*.62,r*.6],ry:i+.3,tint:[.82,.88,.95]});if(solid)W.B(x,y-q*.5+.05,z,r*1.25,q*.6,r*1.25,'madera',{nv:1});}}
-const rocks=(W,L,mat='roca',tint)=>{for(const[x,z,s,y=0]of L){W.G(GEO.rock,x,y+s*.35,z,mat,{s:[s,s*.8,s],ry:x*3+z,tint});W.round(x,z,s*.92,s*.95,y);}};
+const rocks=(W,L,mat='roca',tint)=>{for(const[x,z,s,y=0]of L){W.G(GEO.rock,x,y+s*.35,z,mat,{s:[s,s*.8,s],ry:x*3+z,tint});W.roca(x,z,s,y+s*.35,s*.8,y);}};
 
 // Dovelas de perfil elíptico. El intradós deja libre el paso de la plaza.
 function arcoZoco(w){
