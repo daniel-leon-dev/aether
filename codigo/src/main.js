@@ -17,7 +17,7 @@ import {Z} from './zombis.js';
 import {C} from './campo.js';
 import {uno} from './duelobot.js';
 import {mapasPara,mapaPara} from './modos.js';
-import {noche,acabado} from './atmosfera.js';
+import {noche,acabado,suelo} from './atmosfera.js';
 import {sombrasPersonajes} from './sombras.js';
 import {oclusion} from './oclusion.js';
 import {Fa} from './faros.js';
@@ -94,7 +94,7 @@ async function loadMap(i){
   const s=w.scene,k=d.sky;w.sky=skyTexture(k);w.env=pm.fromEquirectangular(w.sky);s.background=w.sky;s.environment=w.env.texture;s.environmentIntensity=d.envI;game.vm.environment=w.env.texture;s.fog=new THREE.FogExp2(d.fog[0],d.fog[1]*.8);
   const v=w.sunDir=new THREE.Vector3(...k.sun).normalize();sun=new THREE.DirectionalLight(d.sunC,d.sunI);sun.position.copy(v).multiplyScalar(80);sun.castShadow=true;const c=sun.shadow.camera,H=Math.hypot(d.half.x,d.half.z)+2;c.left=-H;c.right=H;c.top=H;c.bottom=-H;c.near=1;c.far=160;const ms=[1024,2048,4096][S.set.q];sun.shadow.mapSize.set(ms,ms);sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;sun.shadow.radius=2;s.add(sun,sun.target);const hemi=d.luz&&new THREE.HemisphereLight(d.luz[0],d.luz[1],d.luz[2]);if(hemi)s.add(hemi);
   // de dia el sol manda: menos relleno de cielo y mas luz directa, para que las sombras tengan peso
-  if(d.mode!=='zom'&&!d.halo){sun.intensity*=1.15;if(hemi)hemi.intensity*=.66;s.environmentIntensity*=.86;}if(d.mode==='zom')noche(w,s,hemi);
+  if(d.mode!=='zom'&&!d.halo){sun.intensity*=1.15;if(hemi)hemi.intensity*=.66;s.environmentIntensity*=.86;}if(d.mode==='zom')noche(w,s,hemi);else if(d.id!=='isla'&&w.ray)s.add(suelo(w));
   w.wx=weather(...(d.part??['polvo','#ffffff']));s.add(w.wx);fx.attach(s);
   if(w.core){const au=new THREE.MeshStandardMaterial({color:'#c08a42',metalness:1,roughness:.3}),g=new THREE.Group();g.position.set(...w.core);const rs=[2.1,2.5,2.9].map((r,i)=>{const o=new THREE.Group();o.add(new THREE.Mesh(new THREE.TorusGeometry(r,.07,8,60),au));for(let q=0;q<8;q++){const m=new THREE.Mesh(new THREE.BoxGeometry(.2,.34,.12),q%2?au:new THREE.MeshBasicMaterial({color:'#4f9dff',toneMapped:false}));m.position.set(Math.cos(q*Math.PI/4)*r,Math.sin(q*Math.PI/4)*r,0);m.rotation.z=q*Math.PI/4;o.add(m);}g.add(o);return o;});const orb=new THREE.Mesh(new THREE.SphereGeometry(.85,24,18),new THREE.MeshBasicMaterial({color:'#5fa8ff',toneMapped:false}));g.add(orb);s.add(g);w.anim.push((t)=>{rs[0].rotation.set(t*.5,t*.7,0);rs[1].rotation.set(1+t*.35,-t*.45,0);rs[2].rotation.set(-t*.25,t*.3,.5);orb.scale.setScalar(1+Math.sin(t*2.4)*.05);});}
   if(w.dish){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:'#dfe6ec',metalness:.3,roughness:.5,side:THREE.DoubleSide});const q=new THREE.Mesh(new THREE.SphereGeometry(1.8,24,8,0,6.3,0,.8),m);q.rotation.x=-Math.PI/2-.35+Math.PI;q.position.set(0,.4,-1.4);const a=new THREE.Mesh(new THREE.BoxGeometry(.5,1.1,.5),m);g.add(q,a);g.position.set(...w.dish);s.add(g);w.anim.push(t=>g.rotation.y=t*.4);}
@@ -154,7 +154,8 @@ function drawGame(){
   fx.root.visible=!clip||clip.played||clip.final;
   sombrasPersonajes(R,world.scene,game.cam,world.sunDir);
   R.render(world.scene,game.cam);
-  if(game.br)oclusion(R,world.scene,game.cam,{radio:1.1,lejos:90});
+  // sombra de rincones en todos los mapas (antes solo en el battle royale); en los pequenos, mas cerrada
+  oclusion(R,world.scene,game.cam,game.br?{radio:1.1,lejos:90}:{radio:.9,lejos:55,fuerza:1.35});
   fx.root.visible=true;
   if(!clip&&game.vmShow&&game.p.alive){
     R.clearDepth();
