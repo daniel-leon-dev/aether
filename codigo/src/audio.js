@@ -285,6 +285,8 @@ export const sfx={
     if(k==='hielo'){nz(o,t,.3,'highpass',3200,7000,.7);[2093,2637,3136].forEach((f,i)=>tn(o,t+i*.03,.35,'sine',f,f*1.02,.16));}
     if(k==='hueco'){tn(o,t,1.1,'sine',320,30,1.3);tn(o,t,.9,'sawtooth',120,40,.2);nz(o,t,.8,'bandpass',300,2600,.6,3);}
     if(k==='zumba'){tn(o,t,.55,'sine',58,44,.8);nz(o,t,.5,'bandpass',420,160,.4,3);}
+    if(k==='vapor'){nz(o,t,1.4,'highpass',2600,5200,1.1);nz(o,t,.6,'lowpass',900,140,1.6);tn(o,t,.6,'sine',110,40,1.2);}
+    if(k==='pita'){tn(o,t,.5,'sine',1750,1900,.25);tn(o,t+.05,.45,'sine',2620,2700,.12);nz(o,t,.5,'highpass',5200,7000,.35);}
     if(k==='mini'){tn(o,t,.4,'square',420,2400,.12);tn(o,t+.02,.42,'sine',500,2900,.4);tn(o,t+.12,.3,'sine',2900,900,.25);}},
   vidrio(pos){
     const o=out(pos,10,.8,.4);if(!o)return;

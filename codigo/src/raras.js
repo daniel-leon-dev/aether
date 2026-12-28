@@ -17,9 +17,9 @@ function mata(g,e,by,n){
   const s={name:n.name,id:n.id};
   g.damage(e,e.jefe?e.max*(n.jefe||.1):e.hp+1,by,false,by.pos.clone(),s,true);
 }
-const N={rayo:{name:'Centella',id:'centella',jefe:.16},viento:{name:'Vendaval',id:'vendaval',jefe:.1},hielo:{name:'Escarcha',id:'escarcha',jefe:.03},hueco:{name:'Abismo',id:'abismo',jefe:.02},mini:{name:'Menguante',id:'menguante',jefe:.07},patada:{name:'Patada',id:'menguante'}};
+const N={rayo:{name:'Centella',id:'centella',jefe:.16},viento:{name:'Vendaval',id:'vendaval',jefe:.1},hielo:{name:'Escarcha',id:'escarcha',jefe:.03},hueco:{name:'Abismo',id:'abismo',jefe:.02},mini:{name:'Menguante',id:'menguante',jefe:.07},vapor:{name:'Caldera',id:'vaporera',jefe:.035},patada:{name:'Patada',id:'menguante'}};
 export const Rar={
-  empieza(g){for(const h of g.raras?.huecos||[])h.m.removeFromParent();g.raras={cola:[],huecos:[]};},
+  empieza(g){for(const h of g.raras?.huecos||[])h.m.removeFromParent();g.raras={cola:[],huecos:[],nubes:[]};},
   // k: que efecto; niv: mejoras de la Forja
   dispara(g,by,k,o,d,mz,niv=0){
     if(g.net&&by===g.p)net.manda({t:'zr',k,o:A3(o),d:A3(d),n:niv});
@@ -104,7 +104,21 @@ export const Rar={
     }
     return false;
   },
-  // ---------- MENGUANTE ----------
+  // ---------- CALDERA: cada bala calienta la caldera; con 6, el siguiente tiro suelta el vapor ----------
+  caldera(g,by,o,d,mz,niv){
+    by.cal=(by.cal||0)+1;
+    for(let i=0;i<3+by.cal;i++)g.fx.smoke.add(mz.x,mz.y+.02,mz.z,rand(-.4,.4),rand(.6,1.6),rand(-.4,.4),.85,.85,.85,.22,rand(.06,.14),rand(.5,1),0,1);
+    if(by.cal===6){if(by===g.p){g.ui.toast('Caldera a presión · el próximo tiro suelta el vapor');sfx.raro('pita');}}
+    else if(by.cal>6){by.cal=0;this.dispara(g,by,'vapor',o,d,mz,niv);}
+  },
+  // revienta donde da la bala: una nube que quema a quien esté dentro o entre en ella
+  vapor(g,by,o,d,mz,niv){
+    const t=g.trace(o,d,by,40),p=o.clone().addScaledVector(d,Math.max(.6,t.d-.3)),R=4.6+niv*.8;
+    for(let i=0;i<70;i++){const w=rand(6.28),s=rand(2,9);g.fx.smoke.add(p.x,p.y,p.z,Math.cos(w)*s,rand(.5,5),Math.sin(w)*s,.95,.93,.9,.42,rand(.5,1.1),rand(1,2.2),0,2);}
+    for(let i=0;i<40;i++)g.fx.spark.add(p.x,p.y,p.z,rand(-7,7),rand(0,7),rand(-7,7),2.4,1.1,.35,1,rand(.04,.1),rand(.3,.7),5);
+    g.fx.lamp(p,'#ffb36a',70);
+    g.raras.nubes.push({p,R,t:4+niv,by,ya:new Set(),q:0});
+  },
   mini(g,by,o,d,mz,niv){
     const t=g.trace(o,d,by,45),p=o.clone().addScaledVector(d,t.d);
     g.fx.seg(mz,p,.03,'#ff7ad0',.25,0);
@@ -151,6 +165,22 @@ export const Rar={
   },
   paso(g,dt){
     const R=g.raras;
+    // nubes de la Caldera: vapor que sube y quema al que esté dentro
+    for(let i=R.nubes.length;i--;){
+      const n=R.nubes[i];n.t-=dt;
+      if(n.t<=0){R.nubes.splice(i,1);continue;}
+      for(let j=0;j<3;j++){const w=rand(6.28),r=Math.sqrt(Math.random())*n.R;g.fx.smoke.add(n.p.x+Math.cos(w)*r,n.p.y-.4+rand(.8),n.p.z+Math.sin(w)*r,rand(-.3,.3),rand(.6,1.8),rand(-.3,.3),.92,.9,.88,.26,rand(.6,1.2),rand(1,1.8),0,1.5);}
+      if(!manda(g))continue;
+      n.q-=dt;const toca=n.q<=0;if(toca)n.q=.5;
+      for(const e of vivos(g)){
+        if(Math.hypot(e.pos.x-n.p.x,e.pos.z-n.p.z)>n.R||Math.abs(e.pos.y-n.p.y)>3)continue;
+        if(e.jefe){if(toca)mata(g,e,n.by,N.vapor);continue;}
+        if(n.ya.has(e))continue;n.ya.add(e);e.ac=Math.max(e.ac||0,.4);
+        // se va quemando un rato y cae
+        const fin=rand(.7,2);for(let k=0;k<5;k++)luego(g,fin*k/5,()=>{if(!e.alive)return;const q=pecho(e);for(let m=0;m<5;m++)g.fx.spark.add(q.x+rand(-.25,.25),q.y+rand(-.6,.4),q.z+rand(-.25,.25),rand(-.5,.5),rand(1,3),rand(-.5,.5),2.4,.9,.25,1,rand(.04,.09),rand(.25,.5),2);});
+        luego(g,fin,()=>mata(g,e,n.by,N.vapor));
+      }
+    }
     for(let i=R.cola.length;i--;){const q=R.cola[i];q.t-=dt;if(q.t<=0)q.listo=1;}
     const ya=R.cola.filter(q=>q.listo);
     if(ya.length){R.cola=R.cola.filter(q=>!q.listo);for(const q of ya)q.f();}
@@ -166,4 +196,4 @@ export const Rar={
     }
   }
 };
-export const VALE=['rayo','viento','hielo','hueco','mini'];
+export const VALE=['rayo','viento','hielo','hueco','mini','vapor'];
