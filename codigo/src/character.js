@@ -248,7 +248,7 @@ export class Character{
       const si=new Set(),[,x,y,z]=J[raiz];
       BN.forEach((n,i)=>{for(let p=n;p;p=J[p][0])if(p===raiz)si.add(i);});
       P=piezas[k]=[];
-      for(const{m,g}of cache[this.key]){
+      for(const{m,g,mat}of cache[this.key]){
         const I=g.attributes.skinIndex,W=g.attributes.skinWeight,ix=g.index,N=ix?ix.count:I.count,l=[];
         const en=v=>{let s=0;for(let c=0;c<4;c++)if(si.has(I.getComponent(v,c)))s+=W.getComponent(v,c);return s>.5;};
         for(let i=0;i<N;i+=3){const t=[0,1,2].map(c=>ix?ix.getX(i+c):i+c);if(t.every(en))l.push(...t);}
@@ -260,11 +260,11 @@ export class Character{
           l.forEach((v,j)=>{for(let c=0;c<q.itemSize;c++)d[j*q.itemSize+c]=q.getComponent(v,c);});
           o.setAttribute(a,new THREE.BufferAttribute(d,q.itemSize));
         }
-        o.translate(-x,-y,-z);o.userData.keep=1;P.push([o,m]);
+        o.translate(-x,-y,-z);o.userData.keep=1;P.push([o,m,mat]);
       }
     }
     const G=new THREE.Group();
-    for(const[g,m]of P){const s=new THREE.Mesh(g,gm(m));s.userData.keep=1;G.add(s);}
+    for(const[g,m,mat]of P){const s=new THREE.Mesh(g,mat||gm(m));s.userData.keep=1;G.add(s);}
     const t=munon(raiz==='head'?16:raiz[0]==='f'?1:4);t.rotation.x+=PI;G.add(t);
     return G;
   }
