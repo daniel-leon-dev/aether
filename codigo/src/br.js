@@ -38,8 +38,17 @@ const FIN=['ra','no','lio','ta','mir','vo','ss','ka','nte','ro','x','th','ne','s
 function nombres(n,r){const s=new Set();while(s.size<n){let x=SIL[r()*SIL.length|0]+FIN[r()*FIN.length|0];if(r()<.35)x+=(r()*99|0);if(r()<.15)x=x.toUpperCase();s.add(x);}return[...s];}
 
 // ---------- modelos: avion y paracaidas ----------
-function paracaidas(col){const g=new THREE.Group(),c=new THREE.Mesh(new THREE.SphereGeometry(3.2,18,6,0,Math.PI*2,0,1.05),new THREE.MeshStandardMaterial({color:col,roughness:.8,side:THREE.DoubleSide}));c.scale.set(1.2,.55,.8);c.position.y=4.6;g.add(c);
-  const lm=new THREE.LineBasicMaterial({color:'#222'}),P=[];for(const[x,z]of[[-3.2,-1.8],[3.2,-1.8],[-3.2,1.8],[3.2,1.8],[0,-2.4],[0,2.4]])P.push(0,1.6,0,x*.9,4.2,z*.75);const l=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3)),lm);g.add(l);g.traverse(o=>{o.userData.keep=1;});return g;}
+// paracaidas de ala (como los de verdad): nueve celdas en arco, franjas del color del equipo y blancas, bocas abiertas delante,
+// estabilizadores en las puntas y cordaje que baja a dos bandas. La vela ('vela') se infla al abrir y se inclina al girar
+function paracaidas(col){const g=new THREE.Group(),v=new THREE.Group();v.name='vela';g.add(v);
+  const ca=new THREE.MeshStandardMaterial({color:col,roughness:.75,side:THREE.DoubleSide}),cb=new THREE.MeshStandardMaterial({color:'#ece9e2',roughness:.75,side:THREE.DoubleSide}),bo=new THREE.MeshStandardMaterial({color:'#1b1d22',roughness:.9});
+  const n=9,R=6.2,arco=1.25,H=4.9,P=[];
+  for(let i=0;i<n;i++){const a=(i/(n-1)-.5)*arco,x=Math.sin(a)*R,y=H+Math.cos(a)*R-R,c=new THREE.Mesh(new THREE.BoxGeometry(R*arco/n*1.02,.42,2.8),i%2?cb:ca);c.position.set(x,y,0);c.rotation.z=-a;v.add(c);
+    const b=new THREE.Mesh(new THREE.BoxGeometry(R*arco/n*.8,.3,.05),bo);b.position.set(x,y-.03,-1.41);b.rotation.z=-a;v.add(b);
+    for(const z of[-1.1,.9])P.push(0,1.75,z*.12,x*.97,y-.22,z);}
+  for(const sg of[-1,1]){const a=sg*arco/2,e=new THREE.Mesh(new THREE.BoxGeometry(.05,.9,2.2),ca);e.position.set(Math.sin(a)*R*1.01,H+Math.cos(a)*R-R-.5,.1);e.rotation.z=-a;v.add(e);}
+  const l=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3)),new THREE.LineBasicMaterial({color:'#2a2a2a'}));v.add(l);
+  g.traverse(o=>{o.userData.keep=1;if(o.isMesh)o.castShadow=true;});return g;}
 // caja de botin de un caido: cajon de madera con tapa, refuerzos metalicos y asas
 function cajaModelo(col='#5a4a32'){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:col,roughness:.85}),h=new THREE.MeshStandardMaterial({color:'#2e2a22',roughness:.5,metalness:.5}),B=(w,y0,d,x,y,z,mat)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,y0,d),mat);q.position.set(x,y,z);g.add(q);};
   B(.9,.5,.6,0,.25,0,m);B(.94,.09,.64,0,.545,0,m);for(const a of[-1,1]){B(.04,.52,.62,a*.38,.26,0,h);B(.04,.06,.2,a*.47,.38,0,h);}B(.12,.06,.03,0,.5,.315,h);
@@ -169,7 +178,7 @@ export const BR={
     if(e.ch){e.ch.root.visible=true;e.ch.root.rotation.order='YXZ';}if(e.player){sfx.whiz(null);g.ui.toast('Pulsa F para abrir el paracaídas');}
     // los bots de tu escuadra saltan detras de ti y te siguen
     if(e.player||e.rem)for(const x of g.br.equipos[e.team]?.m||[])if(x.brb&&x.fase==='avion'){x.salto=a.t+rand(.4,1.8);x.sigue=e;}if(g.net&&(e.player||!e.aj))Red.salta(g,e);},
-  abre(g,e){if(e.fase!=='caida')return;e.fase='para';const m=e.paraca=paracaidas(e.team===g.p.team?'#4f9dff':['#d8412d','#e0a030','#6a8a4a','#8a5ab0','#e8e6e0'][e.team%5]);g.w.scene.add(m);if(e.player)sfx.click(900,.8);},
+  abre(g,e){if(e.fase!=='caida')return;e.fase='para';e.paraT=0;e.paraR=0;const m=e.paraca=paracaidas(e.team===g.p.team?'#4f9dff':['#d8412d','#e0a030','#6a8a4a','#8a5ab0','#e8e6e0'][e.team%5]);g.w.scene.add(m);if(e.player)sfx.click(900,.8);},
   cae(g,e,dt,mando){// mando: {x,z dir deseada horizontal (0..1), w,s} o null para bots (se les da e.meta)
     const W=g.w,suelo=W.suelo(e.pos.x,e.pos.y,e.pos.z),agl=e.pos.y-Math.max(suelo,AGUA-1.25);e.caidaT=(e.caidaT||0)+dt;let hx=0,hz=0,vy;
     if(e.fase==='caida'){const k=mando?mando.dive:e.dive||0,vmax=mando?(mando.w?lerp(34,16,k):mando.s?3:7):e.hv??30;vy=-lerp(44,66,k);hx=mando?mando.x*vmax:e.dir.x*vmax;hz=mando?mando.z*vmax:e.dir.z*vmax;
@@ -178,12 +187,21 @@ export const BR={
     e.vel.x=damp(e.vel.x,hx,e.fase==='caida'?1.2:1.8,dt);e.vel.z=damp(e.vel.z,hz,e.fase==='caida'?1.2:1.8,dt);e.vel.y=damp(e.vel.y,vy,1.5,dt);
     e.pos.addScaledVector(e.vel,dt);const h=g.br.G.half-5;e.pos.x=clamp(e.pos.x,-h,h);e.pos.z=clamp(e.pos.z,-h,h);
     const s2=W.suelo(e.pos.x,e.pos.y+.5,e.pos.z);if(e.pos.y<=Math.max(s2,AGUA-1.25)+.02){e.pos.y=Math.max(s2,AGUA-1.25);this.aterriza(g,e);}
-    if(e.ch&&e.ch.root.visible!==false){const hy=Math.hypot(e.vel.x,e.vel.z)>1?Math.atan2(-e.vel.x,-e.vel.z):e.yaw;e.yaw=hy;}},
-  aterriza(g,e){if(e.fase==='caida'&&e.vel.y<-20&&e.player){}e.fase=null;e.vel.set(e.vel.x*.2,0,e.vel.z*.2);e.ground=true;if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}if(e.ch)e.ch.root.rotation.x=0;if(e.player){sfx.step(null,.7);g.ui.toast('¡A por botín!');}if(e.brb)Bots.aterriza(g,e);},
+    if(e.ch&&e.ch.root.visible!==false){const hy=Math.hypot(e.vel.x,e.vel.z)>1?Math.atan2(-e.vel.x,-e.vel.z):(e.cy??e.yaw);
+      // el jugador mira donde quiere con el raton: el rumbo del cuerpo va aparte (antes se le giraba la camara sola)
+      if(e.player)e.cy=hy;else e.yaw=hy;}if(mando)e.diveV=mando.dive;},
+  aterriza(g,e){if(e.fase==='caida'&&e.vel.y<-20&&e.player){}e.fase=null;e.vel.set(e.vel.x*.2,0,e.vel.z*.2);e.ground=true;if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}if(e.ch){e.ch.root.rotation.x=0;e.ch.root.rotation.z=0;}e.cy=null;e.ban=0;if(e.player){sfx.step(null,.7);g.ui.toast('¡A por botín!');}if(e.brb)Bots.aterriza(g,e);},
   // postura en el aire
   pinta(g,e,dt){const c=e.ch;if(!c)return;c.root.visible=!(e.player&&!g.third&&e.fase!=='caida'&&e.fase!=='para')||e.fase==='caida'||e.fase==='para';
-    if(e.fase==='caida'){c.update(dt,{pos:e.pos,yaw:e.yaw,pitch:0,vel:CERO,ground:false});c.root.rotation.x=-1.25;}
-    else if(e.fase==='para'){c.update(dt,{pos:e.pos,yaw:e.yaw,pitch:0,vel:CERO,ground:false});c.root.rotation.x=0;if(e.paraca){e.paraca.position.copy(e.pos);e.paraca.rotation.y=e.yaw;}}},
+    const cy=e.cy??e.yaw,giro=Math.atan2(Math.sin(cy-(e.cyA??cy)),Math.cos(cy-(e.cyA??cy)))/Math.max(dt,1e-3);e.cyA=cy;e.ban=damp(e.ban||0,clamp(-giro*.35,-.55,.55),3,dt);
+    if(e.fase==='caida'){// caida libre: mas en picado cuanto mas mira abajo, se ladea al girar y se mece un poco con el aire
+      const k=e.diveV??clamp((-e.vel.y-44)/22,0,1),t=performance.now()/1000+(e.ph||0);c.update(dt,{pos:e.pos,yaw:cy,pitch:0,vel:CERO,ground:false});
+      c.root.rotation.x=-lerp(1.2,1.5,k)+Math.sin(t*5.3)*.03;c.root.rotation.z=e.ban+Math.sin(t*3.7)*.04;}
+    else if(e.fase==='para'){e.paraT=(e.paraT||0)+dt;const t=e.paraT,inf=t<.9?1-Math.pow(1-t/.9,3):1,ins=Math.min(1,t/.35),q=performance.now()/1000+(e.ph||0);
+      c.update(dt,{pos:e.pos,yaw:cy,pitch:0,vel:CERO,ground:false});const pend=Math.sin(q*1.6)*.05*(1-Math.min(1,Math.abs(e.ban)*2));c.root.rotation.x=pend*.5;c.root.rotation.z=e.ban*.6+pend;
+      if(e.paraca){const P=e.paraca,v=P.getObjectByName('vela'),av=Math.hypot(e.vel.x,e.vel.z);P.position.copy(e.pos);P.rotation.set(0,cy,0,'YXZ');
+        // se infla desde un fardo estrecho, con un tiron al abrirse, se inclina hacia el giro y cabecea con la velocidad
+        if(v){v.scale.set(lerp(.12,1,inf),lerp(.5,1,ins),lerp(.25,1,inf));v.position.y=lerp(-1.8,0,ins)+(t<1.2?Math.sin(t*9)*.25*(1-t/1.2):0);v.rotation.z=e.ban*.9;v.rotation.x=clamp((av-11)*.025,-.18,.15)+pend*.4;}}}},
   // ---------- el jugador en fases especiales: devuelve true si se encarga del fotograma ----------
   controla(g,dt,live){const p=g.p,br=g.br;g.vmShow=false;
     if(!p.alive)return this.espectador(g,dt);
@@ -192,7 +210,9 @@ export const BR={
     if(p.fase==='caida'||p.fase==='para'){const K=g.keys,sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),ix=(K.KeyD?1:0)-(K.KeyA?1:0),fw=K.KeyW?1:K.KeyS?-.2:0;let x=-sy*Math.max(0,fw)-cy*-ix*.35,z=-cy*Math.max(0,fw)+sy*-ix*.35;const l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}
       if(live)this.cae(g,p,dt,{x,z,w:!!K.KeyW,s:!!K.KeyS,dive:clamp(-(p.pitch+.2)/1.1,0,1)});this.pinta(g,p,dt);
       if(!br.viento)br.viento=bucle('viento');br.viento.set(p.fase==='caida'?Math.min(1,-p.vel.y/60):.25,p.fase==='caida'?.8:.35,null);
-      if(p.fase)this.orbita(g,v0.copy(p.pos).setY(p.pos.y+1),p.fase==='para'?9:5.5,dt,p.fase==='para'?2.5:0);else{br.viento?.stop();br.viento=null;p.yaw=Math.atan2(-p.vel.x||-Math.sin(p.yaw),-p.vel.z||-Math.cos(p.yaw));p.pitch=0;g.equip();}
+      if(p.fase){this.orbita(g,v0.copy(p.pos).setY(p.pos.y+1),p.fase==='para'?9:5.5,dt,p.fase==='para'?2.5:0);
+        // mas campo de vision cuanto mas rapido cae (sensacion de velocidad) y un temblor leve en picado
+        const k=p.fase==='caida'?clamp((-p.vel.y-40)/26,0,1):0;br.fovC=damp(br.fovC||0,k*14,2,dt);if(br.fovC>.05){const c=g.cam;c.fov+=br.fovC;if(k>.3){const tt=performance.now()/1000;c.rotation.z+=Math.sin(tt*31)*.004*k;}c.updateProjectionMatrix();}}else{br.viento?.stop();br.viento=null;p.yaw=Math.atan2(-p.vel.x||-Math.sin(p.yaw),-p.vel.z||-Math.cos(p.yaw));p.pitch=0;g.equip();}
       return !!p.fase;}
     if(br.viento){br.viento.stop();br.viento=null;}
     if(p.veh){this.enCoche(g,dt,live);return true;}
