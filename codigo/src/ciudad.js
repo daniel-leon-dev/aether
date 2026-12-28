@@ -28,11 +28,15 @@ function planta(W,w,d,mat,tint){
   const L=xt+w2-T,m=(-w2+T+xt)/2;W.B(m,HP,zs-.03,L,.95,.07,mat,{nv:1});for(let i=0;i<=5;i++)W.B(-w2+T+.05+i*(L-.1)/5,HP,zs-.03,.07,.95,.07,'metal',{nc:1,tint:R});for(const y of[.45,.9])W.B(m,HP+y,zs-.03,L,.06,.06,'metal',{nc:1,tint:R});}
 // bloque en ruinas de dos plantas mas azotea. p0: puertas de abajo; p1: huecos a pie de suelo en la primera
 // por fuera de un bloque (Quaternius): aparatos de aire bajo algunas ventanas y bajantes en dos esquinas
-function fachada(W,w,d,y,V,f){
+function fachada(W,w,d,y,V,f,le){
   if(!GEO_Q.AC_Unit)return;const w2=w/2,d2=d/2;const[X0,Z0]=W.tp(0,0);let sem=(Math.abs(X0*131+Z0*71+y*17)|0)%2147483646+1;const R=()=>(sem=sem*16807%2147483647)/2147483647;
   const L={n:[-w2,-d2-.27,PI,'x'],s:[-w2,d2+.27,0,'x'],w:[-w2-.27,-d2+T,-PI/2,'z'],e:[w2+.27,-d2+T,PI/2,'z']};
   for(const k in L){const[a,b,ry,ax]=L[k];for(const q of V[k]){if(q[2]<.5||R()>(f?.3:.2))continue;const c=q[0],n=R()<.75?'AC_Unit':'AC_Unitx4';
-    const[x,z]=ax==='x'?[a+c,b]:[a,b+c];edificio(W,n,x,z,ry,R()<.5?'light':'grey',{y:y+(n==='AC_Unit'?.38:-.25)});}}
+    // nada encima del letrero de la tienda
+    if(le&&k==='n'&&Math.abs(c-le[0])<GEO_Q[le[1]].dims[0]*(le[2]||.6)/2+1)continue;
+    const[x,z]=ax==='x'?[a+c,b]:[a,b+c],yy=y+(n==='AC_Unit'?.38:-.25),[aw,ah,ad]=GEO_Q[n].dims;edificio(W,n,x,z,ry,R()<.5?'light':'grey',{y:yy});
+    // choque: se puede subir encima y no se atraviesa
+    ax==='x'?W.B(x,yy,z,aw,ah,ad,'metal',{nv:1}):W.B(x,yy,z,ad,ah,aw,'metal',{nv:1});}}
   if(!f)for(const[x,z]of[[w2+.08,d2+.08],[-w2-.08,-d2-.08]]){W.G(GEO.cyl,x,HP,z,'metal',{s:[.07,2*HP,.07],tint:[.42,.43,.45]});for(const h of[1.2,3.6,6])W.B(x,h,z,.18,.06,.18,'metal',{nc:1,tint:[.3,.3,.32]});}}
 // letrero de tienda sobre una puerta de la fachada n: [centro, pieza, escala]
 function letrero(W,w,d,[c,n,k=.6]){if(GEO_Q[n])edificio(W,n,-w/2+c,-d/2-.1,PI,'signs',{y:2.5,s:k});}
@@ -42,7 +46,7 @@ function bloque(W,w,d,o){if(o.letrero)letrero(W,w,d,o.letrero);
     const V={n:vanos(W,w,P.n),s:vanos(W,w,P.s),w:vanos(W,d-2*T,P.w),e:vanos(W,d-2*T,P.e)};
     W.wall('x',-w2,-d2+T/2,w,HP,T,V.n,m,y,q);W.wall('x',-w2,d2-T/2,w,HP,T,V.s,m,y,q);
     W.wall('z',-w2+T/2,-d2+T,d-2*T,HP,T,V.w,m,y,q);W.wall('z',w2-T/2,-d2+T,d-2*T,HP,T,V.e,m,y,q);
-    fachada(W,w,d,y,V,f);
+    fachada(W,w,d,y,V,f,GEO_Q[o.letrero?.[1]]&&o.letrero);
     for(const s of[-1,1]){W.B(0,y+HP-.2,s*(d2-T/2+.03),w+.12,.22,T+.06,H,{nc:1,tint:[.62,.6,.57],seg:3});W.B(s*(w2-T/2+.03),y+HP-.2,0,T+.06,.22,d-2*T,H,{nc:1,tint:[.62,.6,.57],seg:3});} // cornisa: solo el borde, para no tapar el hueco de la escalera
     
     W.push(0,0,f*2,y);planta(W,w,d,m);W.pop();
