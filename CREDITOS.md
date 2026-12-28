@@ -9,6 +9,7 @@ Cosas de Aether que no hemos hecho nosotros. Su licencia obliga a citar al autor
 | Steam Punk Revolver (modelo 3D) | A18K | https://skfb.ly/6XvTq | CC BY 4.0 | La Caldera, arma especial de la caja misteriosa en zombis (`codigo/recursos/caldera.glb`) |
 | SciFi Lever Action Rifle (modelo 3D) | Pippa | https://skfb.ly/oEWYs | CC BY 4.0 | Pintura «Llanero estelar» del Llanero, de compra en la armería (`codigo/recursos/llanero-estelar.glb`) |
 | SciFi Robot (modelo 3D) | wei66655544 | https://skfb.ly/6trKT | CC BY 4.0 | Aspecto «Robot», el de serie del jugador. Adaptado: esqueleto añadido y texturas de 1K (`codigo/recursos/robot.glb`) |
+| Retro Modular House Pack (piezas 3D) | ElegantCrow | https://elegantcrow.itch.io/retro-modular-house-pack | CC0 | Casas de madera del Battle Royale, montadas con `codigo/herramientas/casas-kit.py` (`codigo/recursos/casas-kit.glb`). Texturas de AmbientCG (CC0) |
 
 Textos de atribución, tal cual los pide el autor:
 

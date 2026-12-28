@@ -10,6 +10,8 @@ import binBos from '../recursos/bosque.glb';
 import binRob from '../recursos/robot.glb';
 import binCal from '../recursos/caldera.glb';
 import binLla from '../recursos/llanero-estelar.glb';
+import binCasas from '../recursos/casas-kit.glb';
+import {GEO as GEO_CASAS} from './casas-kit.js';
 import {ARMAS_IMP} from './armas-importadas.js';
 import {HUESOS,HUESO_Y,registraImportado} from './character.js';
 // hueso del modelo (por su numero) -> hueso del juego. Su lado +x es el izquierdo; al girarlo 180 grados queda en -x como el nuestro
@@ -27,6 +29,9 @@ const carga=(k,bin)=>new Promise(ok=>{const b=bin.buffer.slice(bin.byteOffset,bi
 // ajusta: el modelo se escala para que de la mano a la boca mida lo mismo que el arma del juego (en unidades del modelo de Blender: adelante y arriba)
 const ARMAS={'llanero|estelar':{bin:binLla,eje:'y',ajusta:{mano:[-1.1,-.15],boca:[3.77,.4],fore:[2.35,.1],mira:.93},mats:{Steel:{c:.3,r:.42,m:.7},SteelDark:{c:.09,r:.4},Material:{e:.3}},a:{muzzle:[.702,.0725],rail:[.03,.102],sight:.13,under:[.3,.032],fore:[.26,.032],grip:[-.135,.004],mag:[.05,.02],charm:[-.1,.03],eject:[.035,.07]}},
   vaporera:{bin:binCal,largo:.34,mano:[-160,-40],a:{muzzle:[.241,.04],rail:[.06,.085],sight:.085,under:[.1,.0],fore:[-.03,-.035],grip:[-.05,-.02],mag:[0,-.02],charm:[-.09,-.01],eject:[.03,.07]}}};
+// casas del kit de ElegantCrow: una malla por casa y la textura comun (las monta isla.js)
+const cargaCasas=()=>new Promise(ok=>{const b=binCasas.buffer.slice(binCasas.byteOffset,binCasas.byteOffset+binCasas.byteLength);
+  new GLTFLoader().parse(b,'',g=>{g.scene.updateMatrixWorld(true);g.scene.traverse(o=>{if(!o.isMesh)return;const geo=o.geometry.clone().applyMatrix4(o.matrixWorld);for(const k of Object.keys(geo.attributes))if(!['position','normal','uv'].includes(k))geo.deleteAttribute(k);GEO_CASAS[o.name]=geo;GEO_CASAS.tex=o.material.map;});ok();},e=>{console.warn('casas-kit',e);ok();});});
 const cargaArma=(id,q)=>new Promise(ok=>{const b=q.bin.buffer.slice(q.bin.byteOffset,q.bin.byteOffset+q.bin.byteLength);
   new GLTFLoader().parse(b,'',gl=>{try{const s=gl.scene;s.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(s),L=[];let k,df,dy;
     const j=q.ajusta;
@@ -39,7 +44,7 @@ const cargaArma=(id,q)=>new Promise(ok=>{const b=q.bin.buffer.slice(q.bin.byteOf
     const v=([f,y])=>new THREE.Vector3(0,y,-f);
     ARMAS_IMP[id]=()=>{const o=new THREE.Group();for(const[g,m]of L){const me=new THREE.Mesh(g,m);me.userData.keep=1;me.castShadow=true;o.add(me);}o.userData={a:q.a,muzzle:v(q.a.muzzle),grip:v(q.a.grip),fore:v(q.a.fore),sightY:q.a.sight,id};return o;};
   }catch(e){console.warn(id,e);}ok();},e=>{console.warn(id,e);ok();});});
-export function precargaImportados(){return P||(P=Promise.all([carga('polaco',binPol),carga('bosque',binBos),carga('robot',binRob),...Object.entries(ARMAS).map(([id,q])=>cargaArma(id,q))]));}
+export function precargaImportados(){return P||(P=Promise.all([carga('polaco',binPol),carga('bosque',binBos),carga('robot',binRob),cargaCasas(),...Object.entries(ARMAS).map(([id,q])=>cargaArma(id,q))]));}
 function prepara(gl,BI){const L=[];gl.scene.updateMatrixWorld(true);
   // articulaciones del modelo: la cabeza a la altura de la nuestra y girado para mirar a -z como los del juego
   const pos={};gl.scene.traverse(o=>{if(!o.isBone)return;const m=String(o.name).match(/Bone\.?(\d{3})/);if(m&&!pos[+m[1]])pos[+m[1]]=o.getWorldPosition(new THREE.Vector3());});
