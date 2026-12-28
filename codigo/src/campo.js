@@ -42,6 +42,8 @@ export const C={
     for(const[z,t]of[[10,'10 m'],[0,'20 m'],[-10,'30 m']]){letrero(W,t,-14.1,1.6,z,.7,PI/2);letrero(W,t,13.9,1.6,z,.7,-PI/2);}
     letrero(W,'Muro de la ráfaga',19.4,4.4,10.03,.5);letrero(W,'10 m',22.3,.6,19.9,.4);letrero(W,'20 m',22.3,.6,29.9,.4);letrero(W,'F  elegir prueba',0,3.2,17.5,.42);
     for(let i=0;i<10;i++){const e={tiro:true,name:'Bot',bi:i,wid:'m4a1',pos:V(0,-50,0),vel:V(),yaw:PI,pitch:0,r:.34,h:1.8,hp:150,max:150,team:-1,k:0,d:0,s:0,hs:0,gold:0,alive:false,prot:0,dmgBy:new Map(),st:stats('m4a1'),ch:new Character('sol',i,-1),gy:-50,fin:0};e.ch.setGun(makeWeapon('m4a1',{},true));e.ch.root.visible=false;W.scene.add(e.ch.root);g.ents.push(e);}
+    // escaparate: el soldado de antes y el nuevo uno al lado del otro, a la derecha del puesto, para comparar
+    g.campo.vitrina=[['sol',20.8,'Antes'],['polaco',22.6,'Ahora']].map(([k,z,t])=>{const x=10.6,ch=new Character(k,3,-1),pos=V(x,.02,z);ch.setGun(makeWeapon('m4a1',{},true));W.scene.add(ch.root);W.light(x-1.2,3.2,z,'#fff2dc',.9,6,0);letrero(W,t,x,2.25,z,.32,Math.atan2(-x,LINEA-z));return{ch,pos};});
     this.modo(g,'libre');},
   nace:()=>({x:0,y:0,z:LINEA+1.5}),
   modo(g,m){const c=g.campo,P=PRUEBAS[m];Object.assign(c,{modo:m,P,fase:P?'cuenta':'va',cd:P?3:0,t:0,k:0,cab:0,tiros:0,dados:0,sale:0,hueco:0,sig:0,suma:0,sh:false});for(const e of g.ents)if(e.tiro)this.quita(e);
@@ -54,7 +56,7 @@ export const C={
   saca(g,pos,mov){const e=this.libre(g);if(!e)return null;const v=vidaBase(g.val);Object.assign(e,{alive:true,hp:v,max:v,fin:0,qm:0,tag:0,nac:g.campo.t,x0:pos.x,mov,dir:pick([-1,1]),cam:rand(.3,.9),vx:rand(3.2,5.2),ruta:null,crouch:false,h:1.8});e.dmgBy.clear();e.pos.copy(pos);e.gy=pos.y;e.vel.set(0,0,0);e.yaw=Math.atan2(pos.x-g.p.pos.x,pos.z-g.p.pos.z);e.ch.root.visible=true;return e;},
   // cruza de un muro a otro, o se asoma, se para y vuelve
   asoma(g){const i=Math.random()*3|0,s=pick([-1,1]),a=MUROS[s>0?i:i+1],b=MUROS[s>0?i+1:i],e=this.saca(g,V(a,.02,-1.1),0);if(!e)return;e.vx=g.val?5.4:5;e.ruta=Math.random()<.5?[[b,0]]:[[a+s*rand(2,2.6),rand(.45,.8)],[a,0]];},
-  update(g,dt){const c=g.campo,p=g.p,P=c.P,o=ops();if(!P&&o.inf&&p.alive)for(const[i,id]of g.eq().entries()){const m=i===p.slot?p.st.mag:g.est(id).mag;if(p.am[i]&&p.am[i].n<m&&i===p.slot&&!p.reload){p.am[i].n=m;g.ui.ammo(p);}}p.nades=Math.max(p.nades,2);if(p.tac.humo<1||p.tac.ciega<1){p.tac={humo:1,ciega:1};g.ui.ammo(p);}p.cohetes=3;
+  update(g,dt){const c=g.campo,p=g.p,P=c.P,o=ops();for(const v of c.vitrina||[])v.ch.update(dt,{pos:v.pos,yaw:Math.atan2(v.pos.x-p.pos.x,v.pos.z-p.pos.z),pitch:0,vel:CERO,ground:true});if(!P&&o.inf&&p.alive)for(const[i,id]of g.eq().entries()){const m=i===p.slot?p.st.mag:g.est(id).mag;if(p.am[i]&&p.am[i].n<m&&i===p.slot&&!p.reload){p.am[i].n=m;g.ui.ammo(p);}}p.nades=Math.max(p.nades,2);if(p.tac.humo<1||p.tac.ciega<1){p.tac={humo:1,ciega:1};g.ui.ammo(p);}p.cohetes=3;
     const viv=g.ents.filter(e=>e.tiro&&e.alive);
     if(!P){c.t+=dt;c.sig-=dt;if(viv.length<6&&c.sig<=0){const[a,b]=RAN[o.dist];this.saca(g,this.sitio(g,a,b),o.mov===2?Math.random()<.6?1:0:o.mov);c.sig=.35;}return;}
     // en las pruebas no se puede pasar del mostrador
