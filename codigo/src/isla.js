@@ -522,7 +522,7 @@ export class Isla extends World{
     let hecho=false;for(const t of this.trozos){const d=Math.hypot(t.x-x,t.z-z)-t.r;
       if(d<700&&!t.det&&!hecho&&!this.lento){this.monta(t);hecho=true;}
       if(d>1600&&t.det){for(const m of t.det.children){m.geometry.dispose();if(m.isInstancedMesh)m.dispose();}t.det.removeFromParent();t.det=null;t.vidrio=t.puertasM=null;}
-      const det=!!t.det&&d<700;if(t.det)t.det.visible=det;if(t.far)t.far.visible=!det&&d<5200;}
+      const det=!!t.det&&d<700&&t.det.userData.listo!==false;if(t.det)t.det.visible=det;if(t.far)t.far.visible=!det&&d<5200;}
     this.prado?.(cam);
     this.paisajeV?.(cam);this.ambienteV?.(cam,!this.lento);
     for(const t of this.arbolesT||[]){
@@ -538,7 +538,7 @@ export class Isla extends World{
     t.det=new THREE.Group();this.raiz.add(t.det);montaVidrios(this,t);montaPuertas(this,t);
     for(const name in t.g){const g=t.g[name];if(!g.p.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setIndex(g.p.length/3>65535?new THREE.Uint32BufferAttribute(g.i,1):new THREE.Uint16BufferAttribute(g.i,1));geo.computeBoundingSphere();
       const m=new THREE.Mesh(geo,this.mat(name));m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;t.det.add(m);}
-    t.g=null;}
+    t.g=null;this.alMontar?.(t.det);}
   agua(){const g=new THREE.PlaneGeometry(40000,40000,1,1).rotateX(-Math.PI/2);const m=new THREE.MeshStandardMaterial({color:'#226578',roughness:.19,metalness:.08,transparent:true,opacity:.82,normalMap:olasTex(),normalScale:new THREE.Vector2(.32,.32)});m.normalMap=m.normalMap.clone();m.normalMap.repeat.set(6600,6600);m.normalMap.needsUpdate=true;
     // Reflejo del cielo rasante y dos frentes de ondas de distinta longitud.
     const tiempo={value:0};this.anim.push(t=>tiempo.value=t);

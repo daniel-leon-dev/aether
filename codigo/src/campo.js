@@ -44,6 +44,8 @@ export const C={
     for(let i=0;i<10;i++){const e={tiro:true,name:'Bot',bi:i,wid:'m4a1',pos:V(0,-50,0),vel:V(),yaw:PI,pitch:0,r:.34,h:1.8,hp:150,max:150,team:-1,k:0,d:0,s:0,hs:0,gold:0,alive:false,prot:0,dmgBy:new Map(),st:stats('m4a1'),ch:new Character('sol',i,-1),gy:-50,fin:0};e.ch.setGun(makeWeapon('m4a1',{},true));e.ch.root.visible=false;W.scene.add(e.ch.root);g.ents.push(e);}
     // escaparate: el soldado de antes y el nuevo uno al lado del otro, a la derecha del puesto, para comparar
     g.campo.vitrina=[['sol',20.4,'Antes'],['polaco',22.2,'Polaco'],['bosque',24,'Bosque']].map(([k,z,t])=>{const x=10.6,ch=new Character(k,3,-1),pos=V(x,.02,z);ch.setGun(makeWeapon('m4a1',{},true));W.scene.add(ch.root);W.light(x-1.2,3.2,z,'#fff2dc',.9,6,0);letrero(W,t,x,2.25,z,.32,Math.atan2(-x,LINEA-z));return{ch,pos};});
+    // foco de verdad sobre la vitrina (las luces del mapa no alumbran a los personajes): desde delante y arriba, hacia los tres
+    {const f=new THREE.SpotLight('#fff4e6',38,14,.62,.5,1.4);f.position.set(6.2,5.4,22.2);f.target.position.set(10.6,1,22.2);W.scene.add(f,f.target);}
     this.modo(g,'libre');},
   nace:()=>({x:0,y:0,z:LINEA+1.5}),
   modo(g,m){const c=g.campo,P=PRUEBAS[m];Object.assign(c,{modo:m,P,fase:P?'cuenta':'va',cd:P?3:0,t:0,k:0,cab:0,tiros:0,dados:0,sale:0,hueco:0,sig:0,suma:0,sh:false});for(const e of g.ents)if(e.tiro)this.quita(e);

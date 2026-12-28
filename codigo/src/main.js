@@ -19,7 +19,7 @@ import {C} from './campo.js';
 import {uno} from './duelobot.js';
 import {mapasPara,mapaPara} from './modos.js';
 import {noche,acabado,suelo} from './atmosfera.js';
-import {sombrasPersonajes} from './sombras.js';
+import {sombrasPersonajes,calientaSombras} from './sombras.js';
 import {oclusion} from './oclusion.js';
 import {Fa} from './faros.js';
 import {Se} from './senuelo.js';
@@ -125,6 +125,10 @@ async function begin(i,keep,duelo){
     // en la isla ademas se monta de antemano una zona de cada tipo (pueblo, base, granja, puente)
     world.precalienta?.(game.cam.position);const ocultos=[];for(const r of[world.scene,game.vm])r.traverse(o=>{if(!o.visible){ocultos.push(o);o.visible=true;}});
     await Promise.race([Promise.all([R.compileAsync(world.scene,game.cam),R.compileAsync(game.vm,game.vmCam)]).catch(e=>console.warn('compileAsync',e)),new Promise(r=>setTimeout(r,20000))]);
+    // y se dibuja todo una vez, sin recortar por la camara, en una imagen pequena que no se ve: el primer dibujo de cada
+    // personaje con huesos tambien cuesta, y en la Batalla real llegaba justo cuando los bots saltaban del avion
+    if(world.precalienta){const rt=new THREE.WebGLRenderTarget(64,64),fc=[];world.scene.traverse(o=>{if(o.frustumCulled&&(o.isSkinnedMesh||o.isInstancedMesh)){fc.push(o);o.frustumCulled=false;}});
+      try{R.setRenderTarget(rt);R.shadowMap.needsUpdate=true;R.render(world.scene,game.cam);calientaSombras(R,world.scene,game.cam);}catch(e){console.warn('precalienta',e);}finally{R.setRenderTarget(null);for(const o of fc)o.frustumCulled=true;rt.dispose();}}
     for(const o of ocultos)o.visible=false;
     if(duelo&&(!net.on||net.sm!==partida))return;
     setLoad('Dibujando el mapa',.97);await wait();
@@ -135,6 +139,12 @@ async function begin(i,keep,duelo){
     // segunda pasada de shaders al segundo de empezar, cuando ya existen bots, terreno cercano y hierba: en la Batalla real
     // el avion iba a tirones porque cada cosa nueva compilaba el suyo al aparecer. compileAsync no bloquea con el driver en paralelo
     if(world.precalienta){const w=world,pasa=()=>{if(!app.running||world!==w)return;const o=[];w.scene.traverse(q=>{if(!q.visible){o.push(q);q.visible=true;}});R.compileAsync(w.scene,game.cam).catch(()=>{});for(const q of o)q.visible=false;};for(const t of[250,1500,4000])setTimeout(pasa,t);}
+    // Cada zona nueva de la isla sale oculta hasta tener sus shaders listos y sus texturas subidas (una por fotograma):
+    // al mirar el mapa desde el avion, cada zona que aparecia congelaba la imagen al compilarse a la vez que se dibujaba
+    if(world.precalienta){const w=world,cola=[];
+      const sube=()=>{if(world!==w)return;const n=performance.now();while(cola.length&&performance.now()-n<4){const[t,f]=cola[0];if(t){R.initTexture(t);cola.shift();}else{cola.shift();f();}}requestAnimationFrame(sube);};requestAnimationFrame(sube);
+      w.alMontar=grp=>{grp.userData.listo=false;grp.visible=true;const p=R.compileAsync(grp,game.cam,w.scene);grp.visible=false;const tex=new Set();grp.traverse(o=>{for(const m of[].concat(o.material||[]))for(const k of['map','normalMap','roughnessMap','aoMap','metalnessMap','emissiveMap','alphaMap'])if(m[k]&&!m[k].__subida){m[k].__subida=1;tex.add(m[k]);}});
+        p.catch(()=>{}).then(()=>{for(const t of tex)cola.push([t]);cola.push([null,()=>{grp.userData.listo=true;}]);});};}
     if(!duelo)ui.show(null);
   }catch(error){
     console.error('Error al cargar la partida',error);
