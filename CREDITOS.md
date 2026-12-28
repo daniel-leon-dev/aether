@@ -4,7 +4,7 @@ Cosas de Aether que no hemos hecho nosotros. Su licencia obliga a citar al autor
 
 | Qué | Autor | Dónde | Licencia | Dónde se usa |
 |---|---|---|---|---|
-| Polish soldier (modelo 3D) | buh | https://skfb.ly/oHxtJ | CC BY 4.0 | Aspecto «Soldado» (Armería → Equipamiento → Aspecto). Adaptado: sin su fusil, menos polígonos y texturas de 1K (`codigo/recursos/soldado.glb`) |
+| Polish soldier (modelo 3D) | buh | https://skfb.ly/oHxtJ | CC BY 4.0 | Bots de las partidas rápidas (no en Battle Royale) y aspecto «Soldado» (Armería → Equipamiento → Aspecto). Adaptado: sin su fusil, menos polígonos y texturas de 1K (`codigo/recursos/soldado.glb`) |
 
 Texto de atribución, tal cual lo pide el autor:
 

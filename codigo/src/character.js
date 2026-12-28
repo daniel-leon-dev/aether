@@ -12,7 +12,16 @@ const J={hips:[null,0,.97,0],spine:['hips',0,1.1,0],chest:['spine',0,1.27,0],nec
  c0:['hips',0,1.0,.1],c1:['c0',0,.72,.13],c2:['c1',0,.44,.15]};
 const BN=Object.keys(J),BI=Object.fromEntries(BN.map((n,i)=>[n,i]));
 // modelos hechos fuera (importados.js los carga al arrancar y los apunta aqui); si faltan, quien lo lleve sale de Operador
-const IMPORT={};export const HUESOS=BI;export const registraImportado=(k,p)=>{if(p)IMPORT[k]=p;};
+const IMPORT={};export const HUESOS=BI;
+// brazalete del color del equipo en los dos brazos de un modelo importado: se ajusta al grosor real de su brazo
+function brazaletes(P,team){const col=team===0?'#58a6ff':'#ff5a44',L=[];
+  for(const n of['uaR','uaL']){const j=BI[n];let x=0,z=0,c=0;const pts=[];
+    for(const{g}of P){const p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<1.25||y>1.33)continue;if(si.getX(i)!==j||sw.getX(i)<.9)continue;pts.push([p.getX(i),p.getZ(i)]);x+=p.getX(i);z+=p.getZ(i);c++;}}
+    if(c<8)continue;x/=c;z/=c;const D=pts.map(([a,b])=>Math.hypot(a-x,b-z)).sort((a,b)=>a-b),r=D[Math.floor(D.length*.7)]*1.1;
+    const g=new THREE.CylinderGeometry(r*1.04,r*1.04,.055,20,1,true);g.translate(x,1.29,z);const k=g.attributes.position.count,I=new Uint16Array(k*4),W=new Float32Array(k*4);for(let i=0;i<k;i++){I[i*4]=j;W[i*4]=1;}
+    g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(I,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(W,4));g.userData.keep=1;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1,0),1.7);
+    const mat=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.35,roughness:.7,side:THREE.DoubleSide});mat.userData.keep=1;L.push({m:'importado',g,mat});}
+  return L;}export const registraImportado=(k,p)=>{if(p)IMPORT[k]=p;};
 class Body{
   constructor(){this.p={};this.r=rng(9);}
   put(g,mat){(this.p[mat]||(this.p[mat]=[])).push(g);}
@@ -192,8 +201,8 @@ function munon(b){
 const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),v0=V(),v1=V(),v2=V(),v3=V(),m0=new THREE.Matrix4(),DN=V(0,-1,0);
 export class Character{
   constructor(kind,idx=0,team=-1){
-    if(kind==='polaco'&&!IMPORT.polaco)kind='op';
-    const key=kind+idx+'_'+team;let parts=cache[key];if(!parts&&IMPORT[kind])parts=cache[key]=IMPORT[kind];if(!parts){const b=kind==='nomad'?buildNomad():kind==='op'?buildOperador():kind==='zombi'?buildZombie(idx,team):buildSoldier(idx,team);for(const m in b.p)b.p[m]=b.p[m].map(g=>{if(m==='face'){if(g.index)g=g.toNonIndexed();g.setAttribute('dt',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));return g;}return proyecta(g,2.6);});ocluye(Object.entries(b.p).flatMap(q=>q[1]),.014,.85,[1.7,3,5.5]);if(kind==='zombi')ensucia(Object.entries(b.p).filter(q=>q[0]!=='glow').flatMap(q=>q[1]),idx,team,b.pc);parts=cache[key]=Object.entries(b.p).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;g.boundingSphere=new THREE.Sphere(V(0,1,0),1.7);return{m,g};});}
+    if(kind==='polaco'&&!IMPORT.polaco)kind='sol';
+    const key=kind+idx+'_'+team;let parts=cache[key];if(!parts&&IMPORT[kind])parts=cache[key]=team>=0?IMPORT[kind].concat(brazaletes(IMPORT[kind],team)):IMPORT[kind];if(!parts){const b=kind==='nomad'?buildNomad():kind==='op'?buildOperador():kind==='zombi'?buildZombie(idx,team):buildSoldier(idx,team);for(const m in b.p)b.p[m]=b.p[m].map(g=>{if(m==='face'){if(g.index)g=g.toNonIndexed();g.setAttribute('dt',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));return g;}return proyecta(g,2.6);});ocluye(Object.entries(b.p).flatMap(q=>q[1]),.014,.85,[1.7,3,5.5]);if(kind==='zombi')ensucia(Object.entries(b.p).filter(q=>q[0]!=='glow').flatMap(q=>q[1]),idx,team,b.pc);parts=cache[key]=Object.entries(b.p).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;g.boundingSphere=new THREE.Sphere(V(0,1,0),1.7);return{m,g};});}
     this.root=new THREE.Group();this.root.userData.personaje=1;this.bones={};const list=[];for(const n of BN){const o=new THREE.Bone(),[p,x,y,z]=J[n];o.name=n;this.bones[n]=o;list.push(o);if(p){const q=J[p];o.position.set(x-q[1],y-q[2],z-q[3]);this.bones[p].add(o);}else o.position.set(x,y,z);o.userData.r=o.position.clone();}
     const inv=BN.map(n=>new THREE.Matrix4().makeTranslation(-J[n][1],-J[n][2],-J[n][3])),sk=new THREE.Skeleton(list,inv);this.body=new THREE.Group();this.body.add(this.bones.hips);this.root.add(this.body);this.meshes=[];
     for(const{m,g,mat}of parts){const s=new THREE.SkinnedMesh(g,mat||gm((kind==='sol'||kind==='op')&&MAT[m+'S']?m+'S':m));s.userData.keep=1;s.boundingSphere=g.boundingSphere;s.bind(sk,new THREE.Matrix4());s.castShadow=false;s.receiveShadow=true;this.body.add(s);this.meshes.push(s);}
