@@ -4,6 +4,7 @@ import {THREE,clamp,rng,rand,pick} from './util.js';
 import {WEAPONS,stats,makeWeapon,OPTICS,PARTS} from './weapons.js';
 import {canvasTex} from './textures.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // municion: peso por bala y cuantas trae cada caja del suelo
 export const MUN={
@@ -142,6 +143,19 @@ const frascox=()=>etiqueta('frasco',128,64,(x,w,h)=>{x.fillStyle='#f4f1e8';x.fil
 function espoleta(g,y,r){const m=mt('#9a9ea4',{metalness:.85,roughness:.32});pz(g,Cy(.013,.026,14),m,0,y+.013);pz(g,Cy(.016,.008,14),m,0,y+.004);
   const c=pz(g,Bx(.016,.075,.004),m,r+.004,y-.022,0,0,0,-.08);c.rotation.z=.12;pz(g,Bx(.016,.02,.004),m,r-.004,y+.018,0,0,0,-1.1);
   pz(g,new THREE.TorusGeometry(.012,.0022,8,20),m,-.022,y+.02,0,0,Math.PI/2,.5);}
+// junta las piezas de un modelo que comparten material en una sola malla: un objeto del suelo pasa de ~9 dibujos a 1-3
+// (en un pueblo hay cien objetos a la vista). Si lleva algo que no sea una malla normal, se deja como esta
+function funde(g){let raro=false;g.traverse(o=>{if(o!==g&&!o.isMesh&&!o.isGroup&&o.type!=='Object3D')raro=true;if(o.isSkinnedMesh||o.isInstancedMesh||Array.isArray(o.material))raro=true;});if(raro)return g;
+  g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),G=new Map(),M=new THREE.Matrix4();let n=0;
+  g.traverse(o=>{if(!o.isMesh)return;const m=o.material,k=[m.type,m.color?.getHex(),m.emissive?.getHex(),m.emissiveIntensity,m.metalness,m.roughness,m.map?.uuid,m.normalMap?.uuid,m.transparent,m.opacity,m.side,m.vertexColors,m.flatShading].join();
+    const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(M.multiplyMatrices(inv,o.matrixWorld));for(const a in geo.morphAttributes)delete geo.morphAttributes[a];
+    if(!G.has(k))G.set(k,{m,L:[],s:false});const q=G.get(k);q.L.push(geo);q.s||=o.castShadow;n++;});
+  if(n<=G.size)return g;
+  const out=new THREE.Group();out.position.copy(g.position);out.quaternion.copy(g.quaternion);out.scale.copy(g.scale);out.userData={...g.userData};
+  for(const{m,L,s}of G.values()){const comun=Object.keys(L[0].attributes).filter(a=>L.every(x=>x.attributes[a]&&x.attributes[a].itemSize===L[0].attributes[a].itemSize));
+    for(const x of L)for(const a of Object.keys(x.attributes))if(!comun.includes(a))x.deleteAttribute(a);
+    const f=mergeGeometries(L,false);if(!f)return g;const me=new THREE.Mesh(f,m);me.castShadow=s;out.add(me);}
+  return out;}
 function modeloDe(o){const k=o.k==='arma'?'a:'+o.a.id:o.k==='mun'?'m:'+o.m:o.k+(o.lv?o.lv:'');if(proto[k])return proto[k].clone();const g=new THREE.Group();let escala=1;
   if(o.k==='arma'){const w=makeWeapon(o.a.id,{},true);const b=new THREE.Box3().setFromObject(w);w.position.y=-b.min.y+.02;g.add(w);g.rotation.z=0;}
   else if(o.k==='mun'){// lata metálica de munición con la franja del calibre y tres cartuchos encima
@@ -217,7 +231,7 @@ function modeloDe(o){const k=o.k==='arma'?'a:'+o.a.id:o.k==='mun'?'m:'+o.m:o.k+(
   else g.add(caja(.2,.2,.2,'#888'));
   if(escala!==1)for(const m of g.children)m.position.multiplyScalar(escala),m.scale.multiplyScalar(escala);
   g.traverse(m=>{if(m.isMesh){m.castShadow=false;m.userData.keep=1;}});
-  proto[k]=g;return g.clone();}
+  proto[k]=funde(g);return proto[k].clone();}
 // el mismo modelo, para lo que se lanza (el cóctel en el aire)
 export const modeloObjeto=k=>modeloDe(typeof k==='string'?{k,n:1}:k);
 

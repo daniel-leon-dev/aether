@@ -29,7 +29,7 @@ export function casaKit(W,c,tono=0){
     W.B(2.6,y+.05,-2.2,1.6,.8,.9,'madera',{tint:[.62,.48,.36]});W.B(3.4,y+.05,1.4,.8,1.1,1.4,'madera',{tint:[.55,.42,.32]});
     for(const[x,yy,z]of[[2.6,.85,-2.2],[1.4,0,1.6],[-2.4,0,1.4],[-.2,0,-1.2]])sp.push(aMundo(x,y+.05+yy,z));
     // alfombra, cuadro en un tramo de pared ciega y lampara de techo; abajo ademas un sofa contra la pared w
-    const AL=[[.42,.16,.12],[.18,.26,.36],[.34,.3,.16]][(tono+f)%3];W.B(.3,y+.05,.3,2.6,.012,1.8,'blanco',{nc:1,tint:AL});W.B(.3,y+.05,.3,2.3,.016,1.5,'blanco',{nc:1,tint:AL.map(v=>v*1.25)});
+    const AL=[[.3,.1,.08],[.2,.12,.1],[.26,.2,.1]][(tono+f)%3];W.B(.3,y+.05,.3,2.6,.012,1.8,'blanco',{nc:1,tint:AL});W.B(.3,y+.05,.3,2.3,.016,1.5,'blanco',{nc:1,tint:AL.map(v=>v*1.25)});
     {const i=[...p.b].lastIndexOf('p');if(i>0){const x=-w2+2*i+1;W.B(x,y+1.3,-d2+.13,.9,.65,.04,'madera',{nc:1,tint:[.25,.18,.12]});W.B(x,y+1.34,-d2+.16,.8,.32,.03,'blanco',{nc:1,tint:[.3,.42,.28]});W.B(x,y+1.66,-d2+.16,.8,.25,.03,'blanco',{nc:1,tint:[.55,.66,.78]});}}
     W.G(GEO_W.cyl,0,y+h-.3,.3,'metal',{s:[.01,.3,.01],tint:[.2,.2,.2]});W.B(0,y+h-.55,.3,.3,.14,.3,'blanco',{nc:1,tint:[1.6,1.35,.9]});
     if(!f&&'pc'.includes(p.w[1])){const x=-w2+.55,T=[[.36,.42,.5],[.5,.36,.28],[.4,.44,.34]][tono%3];W.B(x,.05,0,.8,.45,2,'madera',BOX_NV);W.B(x,.17,0,.78,.3,2,'blanco',{nc:1,tint:T.map(v=>v*.8)});for(const q of[-.48,.48])W.B(x+.04,.47,q,.64,.13,.92,'blanco',{nc:1,tint:T});W.B(-w2+.22,.17,0,.2,.75,2,'blanco',{nc:1,tint:T.map(v=>v*.9)});for(const q of[-1,1])W.B(x,.17,q*.95,.8,.48,.14,'blanco',{nc:1,tint:T.map(v=>v*.85)});}});

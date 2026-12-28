@@ -58,12 +58,15 @@ export function oclusion(R,scene,cam,o={}){
   // profundidad del mapa a media resolucion, solo con lo marcado
   const fondo=scene.background,ov=scene.overrideMaterial,mask=cam.layers.mask,prev=R.getRenderTarget(),tm=R.toneMapping;
   scene.background=null;scene.overrideMaterial=P.prof;cam.layers.set(CAPA);
+  // la sombra de rincones se apaga a o.lejos metros: la profundidad solo se dibuja hasta ahi (antes salia la isla entera)
+  const f0=cam.far,lej=(o.lejos||60)*1.3;if(f0>lej){cam.far=lej;cam.updateProjectionMatrix();}
   R.setRenderTarget(P.rt);R.clear(true,true,false);R.render(scene,cam);
   scene.background=fondo;scene.overrideMaterial=ov;cam.layers.mask=mask;R.toneMapping=THREE.NoToneMapping;
   const D=P.rt.depthTexture,ip=cam.projectionMatrixInverse,pasa=(m,rt)=>{P.q.material=m;R.setRenderTarget(rt);R.render(P.sc,P.cam);};
   const A=P.ao.uniforms;A.d.value=D;A.ip.value.copy(ip);A.py.value=cam.projectionMatrix.elements[5]*.5;A.px.value.set(1/w,1/h);A.R.value=o.radio||.9;A.F.value=o.lejos||60;A.N.value=q>1?12:8;
   pasa(P.ao,P.a);
   const B=P.borra.uniforms;B.d.value=D;B.ip.value.copy(ip);
+  if(cam.far!==f0){cam.far=f0;cam.updateProjectionMatrix();}
   B.t.value=P.a.texture;B.p.value.set(1/w,0);pasa(P.borra,P.b);
   B.t.value=P.b.texture;B.p.value.set(0,1/h);pasa(P.borra,P.a);
   P.pon.uniforms.t.value=P.a.texture;P.pon.uniforms.f.value=o.fuerza??1;pasa(P.pon,prev);

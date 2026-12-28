@@ -110,6 +110,8 @@ export const BR={
       const dentro=g.ents.some(e=>e.fase==='avion'&&(e.player||e.rem));if(!a.son)a.son=bucle('avion');a.son.set(.5,dentro?.9:1,dentro?null:a.pos);
       if(a.t>=a.dur){for(const e of g.ents)if(e.fase==='avion'&&!e.rem&&!e.aj)this.salta(g,e);if(a.t>a.dur+25){a.m.removeFromParent();a.son?.stop();a.m=null;}}}
     if(live&&br.zona)br.zona.update(dt);
+    // los vehiculos lejanos no se dibujan (eran miles de piezas por toda la isla); el que lleva alguien se ve siempre
+    {const c=g.cam.position;for(const v of br.veh){if(!v.m)continue;const dx=v.pos.x-c.x,dz=v.pos.z-c.z,dy=v.pos.y-c.y;v.m.visible=!!v.conductor||dx*dx+dz*dz+dy*dy<450*450;}}
     for(const v of br.veh){v.aviso(g,dt);if(v.remoto>g.t||v.red&&(v.conductor?.rem||v.conductor?.aj)){v.avanzaRemoto(g,dt);v.animaRuedas(dt);continue;}if(v.conductor||v.frenando||Math.abs(v.v)>.05||v.vy||v.ard>0)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
     if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);
     // Antes del desangrado para proteger incluso el último instante de vida.

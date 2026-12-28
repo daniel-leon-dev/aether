@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 export { THREE };
+// lo que no se ve no se recoloca: three recalcula en cada fotograma la posicion de todos los objetos de la escena, tambien de los
+// ocultos (los 100 soldados del avion, los bots lejanos...). Un objeto oculto se salta con todo lo que lleva dentro y, al volver
+// a verse, se recoloca entero. Las luces y las camaras se recolocan siempre.
+{const P=THREE.Object3D.prototype,o=P.updateMatrixWorld;
+  P.updateMatrixWorld=function(f){if(!this.visible&&this.parent!==null&&!this.isLight&&!this.isCamera){this.__salto=true;return;}if(this.__salto){this.__salto=false;f=true;}o.call(this,f);};}
 export const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 export const lerp=(a,b,t)=>a+(b-a)*t;
 export const damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));

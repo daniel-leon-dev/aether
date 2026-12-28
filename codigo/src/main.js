@@ -163,10 +163,15 @@ function drawGame(){
   R.toneMappingExposure=app.def.exp*Ra.luz();
   R.clear();
   fx.root.visible=!clip||clip.played||clip.final;
-  sombrasPersonajes(R,world.scene,game.cam,world.sunDir);
-  R.render(world.scene,game.cam);
+  // la escena se dibuja hasta tres veces (sombra de personajes, imagen y rincones): se recoloca una sola vez por fotograma
+  const sc=world.scene,au=sc.matrixWorldAutoUpdate;sc.updateMatrixWorld();sc.matrixWorldAutoUpdate=false;
+  // desde el avion (o muy alto en la caida) no se ven ni la sombra de los personajes ni la de los rincones: no se calculan
+  const alto=game.br&&(game.p.fase==='avion'||game.cam.position.y>260);
+  sombrasPersonajes(R,sc,game.cam,alto?null:world.sunDir);
+  R.render(sc,game.cam);
   // sombra de rincones en todos los mapas (antes solo en el battle royale); en los pequenos, mas cerrada
-  oclusion(R,world.scene,game.cam,game.br?{radio:1.1,lejos:90}:{radio:.9,lejos:55,fuerza:1.35});
+  if(!alto)oclusion(R,sc,game.cam,game.br?{radio:1.1,lejos:90}:{radio:.9,lejos:55,fuerza:1.35});
+  sc.matrixWorldAutoUpdate=au;
   fx.root.visible=true;
   if(!clip&&game.vmShow&&game.p.alive){
     R.clearDepth();

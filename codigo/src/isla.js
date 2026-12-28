@@ -174,6 +174,32 @@ export function isla(seed,km=8){
       if(k===1){const a=hecho[0];ox=a.w/2+w/2+5;}if(k===2){const a=hecho[0];oz=Math.max(...hecho.map(h=>h.d))/2+d/2+5;ox=-(a.w-w)/2;}
       hecho.push({w,d});pon(t,x+ox,z+oz,r,null);}
     ocupado.push([x,z,52]);}
+  // ---------- sitios sueltos: algo cada pocos cientos de metros ----------
+  // Como en los battle royale de movil: entre pueblo y pueblo siempre hay algo a la vista. Junto a las carreteras, gasolineras,
+  // moteles, controles y talleres; por el campo, caserios, campamentos, torres de vigia, almacenes y granjas. Son edificios
+  // del juego (con botin, puertas y cristales), separados por su tamano real para que no se monten.
+  const sitios=[],MEDS={casa:[10,8],casagrande:[12,10],cabana:[6,5],nave:[18,12],torre:[4,4],bloque:[14,10],barracon:[16,8],hangar:[24,16],surtidor:[11,7.5]};
+  const radioDe=P=>Math.max(...P.map(([t,dx,dz])=>Math.hypot(dx,dz)+Math.hypot(...MEDS[t])/2))+6;
+  const hueco=(x,z,r)=>tierra(x,z)&&alto(x,z)>=4&&lejosRio(x,z,r+60)&&!enPaso(x,z,r+20)&&libre(x,z,r+8)&&llano(x,z,r*.7)<6&&
+    !pueblos.some(p=>Math.hypot(p.x-x,p.z-z)<p.R*1.15+r+90)&&!sitios.some(q=>Math.hypot(q.x-x,q.z-z)<(km===4?230:300));
+  // giro del grupo entero (0..3, de 90 en 90 grados): las piezas y su orientacion giran con el
+  const ponSitio=(x,z,P,n,g)=>{const rad=radioDe(P),y=alto(x,z),gx=[1,0,-1,0][g],gz=[0,1,0,-1][g];
+    tocar(x-rad*1.6,z-rad*1.6,x+rad*1.6,z+rad*1.6,(X,Z,h)=>lerp(h,y,ss(rad*1.6,rad,Math.hypot(X-x,Z-z))));
+    for(const[t,dx,dz,r]of P)pon(t,x+dx*gx-dz*gz,z+dx*gz+dz*gx,(r+g)%4,null,{sitio:n});
+    ocupado.push([x,z,rad+12]);sitios.push({x,z,n,r:rad});};
+  const CARRETERA=[['Gasolinera',[['surtidor',0,0,0],['nave',0,13,0],['casa',16,10,1]]],['Motel',[['bloque',0,0,0],['cabana',13,6,1],['cabana',13,-6,1]]],
+    ['Control',[['torre',0,0,0],['barracon',10,0,1]]],['Taller',[['nave',0,0,0],['cabana',-14,0,3]]]];
+  const CAMPO=[['Caserío',[['casa',0,0,0],['casagrande',0,16,2],['nave',22,6,1]]],['Campamento',[['cabana',0,0,0],['cabana',9,0,0],['cabana',4.5,9,2],['torre',-9,8,0]]],
+    ['Vigía',[['torre',0,0,0],['cabana',7,0,1]]],['Almacén',[['hangar',0,0,0],['barracon',0,16,0]]],['Granja',[['nave',0,0,0],['casa',0,14,2],['cabana',14,12,1]]]];
+  {const paso=km===4?330:420;
+    for(const c of carreteras){let acc=paso*.5;for(let k=1;k<c.P.length;k++){const[x0,z0]=c.P[k-1],[x1,z1]=c.P[k],l=Math.hypot(x1-x0,z1-z0);acc+=l;if(acc<paso)continue;
+      const T=CARRETERA[R()*CARRETERA.length|0],rad=radioDe(T[1]),s=R()<.5?1:-1,nx=-(z1-z0)/(l||1),nz=(x1-x0)/(l||1),x=x1+nx*s*(rad+16),z=z1+nz*s*(rad+16);
+      if(!hueco(x,z,rad))continue;if(carreteras.some(q=>q!==c&&aLinea(q.P,x,z).d<rad+10))continue;
+      ponSitio(x,z,T[1],T[0],(Math.round(Math.atan2(-nz*s,-nx*s)/(Math.PI/2))+4)%4);acc=0;}}
+    const pc=km===4?300:380;
+    for(let gz=-half+pc/2;gz<half;gz+=pc)for(let gx=-half+pc/2;gx<half;gx+=pc){const x=gx+(R()-.5)*pc*.6,z=gz+(R()-.5)*pc*.6,T=CAMPO[R()*CAMPO.length|0],rad=radioDe(T[1]);
+      if(!hueco(x,z,rad))continue;if(carreteras.some(q=>aLinea(q.P,x,z).d<rad+14))continue;if(edif.some(e=>e.pueblo<0&&!e.sitio&&Math.hypot(e.x-x,e.z-z)<rad+70))continue;
+      ponSitio(x,z,T[1],T[0],R()*4|0);}}
   // ---------- relieve del campo abierto: lomas, crestas y barrancos ----------
   // Como en Erangel: el terreno tapa lo que hay detras y cada loma esconde algo. Solo lejos de pueblos,
   // granjas, carreteras, puentes y rio, asi que nada de lo ya colocado cambia de sitio.
@@ -212,7 +238,7 @@ export function isla(seed,km=8){
   // en el rio tambien
   for(let k=4;k<rio.length-4;k+=9){const[x,z]=rio[k];if(alto(x,z)<-2)vehiculos.push({t:'lancha',x,z,yaw:R()*6.28});}
 
-  return{seed,km,S,half,N,res,H,alto,pueblos,carreteras,calles,rio,anchoRio,puentes,edificios:edif,arboles,rocas,vehiculos};
+  return{seed,km,S,half,N,res,H,alto,pueblos,carreteras,calles,rio,anchoRio,puentes,edificios:edif,arboles,rocas,vehiculos,sitios};
 }
 
 // ---------- edificios: cada uno devuelve sus sitios de botin y sus puntos de paso, en coordenadas del mundo ----------
@@ -274,6 +300,13 @@ function torre(W,o){const h=7.5,m='madera';for(const a of[-1.8,1.8])for(const b 
   W.B(0,h,0,4.2,.22,4.2,m);for(const[x,z,w,d]of[[0,-2,4.2,.15],[-2,0,.15,4.2],[2,0,.15,4.2]])W.B(x,h+.22,z,w,1,d,m,{tint:[.6,.5,.4]});W.B(0,h+2.6,0,4.6,.2,4.6,'chapa',{tint:[.4,.45,.4]});for(const a of[-1.9,1.9])for(const b of[-1.9,1.9])W.B(a,h+.22,b,.16,2.4,.16,m,{nc:1});
   W.stairs(-.6,2.2+16*.46,1,1.1,h,16,.46,m,0,{open:1});
   return{sp:[aMundo(W,.8,h+.22,-.8)],wp:[[-.6,0,2.2+16*.46+1.4],[-.6,0,2.2+16*.46+.2],[-.6,h,1.6],[.6,h,-.6]],puerta:[-.6,0,2.2+16*.46+1.4]};}
+// marquesina de gasolinera: tejadillo blanco y rojo sobre cuatro postes, dos islas con surtidores y un cartel alto
+function surtidor(W){const bl={tint:[1.25,1.25,1.22]},ro={tint:[1.4,.32,.25]},sp=[];
+  for(const a of[-4,4])for(const b of[-2.6,2.6])W.B(a,0,b,.35,4.6,.35,'metal',bl);
+  W.B(0,4.6,0,11,.5,7.4,'metal',bl);W.B(0,4.45,0,11.1,.22,7.5,'metal',{...ro,nc:1});
+  for(const a of[-2.4,2.4]){W.B(a,0,0,1.2,.18,5,'hormigon',{tint:[.9,.9,.88]});for(const b of[-1.4,1.4]){W.B(a,.18,b,.6,1.6,.45,'metal',ro);W.B(a,1.25,b,.62,.35,.47,'metal',{tint:[.2,.22,.25],nc:1});}sp.push(aMundo(W,a+1.2,0,0));}
+  W.B(7.5,0,3,.3,7,.3,'metal',bl);W.B(7.5,6,3,.25,2.2,2.4,'metal',ro);
+  return{sp,wp:[[0,0,0],[-5,0,0],[5,0,0]],puerta:[0,0,4]};}
 const MATS_CASA=[['adobe',[1,.95,.88]],['ladrillo',[1,1,1]],['adobe',[.92,.97,1.04]],['piedra',[1,.98,.94]],['adobe',[1.05,.92,.8]],['hormigon',[1.05,1.05,1.02]]];
 // Patios de carga con carriles de combate y grúa pórtico.
 function terminal(W){
@@ -354,6 +387,7 @@ export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
     case'hangar':out=nave(W,24,16,8,{tint:[.55,.62,.55]});break;
     case'barracon':out=casa(W,16,8,1,{mat:'hormigon',tint:[.82,.88,.8],plana:1,deco:deco('hormigon',r)});break;
     case'torre':out=torre(W);break;
+    case'surtidor':out=surtidor(W);break;
   }
   if(e.pueblo>=0&&!W.gen.pueblos[e.pueblo].mil&&['casa','casagrande','bloque'].includes(e.tipo)){
     // Farola y banco junto a la entrada, dejando libre el paso de la puerta.
@@ -409,7 +443,7 @@ export class Isla extends World{
     // puertas de paso (no los portones de las naves ni los huecos del muro de la base), abriendo hacia dentro
     for(let i=d0;i<this.doors.length;i++){const d=this.doors[i];if(d.w>1.6||d.h>2.6)continue;this.puertas.push({...d,id:this.puertas.length,t:this.trozo,dentro:Math.sign(d.nx?e.x-d.x:e.z-d.z)||1});}this.edificios.push(E);for(const p of o.sp)this.botinSitios.push({x:p[0],y:p[1],z:p[2],e:E.id,tier:e.tier});
     // silueta para verla de lejos
-    if(this.trozo.lod){const dim={terminal:[23,13,17],radar:[10,21,10],casa:[10,8,6.4],casagrande:[12,10,6.4],bloque:[14,10,9.6],escuela:[24,14,6.4],central:[26,18,9],cabana:[6,5,2.8],nave:[18,12,6],hangar:[24,16,8],barracon:[16,8,3.2],torre:[4,4,10]}[e.tipo];let[w,d,h]=dim;if(e.r&1)[w,d]=[d,w];this.trozo.lod.push([e.x,e.y,e.z,w,h,d,e.tipo]);}}
+    if(this.trozo.lod&&e.tipo!=="surtidor"){const dim={terminal:[23,13,17],radar:[10,21,10],casa:[10,8,6.4],casagrande:[12,10,6.4],bloque:[14,10,9.6],escuela:[24,14,6.4],central:[26,18,9],cabana:[6,5,2.8],nave:[18,12,6],hangar:[24,16,8],barracon:[16,8,3.2],torre:[4,4,10]}[e.tipo];let[w,d,h]=dim;if(e.r&1)[w,d]=[d,w];this.trozo.lod.push([e.x,e.y,e.z,w,h,d,e.tipo]);}}
   muroBase(p){const s=p.muro,h=3.2;for(const[ax,x,z]of[['x',p.x-s,p.z-s],['x',p.x-s,p.z+s],['z',p.x-s,p.z-s],['z',p.x+s,p.z-s]])this.wall(ax,x,z,s*2,h,.5,[[s,9,0,h],[s*.4,4,0,h]],'hormigon',p.y,{tint:[.8,.82,.78]});}
   puente(b){const L=b.L,y=b.y,w=9;this.push(b.x,b.z,b.eje==='x'?1:0,0);
     this.B(0,y-.6,0,w,.6,L,'hormigon',{tint:[.8,.8,.78]});for(const s of[-1,1]){this.B(s*(w/2-.2),y,0,.4,1,L,'hormigon',{tint:[.75,.75,.72]});}
@@ -493,6 +527,8 @@ export class Isla extends World{
     m.onBeforeCompile=s=>sombraPersonajes(s);m.customProgramCacheKey=()=>'isla';return MAT[k]=m;}
   finish(){
     const G=this.gen;this.raiz=new THREE.Group();this.scene.add(this.raiz);
+    // los edificios no se mueven nunca: su posicion se calcula una vez al montarlos y no en cada fotograma (eran miles de piezas)
+    {const r=this.raiz;r.matrixAutoUpdate=false;r.sucio=true;r.updateMatrixWorld=function(f){if(!this.sucio&&!f)return;this.sucio=false;THREE.Object3D.prototype.updateMatrixWorld.call(this,true);};}
     // edificios por trozos, con silueta simple para lejos
     for(const t of this.trozos){t.det=null;t.g=null;if(t.lod?.length){t.far=siluetas(t.lod);this.raiz.add(t.far);}}
     this.groups=null;this.modo='caras';
@@ -538,7 +574,7 @@ export class Isla extends World{
     t.det=new THREE.Group();this.raiz.add(t.det);montaVidrios(this,t);montaPuertas(this,t);
     for(const name in t.g){const g=t.g[name];if(!g.p.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setIndex(g.p.length/3>65535?new THREE.Uint32BufferAttribute(g.i,1):new THREE.Uint16BufferAttribute(g.i,1));geo.computeBoundingSphere();
       const m=new THREE.Mesh(geo,this.mat(name));m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;t.det.add(m);}
-    t.g=null;this.alMontar?.(t.det);}
+    t.det.matrixAutoUpdate=false;this.raiz.sucio=true;t.g=null;this.alMontar?.(t.det);}
   agua(){const g=new THREE.PlaneGeometry(40000,40000,1,1).rotateX(-Math.PI/2);const m=new THREE.MeshStandardMaterial({color:'#226578',roughness:.19,metalness:.08,transparent:true,opacity:.82,normalMap:olasTex(),normalScale:new THREE.Vector2(.32,.32)});m.normalMap=m.normalMap.clone();m.normalMap.repeat.set(6600,6600);m.normalMap.needsUpdate=true;
     // Reflejo del cielo rasante y dos frentes de ondas de distinta longitud.
     const tiempo={value:0};this.anim.push(t=>tiempo.value=t);
