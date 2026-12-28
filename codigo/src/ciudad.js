@@ -69,7 +69,7 @@ function coche(W,x,z,r,c){W.push(x,z,r);const v={tint:c.map(q=>Math.min(2.4,q*2.
 function bus(W,x,z,r,c){W.push(x,z,r);W.B(0,.35,0,10,2.55,2.6,'metal',{tint:c.map(q=>q*1.7)});W.B(0,0,0,9.8,.4,2.4,'metal',{nv:1});
   for(let i=-3.9;i<4;i+=1.56)W.B(i,1.5,0,1.3,.95,2.64,'blanco',{nc:1,tint:NEGRO});W.B(0,1.45,0,10.05,1.05,2.2,'blanco',{nc:1,tint:NEGRO});W.B(0,1.2,0,10.04,.14,2.65,'blanco',{nc:1,tint:[.75,.72,.62]});
   for(const a of[-3.3,3.2])for(const b of[-1.2,1.2])W.G(GEO.cyl,a,.48,b,'blanco',{s:[.48,.3,.48],rx:PI/2,tint:[.06,.06,.06]});W.pop();}
-function escombro(W,L,tint=[.8,.77,.72]){for(const[x,z,s]of L){W.G(GEO.rock,x,s*.3,z,H,{s:[s,s*.75,s],ry:x*3+z,tint});W.round(x,z,s*.92,s*.88);
+function escombro(W,L,tint=[.8,.77,.72]){for(const[x,z,s]of L){W.G(GEO.rock,x,s*.3,z,H,{s:[s,s*.75,s],ry:x*3+z,tint});W.roca(x,z,s,s*.3,s*.75);
   for(let i=0;i<4;i++){const a=i*1.7+x,k=s*(.95+W.rnd()*.4);W.G(GEO.box,x+Math.cos(a)*k,.12,z+Math.sin(a)*k,i%2?LA:H,{s:[.5+W.rnd()*.5,.2,.35+W.rnd()*.3],ry:a*2,rz:.2,tint});}}}
 function barrera(W,x,z,r){W.push(x,z,r);W.B(0,0,0,2.4,1.05,.4,H,{tint:[1.05,1.02,.96]});W.B(0,0,0,2.42,.32,.72,H,{nc:1,tint:[1,.97,.9]});for(const a of[-.8,0,.8])W.B(a,.62,0,.4,.2,.42,'blanco',{nc:1,tint:[.62,.14,.08]});W.pop();}
 function arbolSeco(W,x,z,h=5){const t=[.42,.36,.32];W.G(GEO.cyl,x,h/2,z,'madera',{s:[.17,h,.17],tint:t});W.B(x,0,z,.42,h,.42,'madera',{nv:1});

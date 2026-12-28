@@ -54,7 +54,8 @@ export class World{
       if(o.shut&&b0>.5)for(const s of[-1,1]){const q=o.out*(t/2+.05),k=c+s*(w/2+.12+w*.24);if(k-w*.24<.1||k+w*.24>len-.1)continue;for(const[yy,h2,e]of[[0,hh,0],[.1,hh*.36,.025],[hh*.54,hh*.36,.025]])ax==='x'?this.B(x+k,y+b0+yy,z+q+Math.sign(q)*e,w*(e?.36:.48),h2,.05,'madera',{nc:1,tint:e?o.shut.map(v=>v*.75):o.shut}):this.B(x+q+Math.sign(q)*e,y+b0+yy,z+k,.05,h2,w*(e?.36:.48),'madera',{nc:1,tint:e?o.shut.map(v=>v*.75):o.shut});}}
     put(at,len,0,h);}
   stairs(x,z,dir,w,rise,steps,run,mat,y=0,o={}){ // sube hacia dir: 0 +x,1 -z,2 -x,3 +z ; x,z = pie
-    this.push(x,z,dir);for(let i=0;i<steps;i++){const h=rise*(i+1)/steps;o.open?this.B(run*(i+.5),y+h-.12,0,run+.02,.12,w,mat,o):this.B(run*(i+.5),y,0,run,h,w,mat,o);}this.pop();}
+    this.push(x,z,dir);{const t=this.T[this.T.length-1],L=run*steps;(this.escaleras||(this.escaleras=[])).push({pie:this.tp(-.7,0),arriba:this.tp(L+.7,0),y:t.y+y,sube:rise,w});}
+    for(let i=0;i<steps;i++){const h=rise*(i+1)/steps;o.open?this.B(run*(i+.5),y+h-.12,0,run+.02,.12,w,mat,o):this.B(run*(i+.5),y,0,run,h,w,mat,o);}this.pop();}
   // casa de w x d, planta baja + arriba (habitacion o terraza). f1/f2: huecos por lado {n,s,e,w}
   house(w,d,o){
     const H=o.h||3.3,t=.35,m=o.mat,fr={frame:o.frame,ftint:o.ftint,tint:o.tint,plinth:o.plinth,corn:o.corn},f1=o.f1||{},f2=o.f2||{},w2=w/2,d2=d/2,MD=[.62,.5,.4];
@@ -128,6 +129,10 @@ export class World{
   // choque de un tejado, alero o toldo inclinado: tiras que siguen la pendiente (mismos datos que la pieza dibujada)
   tilt(x,y,z,w,th,L,rx,n=10){const s=Math.sin(rx),c=Math.cos(rx),h=th/c+Math.abs(s)*L/n;for(let i=0;i<n;i++){const t=(i+.5)/n-.5;this.B(x,y-t*L*s-h/2,z+t*L*c,w,h,L*c/n+.01,'madera',{nv:1});}}
   // cilindro solido: cuatro cajas que siguen el circulo
+  // colision de una roca (GEO.rock escalada s, s*?, s con el centro en cy y alto sy): capas que se estrechan hacia arriba siguiendo
+  // la forma real de la roca, en vez de un cilindro de toda la altura que deja esquinas invisibles por encima de la curva
+  roca(x,z,s,cy,sy,y=0){const P=perfilRoca(),top=cy+sy*P.alto,n=5,h=(top-y)/n;if(h<=0)return;
+    for(let j=0;j<n;j++){const v=(y+h*(j+.6)-cy)/sy,r=s*P.r(v);if(r<.06)continue;for(const a of[.26,.65,1.0,1.36])this.B(x,y+h*j,z,2*r*Math.cos(a),h,2*r*Math.sin(a),'piedra',{nv:1});}}
   round(x,z,r,h,y=0){for(const a of[.26,.65,1.0,1.36])this.B(x,y,z,2*r*Math.cos(a),h,2*r*Math.sin(a),'piedra',{nv:1});}
   crate(x,z,s=1.1,y=0,o={}){this.B(x,y,z,s,s,s,'madera',{tint:o.tint||[1,.93,.85],seg:.6});const e=.07;for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])this.B(x+a*(s/2-e/2),y,z+b*(s/2-e/2),e*1.7,s+.02,e*1.7,'madera',{nc:1,tint:[.6,.5,.42]});for(const yy of[0,s-.1])for(const a of[-1,1]){this.B(x,y+yy,z+a*s/2,s,.11,.06,'madera',{nc:1,tint:[.6,.5,.42]});this.B(x+a*s/2,y+yy,z,.06,.11,s,'madera',{nc:1,tint:[.6,.5,.42]});}}
   barrel(x,z,tint=[.7,.3,.2],y=0,inert=false){
@@ -290,7 +295,7 @@ export class World{
     const up=n=>{let i=H.length;H.push(n);while(i){const p=(i-1)>>1;if(H[p].f<=n.f)break;H[i]=H[p];i=p;}H[i]=n;},pop=()=>{const t=H[0],l=H.pop();if(H.length){let i=0;for(;;){let c=i*2+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1].f<H[c].f)c++;if(H[c].f>=l.f)break;H[i]=H[c];i=c;}H[i]=l;}return t;};
     s.g=0;s.f=0;s.st=id;s.p=null;s.cl=0;up(s);let it=0;
     while(H.length&&it++<24000){const n=pop();if(n===g){const o=[];for(let q=n;q;q=q.p)o.push(q);return o.reverse();}if(n.cl===id)continue;n.cl=id;
-      for(let k=0;k<n.e.length;k++){const m=n.e[k];if(!m.ok||m.cl===id)continue;const c=n.g+n.c[k]*(1+((m.i*7+id*13)%10)*.03);if(m.st!==id||c<m.g){m.st=id;m.g=c;m.p=n;m.f=c+Math.hypot(m.x-g.x,m.z-g.z)+Math.abs(m.y-g.y);up(m);}}}
+      for(let k=0;k<n.e.length;k++){const m=n.e[k];if(!m.ok||m.cl===id)continue;let c=n.g+n.c[k]*(1+((m.i*7+id*13)%10)*.03);if(this.veto&&this.veto.get(n.i*65536+m.i)>this.vt)c+=60;if(m.st!==id||c<m.g){m.st=id;m.g=c;m.p=n;m.f=c+Math.hypot(m.x-g.x,m.z-g.z)+Math.abs(m.y-g.y);up(m);}}}
     return null;}
 
   // ---- luz precalculada por vertice: oclusion ambiental + lamparas ----
@@ -370,6 +375,10 @@ function worldMat(name,q){const key=name+q;if(mats[key])return mats[key];let m;
 let gm;export function glowMat(){return gm||(gm=new THREE.ShaderMaterial({uniforms:{t:{value:glowTex()},h:{value:900}},vertexShader:'attribute float sz;attribute vec3 color;varying vec3 c;uniform float h;void main(){c=color;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(sz*1.5*h/-p.z,300.);}',fragmentShader:'uniform sampler2D t;varying vec3 c;void main(){gl_FragColor=vec4(c*texture2D(t,gl_PointCoord).a*.75,1.);}',blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));}
 const lathe=(p,s=14)=>new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(q[0],q[1])),s);
 const gable=(w,d,h)=>{const s=new THREE.Shape();s.moveTo(-d/2,0);s.lineTo(d/2,0);s.lineTo(0,h);const g=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:false});g.translate(0,0,-w/2);g.rotateY(Math.PI/2);return g;};
+// radio de la roca (GEO.rock) segun la altura, de -1 abajo a 1 arriba: el 70 % de los vertices de cada franja queda dentro
+let PR;function perfilRoca(){if(PR)return PR;const p=GEO.rock.attributes.position,B=[];let alto=0;for(let i=0;i<p.count;i++){const y=p.getY(i),k=Math.min(15,Math.max(0,Math.floor((y+1.25)/2.5*16)));(B[k]||(B[k]=[])).push(Math.hypot(p.getX(i),p.getZ(i)));alto=Math.max(alto,y);}
+  const R=B.map(L=>{if(!L)return 0;L.sort((a,b)=>a-b);return L[Math.floor(L.length*.7)];});
+  PR={alto,r:v=>{const f=clamp((v+1.25)/2.5*16-.5,0,15),i=Math.floor(f),t=f-i,a=R[i]||0,b=R[Math.min(15,i+1)]||0;return v>alto?0:a+(b-a)*t;}};return PR;}
 export const GEO={
   barrel:lathe([[0,-.5],[.28,-.5],[.3,-.47],[.29,-.18],[.315,-.16],[.29,-.14],[.29,.14],[.315,.16],[.29,.18],[.3,.47],[.28,.5],[.26,.47],[0,.47]]),
   bag:new THREE.SphereGeometry(.34,8,6).scale(1,.42,.72),pole:new THREE.CylinderGeometry(.05,.07,1,8),
