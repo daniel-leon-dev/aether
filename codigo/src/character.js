@@ -154,6 +154,20 @@ function buildZombie(i,t){
   if(J){const H='#17151c',A='#7a5a30';b.loft([[1.1,0,0,.2,.16,'spine'],[1.26,0,-.004,.24,.18,'spine','chest',.5],[1.4,0,0,.25,.18,'chest'],[1.5,0,.01,.15,.13,'chest']],'cloth',H,{s:18});for(const a of[-1,1]){const q=a>0?'R':'L';b.sph('ua'+q,'cloth',H,a*.24,1.42,0,.13,.11,.13);for(let k=0;k<3;k++)b.loft([[1.47,a*(.17+k*.06),0,.024,.024,'ua'+q],[1.62-k*.03,a*(.2+k*.085),0,.002,.002,'ua'+q]],'cloth','#a89878',{s:6});b.loft([[1.72,a*.07,0,.028,.028,'head'],[1.8,a*.13,-.02,.02,.02,'head'],[1.9,a*.14,-.07,.002,.002,'head']],'cloth','#a89878',{s:7});b.box('th'+q,'cloth',H,a*.13,.74,-.1,.15,.24,.05);b.box('sh'+q,'cloth',A,a*.11,.46,-.1,.15,.2,.04);b.tor('fa'+q,'cloth',A,a*.217,1.0,0,.085,.016);}
     for(const[x,y,w,r]of[[0,1.34,.2,.5],[.06,1.24,.16,-.6],[-.08,1.2,.13,.2]])b.box('chest','glow','#ff5a20',x,y,-.178,w,.016,.012,0,0,r);b.box('head','cloth',H,0,1.735,-.085,.19,.034,.05);}
   return b;}
+// zombis: piel apagada y amoratada, barro que sube desde los pies y salpicones de sangre seca, pintados en el color de
+// cada vertice (no cuesta nada al dibujar). Cada variante lleva sus propias manchas
+function ensucia(L,i,t,pc){const P0=new THREE.Color(pc||'#a8b89a'),pl=P0.r+P0.g+P0.b,pv=[P0.r/pl,P0.g/pl,P0.b/pl],podre=new THREE.Color(t==='bomba'?'#6d6a3c':t==='corredor'?'#6e4a44':'#56604a');const r=rng(i*31+(t==='jefe'?5:t==='corredor'?3:t==='bomba'?2:1)*97),S=[];for(let k=0;k<11;k++)S.push([(r()-.5)*.5,.35+r()*1.25,r()<.5?-1:1,.035+r()*.08]);
+  const san=new THREE.Color('#2e0706'),bar=new THREE.Color('#231d15'),mor=new THREE.Color('#3b2f46'),c=new THREE.Color();
+  for(const g of L){const P=g.attributes.position.array,C=g.attributes.color;if(!C)continue;const A=C.array;
+    for(let k=0;k<P.length;k+=3){const x=P[k],y=P[k+1],z=P[k+2];c.setRGB(A[k],A[k+1],A[k+2]);
+      const n=Math.sin(x*37+y*23+i)*Math.sin(y*41-z*29+i*2)*Math.sin(z*33+x*19),m=Math.sin(x*9+y*7+i)*Math.sin(y*11-z*8);
+      // la piel (mismo tono que la del zombi, con su sombreado) se apaga hacia un verde gris de muerto
+      {const sl=c.r+c.g+c.b||1,dd=Math.abs(c.r/sl-pv[0])+Math.abs(c.g/sl-pv[1])+Math.abs(c.b/sl-pv[2]);if(dd<.05){const k=sl/pl;c.copy(podre).multiplyScalar(Math.min(1.1,k)).lerp(mor,clamp(n*.8+.1,0,1)*.35);}}
+      const l=(c.r+c.g+c.b)/3;c.r+=(l*.9-c.r)*.4;c.g+=(l*1.03-c.g)*.4;c.b+=(l*.88-c.b)*.4;c.multiplyScalar(.74+n*.1);
+      c.lerp(mor,clamp(m-.35,0,1)*.7);c.lerp(bar,clamp((.6-y)/.55,0,1)*.6);
+      for(const[sx,sy,sz,sr]of S){if(z*sz<0)continue;const d=Math.hypot(x-sx,y-sy)/sr;if(d<1)c.lerp(san,Math.min(.85,(1-d)*1.6)*(.65+.35*Math.sin(x*210+y*170)));}
+      A[k]=c.r;A[k+1]=c.g;A[k+2]=c.b;}
+    C.needsUpdate=true;}}
 const cache={},bcache={},piezas={};
 // el cuerpo entero en una sola pieza, para el borde y para el hielo
 function silueta(key){let g=bcache[key];if(!g){g=bcache[key]=mergeGeometries(cache[key].map(({g})=>{const q=new THREE.BufferGeometry();for(const k of['position','normal','skinIndex','skinWeight'])q.setAttribute(k,g.attributes[k]);return q;}));g.userData.keep=1;g.boundingSphere=new THREE.Sphere(V(0,1,0),1.7);}return g;}
@@ -176,7 +190,7 @@ function munon(b){
 const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),v0=V(),v1=V(),v2=V(),v3=V(),m0=new THREE.Matrix4(),DN=V(0,-1,0);
 export class Character{
   constructor(kind,idx=0,team=-1){
-    const key=kind+idx+'_'+team;let parts=cache[key];if(!parts){const b=kind==='nomad'?buildNomad():kind==='op'?buildOperador():kind==='zombi'?buildZombie(idx,team):buildSoldier(idx,team);for(const m in b.p)b.p[m]=b.p[m].map(g=>{if(m==='face'){if(g.index)g=g.toNonIndexed();g.setAttribute('dt',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));return g;}return proyecta(g,2.6);});ocluye(Object.entries(b.p).flatMap(q=>q[1]),.014,.85,[1.7,3,5.5]);parts=cache[key]=Object.entries(b.p).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;g.boundingSphere=new THREE.Sphere(V(0,1,0),1.7);return{m,g};});}
+    const key=kind+idx+'_'+team;let parts=cache[key];if(!parts){const b=kind==='nomad'?buildNomad():kind==='op'?buildOperador():kind==='zombi'?buildZombie(idx,team):buildSoldier(idx,team);for(const m in b.p)b.p[m]=b.p[m].map(g=>{if(m==='face'){if(g.index)g=g.toNonIndexed();g.setAttribute('dt',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));return g;}return proyecta(g,2.6);});ocluye(Object.entries(b.p).flatMap(q=>q[1]),.014,.85,[1.7,3,5.5]);if(kind==='zombi')ensucia(Object.entries(b.p).filter(q=>q[0]!=='glow').flatMap(q=>q[1]),idx,team,b.pc);parts=cache[key]=Object.entries(b.p).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;g.boundingSphere=new THREE.Sphere(V(0,1,0),1.7);return{m,g};});}
     this.root=new THREE.Group();this.root.userData.personaje=1;this.bones={};const list=[];for(const n of BN){const o=new THREE.Bone(),[p,x,y,z]=J[n];o.name=n;this.bones[n]=o;list.push(o);if(p){const q=J[p];o.position.set(x-q[1],y-q[2],z-q[3]);this.bones[p].add(o);}else o.position.set(x,y,z);o.userData.r=o.position.clone();}
     const inv=BN.map(n=>new THREE.Matrix4().makeTranslation(-J[n][1],-J[n][2],-J[n][3])),sk=new THREE.Skeleton(list,inv);this.body=new THREE.Group();this.body.add(this.bones.hips);this.root.add(this.body);this.meshes=[];
     for(const{m,g}of parts){const s=new THREE.SkinnedMesh(g,gm((kind==='sol'||kind==='op')&&MAT[m+'S']?m+'S':m));s.userData.keep=1;s.boundingSphere=g.boundingSphere;s.bind(sk,new THREE.Matrix4());s.castShadow=false;s.receiveShadow=true;this.body.add(s);this.meshes.push(s);}

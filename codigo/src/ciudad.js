@@ -177,4 +177,4 @@ export const RUINAS_EQ={...base,id:'ruinas2',mode:'tdm',gente:16,tope:60,desc:'C
 // de noche y con niebla, para el modo zombis (va fuera de la rotacion normal)
 export const RUINAS_Z={...base,id:'ruinasz',mode:'zom',gente:1,desc:'Ciudad de noche · aguanta las rondas que puedas',amb:.42,
   sky:{sun:[.5,.55,-.45],top:[18,24,52],hor:[88,88,126],gnd:[30,30,40],sunCol:[190,205,255],cloudCol:[70,74,104],clouds:.9,cover:.5,glow:.7},
-  sunI:2.3,sunC:'#b4c6ff',envI:1.15,luz:['#aebcf0','#7d7468',1.5],lamp:1.6,fog:['#3a3d5c',.0095],exp:1.24,part:['polvo','#9fb0ff'],thumb:['#4b4f86','#12131f']};
+  sunI:2.3,sunC:'#b4c6ff',envI:1.15,luz:['#aebcf0','#7d7468',1.5],lamp:1.2,fog:['#3a3d5c',.0095],exp:1.24,part:['polvo','#9fb0ff'],thumb:['#4b4f86','#12131f']};
