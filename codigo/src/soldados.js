@@ -5,8 +5,10 @@ const PI=Math.PI;
 const PAL=[['#8b8462','#5f5a40','#4a4633','#c9a06a','#6d6749','#3b3226'],['#5c6573','#2d3138','#23262c','#7fa7d8','#33373e','#1c1d20'],['#a58d68','#7d6a4a','#5e4f38','#d8b070','#8f7b58','#4a3b2a'],['#5f6b52','#3a4232','#2e3428','#8fc27a','#454d3a','#26231d'],['#6e5a4e','#42332e','#332a26','#e07050','#4d3d37','#231d1a'],['#83878d','#4b4f55','#3a3d42','#d0d4da','#5b5f65','#222326'],['#565260','#34303c','#292630','#b79af0','#3d3946','#1d1b20'],['#58706b','#33443f','#283532','#62d0c0','#3d4e49','#20211f'],['#948b74','#635b49','#4c4638','#f0d080','#736a56','#332c23']];
 const PIEL=['#b98a6c','#8d5f44','#d0a184','#6b452f','#c2947a'];
 const C1=new THREE.Color(),C2=new THREE.Color(),mez=(a,b,t)=>C1.set(a).lerp(C2.set(b),t);
-export function soldado(b,{limbs,torso,cabeza},i,team){
-  const p=PAL[i%PAL.length].slice(),v=i%5;if(team===0){p[0]='#5b7396';p[1]='#2a3750';p[2]='#1f293c';p[3]='#58a6ff';p[4]='#3a4a68';}if(team===1){p[0]='#96584c';p[1]='#4a2c28';p[2]='#35211e';p[3]='#ff5a44';p[4]='#633a34';}
+// operador: el aspecto predeterminado del jugador. Todo de negro con mascara rigida propia (hueso con dos franjas por los ojos)
+const OPERADOR=['#1d1e21','#141518','#0f1012','#d9d4c7','#18191c','#0d0d0f'];
+export function soldado(b,{limbs,torso,cabeza},i,team,op=false){
+  const p=op?OPERADOR.slice():PAL[i%PAL.length].slice(),v=op?1:i%5;if(!op&&team===0){p[0]='#5b7396';p[1]='#2a3750';p[2]='#1f293c';p[3]='#58a6ff';p[4]='#3a4a68';}if(!op&&team===1){p[0]='#96584c';p[1]='#4a2c28';p[2]='#35211e';p[3]='#ff5a44';p[4]='#633a34';}
   const[UN,CH,CO,DI,CA,GU]=p,N='nailon',D='dura',G='goma',lad=f=>{f(1,'R');f(-1,'L');};
   limbs(b,{pants:UN,boot:GU,sleeve:UN,glove:GU,leg:1.07,arm:1.08,wr:.05,tela:'camo',cuero:G,sol:1});torso(b,UN,.03,'camo');
   // ---------- chaleco portaplacas ----------
@@ -60,9 +62,19 @@ export function soldado(b,{limbs,torso,cabeza},i,team){
   cascos=()=>lad(s=>{b.sph('head',G,'#1c1e20',s*.088,1.632,.012,.024,.041,.034);b.box('head',D,'#2b2e31',s*.107,1.632,.012,.012,.05,.038);if(s<0)b.tubo('head',G,'#131416',[[-.1,1.605,-.01],[-.092,1.572,-.055],[-.052,1.558,-.098],[-.03,1.56,-.104]],.0034);});
   if(v===0){ojos(1.612,1.664);casco(CA);cascos();gafas();}
   if(v===1){ // encapuchado con mascara rigida
-    ojos(9,9);cabeza(b,(x,y,z)=>{const ax=Math.abs(x),o=Math.hypot((ax-.0305)/.0185,(y-1.637)/.0125),d=y<1.578&&y>1.55&&ax<.034&&(Math.abs(((ax*1000+2)%9)-4.5)>3.2);const h=d?1:clamp((1.3-o)*3.2,0,1),n=clamp(1.6-Math.hypot(ax/.0055,(y-1.59)/.0095),0,1),s=clamp((1.6-y)*6,0,.3)+clamp((ax-.045)*9,0,.35);return mez('#bdb9ae','#0b0b0c',Math.max(h,n,s));},D,1.035,(x,y,z)=>z<-.012&&y<1.695);
-    lad(s=>b.sph('head','lente','#1a0d0d',s*.0305,1.637,-.0875,.0135,.0085,.006));
-    b.capucha('head','camo',UN,N);}
+    ojos(9,9);if(op){// mascara del operador en dos colores partida por la mitad (grafito y arena), con una junta negra en el centro,
+      // cuencas rasgadas y ojos rojos que brillan
+      const ojo=(x,y)=>{const ax=Math.abs(x),u=(ax-.031)/.021,v=(y-1.636+(ax-.031)*.28)/.0085;return Math.hypot(u,v);};
+      cabeza(b,(x,y,z)=>{const ax=Math.abs(x),o=ojo(x,y),junta=ax<.0028?1:0,borde=clamp((ax-.05)*10,0,.4),base=x<0?'#26282c':'#a38d66',hueco=clamp((1.35-o)*3,0,1);return mez(base,'#060607',Math.max(hueco,junta,borde));},D,1.035,(x,y,z)=>z<-.012&&y<1.695);
+      lad(s=>{const g=new THREE.SphereGeometry(1,16,10);g.scale(.0185,.0058,.005);g.rotateZ(-s*.27);g.translate(s*.031,1.6365,-.0905);b.rig(g,'head','glow','#ff2414');});}
+    else cabeza(b,(x,y,z)=>{const ax=Math.abs(x),o=Math.hypot((ax-.0305)/.0185,(y-1.637)/.0125),d=y<1.578&&y>1.55&&ax<.034&&(Math.abs(((ax*1000+2)%9)-4.5)>3.2);const h=d?1:clamp((1.3-o)*3.2,0,1),n=clamp(1.6-Math.hypot(ax/.0055,(y-1.59)/.0095),0,1),s=clamp((1.6-y)*6,0,.3)+clamp((ax-.045)*9,0,.35);return mez('#bdb9ae','#0b0b0c',Math.max(h,n,s));},D,1.035,(x,y,z)=>z<-.012&&y<1.695);
+    if(!op)lad(s=>b.sph('head','lente','#1a0d0d',s*.0305,1.637,-.0875,.0135,.0085,.006));
+    b.capucha('head','camo',UN,N);
+    if(op){// cascos con microfono sobre la capucha y braga de malla al cuello
+      lad(s=>{b.cyl('head',G,'#121315',s*.128,1.64,.008,.036,.026,0,PI/2,.036,18);b.cyl('head',D,'#26282b',s*.142,1.64,.008,.026,.006,0,PI/2,.026,18);});
+      b.tubo('head',G,'#141517',[[-.128,1.67,.008],[-.11,1.76,.008],[0,1.812,.008],[.11,1.76,.008],[.128,1.67,.008]],.0075);
+      b.tubo('head',G,'#0f1012',[[.13,1.62,-.012],[.11,1.585,-.07],[.06,1.565,-.108],[.032,1.568,-.114]],.0032);b.sph('head',G,'#0c0c0d',.03,1.568,-.115,.008,.008,.008);
+      for(let k=0;k<4;k++)b.tor(k<2?'chest':'neck',N,k%2?'#121314':'#1a1b1d',0,1.462+k*.024,.006,.098-k*.009,.017,.08);}}
   if(v===2){ // mascara antigas y vision nocturna levantada
     ojos(9,9);casco(CA,true);cabeza(b,()=>'#1a1b1c',G,1.05,(x,y,z)=>z<-.02&&y<1.735&&y>1.55);lad(s=>{b.rueda('head',D,'#101113',s*.034,1.64,-.098,.0245,.014,s*.28);b.rueda('head','lente','#39504a',s*.0345,1.64,-.1035,.0205,.008,s*.28);b.rueda('head',D,'#25282a',s*.052,1.566,-.088,.027,.034,s*.62);b.rueda('head',D,'#3b3f41',s*.06,1.563,-.1005,.0215,.012,s*.62);});b.rueda('head',D,'#17181a',0,1.572,-.115,.0165,.018,0);
     b.box('head',D,'#17181a',0,1.752,-.133,.03,.034,.03,-.5);lad(s=>{const g=new THREE.CylinderGeometry(.0155,.017,.07,16);g.rotateX(PI/2-.65);g.translate(s*.022,1.782,-.158);b.rig(g,'head',D,'#1b1c1e');const l=new THREE.CylinderGeometry(.0125,.0125,.004,16);l.rotateX(PI/2-.65);l.translate(s*.022,1.8035,-.1865);b.rig(l,'head','lente','#1f5a3a');});}

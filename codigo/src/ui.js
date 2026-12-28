@@ -18,7 +18,7 @@ import {Astral} from './astral.js';
 import {DOMINIO} from './dominio.js';
 import {visor} from './miras.js';
 import {THREE,clamp} from './util.js';
-import {S,save,cfg,mio} from './save.js';
+import {S,save,cfg,mio,aspecto} from './save.js';
 import {CAMOS,camoCss} from './camos.js';
 import {EFECTOS} from './fx.js';
 import {WEAPONS,SKINS,OPTICS,PARTS,CHARMS,GEAR,ESP,precio,stats,vidaBase,canAttach} from './weapons.js';
@@ -39,6 +39,8 @@ import {O,PUESTA} from './objetivos.js';
 import {F as Fi,esFiesta} from './fiesta.js';
 import {perfil} from './perfiles.js';
 import avatar from '../recursos/avatar.webp';
+import retratoOp from '../recursos/operador.webp';
+const retrato=()=>aspecto()==='nomad'?avatar:retratoOp;
 const $=q=>document.querySelector(q),nf=n=>n.toLocaleString('es-ES'),ORO='<i class="oro" role="img" aria-label="de oro"></i>',$$=n=>nf(n)+ORO,mmss=t=>{t=Math.max(0,Math.ceil(t));return (t/60|0)+':'+String(t%60).padStart(2,'0');};
 const esc=s=>String(s).replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;');
 // las pantallas se vuelven a pintar enteras: esto recuerda que boton tenia el foco y devuelve como ponerlo otra vez
@@ -67,7 +69,7 @@ const TEC=t=>t.split(' ').map(x=>/^[/+]$/.test(x)?`<i>${x}</i>`:`<kbd>${x.replac
 const modeN={...Object.fromEntries(Object.entries(TIPOS).map(([k,x])=>[k,x.n])),zom:'Zombis',duelo:'1 contra 1',campo:'Práctica',uno:'Duelo por rondas',br:'Batalla real'};
 const AYUDA='<p class="ayuda"><span><kbd>↑</kbd><kbd>↓</kbd> Elegir</span><span><kbd>Intro</kbd> Aceptar</span><span class="esc"><kbd>Esc</kbd> Volver</span></p>';
 export class UI{
-  constructor(app){this.app=app;this.sel='aether';this.tab='armas';this.map=MAPS[S.map]&&S.map<ZOM?S.map:0;this.modo=S.modo||'partida';this.vista='titulo';this.tono='partida';this.aj='control';$('#av').src=avatar;this.hmT=0;this.sp=0;this.c={};for(const k of['menu','arm','pau','end'])$('#'+k).addEventListener('click',e=>this.click(e));document.addEventListener('mouseover',e=>{if(e.target.closest?.('[data-a]')&&e.target!==this.lh){this.lh=e.target;sfx.ui(0);}});$('#menu').addEventListener('mouseover',e=>this.mira(e.target.closest('nav button')));$('#menu').addEventListener('focusin',e=>this.mira(e.target.closest('nav button')));$('#pau').addEventListener('input',e=>this.input(e));}
+  constructor(app){this.app=app;this.sel='aether';this.tab='armas';this.map=MAPS[S.map]&&S.map<ZOM?S.map:0;this.modo=S.modo||'partida';this.vista='titulo';this.tono='partida';this.aj='control';$('#av').src=retrato();this.hmT=0;this.sp=0;this.c={};for(const k of['menu','arm','pau','end'])$('#'+k).addEventListener('click',e=>this.click(e));document.addEventListener('mouseover',e=>{if(e.target.closest?.('[data-a]')&&e.target!==this.lh){this.lh=e.target;sfx.ui(0);}});$('#menu').addEventListener('mouseover',e=>this.mira(e.target.closest('nav button')));$('#menu').addEventListener('focusin',e=>this.mira(e.target.closest('nav button')));$('#pau').addEventListener('input',e=>this.input(e));}
   show(id){for(const k of['menu','arm','pau','end'])$('#'+k).hidden=k!==(id==='duelo'?'pau':id);$('#hud').hidden=id!==null;this.cur=id;if(id!==null)this.replay(null);}
   // ---------- 1 contra 1 ----------
   duelo(){
@@ -225,7 +227,7 @@ export class UI{
         <div class="cu"><h2>Manejo</h2><p>${x.uso}</p><p class="note">${h===1?'Sustituye a tu arma principal (1). Usa 2 para la secundaria':'Sustituye a tu secundaria (2). Usa 1 para la principal'} o gira la rueda para alternar. Puedes llevar a la vez una especial principal y una secundaria. ${x.mag?x.mag+(x.id==='katana'?' embestidas':' cargas')+' por vida.':''} Fuera de Zombis.</p></div>`;
       this.app.preview(x.id,{});
       if(['claymore','duales','c4','balistico'].includes(x.id))this.app.studio().yaw=-.72;
-    }else if(this.tab==='gear'){el.innerHTML=head+list+`<div class="gear catalogo equipo"><div class="coleccion"><h2>Equipamiento</h2><p>Una sola compra para todas las partidas.</p><div class="gr">${Object.entries(GEAR).map(([k,g])=>{const o=S.gear.includes(k);return`<button class="it ${o?'on':''} ${pr&&pr.a==='gear'&&pr.v===k?'pv':''} ${!o&&S.gold<g.price?'no':''}" data-a="gear" data-v="${k}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${iconosEquipo[k]}"/></svg><strong>${g.name}</strong><small>${g.note}</small>${o?'<span class="marca" aria-label="Activo">✓</span>':`<span class="pr">${$$(g.price)}</span>`}</button>`;}).join('')}</div>${pr?this.compra():''}</div></div>`;}
+    }else if(this.tab==='gear'){el.innerHTML=head+list+`<div class="gear catalogo equipo"><div class="coleccion"><h2>Aspecto</h2><p>Cómo te ven los demás, tus brazos y tu retrato. Gratis.</p><div class="gr">${[['op','Operador','Todo de negro, máscara de dos colores con ojos rojos'],['nomad','Nómada Astral','Abrigo azul noche con oro y guantelete']].map(([k,n,d])=>{const o=aspecto()===k;return`<button class="it ${o?'on':''}" data-a="aspecto" data-v="${k}" aria-pressed="${o}"><img class="retrato" src="${k==='nomad'?avatar:retratoOp}" alt=""><strong>${n}</strong><small>${d}</small>${o?'<span class="marca" aria-label="Puesto">✓</span>':''}</button>`;}).join('')}</div></div><div class="coleccion"><h2>Equipamiento</h2><p>Una sola compra para todas las partidas.</p><div class="gr">${Object.entries(GEAR).map(([k,g])=>{const o=S.gear.includes(k);return`<button class="it ${o?'on':''} ${pr&&pr.a==='gear'&&pr.v===k?'pv':''} ${!o&&S.gold<g.price?'no':''}" data-a="gear" data-v="${k}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${iconosEquipo[k]}"/></svg><strong>${g.name}</strong><small>${g.note}</small>${o?'<span class="marca" aria-label="Activo">✓</span>':`<span class="pr">${$$(g.price)}</span>`}</button>`;}).join('')}</div>${pr?this.compra():''}</div></div>`;}
     else if(this.tab==='efectos'){el.innerHTML=head+list+`<div class="gear"><h2>Efectos de baja</h2><p class="note">Lo que le pasa a un rival, o a un zombi, cuando lo eliminas tú.</p><div class="gr">${Object.entries(EFECTOS).map(([k,g])=>{const o=S.efs.includes(k),on=S.ef===k;return`<button class="it ${on?'on':''} ${pr&&pr.a==='efecto'&&pr.v===k?'pv':''} ${!o&&S.gold<g.price?'no':''}" data-a="efecto" data-v="${k}"><i style="background:${g.css}"></i>${g.name}<small>${g.note}</small>${on?'<span class="ok">Puesto</span>':o?'<span>Tuyo</span>':`<span class="pr">${$$(g.price)}</span>`}</button>`;}).join('')}</div>${pr?this.compra():''}</div>`;}
     else{
       const M=mio(id),px=x=>({...x,price:precio(id,x)}),skin=c.skin||'fabrica',mira=c.optic||w.optic||'hierro';
@@ -320,6 +322,7 @@ export class UI{
     if(a==='prno'){this.pr=null;this.armory();}
     if(a==='prok'&&this.pr){const q=this.pieza(this.pr.a,this.pr.v);if(q.k&&!own||q.faltan||!this.buyThen(q.L,q.v,q.p))return;this.pr=null;if(q.k){c[q.k]=q.v;return this.ch();}if(q.a==='gear')A.game.p.max=vidaBase(A.game.val)+(A.game.gear('chaleco')?25:0);else S.ef=q.v;save();return this.armory();}
     const q=this.cur==='arm'&&this.pieza(a,v);if(q&&!(q.has&&(own||!q.k))){const ya=this.pr&&this.pr.a===a&&this.pr.v===v;this.pr=ya?null:{a,v,k:q.k};return this.armory();}if(q)this.pr=null;
+    if(a==='aspecto'){A.aspecto(v);$('#av').src=retrato();return this.armory();}
     if(a==='gear')this.armory();if(a==='efecto'){S.ef=v;save();this.armory();}
     if(!own)return;const M=mio(this.sel);if(a==='skin'&&this.buyThen(M.s,v,SKINS[v].price)){c.skin=v;this.ch();}
     if(a==='camo'&&(M.s.includes(v)||M.k>=CAMOS[v].baj)&&this.buyThen(M.s,v,CAMOS[v].price)){c.skin=v;this.ch();}

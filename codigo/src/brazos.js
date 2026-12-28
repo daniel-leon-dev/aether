@@ -52,11 +52,12 @@ function mano(R,mec){const H=new Pieza(),pm=mec?'cueroN':'cuero',fm=mec?'acero':
   if(mec){H.caja(R+.0285,0,.02,.0055,.066,.042,'acero',-.12);H.caja(R+.0312,0,.02,.0035,.05,.028,'au',-.12);H.bola(R+.0335,0,.02,.0025,.0095,.0095,'glow');H.bola(R-.0265,.0445,.004,.0095,.0085,.011,'acero');}
   else{H.caja(R+.0285,.0,.028,.0032,.052,.03,'goma',-.1);for(let i=0;i<3;i++)H.caja(R+.0305,0,.019+i*.0085,.0022,.042,.0034,'goma',-.1);}
   return H;}
-export function fpArm(der){
-  const H=new THREE.Group(),A=new THREE.Group();mano(der?.021:.0225,der).malla(H);if(!der)H.scale.x=-1;
+// op: brazos del operador (guante tactico y manga en los dos); si no, el derecho lleva el guantelete del Nomada
+export function fpArm(der,op=false){
+  const mec=der&&!op,H=new THREE.Group(),A=new THREE.Group();mano(der?.021:.0225,mec).malla(H);if(!der)H.scale.x=-1;
   // antebrazo: de la muñeca (origen) hacia +Z. Manga con arrugas de tela
   const G=new Pieza(),manga=(z0,z1,r0,r1,m,am=.0032,n=26)=>{const F=[];for(let i=0;i<=n;i++){const t=i/n,z=z0+(z1-z0)*t,r=r0+(r1-r0)*t;F.push(a=>{const w=am*(Math.sin(z*92+Math.sin(a*2+z*24)*1.7)*.75+Math.sin(z*171+a*3+1)*.4+Math.sin(a*5+z*38)*.3),q=r+w;return[Math.cos(a)*q,Math.sin(a)*q*.94,z];});}G.piel(F,m,34);};
-  if(der){
+  if(mec){
     G.elipse([[-.02,0,0,.0225,.0275],[.01,0,0,.0255,.0285],[.03,0,0,.029,.03]],'cueroN',26,2);G.torno([[-.004,.0285],[-.002,.0325],[.006,.0335],[.01,.0325],[.012,.0295]],'au');
     G.torno([[.012,.0295],[.014,.0335],[.055,.0375],[.057,.0365]],'acero');G.torno([[.057,.036],[.059,.0405],[.067,.041],[.07,.0365]],'au');G.torno([[.068,.0365],[.07,.0385],[.15,.0445],[.153,.0425]],'acero');G.torno([[.15,.0425],[.152,.0475],[.162,.048],[.165,.0425]],'au');G.torno([[.163,.0425],[.165,.0455],[.215,.0495],[.217,.047]],'acero');G.torno([[.214,.048],[.216,.055],[.23,.0565],[.234,.05]],'au');
     // esferas de brujula y conductos

@@ -17,6 +17,8 @@ export const S=(()=>{const d=DEF();try{const s=JSON.parse(localStorage.getItem(K
   if(!['ffa','tdm','dom','sd','ctf','escalada','infeccion','unabala'].includes(d.tipo))d.tipo='ffa';
   return d;})();
 // lo que tiene cada arma: p piezas, s camuflajes, c amuletos, k bajas hechas con ella
+// aspecto del personaje: el operador es el de serie; el Nomada se puede elegir en la armeria
+export const aspecto=()=>S.aspecto==='nomad'?'nomad':'op';
 export const mio=id=>S.wp[id]||(S.wp[id]={p:[],s:[],c:[],k:0});
 let t;export const save=()=>{clearTimeout(t);t=setTimeout(()=>{try{localStorage.setItem(K,JSON.stringify(S));}catch{}},120);};
 export const cfg=id=>S.cfg[id]||(S.cfg[id]={});

@@ -24,7 +24,7 @@ import {Rar} from './raras.js';
 import {flashTex} from './fx.js';
 import {glowTex} from './textures.js';
 import {sfx,listener} from './audio.js';
-import {S,save,cfg,mio} from './save.js';
+import {S,save,cfg,mio,aspecto} from './save.js';
 import {Z,reserva} from './zombis.js';
 import {U} from './duelobot.js';
 import {C} from './campo.js';
@@ -67,14 +67,16 @@ export class Game{
     this.cam=new THREE.PerspectiveCamera(80,1,.1,420);this.vmCam=new THREE.PerspectiveCamera(62,1,.012,6);this.vm=new THREE.Scene();this.vmL=new THREE.DirectionalLight('#fff',2);this.vmF=new THREE.PointLight('#ffb060',0,3,1.5);this.vmL.position.set(.4,1,.5);this.vm.add(this.vmL,this.vmL.target,this.vmF);
     // luces del arma pegadas a la camara: principal desde arriba a la izquierda, relleno y contraluz
     this.vmK=[['#fff2e0',1.5,-.55,1.1,.9],['#cfe0ff',.55,1.2,.15,.8],['#e4eeff',1.25,.7,.9,-1.3]].map(([c,i,x,y,z])=>{const l=new THREE.DirectionalLight(c,i);l.userData.i=i;l.position.set(x,y,z);this.vm.add(l);return l;});
-    this.hold=new THREE.Group();this.vm.add(this.hold);this.aR=fpArm(true);this.aL=fpArm(false);for(const a of[this.aR,this.aL])this.vm.add(a.hand,a.arm);
+    this.hold=new THREE.Group();this.vm.add(this.hold);this.brazos();
     this.vf=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:flashTex(),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));this.vf.visible=false;this.vm.add(this.vf);
     this.tacto=new Tacto(this.vm);
     const lz=new THREE.Mesh(new THREE.CylinderGeometry(.0009,.0009,1,5).rotateX(PI/2).translate(0,0,-.5),new THREE.MeshBasicMaterial({color:'#ff2a1a',transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));this.lz=lz;this.vm.add(lz);this.lzDot=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#ff3020',blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));this.lzDot.userData.keep=1;
     this.initPlayer();}
   initPlayer(){this.p={player:true,name:'Tú',pos:V(),vel:V(),yaw:0,pitch:0,r:.36,h:1.8,hp:100,max:100,k:0,d:0,s:0,hs:0,gold:0,team:-1,slot:0,am:[],eye:1.62,streak:0,charge:0,over:0,nades:2,sway:V(),bob:0,rec:V(),ads:0,kick:0,lastHit:-9,alive:true,cool:0,stepD:0,spread:0,view:V(),shake:0};this.p.ch=new Character('nomad');}
   // ---------- PARTIDA ----------
-  start(world,def,keep){if(this.br)BR.limpia(this);this.cam.far=420;this.cam.updateProjectionMatrix();this.cajas=[];this.corte=null;this.dispositivos=[];this.hachas=[];this.vuelos=[];this.w=world;this.def=def;this.net=net.on;this.esp=this.net;this.ajeno=this.net&&!net.host;this.gira=0;this.riv=null;this.mode=this.net?net.op.modo:def.mode;this.eqs=porEquipos(this.mode);this.o=null;this.vuelta=this.vueltaT=0;this.caidos=[];this.zfue=new Set();this.val=this.mode!=='zom'&&!!(this.net?net.val:S.set.tiro);this.t=0;this.nades=[];this.quitaFilos();this.state='count';this.count=3.99;this.time=this.net?(net.op.lim?600:net.op.min*60):S.set.min*60;this.scores=[0,0];this.feed=[];this.slow=1;this.killcam=new Killcam();
+  // brazos en primera persona segun el aspecto elegido; se rehacen solo si cambia
+  brazos(){const op=aspecto()==='op';if(this.aOp===op)return;for(const a of[this.aR,this.aL])if(a)this.vm.remove(a.hand,a.arm);this.aOp=op;this.aR=fpArm(true,op);this.aL=fpArm(false,op);for(const a of[this.aR,this.aL])this.vm.add(a.hand,a.arm);}
+  start(world,def,keep){this.brazos();if(this.br)BR.limpia(this);this.cam.far=420;this.cam.updateProjectionMatrix();this.cajas=[];this.corte=null;this.dispositivos=[];this.hachas=[];this.vuelos=[];this.w=world;this.def=def;this.net=net.on;this.esp=this.net;this.ajeno=this.net&&!net.host;this.gira=0;this.riv=null;this.mode=this.net?net.op.modo:def.mode;this.eqs=porEquipos(this.mode);this.o=null;this.vuelta=this.vueltaT=0;this.caidos=[];this.zfue=new Set();this.val=this.mode!=='zom'&&!!(this.net?net.val:S.set.tiro);this.t=0;this.nades=[];this.quitaFilos();this.state='count';this.count=3.99;this.time=this.net?(net.op.lim?600:net.op.min*60):S.set.min*60;this.scores=[0,0];this.feed=[];this.slow=1;this.killcam=new Killcam();
     // batalla real: lo prepara todo br.js
     if(this.mode==='br'){this.val=false;this.riv=this.net?D.rival(this):null;this.limit=Infinity;this.z=this.campo=this.uno=null;this.w.scene.add(this.p.ch.root,this.lzDot);if(this.riv)this.w.scene.add(this.riv.ch.root);this.p.ven=null;BR.start(this);return;}
     // los rivales se mantienen de un mapa a otro, pero juegan solo los que caben segun el modo

@@ -12,7 +12,7 @@ import {UI} from './ui.js';
 import {Portada} from './portada.js';
 import {Character,ponBorde} from './character.js';
 import {makeWeapon,WEAPONS} from './weapons.js';
-import {S,save,cfg} from './save.js';
+import {S,save,cfg,aspecto} from './save.js';
 import {Z} from './zombis.js';
 import {C} from './campo.js';
 import {uno} from './duelobot.js';
@@ -59,8 +59,10 @@ function makeStudio(){
   const modo=arm=>{sc.environment=arm?envA:envM;sc.environmentIntensity=arm?1.15:1.5;k.color.set(arm?'#fff3e2':'#ffe6c8');r1.color.set(arm?'#dfe9ff':'#4a86ff');r1.intensity=arm?1.6:5;r2.color.set(arm?'#e8eeff':'#3f6dff');r2.intensity=arm?1.1:2;fr.intensity=arm?2.6:0;};
   const fr=new THREE.DirectionalLight('#fff4e6',0);fr.position.set(1.5,2.5,4);sc.add(fr);
   const st=new THREE.Group(),po=new Portada();st.add(po.g);sc.add(st);
-  const ch=new Character('nomad');st.add(ch.root);const pv=new THREE.Group();sc.add(pv);const cam=new THREE.PerspectiveCamera(30,1,.02,30);
+  const ch=new Character(aspecto());st.add(ch.root);const pv=new THREE.Group();sc.add(pv);const cam=new THREE.PerspectiveCamera(30,1,.02,30);
   return{modo,sc,st,po,luces:[r1,r2],ch,pv,cam,fr,yaw:.35,pit:.08,vy:0,drag:false,idle:0};}
+// cambia el aspecto: guarda, rehace el personaje del menu con su arma y los brazos para la proxima partida
+app.aspecto=k=>{S.aspecto=k==='nomad'?'nomad':'op';save();const s=studio;if(s&&s.ch.kind!==aspecto()){s.st.remove(s.ch.root);s.ch=new Character(aspecto());s.st.add(s.ch.root);menuGun();}};
 app.profile=()=>{studio.yaw=.12;studio.pit=.09;studio.vy=0;};
 app.preview=(id,c)=>{const P=studio.pv;
   if(P.userData.id!==id)app.profile();

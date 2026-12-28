@@ -329,6 +329,8 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #arm .gear .it>* {font-size:1rem}
 #arm .gear .it>i:first-child {align-self:stretch}
 #arm .gear .it small {margin:4px 0 10px;font-weight:400;font-size:.95rem}
+#arm .gear .it .retrato {width:64px;height:64px;border-radius:8px;object-fit:cover;margin-bottom:8px}
+#arm .gear .coleccion+.coleccion {margin-top:28px}
 #arm .gear .cmp {position:sticky;bottom:0;width:max-content;max-width:100%;margin-top:18px}
 
 /* final de partida */
