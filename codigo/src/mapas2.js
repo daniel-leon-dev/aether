@@ -1,5 +1,6 @@
 // Tres mapas propios: El Faro (pequeño, dando vueltas a una torre), El Acuario (interior de dos plantas) y La Estacion (pasillos, anden y tren)
 import {THREE} from './util.js';
+import {anilloCiudad} from './edificios-q.js';
 import {GEO,hex} from './world.js';
 const PI=Math.PI,H='hormigon',N=[.05,.06,.08];
 const cil=(r0,r1,h,n=28)=>new THREE.CylinderGeometry(r0,r1,h,n);
@@ -147,7 +148,7 @@ const ESTACION={id:'estacion',name:'La Estación',mode:'tdm',desc:'Vestíbulo y 
   // pasarela sobre el tren
   const Q=3.9;W.B(0,Q-.24,8.6,2.4,.24,12.2,'metal',{tint:VE.map(v=>v*1.6),techo:1});for(const s of[0,2]){W.push(0,8.6,s);baranda(W,'z',-1.17,-4.1,10.2,Q,CR);W.stairs(-6.3,-5.1,0,2,Q,10,.51,'metal',0,{tint:[.6,.66,.64]});for(let i=1;i<10;i++)for(const k of[-1,1])W.B(-6.3+.51*(i+.5),Q*(i+1)/10,-5.1+k*.97,.51,.9,.06,'metal',{nv:1});for(const k of[-1,1])W.G(GEO.box,-3.75,Q/2+1.1,-5.1+k*.97,'metal',{s:[5.8,.08,.08],rz:Math.atan2(Q*.9,4.6),tint:CR});baranda(W,'x',-1.2,-6.07,2.4,Q,CR);W.pop();}
   // cables, edificios del fondo
-  for(const x of[-24,-8,8,24]){W.G(GEO.box,x,5.6,12.2,'metal',{s:[.16,.16,7],tint:N});}for(let i=0;i<22;i++){const a=i/22*PI*2,R=64+(i%3)*16,h=12+(i*7%6)*5;W.G(GEO.box,Math.cos(a)*R,h/2-2,Math.sin(a)*R,i%2?'ladrillo':H,{s:[13,h,13],ry:a,tint:[.8,.78,.8]});}
+  for(const x of[-24,-8,8,24]){W.G(GEO.box,x,5.6,12.2,'metal',{s:[.16,.16,7],tint:N});}const ciu=anilloCiudad(W,{R:66,s:1.9,altos:.35,semilla:31})&&anilloCiudad(W,{R:92,s:2.5,altos:.8,semilla:57});for(let i=0;i<22;i++){if(ciu&&i%3)continue;const a=i/22*PI*2,R=(ciu?110:64)+(i%3)*16,h=12+(i*7%6)*5;W.G(GEO.box,Math.cos(a)*R,h/2-2,Math.sin(a)*R,i%2?'ladrillo':H,{s:[13,h,13],ry:a,tint:[.8,.78,.8]});}
   W.B(0,0,21.7,66,2.6,.5,'ladrillo',{tint:LA,seg:2});W.B(0,2.6,21.7,66,.14,.7,'piedra',{nc:1,tint:CR});
  }};
 export const NUEVOS=[FARO,ACUARIO,ESTACION];

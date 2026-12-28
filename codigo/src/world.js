@@ -1,10 +1,12 @@
 import {sombraPersonajes} from './sombras.js';
+import {GEO_Q,edificio} from './edificios-q.js';
 import {THREE,clamp,rng} from './util.js';
 import {pbr,texturaDesgaste,tileOf,glowTex} from './textures.js';
 import {freno} from './materiales.js';
 export const STEP=.55;
 const CRZ=[];
 const C4=4; // celda de la rejilla de colisiones
+const PI2=Math.PI/2;
 export class World{
   constructor(def,quality){
     this.def=def;this.half=def.half;this.q=quality;this.barrels=new Set();this.boxes=[];this.groups={};this.lights=[];this.glows=[];this.anim=[];this.bases=null;this.vis=[];this.doors=[];
@@ -35,7 +37,7 @@ export class World{
     geo=geo.clone().applyMatrix4(m);const g=this.grp(mat),base=g.p.length/3,P=geo.attributes.position,Nn=geo.attributes.normal,U=geo.attributes.uv,c=lum(mat,o.tint),k=1/tileOf(mat);
     for(let i=0;i<P.count;i++){const px=P.getX(i),py=P.getY(i),pz=P.getZ(i),nx=Nn.getX(i),ny=Nn.getY(i),nz=Nn.getZ(i);g.p.push(px,py,pz);g.n.push(nx,ny,nz);
       if(o.uv&&U)g.u.push(U.getX(i)*o.uv[0],U.getY(i)*o.uv[1]);else if(Math.abs(ny)>.7)g.u.push(px*k,-pz*k);else if(Math.abs(nx)>Math.abs(nz))g.u.push(pz*k,py*k);else g.u.push(px*k,py*k);
-      g.c.push(c[0],c[1],c[2]);}
+      if(o.col)g.c.push(o.col[i*3]*c[0],o.col[i*3+1]*c[1],o.col[i*3+2]*c[2]);else g.c.push(c[0],c[1],c[2]);}
     if(geo.index)for(let i=0;i<geo.index.count;i++)g.i.push(base+geo.index.getX(i));else for(let i=0;i<P.count;i++)g.i.push(base+i);
     if(o.box){const bb=new THREE.Box3().setFromBufferAttribute(P);this.boxes.push({x0:bb.min.x,y0:bb.min.y,z0:bb.min.z,x1:bb.max.x,y1:bb.max.y,z1:bb.max.z,m:mat});}}
   light(x,y,z,col,int=1,range=9,glow=1){const[X,Z]=this.tp(x,z);y+=this.T[this.T.length-1].y;const c=new THREE.Color(col);int*=this.def.lamp||1;this.lights.push({x:X,y,z:Z,r:c.r*int,g:c.g*int,b:c.b*int,range});if(glow)this.glows.push({x:X,y,z:Z,c,s:glow});}
@@ -43,7 +45,7 @@ export class World{
   wall(ax,x,z,len,h,t,op=[],mat,y=0,o={}){
     const put=(a,b,y0,y1)=>{if(b-a<.01||y1-y0<.01)return;const c=(a+b)/2;ax==='x'?this.B(x+c,y+y0,z,b-a,y1-y0,t,mat,o):this.B(x,y+y0,z+c,t,y1-y0,b-a,mat,o);const S=(yy,hh,e,q)=>ax==='x'?this.B(x+c,y+yy,z,b-a+.02,hh,t+e,'piedra',{nc:1,tint:q}):this.B(x,y+yy,z+c,t+e,hh,b-a+.02,'piedra',{nc:1,tint:q});if(o.plinth&&y0===0&&y1>.8)S(0,.38,.09,o.plinth);if(o.corn&&y1>h-.01&&h>2)S(h-.15,.13,.13,o.corn);};
     let at=0;for(const[c,w,b0,hh]of[...op].sort((p,q)=>p[0]-q[0])){put(at,c-w/2,0,h);put(c-w/2,c+w/2,0,b0);put(c-w/2,c+w/2,b0+hh,h);at=c+w/2;if(b0<.1&&hh>1.8){const q=ax==='x'?this.tp(x+c,z):this.tp(x,z+c),R=this.T[this.T.length-1];this.doors.push({x:q[0],z:q[1],y:R.y+y+b0,w,h:hh,nx:(ax==='x')===!(R.r&1)?0:1});}
-      if((this.def.mode==='zom'&&y<4||this.vidrios)&&b0>.5&&hh>1){
+      if((this.def.mode==='zom'&&y<4||this.vidrios)&&(b0>.5&&hh>1||o.vidrio&&b0>.2&&hh>.8)){
         const [X,Z]=ax==='x'?this.tp(x+c,z):this.tp(x,z+c),r=this.T.at(-1);
         (this.ventanas??=[]).push({x:X,y:r.y+y+b0+hh/2,z:Z,w,h:hh,giro:(ax==='z')!==!!(r.r&1)});
       }
@@ -79,7 +81,45 @@ export class World{
       this.B(0,y+.2,0,w,.7,d*.6,m,{nv:1});this.B(0,y+.9,0,w,.7,d*.22,m,{nv:1});}
     else{ring(H,.95,f2);const cp=(ax,x,z,len,f)=>{let at=0;for(const[c,q]of[...(f||[])].sort((a,b)=>a[0]-b[0]).concat([[len+.5,1]])){const b=Math.min(len,c-q/2);if(b-at>.05){const k=(at+b)/2;ax==='x'?this.B(x+k,H+.95,z,b-at,.1,t+.16,'piedra',{nc:1,tint:[1,.95,.88]}):this.B(x,H+.95,z+k,t+.16,.1,b-at,'piedra',{nc:1,tint:[1,.95,.88]});}at=c+q/2;}};cp('x',-w2,-d2+t/2,w,f2.n);cp('x',-w2,d2-t/2,w,f2.s);cp('z',-w2+t/2,-d2+t,d-2*t,f2.w);cp('z',w2-t/2,-d2+t,d-2*t,f2.e);
       if(o.pergola){const x0=.4,x1=w2-.9,z0=-d2+.8,z1=.9;for(const x of[x0,x1])for(const z of[z0,z1])this.B(x,H,z,.16,2.5,.16,'madera',{tint:MD});this.B((x0+x1)/2,H+2.5,(z0+z1)/2,x1-x0+.5,.34,z1-z0+.7,'madera',{nv:1});for(const z of[z0,z1])this.B((x0+x1)/2,H+2.5,z,x1-x0+.5,.16,.14,'madera',{nc:1,tint:MD});for(let x=x0;x<=x1+.01;x+=(x1-x0)/6)this.B(x,H+2.66,(z0+z1)/2,.1,.12,z1-z0+.7,'madera',{nc:1,tint:MD});for(let k=0;k<3;k++)this.B(x0+(x1-x0)*(.17+k*.33),H+2.79,(z0+z1)/2,(x1-x0)*.27,.03,z1-z0+.3,'blanco',{nc:1,tint:o.pergola});}}
+    this.amuebla(w,d,H,t,o,f1,f2,zs,xt);
     this.G(GEO.cyl,1,H-.42,-1,'metal',{s:[.012,.3,.012],tint:[.2,.2,.2]});this.B(1,H-.66,-1,.24,.12,.24,'luz',{nc:1,tint:hex(o.lc||'#ffcf9c')});this.B(1,H-.66,-1,.24,.44,.24,'luz',{nv:1});this.light(1,H-.7,-1,o.lc||'#ffcf9c',1.15,9,.5);}
+  // detalles de la casa: rodapie, cuadros, sofa, cocina, maceta y cama arriba; por fuera aire acondicionado, bajante y aplique junto a la puerta
+  amuebla(w,d,H,t,o,f1,f2,zs,xt){
+    const[X0,Z0]=this.tp(0,0);let sem=(Math.abs(X0*73+Z0*151+w*7+d*13)|0)%2147483646+1;const w2=w/2,d2=d/2,MD=[.62,.5,.4],R=()=>(sem=sem*16807%2147483647)/2147483647,pu=f=>(f||[]).filter(q=>q[2]<.3),
+      libre=(f,c,m)=>(f||[]).every(q=>Math.abs(q[0]-c)>q[1]/2+m),libreP=(f,c,m)=>pu(f).every(q=>Math.abs(q[0]-c)>q[1]/2+m);
+    // paredes por dentro: [huecos, eje, coordenada fija de la cara interior, hacia dentro, inicio del tramo, largo, desfase de los huecos]
+    const P={n:[f1.n,'x',-d2+t,1,-w2+t,w-2*t,-w2],s:[f1.s,'x',d2-t,-1,-w2+t,w-2*t,-w2],w:[f1.w,'z',-w2+t,1,-d2+t,d-2*t,-d2+t],e:[f1.e,'z',w2-t,-1,-d2+t,d-2*t,-d2+t]};
+    const pared=(k,a,y,h,g,mat,op)=>{const[,ax,f,dir]=P[k],c=f+dir*g/2;ax==='x'?this.B(a,y,c,h[0],h[1],g,mat,op):this.B(c,y,a,g,h[1],h[0],mat,op);};
+    // rodapie oscuro por los tramos sin puerta
+    for(const k in P){const[f,ax,,, a0,L,off]=P[k];let at=a0;for(const q of pu(f).map(q=>[q[0]+off-q[1]/2,q[0]+off+q[1]/2]).sort((x,y)=>x[0]-y[0]).concat([[a0+L,a0+L]])){const b=Math.min(a0+L,q[0]);if(b-at>.1)pared(k,(at+b)/2,0,[b-at,.13],.025,'madera',{nc:1,tint:[.32,.24,.18]});at=Math.max(at,q[1]);}}
+    // cuadros en las paredes libres (no en la de las estanterias ni junto a la escalera)
+    const LIENZO=[[.55,.32,.2],[.2,.36,.45],[.62,.52,.3],[.3,.42,.28],[.5,.2,.22]];
+    for(const k of['s','e','w']){const[f,ax,,,a0,L,off]=P[k];
+      for(let c=a0+1;c<a0+L-1;c+=.5){const loc=c-off;if(!libre(f,loc,.75))continue;if(k==='s'&&c<xt+.8)continue;if(k==='w'&&c>zs-.4)continue;
+        const an=.7+R()*.4,al=.5+R()*.25;pared(k,c,1.25,[an+.08,al+.08],.035,'madera',{nc:1,tint:[.2,.14,.1]});const L1=LIENZO[(R()*5)|0],L2=LIENZO[(R()*5)|0].map(v=>v*.6+.25);pared(k,c,1.29,[an-.04,(al-.04)*.55],.045,'blanco',{nc:1,tint:L1});pared(k,c,1.29+(al-.04)*.55,[an-.04,(al-.04)*.45],.045,'blanco',{nc:1,tint:L2});pared(k,c+an*.18,1.29+(al-.04)*.68,[.09,.09],.05,'blanco',{nc:1,tint:[.95,.85,.55]});break;}}
+    // sofa contra la pared e (o la w), mirando a la mesa
+    const TELA=o.sofa||[[.36,.42,.5],[.55,.38,.28],[.4,.45,.34]][(R()*3)|0];
+    sofa:for(const k of['e','w']){const[f,,fx,dir,a0,L,off]=P[k];
+      for(let c=a0+1.4;c<a0+L-1.3;c+=.4){if(!libreP(f,c-off,1.3))continue;if(k==='w'&&c>zs-1.4)continue;const x=fx+dir*.45;if(!this.clear(x,c,.9,2.3))continue;
+        this.B(x,0,c,.85,.45,2.1,'blanco',{nv:1});this.B(x,.12,c,.8,.3,2.1,'blanco',{nc:1,tint:TELA.map(v=>v*.8)});
+        for(const q of[-.5,.5])this.B(x+dir*.04,.42,c+q,.68,.14,.98,'blanco',{nc:1,tint:TELA});
+        this.B(fx+dir*.12,.12,c,.22,.78,2.1,'blanco',{nc:1,tint:TELA.map(v=>v*.9)});for(const q of[-1,1])this.B(x,.12,c+q*1.0,.85,.5,.16,'blanco',{nc:1,tint:TELA.map(v=>v*.85)});
+        this.B(x+dir*.1,.56,c-.55,.22,.36,.4,'blanco',{nc:1,tint:[.9,.86,.78]});break sofa;}}
+    // encimera de cocina con armarios contra la pared w (o la n), por debajo de las ventanas
+    coc:for(const k of['w','n','e']){const[f,ax,fx,dir,a0,L,off]=P[k];
+      for(let c=a0+1.3;c<a0+L-1.2;c+=.4){if(!libreP(f,c-off,1.2))continue;if(k==='w'&&c>zs-1.3)continue;const q=fx+dir*.32,[X,Z,W,D]=ax==='x'?[c,q,2.2,.62]:[q,c,.62,2.2];if(!this.clear(X,Z,W,D))continue;
+        this.B(X,0,Z,W,.86,D,'madera',{tint:[.88,.86,.82]});this.B(X,.86,Z,W+.04,.05,D+.04,'piedra',{nc:1,tint:[.7,.68,.66]});
+        for(let i=0;i<3;i++){const u=-.73+i*.73;ax==='x'?this.B(X+u,.1,Z+dir*.315,.66,.66,.02,'madera',{nc:1,tint:[.7,.66,.6]}):this.B(X+dir*.315,.1,Z+u,.02,.66,.66,'madera',{nc:1,tint:[.7,.66,.6]});}
+        this.G(GEO.cyl,X+(ax==='x'?.5:0),.95,Z+(ax==='x'?0:.5),'metal',{s:[.12,.08,.12],tint:[.3,.3,.32]});this.B(X-(ax==='x'?.55:0),.91,Z-(ax==='x'?0:.55),.34,.08,.26,'madera',{nc:1,tint:[.75,.6,.45]});break coc;}}
+    // maceta grande en una esquina libre
+    for(const[x,z]of[[w2-t-.45,-d2+t+.45],[-w2+t+.45,-d2+t+.45],[w2-t-.45,zs-.5]])if(this.clear(x,z,.7,.7)){this.G(GEO.cyl,x,.25,z,'tejas',{s:[.26,.5,.26],tint:[.95,.7,.55]});this.B(x,0,z,.5,.5,.5,'arena',{nv:1});for(let i=0;i<5;i++)this.G(GEO.sph,x+Math.cos(i*1.3)*.16,.75+i*.13,z+Math.sin(i*1.3)*.16,'blanco',{s:[.26,.32,.26],tint:[.16,.32,.12]});break;}
+    // cama en el piso de arriba
+    if(o.top==='room'&&libreP(f2.e,d2-t-1.2,1.4)){const x=w2-t-1.05,z=-d2+t+1.15;this.B(x,H,z,1.9,.42,2.1,'madera',{nv:1});this.B(x,H,z,1.9,.32,2.1,'madera',{nc:1,tint:MD});this.B(x,H+.32,z+.05,1.8,.2,1.95,'blanco',{nc:1,tint:[.92,.9,.86]});this.B(x,H+.4,z+.35,1.82,.14,1.4,'blanco',{nc:1,tint:o.rug?o.rug.map(v=>v*1.8):[.5,.3,.25]});for(const q of[-.45,.45])this.B(x+q,H+.52,z-.75,.62,.14,.36,'blanco',{nc:1,tint:[.98,.97,.94]});this.B(x,H,z-1.07,1.9,1,.08,'madera',{nc:1,tint:MD});}
+    // por fuera: bajante en una esquina, aplique junto a la primera puerta y aparato de aire al pie de la pared e
+    const alto=o.top==='room'?H+2.9:H+.95;this.G(GEO.cyl,w2+.07,alto/2,d2+.07,'metal',{s:[.06,alto,.06],tint:[.55,.56,.58]});this.B(w2+.07,alto-.12,d2-.1,.1,.08,.4,'metal',{nc:1,tint:[.55,.56,.58]});
+    const pn=pu(f1.n)[0];if(pn){const x=-w2+pn[0]+pn[1]/2+.35;if(libre(f1.n,pn[0]+pn[1]/2+.35,.15)){this.B(x,2.05,-d2-.06,.14,.24,.12,'metal',{nc:1,tint:[.18,.18,.2]});this.B(x,2.1,-d2-.13,.1,.14,.06,'luz',{nc:1,tint:hex(o.lc||'#ffcf9c')});this.light(x,2.1,-d2-.4,o.lc||'#ffcf9c',.8,6,.35);}}
+    if(GEO_Q.AC_Unit)for(let c=1;c<d-2*t-1;c+=.4)if(libre(f1.e,c,.6)){const n=R()<.5?'AC_Unit':'AC_Unitx4',[an,al]=GEO_Q[n].dims;edificio(this,n,w2+.26,-d2+t+c,PI2,'light',{});this.B(w2+.26,0,-d2+t+c,.5,al,an,'metal',{nv:1});break;}
+  }
   // true si un hueco de w x d (en coordenadas locales) no pisa puertas ni otras cosas
   clear(x,z,w,d){const[X,Z]=this.tp(x,z),t=this.T[this.T.length-1];if(t.r&1)[w,d]=[d,w];const a=X-w/2,b=X+w/2,c=Z-d/2,e=Z+d/2;for(const q of this.doors){if(Math.abs(q.y-t.y)>1)continue;const lx=q.nx?q.w/2+.3:1.75,lz=q.nx?1.75:q.w/2+.3;if((q.nx?Math.abs(q.x-X)<w/2+1.75&&Math.abs(q.z-Z)<d/2+q.w/2+.3:Math.abs(q.x-X)<w/2+q.w/2+.3&&Math.abs(q.z-Z)<d/2+1.75))return false;}
     for(const q of this.boxes)if(q.y1>t.y+.1&&q.y0<t.y+1.6&&q.x1>a&&q.x0<b&&q.z1>c&&q.z0<e)return false;return true;}
@@ -265,7 +305,7 @@ export class World{
         ao[i]=1-(1-amb)*Math.min(1,occ/K*1.25);
         for(const L of this.lights){let dx=L.x-px,dy=L.y-py,dz=L.z-pz;const d2=dx*dx+dy*dy+dz*dz;if(d2>L.range*L.range)continue;const d=Math.sqrt(d2)||.01;dx/=d;dy/=d;dz/=d;const nl=(dx*nx+dy*ny+dz*nz)*.85+.15;if(nl<=0)continue;if(anyHit(list,px,py,pz,dx,dy,dz,d-.3)<d-.3)continue;const f=1-d/L.range,q=nl*f*f*1.7;bake[i*3]+=L.r*q;bake[i*3+1]+=L.g*q;bake[i*3+2]+=L.b*q;}}
       const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setAttribute('bake',new THREE.BufferAttribute(bake,3));geo.setAttribute('ao',new THREE.BufferAttribute(ao,1));geo.setIndex(g.i);
-      const m=new THREE.Mesh(geo,worldMat(name,this.q));if(name==='agua'){m.onBeforeRender=()=>{AGUA_T.value=performance.now()/1000;};m.renderOrder=2;}m.castShadow=name!=='luz'&&name!=='agua';m.receiveShadow=true;m.matrixAutoUpdate=false;this.scene.add(m);}
+      const m=new THREE.Mesh(geo,worldMat(name==='lejos'?'blanco':name,this.q));if(name==='agua'){m.onBeforeRender=()=>{AGUA_T.value=performance.now()/1000;};m.renderOrder=2;}m.castShadow=name!=='luz'&&name!=='agua'&&name!=='lejos';m.receiveShadow=true;m.matrixAutoUpdate=false;this.scene.add(m);}
     this.groups=null;
     if(this.glows.length){const n=this.glows.length,p=new Float32Array(n*3),c=new Float32Array(n*3),s=new Float32Array(n);this.glows.forEach((g,i)=>{p.set([g.x,g.y,g.z],i*3);c.set([g.c.r,g.c.g,g.c.b],i*3);s[i]=g.s;});
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setAttribute('sz',new THREE.BufferAttribute(s,1));this.scene.add(new THREE.Points(g,glowMat()));}
