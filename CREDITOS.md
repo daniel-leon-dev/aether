@@ -4,8 +4,11 @@ Cosas de Aether que no hemos hecho nosotros. Su licencia obliga a citar al autor
 
 | Qué | Autor | Dónde | Licencia | Dónde se usa |
 |---|---|---|---|---|
-| Polish soldier (modelo 3D) | buh | https://skfb.ly/oHxtJ | CC BY 4.0 | Bots de las partidas rápidas (no en Battle Royale) y aspecto «Soldado» (Armería → Equipamiento → Aspecto). Adaptado: sin su fusil, menos polígonos y texturas de 1K (`codigo/recursos/soldado.glb`) |
+| Polish soldier (modelo 3D) | buh | https://skfb.ly/oHxtJ | CC BY 4.0 | Bots de las partidas rápidas (no en Battle Royale), campo de tiro y aspecto «Soldado» (Armería → Equipamiento → Aspecto). Adaptado: sin su fusil, menos polígonos y texturas de 1K (`codigo/recursos/soldado.glb`) |
+| Forest soldier (outdated) (modelo 3D) | buh | https://skfb.ly/oRSxq | CC BY 4.0 | Bots de las partidas rápidas (no en Battle Royale) y campo de tiro. Adaptado: menos polígonos (`codigo/recursos/bosque.glb`) |
 
-Texto de atribución, tal cual lo pide el autor:
+Textos de atribución, tal cual los pide el autor:
 
 > "Polish soldier" (https://skfb.ly/oHxtJ) by buh is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+>
+> "Forest soldier (outdated)" (https://skfb.ly/oRSxq) by buh is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).

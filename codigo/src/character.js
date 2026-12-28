@@ -12,16 +12,18 @@ const J={hips:[null,0,.97,0],spine:['hips',0,1.1,0],chest:['spine',0,1.27,0],nec
  c0:['hips',0,1.0,.1],c1:['c0',0,.72,.13],c2:['c1',0,.44,.15]};
 const BN=Object.keys(J),BI=Object.fromEntries(BN.map((n,i)=>[n,i]));
 // modelos hechos fuera (importados.js los carga al arrancar y los apunta aqui); si faltan, quien lo lleve sale de Operador
-const IMPORT={};export const HUESOS=BI;
+const IMPORT={},IMPORT_K=['polaco','bosque'];export const HUESOS=BI,HUESO_Y=J.head[2];
 // brazalete del color del equipo en los dos brazos de un modelo importado: se ajusta al grosor real de su brazo
-function brazaletes(P,team){const col=team===0?'#58a6ff':'#ff5a44',L=[];
-  for(const n of['uaR','uaL']){const j=BI[n];let x=0,z=0,c=0;const pts=[];
-    for(const{g}of P){const p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<1.25||y>1.33)continue;if(si.getX(i)!==j||sw.getX(i)<.9)continue;pts.push([p.getX(i),p.getZ(i)]);x+=p.getX(i);z+=p.getZ(i);c++;}}
-    if(c<8)continue;x/=c;z/=c;const D=pts.map(([a,b])=>Math.hypot(a-x,b-z)).sort((a,b)=>a-b),r=D[Math.floor(D.length*.7)]*1.1;
-    const g=new THREE.CylinderGeometry(r*1.04,r*1.04,.055,20,1,true);g.translate(x,1.29,z);const k=g.attributes.position.count,I=new Uint16Array(k*4),W=new Float32Array(k*4);for(let i=0;i<k;i++){I[i*4]=j;W[i*4]=1;}
+function brazaletes(P,JJ,team){const col=team===0?'#58a6ff':'#ff5a44',L=[];
+  for(const n of['uaR','uaL']){const j=BI[n],yb=JJ[n][2]*.5+JJ[n==='uaR'?'faR':'faL'][2]*.5;let x=0,z=0,c=0;const pts=[];
+    for(const{g}of P){const p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<yb-.04||y>yb+.04)continue;if(si.getX(i)!==j||sw.getX(i)<.9)continue;pts.push([p.getX(i),p.getZ(i)]);x+=p.getX(i);z+=p.getZ(i);c++;}}
+    if(c<8)continue;const f=JJ[n==='uaR'?'faR':'faL'];x=(JJ[n][1]+f[1])/2;z=(JJ[n][3]+f[3])/2;const D=pts.map(([a,b])=>Math.hypot(a-x,b-z)).filter(d=>d<.1).sort((a,b)=>a-b);if(D.length<6)continue;const r=D[Math.floor(D.length*.7)]+.004;
+    const g=new THREE.CylinderGeometry(r*1.04,r*1.04,.045,20,1,true);g.translate(x,yb,z);const k=g.attributes.position.count,I=new Uint16Array(k*4),W=new Float32Array(k*4);for(let i=0;i<k;i++){I[i*4]=j;W[i*4]=1;}
     g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(I,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(W,4));g.userData.keep=1;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1,0),1.7);
-    const mat=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.35,roughness:.7,side:THREE.DoubleSide});mat.userData.keep=1;L.push({m:'importado',g,mat});}
-  return L;}export const registraImportado=(k,p)=>{if(p)IMPORT[k]=p;};
+    const mat=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.12,roughness:.75,side:THREE.DoubleSide});mat.userData.keep=1;L.push({m:'importado',g,mat});}
+  return L;}
+// cada importado trae sus articulaciones; los faldones (c0..c2) siguen a la cadera como en los nuestros
+export const registraImportado=(k,p)=>{if(!p)return;const j={};for(const n of BN){const q=p.J[n];j[n]=q?[J[n][0],...q]:[J[n][0],J[n][1],J[n][2]-J.hips[2]+p.J.hips[1],J[n][3]];}IMPORT[k]={parts:p.parts,J:j};};
 class Body{
   constructor(){this.p={};this.r=rng(9);}
   put(g,mat){(this.p[mat]||(this.p[mat]=[])).push(g);}
@@ -201,10 +203,10 @@ function munon(b){
 const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),v0=V(),v1=V(),v2=V(),v3=V(),m0=new THREE.Matrix4(),DN=V(0,-1,0);
 export class Character{
   constructor(kind,idx=0,team=-1){
-    if(kind==='polaco'&&!IMPORT.polaco)kind='sol';
-    const key=kind+idx+'_'+team;let parts=cache[key];if(!parts&&IMPORT[kind])parts=cache[key]=team>=0?IMPORT[kind].concat(brazaletes(IMPORT[kind],team)):IMPORT[kind];if(!parts){const b=kind==='nomad'?buildNomad():kind==='op'?buildOperador():kind==='zombi'?buildZombie(idx,team):buildSoldier(idx,team);for(const m in b.p)b.p[m]=b.p[m].map(g=>{if(m==='face'){if(g.index)g=g.toNonIndexed();g.setAttribute('dt',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));return g;}return proyecta(g,2.6);});ocluye(Object.entries(b.p).flatMap(q=>q[1]),.014,.85,[1.7,3,5.5]);if(kind==='zombi')ensucia(Object.entries(b.p).filter(q=>q[0]!=='glow').flatMap(q=>q[1]),idx,team,b.pc);parts=cache[key]=Object.entries(b.p).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;g.boundingSphere=new THREE.Sphere(V(0,1,0),1.7);return{m,g};});}
-    this.root=new THREE.Group();this.root.userData.personaje=1;this.bones={};const list=[];for(const n of BN){const o=new THREE.Bone(),[p,x,y,z]=J[n];o.name=n;this.bones[n]=o;list.push(o);if(p){const q=J[p];o.position.set(x-q[1],y-q[2],z-q[3]);this.bones[p].add(o);}else o.position.set(x,y,z);o.userData.r=o.position.clone();}
-    const inv=BN.map(n=>new THREE.Matrix4().makeTranslation(-J[n][1],-J[n][2],-J[n][3])),sk=new THREE.Skeleton(list,inv);this.body=new THREE.Group();this.body.add(this.bones.hips);this.root.add(this.body);this.meshes=[];
+    if(IMPORT_K.includes(kind)&&!IMPORT[kind])kind='sol';const IM=IMPORT[kind],JJ=IM?IM.J:J;this.J=JJ;
+    const key=kind+idx+'_'+team;let parts=cache[key];if(!parts&&IM)parts=cache[key]=team>=0?IM.parts.concat(brazaletes(IM.parts,JJ,team)):IM.parts;if(!parts){const b=kind==='nomad'?buildNomad():kind==='op'?buildOperador():kind==='zombi'?buildZombie(idx,team):buildSoldier(idx,team);for(const m in b.p)b.p[m]=b.p[m].map(g=>{if(m==='face'){if(g.index)g=g.toNonIndexed();g.setAttribute('dt',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));return g;}return proyecta(g,2.6);});ocluye(Object.entries(b.p).flatMap(q=>q[1]),.014,.85,[1.7,3,5.5]);if(kind==='zombi')ensucia(Object.entries(b.p).filter(q=>q[0]!=='glow').flatMap(q=>q[1]),idx,team,b.pc);parts=cache[key]=Object.entries(b.p).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;g.boundingSphere=new THREE.Sphere(V(0,1,0),1.7);return{m,g};});}
+    this.root=new THREE.Group();this.root.userData.personaje=1;this.bones={};const list=[];for(const n of BN){const o=new THREE.Bone(),[p,x,y,z]=JJ[n];o.name=n;this.bones[n]=o;list.push(o);if(p){const q=JJ[p];o.position.set(x-q[1],y-q[2],z-q[3]);this.bones[p].add(o);}else o.position.set(x,y,z);o.userData.r=o.position.clone();}
+    const inv=BN.map(n=>new THREE.Matrix4().makeTranslation(-JJ[n][1],-JJ[n][2],-JJ[n][3])),sk=new THREE.Skeleton(list,inv);this.body=new THREE.Group();this.body.add(this.bones.hips);this.root.add(this.body);this.meshes=[];
     for(const{m,g,mat}of parts){const s=new THREE.SkinnedMesh(g,mat||gm((kind==='sol'||kind==='op')&&MAT[m+'S']?m+'S':m));s.userData.keep=1;s.boundingSphere=g.boundingSphere;s.bind(sk,new THREE.Matrix4());s.castShadow=false;s.receiveShadow=true;this.body.add(s);this.meshes.push(s);}
     this.sk=sk;this.key=key;this.ph0=Math.random()*9;this.gun=null;this.gh=new THREE.Group();this.body.add(this.gh);this.ph=Math.random()*6;this.t=Math.random()*9;this.dead=0;this.kick=0;this.tiro=0;this.kind=kind;this.crouch=0;this.speed=0;this.hy=0;this.air=0;
     if(kind==='nomad'){const o=this.orb=new THREE.Group(),G=new THREE.MeshStandardMaterial({color:'#b98440',metalness:1,roughness:.3});o.add(new THREE.Mesh(new THREE.SphereGeometry(.05,16,12),new THREE.MeshStandardMaterial({color:'#20222c',metalness:.9,roughness:.3})),new THREE.Mesh(new THREE.TorusGeometry(.05,.008,6,24),G),new THREE.Mesh(new THREE.TorusGeometry(.1,.0035,6,36),G),new THREE.Mesh(new THREE.TorusGeometry(.125,.0025,6,36),G));o.children[3].rotation.x=1.2;const c=new THREE.Mesh(new THREE.SphereGeometry(.024,12,10),new THREE.MeshBasicMaterial({color:'#6db4ff',toneMapped:false}));c.position.z=-.036;o.add(c);const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#2f7bff',blending:THREE.AdditiveBlending,depthWrite:false,opacity:.6}));h.scale.setScalar(.3);o.add(h);this.root.add(o);o.traverse(x=>x.userData.keep=1);}
@@ -245,7 +247,7 @@ export class Character{
     const k=this.key+raiz;
     let P=piezas[k];
     if(!P){
-      const si=new Set(),[,x,y,z]=J[raiz];
+      const si=new Set(),[,x,y,z]=this.J[raiz];
       BN.forEach((n,i)=>{for(let p=n;p;p=J[p][0])if(p===raiz)si.add(i);});
       P=piezas[k]=[];
       for(const{m,g,mat}of cache[this.key]){
