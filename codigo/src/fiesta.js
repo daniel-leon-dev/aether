@@ -107,7 +107,7 @@ export const F={
       if(!e.vidas){e.fuera=true;e.fueraN=++f.fuera;if(e.player)g.ui.banda('Sin vidas','Quedas en el puesto '+(vivosDe(g,x=>!x.fuera).length+1));else g.ui.toast(e.name+' se queda sin vidas');}
       else if(e.player)g.ui.toast(e.vidas===1?'Te queda 1 vida':'Te quedan '+e.vidas+' vidas');
       if(otro&&by.alive){
-        if(by.player){const a=by.am[0];if(a)a.n=Math.min(by.st.mag,a.n+1);g.ui.ammo(by);g.ui.toast('+1 bala');}
+        if(by.player){const a=by.am[0];if(a)a.n=Math.min(stats(UNA.arma,{},g.val).mag,(a.n||0)+1);g.ui.ammo(by);g.ui.toast('+1 bala');}
         else if(!by.rem){by.ammo=Math.min(by.st.mag,(by.ammo||0)+1);by.cuerpo=false;}
       }
       const quedan=vivosDe(g,x=>!x.fuera);
