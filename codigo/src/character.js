@@ -12,7 +12,7 @@ const J={hips:[null,0,.97,0],spine:['hips',0,1.1,0],chest:['spine',0,1.27,0],nec
  c0:['hips',0,1.0,.1],c1:['c0',0,.72,.13],c2:['c1',0,.44,.15]};
 const BN=Object.keys(J),BI=Object.fromEntries(BN.map((n,i)=>[n,i]));
 // modelos hechos fuera (importados.js los carga al arrancar y los apunta aqui); si faltan, quien lo lleve sale de Operador
-const IMPORT={},IMPORT_K=['polaco','bosque'];export const HUESOS=BI,HUESO_Y=J.head[2];
+const IMPORT={},IMPORT_K=['polaco','bosque','robot'];export const HUESOS=BI,HUESO_Y=J.head[2];
 // brazalete del color del equipo en los dos brazos de un modelo importado: se ajusta al grosor real de su brazo
 function brazaletes(P,JJ,team){const col=team===0?'#58a6ff':'#ff5a44',L=[];
   for(const n of['uaR','uaL']){const j=BI[n],yb=JJ[n][2]*.5+JJ[n==='uaR'?'faR':'faL'][2]*.5;let x=0,z=0,c=0;const pts=[];
