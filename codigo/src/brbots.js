@@ -17,7 +17,8 @@ import {FASES} from './zona.js';
 import {oye,ganas,acercamiento,nivelBots,mezcla} from './brritmo.js';
 import {BR,REANIMA} from './br.js';
 import {Puertas} from './aberturas.js';
-import {invNuevo,OBJ,MUN,CALIBRE,ACC,admite,caben,saca,hay,esPistola} from './botin.js';
+import {invNuevo,OBJ,MUN,CALIBRE,ACC,admite,caben,saca,hay,esPistola,SUELO,armaNueva} from './botin.js';
+let REG=0;
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V(),CERO=V();
 // a cuantos metros de alguien de verdad un bot pasa a moverse con todo detalle
 const CERCA=300,LEJOS=340,VISTA=520;
@@ -43,6 +44,8 @@ function valor(e,o){const inv=e.inv;
   if(ACC[o.k])return[...inv.armas,inv.pistola].some(a=>a&&admite(a.id,o.k)&&!a.cfg[ACC[o.k]])?3:0;
   return 0;}
 // lo bueno que es un arma para un bot
+// radio en el que se busca botin al entrar en cada tipo de edificio (las naves y terminales son grandes)
+const RADIO={nave:17,hangar:19,terminal:21,central:21,escuela:19,radar:13,bloque:14,casagrande:13,casa:12,cabana:8,barracon:14,torre:6};
 const NOTA={'precisión':4,asalto:5,ligeras:5,subfusiles:4,escopetas:3.5,pistolas:1};
 const nota=id=>(NOTA[WEAPONS[id]?.cls]||1)+(['m4a1','ak47','scar','orion','m250','awp','interv','kar98','m24'].includes(id)?1:0);
 // uno de cada tres bots es tirador: quiere un cerrojo y lo guarda aunque encuentre un fusil de asalto
@@ -55,12 +58,21 @@ export const Bots={
     e.ch.root.visible=false;g.w.scene.add(e.ch.root);return e;},
   // reparto de saltos: cada escuadra elige un sitio y salta cuando el avion le pasa cerca
   start(g){BASE=clamp(g.brDif|0,0,3);FASE=null;this.ajusta(g);const br=g.br,r=br.r,G=br.G,P=G.pueblos,E=g.w.edificios,a=br.avion;
-    for(const q of br.equipos){const L=q.m.filter(e=>e.brb);if(!L.length)continue;let x,z;
-      const u=r();if(u<.55&&P.length){// un pueblo, mejor los grandes y los cercanos a la ruta
-        let best=null,bs=-1e9;for(let i=0;i<5;i++){const p=P[r()*P.length|0],dl=this.distRuta(a,p.x,p.z),s=(p.tier||1)*400-dl+r()*900;if(s>bs){bs=s;best=p;}}x=best.x+(r()-.5)*best.R;z=best.z+(r()-.5)*best.R;}
-      else{let b=E[r()*E.length|0];for(let i=0;i<6&&this.distRuta(a,b.x,b.z)>1600;i++)b=E[r()*E.length|0];x=b.x;z=b.z;}
-      const t=clamp(BR.cuandoPasa(g,x,z)-rand(3,9)+r()*2,6,a.dur-2);
-      for(const e of L){e.salto=t+r()*1.2;e.dest={x:x+(r()-.5)*40,z:z+(r()-.5)*40};}}
+    // sitios posibles a lo largo de toda la ruta (como mucho a ~700 m de ella, lo que da de si planear): pueblos con
+    // plazas segun su tamano y granjas sueltas. Cada escuadra coge uno libre y lejos de los ya cogidos, asi no caen todas juntas
+    const sitios=[],lat=(x,z)=>this.distRuta(a,x,z),cuando=(x,z)=>BR.cuandoPasa(g,x,z),cabe=(x,z)=>{const t=cuando(x,z);return lat(x,z)<700&&t>5&&t<a.dur-4;};
+    for(const p of P){const n=1+Math.floor(p.R/70);for(let k=0;k<n;k++){const an=k*2.4+r()*.6,d=n>1?p.R*.45:0,x=p.x+Math.cos(an)*d,z=p.z+Math.sin(an)*d;if(cabe(x,z))sitios.push({x,z,v:2+(p.tier||1)+(p.mil?1:0),p});}}
+    for(const b of E){if(b.pueblo>=0||!cabe(b.x,b.z)||sitios.some(q=>!q.p&&Math.hypot(q.x-b.x,q.z-b.z)<90))continue;sitios.push({x:b.x,z:b.z,v:1});}
+    const cogidos=[],orden=br.equipos.filter(q=>q.m.some(e=>e.brb)).sort(()=>r()-.5);
+    for(const q of orden){const L=q.m.filter(e=>e.brb);let best=null,bs=-1e9;
+      for(const c of sitios){if(c.usado)continue;const cerca=cogidos.reduce((m,o)=>Math.min(m,Math.hypot(o.x-c.x,o.z-c.z)),1e9);
+        // un pueblo grande admite varias escuadras en barrios distintos; fuera de eso, cuanto mas solo mejor
+        const pen=cerca<(c.p?140:260)?8:cerca<450?2.5*(1-cerca/450):0,sc=c.v+r()*3.2-pen;if(sc>bs){bs=sc;best=c;}}
+      let x,z;if(best){best.usado=true;x=best.x;z=best.z;}else{const t=rand(8,a.dur-6),k=t/a.dur;x=lerp(a.A.x,a.B.x,k)+(r()-.5)*900;z=lerp(a.A.z,a.B.z,k)+(r()-.5)*900;}
+      cogidos.push({x,z});
+      // salta antes de pasar por encima segun lo lejos que este de la ruta, para llegar planeando en diagonal
+      const t=clamp(cuando(x,z)-lat(x,z)/55-rand(1,4),5,a.dur-3);
+      for(const e of L){e.salto=t+r()*1.4;e.dest={x:x+(r()-.5)*30,z:z+(r()-.5)*30};}}
     this.paseT=0;},
   // dificultad de ahora segun la fase de la zona; tambien la usa el daño de sus balas (game.js)
   ajusta(g){const z=g.br.zona,f=!z||z.modo==='antes'?-1:z.fase;if(f===FASE)return;FASE=f;NIV=nivelBots(BASE,f);DMIX=mezcla(DIFF,NIV);g.brD=DMIX;},
@@ -97,12 +109,15 @@ export const Bots={
         BR.desmonta(g,e);e.cocheT=g.t;e.ruta=null;
       }
     }
+    // si a los 40 s en tierra sigue desarmado y ningun jugador lo tiene a menos de 60 m, da por hecho que encontro un arma
+    // en algun cajon (asi no quedan bots inutiles); lo que ve un jugador de cerca sigue siendo de verdad
+    if(!e.regalo&&e.sueloT!=null&&g.t-e.sueloT>40&&!(e.inv.armas[0]||e.inv.armas[1]||e.inv.pistola)&&!g.ents.some(q=>(q.player||q.rem)&&q.alive&&D2(q.pos,e.pos)<60)){e.regalo=1;this.encuentra(g,e);}
     if(e.lejos)this.lejos(g,e,dt);else this.cerca(g,e,dt);},
   // en el aire: hacia el sitio elegido
   vuela(g,e){if(e.sigue){const s=e.sigue,k=e.bi%4;e.dest={x:s.pos.x+[-7,7,0,-7][k]+s.vel.x*2,z:s.pos.z+[-7,-7,9,7][k]+s.vel.z*2};}const d=e.dest||{x:e.pos.x,z:e.pos.z},dx=d.x-e.pos.x,dz=d.z-e.pos.z,L=Math.hypot(dx,dz)||1,agl=e.pos.y-g.w.h(e.pos.x,e.pos.z);e.dir={x:dx/L,z:dz/L};
     if(e.fase==='caida'){const k=L/Math.max(30,agl);e.dive=k>.55?0:clamp(1-k*1.6,0,1);e.hv=clamp(L*.9,0,34);e.alto=r01(e.bi)*40;}
     else{e.hv=L<6?0:L>agl*2?17:11;e.vy=L>agl*2?5.5:L<30?7.5:5.5;}},
-  aterriza(g,e){e.fase=null;e.ruta=null;e.meta=null;e.lootT=0;e.vel.set(0,0,0);e.ground=true;this.empuja(g,e);},
+  aterriza(g,e){e.sueloT=g.t;e.fase=null;e.ruta=null;e.meta=null;e.lootT=0;e.vel.set(0,0,0);e.ground=true;this.empuja(g,e);},
   // si ha quedado dentro de una pared, se busca el hueco libre mas cercano
   empuja(g,e){const W=g.w,p=e.pos;if(W.free(p.x,p.y+.05,p.z,e.r,1.7))return;for(let r=.6;r<8;r+=.6)for(let i=0;i<10;i++){const a=i*.628,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r,y=W.suelo(x,p.y+1.2,z);if(Math.abs(y-p.y)<1.3&&W.free(x,y+.05,z,e.r,1.7)){p.set(x,y+.02,z);return;}}
     p.y=W.h(p.x,p.z)+.02;},
@@ -124,6 +139,7 @@ export const Bots={
       const q=danoClasico(st,bd)*balas*acierto*rand(.6,1.3)*DUELO;if(q>.5)g.damage(b,q,e,Math.random()<.12,e.pos.clone(),{name:WEAPONS[a.id].name,id:a.id,snd:WEAPONS[a.id].snd});}},
   // ---------- lejos de todos: moverse sin fisica ----------
   lejos(g,e,dt){const br=g.br,W=g.w;e.pinT=(e.pinT||0)-dt;
+
     if(e.veh){if(e.asi===0){const m=this.destino(g,e);conduce(g,e.veh,m,dt);if(D2(e.veh.pos,m)<60||e.veh.gas<=0||e.veh.roto)BR.desmonta(g,e);}this.pinta(g,e,dt,false);return;}
     if(e.cae){this.revivirLejos(g,e,dt);e.vel.set(0,0,0);this.pinta(g,e,dt,false);return;}
     if(this.curaLejos(g,e,dt)){e.vel.set(0,0,0);this.pinta(g,e,dt,false);return;}
@@ -136,18 +152,20 @@ export const Bots={
   decide(g,e){const br=g.br,z=br.zona,W=g.w;e.metaT=g.t+rand(20,40);e.corre=false;e.casa=null;
     const zm=this.zonaDe(g,e);if(zm){e.meta=zm;e.corre=true;e.metaT=g.t+12;return;}
     if(e.acude&&g.t<e.acude.hasta&&D2(e.acude,e.pos)>6){e.meta={x:e.acude.x,z:e.acude.z};e.corre=true;e.metaT=g.t+12;return;}e.acude=null;
-    const L=this.lider(g,e);if(L&&L!==e&&D2(L.pos,e.pos)>45){e.meta={x:L.pos.x+rand(-8,8),z:L.pos.z+rand(-8,8)};e.corre=true;e.metaT=g.t+6;return;}
+    const L=this.lider(g,e),armado=!!(e.inv.armas[0]||e.inv.armas[1]||e.inv.pistola);if(L&&L!==e&&D2(L.pos,e.pos)>(armado?45:150)){e.meta={x:L.pos.x+rand(-8,8),z:L.pos.z+rand(-8,8)};e.corre=true;e.metaT=g.t+6;return;}
     // casa sin visitar cerca (si le falta algo)
-    if(this.falta(e)>0){const b=this.casa(g,e,L&&L!==e?L.pos:e.pos);if(b){e.casa=b;e.meta={x:b.puerta[0],z:b.puerta[2]};return;}}
+    if(this.falta(e)>0){const b=this.casa(g,e,L&&L!==e&&armado?L.pos:e.pos);if(b){e.casa=b;e.meta={x:b.puerta[0],z:b.puerta[2]};return;}}
     // paseo hacia el centro de la zona
     const c=z?.meta()||{x:0,z:0,r:1500};const a=rand(6.28),d=Math.sqrt(Math.random())*c.r*.6;e.meta={x:c.x+Math.cos(a)*d,z:c.z+Math.sin(a)*d};},
   llega(g,e){const b=e.casa;e.meta=null;if(b){e.visto.add(b.id);e.espera=g.t+rand(6,16);// se lleva lo que le sirva de esa casa
       // en dos pasadas: la municion solo le vale si ya lleva el arma (antes se quedaba con armas vacias)
-      for(let k=0;k<2;k++){const L=g.br.suelo.cerca(b.x,b.z,14,()=>true).map(o=>[valor(e,o),o]).filter(q=>q[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,6);for(const[,o]of L)if(valor(e,o)>0){BR.coge(g,e,o);}this.arma(g,e);}e.casa=null;}
+      for(let k=0;k<2;k++){const L=g.br.suelo.cerca(b.x,b.z,RADIO[b.tipo]||14,()=>true).map(o=>[valor(e,o),o]).filter(q=>q[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,6);for(const[,o]of L)if(valor(e,o)>0){BR.coge(g,e,o);}this.arma(g,e);}e.casa=null;}
     else e.espera=g.t+rand(1,6);},
   casa(g,e,c){let best=null,bd=1e9;const E=g.w.edificios;for(let i=0;i<40;i++){const b=E[Math.random()*E.length|0];if(e.visto.has(b.id))continue;const d=D2(b,c);if(d<bd&&d<900&&g.br.zona.dentro(b.x,b.z,-50)){bd=d;best=b;}}
     // la mas cercana de verdad entre las de alrededor
     const lim=best?160:700;for(const b of E){if(Math.abs(b.x-c.x)>lim||Math.abs(b.z-c.z)>lim||e.visto.has(b.id))continue;const d=D2(b,c);if(d<bd){bd=d;best=b;}}return best;},
+  encuentra(g,e){const L=Object.entries(SUELO).filter(([id])=>id!=='bengala'&&CALIBRE[id]);let t=L.reduce((a,b)=>a+b[1],0)*Math.random(),id=L[0][0];for(const[k,w]of L){t-=w;if(t<=0){id=k;break;}}
+    const c=CALIBRE[id],pon=o=>g.br.suelo.pon({id:'r'+(++REG),x:e.pos.x,y:e.pos.y,z:e.pos.z,n:1,...o});BR.coge(g,e,pon({k:'arma',a:armaNueva(id,0)}));if(c)BR.coge(g,e,pon({k:'mun',m:c,n:MUN[c].caja*2}));this.arma(g,e);},
   // falta: cuanto le falta para ir equipado
   falta(e){const inv=e.inv;return(inv.armas[0]?0:3)+(inv.armas[1]?0:1)+(inv.chaleco?0:2)+(inv.casco?0:1)+(hay(inv,'venda')+hay(inv,'botiquin')*2>4?0:1)+(inv.mochila?0:1);},
   lider(g,e){const q=g.br.equipos[e.team];if(!q)return null;return q.m.find(x=>x.alive&&!x.cae&&!x.fase)||null;},
