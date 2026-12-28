@@ -11,6 +11,7 @@ import {FX,weather} from './fx.js';
 import {UI} from './ui.js';
 import {Portada} from './portada.js';
 import {Character,ponBorde} from './character.js';
+import {precargaImportados} from './importados.js';
 import {makeWeapon,WEAPONS} from './weapons.js';
 import {S,save,cfg,aspecto} from './save.js';
 import {Z} from './zombis.js';
@@ -62,7 +63,7 @@ function makeStudio(){
   const ch=new Character(aspecto());st.add(ch.root);const pv=new THREE.Group();sc.add(pv);const cam=new THREE.PerspectiveCamera(30,1,.02,30);
   return{modo,sc,st,po,luces:[r1,r2],ch,pv,cam,fr,yaw:.35,pit:.08,vy:0,drag:false,idle:0};}
 // cambia el aspecto: guarda, rehace el personaje del menu con su arma y los brazos para la proxima partida
-app.aspecto=k=>{S.aspecto=k==='nomad'?'nomad':'op';save();const s=studio;if(s&&s.ch.kind!==aspecto()){s.st.remove(s.ch.root);s.ch=new Character(aspecto());s.st.add(s.ch.root);menuGun();}game?.brazos();net.saluda?.();};
+app.aspecto=k=>{S.aspecto=['nomad','polaco'].includes(k)?k:'op';save();const s=studio;if(s&&s.ch.kind!==aspecto()){s.st.remove(s.ch.root);s.ch=new Character(aspecto());s.st.add(s.ch.root);menuGun();}game?.brazos();net.saluda?.();};
 app.profile=()=>{studio.yaw=.12;studio.pit=.09;studio.vy=0;};
 app.preview=(id,c)=>{const P=studio.pv;
   if(P.userData.id!==id)app.profile();
@@ -212,7 +213,7 @@ function loop(now){requestAnimationFrame(loop);const ms=now-last;last=now;if(!re
   if(app.running&&(!paused||game.net)){if(!app.test){if(!net.reconectando)tick(dt);if(ui.cur==='arm')drawStudio(dt);else drawGame();}dyn(ms);fpsT+=ms;fpsN++;if(fpsT>500){$('#fps').textContent=Math.round(fpsN*1000/fpsT)+' fps · '+Math.round(R.getPixelRatio()/DENS()*100)+' %'+(game.net?' · red '+net.ms+' ms':'');fpsT=fpsN=0;}}
   else if(ui.cur==='arm'||!app.running)drawStudio(dt);}
 function tick(dt){const d=dt*(game.slow||1);game.slow=game.state==='end'&&!game.killcam.clip?Math.max(.12,game.slow-dt*.05):1;game.update(d);world.wx.material.uniforms.T.value=game.t;world.wx.material.uniforms.cam.value.copy(game.cam.position);ui.frame(dt);}
-(async()=>{setLoad('Mezclando texturas',.1);loading(true);await Promise.all(['600 20px "Saira Condensed"','700 20px "Saira Condensed"','400 20px Saira','600 20px Saira'].map(f=>document.fonts.load(f))).catch(()=>{});await wait();initNoise();vol.v=S.set.vol;setLoad('Forjando la Aether',.4);await wait();fx=new FX();studio=makeStudio();ui=new UI(app);game=new Game(R,fx,ui);app.game=game;size();await wait();setLoad('Montando la armería',.7);thumbs();menuGun();await wait();net.app=app;ui.menu();drawStudio(.016);ready=true;setLoad('Listo',1);await wait();loading(false);if(FUERA){if(sessionStorage.getItem('entra')){sessionStorage.removeItem('entra');net.abre();}ui.duelo();}else net.conecta();})().catch(e=>{setLoad('No ha podido arrancar: '+e.message,0);console.error(e);});
+(async()=>{setLoad('Mezclando texturas',.1);loading(true);await precargaImportados();await Promise.all(['600 20px "Saira Condensed"','700 20px "Saira Condensed"','400 20px Saira','600 20px Saira'].map(f=>document.fonts.load(f))).catch(()=>{});await wait();initNoise();vol.v=S.set.vol;setLoad('Forjando la Aether',.4);await wait();fx=new FX();studio=makeStudio();ui=new UI(app);game=new Game(R,fx,ui);app.game=game;size();await wait();setLoad('Montando la armería',.7);thumbs();menuGun();await wait();net.app=app;ui.menu();drawStudio(.016);ready=true;setLoad('Listo',1);await wait();loading(false);if(FUERA){if(sessionStorage.getItem('entra')){sessionStorage.removeItem('entra');net.abre();}ui.duelo();}else net.conecta();})().catch(e=>{setLoad('No ha podido arrancar: '+e.message,0);console.error(e);});
 setInterval(()=>{if(app.running&&!paused&&!document.hidden)vigila();},500);
 // suena en los menus y se apaga al cargar o jugar una partida; con la ventana escondida, tambien
 setInterval(()=>musica(ready&&!app.running&&!document.hidden&&$('#load').classList.contains('off'),ui?.tono),200);
