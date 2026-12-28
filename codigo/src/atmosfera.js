@@ -1,7 +1,7 @@
 // La noche del modo zombis: cielo con luna y nubes, niebla baja, suelo mojado, fuego, conos de farola,
 // ciudad ardiendo al fondo y el acabado de la imagen (resplandor, color y viñeta).
 import {THREE,rand} from './util.js';
-import {glowTex} from './textures.js';
+import {glowTex,canvasTex} from './textures.js';
 import {glowMat} from './world.js';
 import {S} from './save.js';
 const PI=Math.PI,LUNA=new THREE.Vector3(.5,.55,-.45).normalize(),L3=`vec3(${LUNA.toArray().map(v=>v.toFixed(4)).join(',')})`;
@@ -70,11 +70,28 @@ function ventanas(T){const p=[],c=[];for(let i=0;i<30;i++){const a=i/30*PI*2+.07
     for(let k=0;k<n;k++){const u=(Math.random()*5|0)-2,y=6+(Math.random()*(h-10)/3.2|0)*3.2;/* cara que mira al centro */p.push(x-Math.cos(a)*(w*.5+.6)-Math.sin(a)*u*w*.16,y,z-Math.sin(a)*(w*.5+.6)+Math.cos(a)*u*w*.16);c.push(k%5===0?2:Math.random());}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('k',new THREE.Float32BufferAttribute(c,1));
   const o=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:{T,h:glowMat().uniforms.h},vertexShader:'attribute float k;uniform float T,h;varying vec3 c;void main(){vec4 q=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(1.5*h/-q.z,1.5,16.);float p=k>1.5?step(.35,fract(sin(floor(T*7.+position.x))*431.7)):1.;c=mix(vec3(.85,.55,.24),vec3(.5,.62,.85),step(.8,k)*step(k,1.))*(.45+.3*fract(k*7.))*p;}',fragmentShader:'varying vec3 c;void main(){vec2 q=abs(gl_PointCoord-.5);if(q.x>.3)discard;gl_FragColor=vec4(c,1.);}'}));o.frustumCulled=false;return o;}
+// ---------- EL SUELO CUENTA LO QUE PASO: sangre seca, regueros, papeles y manchas de aceite ----------
+// Solo en la calle (a cielo abierto y a ras de suelo). Cuatro mallas instanciadas, sin sombras ni colision
+function huella(k){return canvasTex(128,128,(x,W,H)=>{const r=Math.random;x.clearRect(0,0,W,H);
+  if(k===0){x.fillStyle='#fff';for(let i=0;i<26;i++){const a=r()*6.28,d=i<6?r()*14:14+r()*40,R=i<6?18+r()*14:2+r()*7;x.globalAlpha=i<6?.85:.7;x.beginPath();x.ellipse(64+Math.cos(a)*d,64+Math.sin(a)*d,R,R*(.6+r()*.4),a,0,6.28);x.fill();}}
+  else if(k===1){x.strokeStyle='#fff';x.lineCap='round';for(let i=0;i<3;i++){x.globalAlpha=.5+r()*.3;x.lineWidth=6+r()*10;x.beginPath();x.moveTo(10,60+r()*10);x.bezierCurveTo(45,40+r()*40,80,50+r()*30,118,58+r()*14);x.stroke();}
+    x.globalAlpha=.85;x.fillStyle='#fff';x.beginPath();x.ellipse(16,64,15,12,0,0,6.28);x.fill();}
+  else if(k===2){x.fillStyle='#fff';x.globalAlpha=1;x.save();x.translate(64,64);x.rotate(.2);x.fillRect(-30,-40,60,80);x.fillStyle='#777';for(let y=-30;y<34;y+=7)x.fillRect(-24,y,40+r()*8-10,2);x.restore();}
+  else{const g=x.createRadialGradient(64,64,4,64,64,60);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.6,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.ellipse(64,64,60,44,.4,0,6.28);x.fill();}});}
+function suelo(w){const g=new THREE.Group(),h=(w.half?.x||52)-2,PL=new THREE.PlaneGeometry(1,1).rotateX(-PI/2),M=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),E=new THREE.Vector3();
+  // tipo: color, cuantas, tamano, lo que brilla (la sangre fresca y el aceite reflejan algo)
+  const T=[['#6a0c09',60,[.8,2],.18],['#520a07',26,[1.8,3.4],.22],['#e6dfca',110,[.24,.36],.85],['#0b0a09',22,[1.3,2.8],.1]];
+  T.forEach(([col,n,[a,b],ro],k)=>{const m=new THREE.MeshStandardMaterial({map:huella(k),color:col,roughness:ro,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),I=new THREE.InstancedMesh(PL,m,n);let c=0;
+    for(let t=0;t<n*12&&c<n;t++){const x=(Math.random()*2-1)*h,z=(Math.random()*2-1)*h,d=w.ray(x,40,z,0,-1,0,45),y=40-d;if(d>=45||y>.25||y<-.3)continue;
+      const s=a+Math.random()*(b-a);q.setFromAxisAngle(Y,Math.random()*PI*2);E.set(s,1,k===2?s*1.3:s*(k===1?.45:.8));M.compose(new THREE.Vector3(x,y+.015+k*.002,z),q,E);I.setMatrixAt(c++,M);}
+    I.count=c;I.instanceMatrix.needsUpdate=true;I.frustumCulled=false;I.receiveShadow=true;I.userData.keep=1;g.add(I);});
+  return g;}
 export function noche(w,s,hemi){
   s.fog.density=-Math.abs(s.fog.density);s.background=null;const T={value:0},c=cielo();c.material.uniforms.T=T;s.add(c);
   const F=w.fuegos||[],L=w.farolas||[];
   if(F.length)s.add(llamas(F.map(f=>[f[0],f[1],f[2],.95,1.35]),T),brasas(F,T));
   if(L.length)s.add(conos(L.map(l=>[l[0],l[1],l[2],2,l[1]])));
+  s.add(suelo(w));
   s.add(humos([[-66,0,-40,34,62],[58,0,-62,30,54],[70,0,38,38,70],[-48,0,70,30,50]],T),ventanas(T));
   // relampagos lejanos, sin trueno: dos destellos cortos
   let sig=rand(8,16),r=0;const hi=hemi?.intensity;

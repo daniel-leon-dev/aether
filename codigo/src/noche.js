@@ -160,7 +160,9 @@ function clima(g,n,dt,tick){
   if(n.eclipse.visible){n.eclipse.position.copy(p).add(V(50,55,-45));n.eclipse.lookAt(p);}
   n.luz.position.copy(p);n.luz.target.position.copy(p).add(g.cam.getWorldDirection(V()));
   // de cerca alumbra menos: si no, con el resplandor deja la pared en blanco
-  const c=g.cam.position,m=g.cam.matrixWorld.elements,lejos=Math.min(9,g.w.ray(c.x,c.y,c.z,-m[8],-m[9],-m[10],9)),meta=n.lin&&g.p.alive?7*Math.max(.25,lejos/9):0;n.luz.decay=1;
+  // se mide en el centro y en los bordes del haz (antes solo el centro: una estanteria o un zombi a un lado quedaban blancos)
+  const c=g.cam.position,m=g.cam.matrixWorld.elements;let lejos=9;for(const[a,b]of[[0,0],[.3,0],[-.3,0],[0,.22],[0,-.22]]){const dx=-m[8]+m[0]*a+m[4]*b,dy=-m[9]+m[1]*a+m[5]*b,dz=-m[10]+m[2]*a+m[6]*b,l=Math.hypot(dx,dy,dz);lejos=Math.min(lejos,g.w.ray(c.x,c.y,c.z,dx/l,dy/l,dz/l,9));}
+  const meta=n.lin&&g.p.alive?7*Math.max(.12,Math.pow(lejos/9,1.4)):0;n.luz.decay=1;
   n.luz.intensity+=(meta-n.luz.intensity)*Math.min(1,dt*12);
   if(n.luz.castShadow&&n.lin&&g.R?.shadowMap&&t>=(n.proximaSombra||0)){
     n.proximaSombra=t+.08;
