@@ -7,6 +7,8 @@ import {THREE} from './util.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import binPol from '../recursos/soldado.glb';
 import binBos from '../recursos/bosque.glb';
+import binCal from '../recursos/caldera.glb';
+import {ARMAS_IMP} from './armas-importadas.js';
 import {HUESOS,HUESO_Y,registraImportado} from './character.js';
 // hueso del modelo (por su numero) -> hueso del juego. Su lado +x es el izquierdo; al girarlo 180 grados queda en -x como el nuestro
 function hueso(n){const m=String(n).match(/Bone\.?(\d{3})/),k=m?+m[1]:-1;
@@ -19,7 +21,17 @@ const ART={spine:2,chest:3,neck:4,head:5,uaL:13,faL:14,haL:15,uaR:36,faR:37,haR:
 // piezas listas para Character: {m, g (posicion, normal, uv, skinIndex/skinWeight con nuestros huesos), mat}
 const carga=(k,bin)=>new Promise(ok=>{const b=bin.buffer.slice(bin.byteOffset,bin.byteOffset+bin.byteLength);
   new GLTFLoader().parse(b,'',gl=>{try{registraImportado(k,prepara(gl,HUESOS));}catch(e){console.warn(k,e);}ok();},e=>{console.warn(k,e);ok();});});
-export function precargaImportados(){return P||(P=Promise.all([carga('polaco',binPol),carga('bosque',binBos)]));}
+// armas: el GLB viene con el cañon hacia +x; se gira a -z, se escala a su largo y la empuñadura cae donde la de la Cobra
+const ARMAS={vaporera:{bin:binCal,largo:.34,mano:[-160,-40],a:{muzzle:[.241,.04],rail:[.06,.085],sight:.085,under:[.1,.0],fore:[-.03,-.035],grip:[-.05,-.02],mag:[0,-.02],charm:[-.09,-.01],eject:[.03,.07]}}};
+const cargaArma=(id,q)=>new Promise(ok=>{const b=q.bin.buffer.slice(q.bin.byteOffset,q.bin.byteOffset+q.bin.byteLength);
+  new GLTFLoader().parse(b,'',gl=>{try{const s=gl.scene;s.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(s),k=q.largo/(bb.max.x-bb.min.x),L=[];
+    // la mano del modelo (en sus unidades, x y alto) va al punto de agarre de la Cobra
+    const df=q.a.grip[0]-q.mano[0]*k,dy=q.a.grip[1]-q.mano[1]*k,M=new THREE.Matrix4().makeRotationY(Math.PI/2).multiply(new THREE.Matrix4().makeTranslation(df,dy,0)).multiply(new THREE.Matrix4().makeScale(k,k,k));
+    s.traverse(o=>{if(!o.isMesh)return;const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);g.applyMatrix4(M);g.userData.keep=1;const m=o.material.clone();m.userData.keep=1;L.push([g,m]);});
+    const v=([f,y])=>new THREE.Vector3(0,y,-f);
+    ARMAS_IMP[id]=()=>{const o=new THREE.Group();for(const[g,m]of L){const me=new THREE.Mesh(g,m);me.userData.keep=1;me.castShadow=true;o.add(me);}o.userData={a:q.a,muzzle:v(q.a.muzzle),grip:v(q.a.grip),fore:v(q.a.fore),sightY:q.a.sight,id};return o;};
+  }catch(e){console.warn(id,e);}ok();},e=>{console.warn(id,e);ok();});});
+export function precargaImportados(){return P||(P=Promise.all([carga('polaco',binPol),carga('bosque',binBos),...Object.entries(ARMAS).map(([id,q])=>cargaArma(id,q))]));}
 function prepara(gl,BI){const L=[];gl.scene.updateMatrixWorld(true);
   // articulaciones del modelo: la cabeza a la altura de la nuestra y girado para mirar a -z como los del juego
   const pos={};gl.scene.traverse(o=>{if(!o.isBone)return;const m=String(o.name).match(/Bone\.?(\d{3})/);if(m&&!pos[+m[1]])pos[+m[1]]=o.getWorldPosition(new THREE.Vector3());});

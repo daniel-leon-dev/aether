@@ -9,6 +9,7 @@ import {acabar,redondea,curva,arista,pule,parte,ocluye} from './acabados.js';
 import {realistas} from './modelos.js';
 import {ARMAS2,ESP2,TINTE,disparo,modelos} from './arsenal.js';
 import {RARAS,TINTE_RARAS,modelosRaras} from './raras-armas.js';
+import {ARMAS_IMP} from './armas-importadas.js';
 import {ARMAS_BR,TINTE_BR} from './armas-br.js';
 Object.assign(TINTE,TINTE_RARAS,TINTE_BR);
 export {JUEGOS} from './arsenal.js';
@@ -559,6 +560,7 @@ function legendaria(g,a,id){
 }
 export function makeWeapon(id,c={},low=false){
   if(especiales[id])return modeloEspecial(id);
+  if(ARMAS_IMP[id])return ARMAS_IMP[id]();
   if(id==='bastion'){
     const g=bastion(),v=(x,y,z)=>new THREE.Vector3(x,y,z);
     g.userData={id,a:{muzzle:[.3,0],vert:true},muzzle:v(0,0,-.04),grip:v(.16,-.075,.09),fore:v(-.16,-.075,.09),sightY:.23};

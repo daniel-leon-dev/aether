@@ -6,9 +6,11 @@ export const RARAS={
  vendaval:{...c,name:'Vendaval',type:'Una ráfaga de aire que los manda volando',raro:'viento',rof:46,mag:2,res:12,rel:2.9,rec:4.4,mv:.92,ads:.26,haz:'#bfeee0',snd:S(.5,2)},
  escarcha:{...c,name:'Escarcha',type:'Los congela; luego se rompen de un golpe',raro:'hielo',rof:100,mag:6,res:36,rel:2.5,rec:1.2,mv:.96,ads:.22,haz:'#9fe6ff',snd:S(1.9,.8)},
  abismo:{...c,name:'Abismo',type:'Abre un agujero negro que se los traga',raro:'hueco',rof:40,mag:2,res:10,rel:3.1,rec:3.2,mv:.92,ads:.26,haz:'#a05aff',snd:S(.7,1.8)},
- menguante:{...c,name:'Menguante',type:'Los encoge: pásales por encima y saldrán volando',raro:'mini',rof:80,mag:5,res:30,rel:2.3,rec:1.4,mv:1,ads:.2,haz:'#ff7ad0',snd:S(2.1,.7)}
+ menguante:{...c,name:'Menguante',type:'Los encoge: pásales por encima y saldrán volando',raro:'mini',rof:80,mag:5,res:30,rel:2.3,rec:1.4,mv:1,ads:.2,haz:'#ff7ad0',snd:S(2.1,.7)},
+ // revolver de vapor: dispara balas de verdad y cada 6 tiros la caldera revienta en una nube que quema (mixto: bala normal y efecto)
+ vaporera:{cls:'pistolas',slot:2,price:0,sin:NO,name:'Caldera',type:'Cada 6 tiros suelta una nube de vapor hirviendo',raro:'vapor',mixto:1,dmg:150,rof:150,mag:6,res:48,rel:2.2,sp:.012,rec:3,rng:40,mv:1,ads:.18,haz:'#ffb36a',snd:{pitch:.82,body:1.45}}
 };
-export const TINTE_RARAS={centella:{b:'#4b3a2a',o:'#c9923f',g:'#5cc4ff'},vendaval:{b:'#5a6a62',o:'#c8b070',g:'#8ff0d0'},escarcha:{b:'#8fa9b8',o:'#e2edf2',g:'#8fe8ff'},abismo:{b:'#1d1828',o:'#7a5a9a',g:'#a24dff'},menguante:{b:'#a83a5a',o:'#e8d6b0',g:'#ff6ad0'}};
+export const TINTE_RARAS={centella:{b:'#4b3a2a',o:'#c9923f',g:'#5cc4ff'},vendaval:{b:'#5a6a62',o:'#c8b070',g:'#8ff0d0'},escarcha:{b:'#8fa9b8',o:'#e2edf2',g:'#8fe8ff'},abismo:{b:'#1d1828',o:'#7a5a9a',g:'#a24dff'},menguante:{b:'#a83a5a',o:'#e8d6b0',g:'#ff6ad0'},vaporera:{b:'#4a3220',o:'#c9923f',g:'#ffb36a'}};
 export const modelosRaras=(B,grip)=>{
   const lados=fn=>{for(const s of[-1,1])fn(s);};
   const culata=g=>{g.ex([[-.12,.094],[-.12,.036],[-.3,-.02],[-.35,-.03],[-.35,.086]],.036,'base',{b:.01});g.box(-.366,-.348,-.036,.09,.04,'dark');};
@@ -60,6 +62,8 @@ export const modelosRaras=(B,grip)=>{
     g.guard(-.02,.04,.014,.042);grip(g,-.05,.018,'dark',1.05);
     return{muzzle:[.44,.066],rail:[0,.116],sight:.142,under:[.24,.03],fore:[.22,.02],grip:[-.064,-.026],mag:[.09,-.02],charm:[-.13,.03],eject:[.02,.09]};
   };
+  // si el modelo de verdad no ha cargado, la Caldera se ve como una Cobra
+  B.vaporera=g=>B.cobra(g);
   B.menguante=g=>{
     // pistola de rayos de tebeo: cuerpo de gota, aletas y aros cada vez mas pequeños
     g.torno([[-.13,0],[-.12,.022],[-.08,.04],[0,.048],[.08,.04],[.15,.022],[.16,0]],.07,'base');
