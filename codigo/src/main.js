@@ -120,13 +120,20 @@ async function begin(i,keep,duelo){
     game.update(.001);
     setLoad('Preparando los gráficos',.92);await wait();
     // solo adelanta trabajo: si falla o tarda demasiado, los graficos se preparan al dibujar
+    // lo oculto tambien se prepara (si no, cada cosa que aparece luego congela la imagen al compilar su shader);
+    // en la isla ademas se monta de antemano una zona de cada tipo (pueblo, base, granja, puente)
+    world.precalienta?.(game.cam.position);const ocultos=[];for(const r of[world.scene,game.vm])r.traverse(o=>{if(!o.visible){ocultos.push(o);o.visible=true;}});
     await Promise.race([Promise.all([R.compileAsync(world.scene,game.cam),R.compileAsync(game.vm,game.vmCam)]).catch(e=>console.warn('compileAsync',e)),new Promise(r=>setTimeout(r,20000))]);
+    for(const o of ocultos)o.visible=false;
     if(duelo&&(!net.on||net.sm!==partida))return;
     setLoad('Dibujando el mapa',.97);await wait();
     drawGame();setLoad('Listo',1);await wait();
     if(duelo&&(!net.on||net.sm!==partida))return;
     R.shadowMap.needsUpdate=true;drawGame();
     app.running=true;paused=false;skip=150;acc=fr=0;
+    // segunda pasada de shaders al segundo de empezar, cuando ya existen bots, terreno cercano y hierba: en la Batalla real
+    // el avion iba a tirones porque cada cosa nueva compilaba el suyo al aparecer. compileAsync no bloquea con el driver en paralelo
+    if(world.precalienta){const w=world,pasa=()=>{if(!app.running||world!==w)return;const o=[];w.scene.traverse(q=>{if(!q.visible){o.push(q);q.visible=true;}});R.compileAsync(w.scene,game.cam).catch(()=>{});for(const q of o)q.visible=false;};for(const t of[250,1500,4000])setTimeout(pasa,t);}
     if(!duelo)ui.show(null);
   }catch(error){
     console.error('Error al cargar la partida',error);

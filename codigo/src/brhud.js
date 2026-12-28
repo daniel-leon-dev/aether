@@ -159,8 +159,9 @@ export const BRH={
     for(const t of br.torres||[]){const[a,b]=P(t.x,t.z),on=activa(t,z),r=lw>1.5?9:6;x.save();x.translate(a,b);x.strokeStyle=on?'#67dfff':'#7d8794';x.fillStyle=on?'#0b2a3add':'#1b2028cc';x.lineWidth=1.5;
       x.beginPath();x.arc(0,0,r,0,7);x.fill();x.stroke();x.beginPath();x.moveTo(-r*.42,r*.55);x.lineTo(0,-r*.55);x.lineTo(r*.42,r*.55);x.moveTo(-r*.24,r*.05);x.lineTo(r*.24,r*.05);x.stroke();x.restore();}
     if(z&&z.modo!=='antes'){const[a,b]=P(z.c.x,z.c.z);x.strokeStyle='#4f8dff';x.lineWidth=lw*1.6;x.beginPath();x.arc(a,b,z.c.r*s,0,7);x.stroke();
-      // fuera de la zona, en azul
-      x.save();x.fillStyle='#2a5ad855';x.beginPath();x.rect(-1e4,-1e4,3e4,3e4);x.arc(a,b,z.c.r*s,0,7,true);x.fill('evenodd');x.restore();
+      // fuera de la zona, en azul (el moveTo separa el circulo del rectangulo: sin el, se unian con una linea desde la esquina
+      // y quedaba una cuna sin pintar fuera y el interior del circulo teñido)
+      x.save();x.fillStyle='#2a5ad855';x.beginPath();x.rect(-1e4,-1e4,3e4,3e4);x.moveTo(a+z.c.r*s,b);x.arc(a,b,z.c.r*s,0,-Math.PI*2,true);x.closePath();x.fill('evenodd');x.restore();
       if(z.n){const[c,d]=P(z.n.x,z.n.z);x.strokeStyle='#ffffff';x.lineWidth=lw;x.beginPath();x.arc(c,d,z.n.r*s,0,7);x.stroke();}}
     for(const r of z?.rojas||[]){const[a,b]=P(r.x,r.z);x.fillStyle='#ff3b2f40';x.strokeStyle='#ff5b47';x.lineWidth=lw;x.beginPath();x.arc(a,b,r.r*s,0,7);x.fill();x.stroke();}
     for(const c of z?.cajas||[]){const[a,b]=P(c.x,c.z);x.fillStyle='#ff5b47';x.fillRect(a-4,b-4,8,8);x.strokeStyle='#fff';x.lineWidth=1;x.strokeRect(a-4,b-4,8,8);}

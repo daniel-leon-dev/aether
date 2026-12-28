@@ -229,18 +229,34 @@ export function chocaPaisaje(W,P){
   for(const[t,x,y,z,a]of P.hitos){
     if(t==='molino')W.B(x,y-.5,z,3,62,3,'metal',{nv:1});
     else if(t==='repetidor'){W.B(x,y-.3,z,4.6,4,4.6,'metal',{nv:1});W.B(x,y,z,2.2,48,2.2,'metal',{nv:1});W.B(x+6,y-.2,z+1,4.2,3,3.4,'piedra',{nv:1});}
-    else if(t==='castillo')for(const[u,w,bw,bh,bd]of castillo(a))W.B(x+u,y-.5,z+w,bw,bh+.5,bd,'piedra',{nv:1});}
+    else if(t==='castillo'){const C=castillo(a);for(const[u,w,bw,bh,bd,y0]of C)W.B(x+u,y-.5+(y0?y0+.5:0),z+w,bw,bh+(y0?0:.5),bd,'piedra',{nv:1});
+      for(const[u,w,yy,t2]of C.sitios)W.botinSitios?.push({x:x+u,y:y+yy,z:z+w,e:-1,tier:t2});}}
 }
 
 // ---------- dibujo ----------
 // Lote: junta cajas y cilindros girados en una sola malla por material, con uv en metros
-// castillo en ruinas: muralla de 40 m con cuatro torres, puerta y torre del homenaje. Bloques [x,z,ancho,alto,fondo] ya girados
+// castillo en ruinas: muralla de 40 m con cuatro torres, puerta y torre del homenaje. Bloques [x,z,ancho,alto,fondo,y0] ya girados
+// (y0: altura a la que empieza el bloque, para dinteles y suelos). Las torres y el homenaje son huecos, con puerta hacia el patio,
+// y el homenaje tiene escalera a una planta alta. out.sitios: puntos de botin [x,z,y] (y sobre el suelo del castillo)
 function castillo(a){const out=[],r=rng(Math.round(a*100)+77),giro=(u,w)=>{const c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));return[u*c-w*s,u*s+w*c];};
-  const pon=(u,w,bw,bh,bd)=>{const[x,z]=giro(u,w),rot=Math.abs(Math.round(Math.sin(a)))===1;out.push([x,z,rot?bd:bw,bh,rot?bw:bd]);};
-  for(const[u,w]of[[-20,-20],[20,-20],[-20,20],[20,20]])pon(u,w,6.5,r()<.25?7:12+r()*2,6.5);// torres (alguna derruida)
+  const rot=Math.abs(Math.round(Math.sin(a)))===1,pon=(u,w,bw,bh,bd,y0=0)=>{const[x,z]=giro(u,w);out.push([x,z,rot?bd:bw,bh,rot?bw:bd,y0]);};
+  out.sitios=[];const sitio=(u,w,y=0,t=2)=>{const[x,z]=giro(u,w);out.sitios.push([x,z,y,t]);};
+  // muro hueco de una pieza cuadrada: lado L, grosor e, alto h, con puerta (1.6 x 2.6) en la cara que mira al patio
+  const hueca=(u,w,L,h,e,pu,pw)=>{const m=L/2,pa=1.6,ph=2.6;
+    const cara=(eje,sg)=>{// eje 'u': cara de fondo e en w=w+sg*(m-e/2); 'w': en u=u+sg*(m-e/2)
+      const puerta=eje==='u'?Math.sign(pw)===sg:Math.sign(pu)===sg,lado=eje==='u'?L:L-2*e;
+      const put=(o,l,hh,y0=0)=>eje==='u'?pon(u+o,w+sg*(m-e/2),l,hh,e,y0):pon(u+sg*(m-e/2),w+o,e,hh,l,y0);
+      if(!puerta)return put(0,lado,h);const t=(lado-pa)/2;put(-(pa+t)/2,t,h);put((pa+t)/2,t,h);put(0,pa,h-ph,ph);};
+    cara('u',1);cara('u',-1);cara('w',1);cara('w',-1);};
+  for(const[u,w]of[[-20,-20],[20,-20],[-20,20],[20,20]]){const roto=r()<.25,h=roto?7:12+r()*2;hueca(u,w,6.5,h,.9,-Math.sign(u),-Math.sign(w));sitio(u,w,0,2);
+    if(!roto)pon(u,w,4.7,.3,4.7,h-3.2);}// torres huecas con almena-suelo arriba (alguna derruida)
   for(let s=0;s<4;s++)for(let k=0;k<8;k++){const o=-14+k*4,ruina=r(),h=ruina<.18?0:ruina<.4?2+r()*2:6.5;if(!h)continue;if(s===0&&(k===3||k===4))continue;// puerta al sur
     if(s===0)pon(o,-20,4,h,1.6);else if(s===1)pon(o,20,4,h,1.6);else if(s===2)pon(-20,o,1.6,h,4);else pon(20,o,1.6,h,4);}
-  pon(5,6,10,15,10);pon(-6,-4,7,2.2,1.2);pon(-9,8,1.2,1.6,6);// homenaje y restos
+  // homenaje: hueco de 10 x 10 con puerta al patio, escalera pegada al muro y planta alta a 5 m que cubre la mitad del fondo
+  hueca(5,6,10,15,1,0,-1);pon(5,8.6,8,.35,3.2,5);
+  for(let k=0;k<11;k++)pon(1.2+k*.7,3.6,.7,.45*(k+1),1.2);// escalones subiendo hacia +u pegados al lado de la puerta
+  sitio(3,4,0,2);sitio(7,5,0,3);sitio(5,8.6,5.35,3);
+  pon(-6,-4,7,2.2,1.2);pon(-9,8,1.2,1.6,6);sitio(-6,-1,0,1);sitio(-12,10,0,1);// restos en el patio
   return out;}
 const M4=new THREE.Matrix4(),N3=new THREE.Matrix3(),V3=new THREE.Vector3(),S3=new THREE.Vector3(),Q=new THREE.Quaternion();
 class Lote{
@@ -381,8 +397,8 @@ function pieza(L,tipo,q,r){
     for(const s of[-1,1])L.cil('madera',x+Math.cos(a)*n/2*s,y+.4,z-Math.sin(a)*n/2*s,.42,.04,a,rgb('#b39a72'),{rz:Math.PI/2,lados:8});
     const dx=Math.cos(a),dz=-Math.sin(a);L.cil('madera',x+dx*n*.2-dz*.5,y+.55,z+dz*n*.2+dx*.5,.12,1.4,a+1.1,col,{rz:Math.PI/2.6,lados:6});return;}
   if(tipo==='castillo'){const a=q[3],piedra=()=>rgb('#d8d2c6',.85+r()*.25);
-    for(const[u,w,bw,bh,bd]of castillo(a)){L.caja('piedra',x+u,y-.6,z+w,bw,bh+.6,bd,0,piedra(),{tile:3});
-      if(bh>=6&&(bw<2||bd<2)){const largo=Math.max(bw,bd),ex=bw>bd;for(let k=0;k<2;k++){const o=(k-.5)*largo*.5;L.caja('piedra',x+u+(ex?o:0),y+bh,z+w+(ex?0:o),ex?.9:bw,.9,ex?bd:.9,0,piedra(),{tile:1});}}
+    for(const[u,w,bw,bh,bd,y0]of castillo(a)){L.caja('piedra',x+u,y-.6+(y0?y0+.6:0),z+w,bw,bh+(y0?0:.6),bd,0,piedra(),{tile:3});
+      if((y0||0)+bh>=6&&bh>=2&&(bw<2||bd<2)){const largo=Math.max(bw,bd),ex=bw>bd;for(let k=0;k<2;k++){const o=(k-.5)*largo*.5;L.caja('piedra',x+u+(ex?o:0),y+(y0||0)+bh,z+w+(ex?0:o),ex?.9:bw,.9,ex?bd:.9,0,piedra(),{tile:1});}}
       else if(bh>=10)for(let k=0;k<4;k++){const ang=k*Math.PI/2,o=bw*.38;L.caja('piedra',x+u+Math.cos(ang)*o,y+bh,z+w+Math.sin(ang)*o,1.1,1,1.1,0,piedra(),{tile:1});}}
     for(let k=0;k<14;k++){const u=(r()-.5)*44,w=(r()-.5)*44,s=.4+r()*.9;L.caja('piedra',x+u,y-.2,z+w,s*1.4,s,s,r()*3,piedra(),{tile:1});}return;}
   if(tipo==='molino'){const a=q[3],b=rgb('#e9e8e4');for(let i=0;i<5;i++)L.cil('metal',x,y+i*12+6,z,lerp(1.7,1.05,i/5),12.2,0,b,{tile:6});
