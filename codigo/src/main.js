@@ -62,7 +62,7 @@ function makeStudio(){
   const ch=new Character(aspecto());st.add(ch.root);const pv=new THREE.Group();sc.add(pv);const cam=new THREE.PerspectiveCamera(30,1,.02,30);
   return{modo,sc,st,po,luces:[r1,r2],ch,pv,cam,fr,yaw:.35,pit:.08,vy:0,drag:false,idle:0};}
 // cambia el aspecto: guarda, rehace el personaje del menu con su arma y los brazos para la proxima partida
-app.aspecto=k=>{S.aspecto=k==='nomad'?'nomad':'op';save();const s=studio;if(s&&s.ch.kind!==aspecto()){s.st.remove(s.ch.root);s.ch=new Character(aspecto());s.st.add(s.ch.root);menuGun();}};
+app.aspecto=k=>{S.aspecto=k==='nomad'?'nomad':'op';save();const s=studio;if(s&&s.ch.kind!==aspecto()){s.st.remove(s.ch.root);s.ch=new Character(aspecto());s.st.add(s.ch.root);menuGun();}game?.brazos();net.saluda?.();};
 app.profile=()=>{studio.yaw=.12;studio.pit=.09;studio.vy=0;};
 app.preview=(id,c)=>{const P=studio.pv;
   if(P.userData.id!==id)app.profile();
