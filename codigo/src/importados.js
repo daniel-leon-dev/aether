@@ -1,20 +1,31 @@
 // Personajes hechos fuera (Blender) que se cuelgan del esqueleto del juego, asi usan las mismas animaciones.
 // "Polish soldier" (https://skfb.ly/oHxtJ) de buh, licencia CC BY 4.0 (hay que citarlo: ver CREDITOS.md).
-// Preparado en Blender: brazos colgando como los del juego, sin su fusil, 31.000 triangulos y texturas de 1K.
+// "Forest soldier (outdated)" (https://skfb.ly/oRSxq) de buh, licencia CC BY 4.0.
+// Preparados en Blender: brazos colgando como los del juego, sin fusil, ~30.000 triangulos y texturas de 1K.
+// Cada modelo trae sus articulaciones (hombros, codos, rodillas...) para doblar por donde toca aunque sea mas alto o mas bajo.
 import {THREE} from './util.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import bin from '../recursos/soldado.glb';
-import {HUESOS,registraImportado} from './character.js';
+import binPol from '../recursos/soldado.glb';
+import binBos from '../recursos/bosque.glb';
+import {HUESOS,HUESO_Y,registraImportado} from './character.js';
 // hueso del modelo (por su numero) -> hueso del juego. Su lado +x es el izquierdo; al girarlo 180 grados queda en -x como el nuestro
 function hueso(n){const m=String(n).match(/Bone\.?(\d{3})/),k=m?+m[1]:-1;
   if(k<=1)return'hips';if(k===2)return'spine';if(k===3||k===6||k===35)return'chest';if(k===4)return'neck';if(k===5)return'head';
   if(k===7)return'thL';if(k===8)return'shL';if(k===9)return'ftL';if(k===10)return'thR';if(k===11)return'shR';if(k===12)return'ftR';
   if(k===13)return'uaL';if(k===14)return'faL';if(k<35)return'haL';if(k===36)return'uaR';if(k===37)return'faR';return'haR';}
-let P=null;export let SOLDADO=null;
+let P=null;
+// hueso del juego -> numero del hueso del modelo que marca esa articulacion
+const ART={spine:2,chest:3,neck:4,head:5,uaL:13,faL:14,haL:15,uaR:36,faR:37,haR:38,thL:7,shL:8,ftL:9,thR:10,shR:11,ftR:12};
 // piezas listas para Character: {m, g (posicion, normal, uv, skinIndex/skinWeight con nuestros huesos), mat}
-export function precargaImportados(){const BI=HUESOS;return P||(P=new Promise(ok=>{const b=bin.buffer.slice(bin.byteOffset,bin.byteOffset+bin.byteLength);
-  new GLTFLoader().parse(b,'',gl=>{try{SOLDADO=prepara(gl,BI);registraImportado('polaco',SOLDADO);}catch(e){console.warn('soldado',e);}ok(SOLDADO);},e=>{console.warn('soldado',e);ok(null);});}));}
-function prepara(gl,BI){const L=[],R=new THREE.Matrix4().makeRotationY(Math.PI);gl.scene.updateMatrixWorld(true);
+const carga=(k,bin)=>new Promise(ok=>{const b=bin.buffer.slice(bin.byteOffset,bin.byteOffset+bin.byteLength);
+  new GLTFLoader().parse(b,'',gl=>{try{registraImportado(k,prepara(gl,HUESOS));}catch(e){console.warn(k,e);}ok();},e=>{console.warn(k,e);ok();});});
+export function precargaImportados(){return P||(P=Promise.all([carga('polaco',binPol),carga('bosque',binBos)]));}
+function prepara(gl,BI){const L=[];gl.scene.updateMatrixWorld(true);
+  // articulaciones del modelo: la cabeza a la altura de la nuestra y girado para mirar a -z como los del juego
+  const pos={};gl.scene.traverse(o=>{if(!o.isBone)return;const m=String(o.name).match(/Bone\.?(\d{3})/);if(m&&!pos[+m[1]])pos[+m[1]]=o.getWorldPosition(new THREE.Vector3());});
+  const k=HUESO_Y/pos[5].y,R=new THREE.Matrix4().makeRotationY(Math.PI).multiply(new THREE.Matrix4().makeScale(k,k,k)),J={};
+  for(const[n,i]of Object.entries(ART)){const v=pos[i].clone().applyMatrix4(R);J[n]=[v.x,v.y,v.z];}
+  J.hips=[0,.97,(J.thL[2]+J.thR[2])/2];
   // las piezas rigidas (casco, mascara, cargadores, granadas) cuelgan de un hueso: van enteras con el hueso del juego que le toca
   gl.scene.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh)return;let b=o.parent;while(b&&!b.isBone)b=b.parent;const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);g.applyMatrix4(R);
     const n=g.attributes.position.count,j=BI[b?hueso(b.name):'chest'],I=new Uint16Array(n*4),W=new Float32Array(n*4);for(let i=0;i<n;i++){I[i*4]=j;W[i*4]=1;}
@@ -26,4 +37,4 @@ function prepara(gl,BI){const L=[],R=new THREE.Matrix4().makeRotationY(Math.PI);
       const q=Object.entries(acc).sort((a,b)=>b[1]-a[1]).slice(0,4),s=q.reduce((a,b)=>a+b[1],0)||1;q.forEach(([j,w],k)=>{I[i*4+k]=+j;W[i*4+k]=w/s;});if(!q.length){I[i*4]=BI.hips;W[i*4]=1;}}
     g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(I,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(W,4));g.userData.keep=1;g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1,0),1.7);
     const mat=o.material.clone();mat.userData.keep=1;if(mat.map)mat.map.anisotropy=4;L.push({m:'importado',g,mat});});
-  return L;}
+  return{parts:L,J};}
