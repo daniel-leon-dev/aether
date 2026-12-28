@@ -166,9 +166,13 @@ export function isla(seed,km=8){
     ocupado.push([p.x,p.z,p.R*1.15]);}
   // granjas y casas sueltas por el campo
   const nG=km===4?34:95;for(let t=0;t<6000&&edif.filter(e=>e.pueblo<0).length<nG*2;t++){const x=(R()-.5)*S*.85,z=(R()-.5)*S*.85;if(!tierra(x,z)||alto(x,z)<4||!lejosRio(x,z,80)||enPaso(x,z,36)||!libre(x,z,60)||llano(x,z,18)>4)continue;
-    const y=alto(x,z),r=18;tocar(x-r*1.6,z-r*1.6,x+r*1.6,z+r*1.6,(X,Z,h)=>lerp(h,y,ss(r*1.6,r,Math.hypot(X-x,Z-z))));
-    const n=1+(R()*3|0);for(let k=0;k<n;k++){const q=R(),ox=(k%2?1:-1)*(k?9:0),oz=k>1?10:0;pon(q<.45?'casa':q<.75?'cabana':'nave',x+ox,z+oz,R()*4|0,null);}
-    ocupado.push([x,z,40]);}
+    const y=alto(x,z),r=28;tocar(x-r*1.6,z-r*1.6,x+r*1.6,z+r*1.6,(X,Z,h)=>lerp(h,y,ss(r*1.6,r,Math.hypot(X-x,Z-z))));
+    // granja de 1 a 3 edificios: cada uno se separa segun su tamano real (una nave mide 18 x 12 m) para que nunca se monten
+    const n=1+(R()*3|0),MED={casa:[10,8],cabana:[6,5],nave:[18,12]},hecho=[];
+    for(let k=0;k<n;k++){const q=R(),t=q<.45?'casa':q<.75?'cabana':'nave',r=R()*4|0,[w,d]=r&1?[MED[t][1],MED[t][0]]:MED[t];let ox=0,oz=0;
+      if(k===1){const a=hecho[0];ox=a.w/2+w/2+5;}if(k===2){const a=hecho[0];oz=Math.max(...hecho.map(h=>h.d))/2+d/2+5;ox=-(a.w-w)/2;}
+      hecho.push({w,d});pon(t,x+ox,z+oz,r,null);}
+    ocupado.push([x,z,52]);}
   // ---------- relieve del campo abierto: lomas, crestas y barrancos ----------
   // Como en Erangel: el terreno tapa lo que hay detras y cada loma esconde algo. Solo lejos de pueblos,
   // granjas, carreteras, puentes y rio, asi que nada de lo ya colocado cambia de sitio.
