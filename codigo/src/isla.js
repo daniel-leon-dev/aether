@@ -8,6 +8,7 @@ import {World,STEP,olasTex} from './world.js';
 import {pbr,tileOf} from './textures.js';
 import {sombraPersonajes} from './sombras.js';
 import {montaAmbiente} from './ambiente-br.js';
+import {casaKit,CASAS_KIT,GEO as GEO_KIT} from './casas-kit.js';
 import {paisaje,chocaPaisaje,montaPaisaje,pintaCampos,mascaraCampos,SURCOS} from './paisaje-br.js';
 
 // lado del mapa en metros segun la opcion elegida (8 km como el original, 4 km para partidas rapidas)
@@ -341,7 +342,9 @@ export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
   switch(e.tipo){
     case'terminal':out=terminal(W);break;
     case'radar':out=radar(W);break;
-    case'casa':out=casa(W,10,8,2,{mat:c[0],tint:c[1],ttint:[.8+r()*.3,.7+r()*.2,.65],deco:deco(c[0],r)});break;
+    // la mitad de las casas de pueblo y todas las de las granjas son de madera, hechas con el kit de ElegantCrow
+    case'casa':if(GEO_KIT.casaKitA&&!(e.pueblo>=0&&W.gen.pueblos[e.pueblo].mil)&&(e.pueblo<0||e.id%2===0)){out=casaKit(W,CASAS_KIT[e.id%CASAS_KIT.length],(e.id/3|0));break;}
+      out=casa(W,10,8,2,{mat:c[0],tint:c[1],ttint:[.8+r()*.3,.7+r()*.2,.65],deco:deco(c[0],r)});break;
     case'casagrande':out=casa(W,12,10,2,{mat:c[0],tint:c[1],ttint:[.9,.75,.7],deco:deco(c[0],r)});break;
     case'bloque':{const m=r()<.5?'hormigon':'ladrillo';out=casa(W,14,10,2,{mat:m,tint:[1,1,1],plana:1,deco:deco(m,r)});break;}break;
     case'escuela':out=casa(W,24,14,2,{mat:'ladrillo',tint:[1.05,.95,.9],plana:1,deco:deco('ladrillo',r)});break;
@@ -484,7 +487,9 @@ export class Isla extends World{
   nodeAt(){return null;}
   path(){return null;}
   // ---------- dibujo ----------
-  mat(name){const k='i'+name+this.q;if(MAT[k])return MAT[k];const t=pbr(name),m=new THREE.MeshStandardMaterial({map:t.map,normalMap:name==='blanco'?null:t.normalMap,roughnessMap:t.orm,roughness:1,metalness:t.metalness>.2?.8:0,vertexColors:true});
+  mat(name){const k='i'+name+this.q;if(MAT[k])return MAT[k];
+    if(name==='kit'){const m=new THREE.MeshStandardMaterial({map:GEO_KIT.tex,roughness:.88,metalness:0,vertexColors:true});m.onBeforeCompile=s=>sombraPersonajes(s);m.customProgramCacheKey=()=>'isla';return MAT[k]=m;}
+    const t=pbr(name),m=new THREE.MeshStandardMaterial({map:t.map,normalMap:name==='blanco'?null:t.normalMap,roughnessMap:t.orm,roughness:1,metalness:t.metalness>.2?.8:0,vertexColors:true});
     m.onBeforeCompile=s=>sombraPersonajes(s);m.customProgramCacheKey=()=>'isla';return MAT[k]=m;}
   finish(){
     const G=this.gen;this.raiz=new THREE.Group();this.scene.add(this.raiz);
