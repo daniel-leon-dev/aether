@@ -4,6 +4,7 @@ import {andamios} from './parkour.js';
 import {THREE} from './util.js';
 import {GEO,hex} from './world.js';
 import {colocar} from './zombis.js';
+import {GEO_Q,NOMBRES,COLORES,edificio} from './edificios-q.js';
 const PI=Math.PI,NEGRO=[.05,.06,.08],H='hormigon',LA='ladrillo';
 const HP=3.4,T=.4; // alto de planta y grosor de muro
 
@@ -26,11 +27,22 @@ function planta(W,w,d,mat,tint){
   {const l=Math.hypot(n*run,HP*(n-1)/n)*.9;W.G(GEO.box,x0+run*(n/2+.5),HP*(n+2)/n/2+.88,zs+.04,'metal',{s:[l,.07,.08],rz:Math.atan2(HP*(n-1)/n,(n-1)*run),tint:R});}W.light(x0+1.6,2.5,d2-T-st/2,'#ffcf9c',1.3,6,.0);
   const L=xt+w2-T,m=(-w2+T+xt)/2;W.B(m,HP,zs-.03,L,.95,.07,mat,{nv:1});for(let i=0;i<=5;i++)W.B(-w2+T+.05+i*(L-.1)/5,HP,zs-.03,.07,.95,.07,'metal',{nc:1,tint:R});for(const y of[.45,.9])W.B(m,HP+y,zs-.03,L,.06,.06,'metal',{nc:1,tint:R});}
 // bloque en ruinas de dos plantas mas azotea. p0: puertas de abajo; p1: huecos a pie de suelo en la primera
-function bloque(W,w,d,o){
+// por fuera de un bloque (Quaternius): aparatos de aire bajo algunas ventanas y bajantes en dos esquinas
+function fachada(W,w,d,y,V,f){
+  if(!GEO_Q.AC_Unit)return;const w2=w/2,d2=d/2;const[X0,Z0]=W.tp(0,0);let sem=(Math.abs(X0*131+Z0*71+y*17)|0)%2147483646+1;const R=()=>(sem=sem*16807%2147483647)/2147483647;
+  const L={n:[-w2,-d2-.27,PI,'x'],s:[-w2,d2+.27,0,'x'],w:[-w2-.27,-d2+T,-PI/2,'z'],e:[w2+.27,-d2+T,PI/2,'z']};
+  for(const k in L){const[a,b,ry,ax]=L[k];for(const q of V[k]){if(q[2]<.5||R()>(f?.3:.2))continue;const c=q[0],n=R()<.75?'AC_Unit':'AC_Unitx4';
+    const[x,z]=ax==='x'?[a+c,b]:[a,b+c];edificio(W,n,x,z,ry,R()<.5?'light':'grey',{y:y+(n==='AC_Unit'?.38:-.25)});}}
+  if(!f)for(const[x,z]of[[w2+.08,d2+.08],[-w2-.08,-d2-.08]]){W.G(GEO.cyl,x,HP,z,'metal',{s:[.07,2*HP,.07],tint:[.42,.43,.45]});for(const h of[1.2,3.6,6])W.B(x,h,z,.18,.06,.18,'metal',{nc:1,tint:[.3,.3,.32]});}}
+// letrero de tienda sobre una puerta de la fachada n: [centro, pieza, escala]
+function letrero(W,w,d,[c,n,k=.6]){if(GEO_Q[n])edificio(W,n,-w/2+c,-d/2-.1,PI,'signs',{y:2.5,s:k});}
+function bloque(W,w,d,o){if(o.letrero)letrero(W,w,d,o.letrero);
   const w2=w/2,d2=d/2,m=o.mat,q={tint:o.tint,frame:H,ftint:[.7,.68,.64],seg:1.4};
   for(let f=0;f<2;f++){const y=f*HP,P=f?o.p1:o.p0;
-    W.wall('x',-w2,-d2+T/2,w,HP,T,vanos(W,w,P.n),m,y,q);W.wall('x',-w2,d2-T/2,w,HP,T,vanos(W,w,P.s),m,y,q);
-    W.wall('z',-w2+T/2,-d2+T,d-2*T,HP,T,vanos(W,d-2*T,P.w),m,y,q);W.wall('z',w2-T/2,-d2+T,d-2*T,HP,T,vanos(W,d-2*T,P.e),m,y,q);
+    const V={n:vanos(W,w,P.n),s:vanos(W,w,P.s),w:vanos(W,d-2*T,P.w),e:vanos(W,d-2*T,P.e)};
+    W.wall('x',-w2,-d2+T/2,w,HP,T,V.n,m,y,q);W.wall('x',-w2,d2-T/2,w,HP,T,V.s,m,y,q);
+    W.wall('z',-w2+T/2,-d2+T,d-2*T,HP,T,V.w,m,y,q);W.wall('z',w2-T/2,-d2+T,d-2*T,HP,T,V.e,m,y,q);
+    fachada(W,w,d,y,V,f);
     for(const s of[-1,1]){W.B(0,y+HP-.2,s*(d2-T/2+.03),w+.12,.22,T+.06,H,{nc:1,tint:[.62,.6,.57],seg:3});W.B(s*(w2-T/2+.03),y+HP-.2,0,T+.06,.22,d-2*T,H,{nc:1,tint:[.62,.6,.57],seg:3});} // cornisa: solo el borde, para no tapar el hueco de la escalera
     
     W.push(0,0,f*2,y);planta(W,w,d,m);W.pop();
@@ -139,9 +151,9 @@ export function construir(W){
   W.B(0,1.1,0,1.9,3.4,1.9,'piedra',{tint:[1.08,1.04,.96]});W.B(0,4.5,0,2.3,.3,2.3,'piedra');for(const a of[-.32,.32])W.B(a,4.8,0,.36,1.5,.44,'laton',{tint:[.5,.62,.56]});W.B(0,6.2,0,1.05,.7,.6,'laton',{tint:[.5,.62,.56]});W.G(GEO.rock,2.9,.75,1.6,'laton',{s:[.6,.45,.5],tint:[.5,.62,.56]});W.B(2.9,.5,1.6,.95,.6,.8,'piedra',{nv:1});
   for(let s=0;s<2;s++){W.push(0,0,s*2);const G=s?[.7,.86,.9]:[.8,.86,.84];
     // ===== barrio A (noroeste / sureste) =====
-    W.push(-18.5,-16);bloque(W,18,13,{mat:LA,tint:G,p0:{n:[5,14],s:[13.5],w:[4],e:[6]},p1:{n:[],s:[9],w:[],e:[6]}});W.pop();
+    W.push(-18.5,-16);bloque(W,18,13,{mat:LA,tint:G,letrero:[5,'Sign_Bakery'],p0:{n:[5,14],s:[13.5],w:[4],e:[6]},p1:{n:[],s:[9],w:[],e:[6]}});W.pop();
     W.push(-38,-14);W.house(12,10,{h:3.4,mat:H,tint:[.96,.94,.88],frame:'madera',ftint:[.5,.42,.36],floor:'madera',suelo:'madera',plinth:[.6,.58,.55],rug:[.16,.2,.26],top:'terrace',pergola:[.36,.2,.14],shut:[.24,.32,.36],f1:{s:[[9,2.4,0,2.4]],n:[[4,1.7,0,2.35],[8.5,1.4,1.05,1.1]],e:[[3,1.7,0,2.35]],w:[[4,1.4,1.05,1.1]]},f2:{}});W.crate(3,-3,1.1,3.4);W.pop();
-    W.push(-37,-34);bloque(W,14,12,{mat:H,tint:[.9,.9,.92],p0:{n:[10],s:[10.5],w:[],e:[3.5]},p1:{n:[],s:[],w:[],e:[4]}});W.pop();
+    W.push(-37,-34);bloque(W,14,12,{mat:H,tint:[.9,.9,.92],letrero:[10,'Sign_Pharmacy',.55],p0:{n:[10],s:[10.5],w:[],e:[3.5]},p1:{n:[],s:[],w:[],e:[4]}});W.pop();
     W.push(-18,-36);solar(W);W.pop();
     // pasarela sobre la avenida: del bloque de oficinas a la terraza de enfrente
     W.B(-18.5,3.16,.25,2.2,.24,19.5,'rejilla');for(const a of[-1,1]){W.B(-18.5+a*1.06,3.4,.25,.08,.95,19.5,'metal',{nv:1});for(let z=-9.3;z<10.1;z+=1.6)W.B(-18.5+a*1.06,3.4,z,.07,.98,.07,'metal',{nc:1,tint:[.6,.36,.16]});for(const y of[3.86,4.3])W.B(-18.5+a*1.06,y,.25,.06,.07,19.5,'metal',{nc:1,tint:[.6,.36,.16]});}
@@ -166,9 +178,21 @@ export function construir(W){
     arbolSeco(W,-8.6,-6.6,5.4);arbolSeco(W,-46.8,-44.6,6);W.barrel(-30.6,-8,[.3,.4,.45]);W.barrel(30.2,-22.8,[.6,.3,.16]);
     W.pop();}
   if(W.def.mode==='zom'){colocar(W);andamios(W);}
-  // horizonte: torres partidas
-  for(let i=0;i<30;i++){const a=i/30*PI*2+.07,R=84+(i*7%4)*17,h=20+(i*11%7)*7,x=Math.cos(a)*R,z=Math.sin(a)*R,w=11+(i%3)*4;W.G(GEO.box,x,h/2-3,z,'fachada',{s:[w,h,w],ry:a,tint:[.78,.78,.8]});W.G(GEO.box,x,h-3,z,H,{s:[w*.55,h*.3,w*.6],ry:a,rz:.12,tint:[.55,.55,.6]});}
+  // horizonte: dos filas de edificios de ciudad (Quaternius) alrededor y, detras, torres partidas
+  const hayCiudad=horizonte(W);
+  for(let i=0;i<30;i++)if(!hayCiudad||i%2){const a=i/30*PI*2+.07,R=84+(i*7%4)*17,h=20+(i*11%7)*7,x=Math.cos(a)*R,z=Math.sin(a)*R,w=11+(i%3)*4;W.G(GEO.box,x,h/2-3,z,'fachada',{s:[w,h,w],ry:a,tint:[.78,.78,.8]});W.G(GEO.box,x,h-3,z,H,{s:[w*.55,h*.3,w*.6],ry:a,rz:.12,tint:[.55,.55,.6]});}
 }
+// fachadas alrededor del mapa, mirando hacia dentro: una fila baja cerca y otra de edificios altos mas lejos
+function horizonte(W){
+  const N=NOMBRES();if(!N.length)return false;
+  const bajos=N.filter(n=>/^[23]/.test(n)),altos=N.filter(n=>/^[46]/.test(n));
+  let h=77;const r=()=>(h=(h*16807)%2147483647)/2147483647;
+  for(const[D,s,lista]of[[66,1.55,bajos.concat(altos)],[92,2.2,altos.concat(['3Story_Balcony','3Story_Small'])]])
+    for(let lado=0;lado<4;lado++){let t=-D-8;
+      while(t<D+8){const nom=lista[r()*lista.length|0],w=GEO_Q[nom].dims[0]*s,u=t+w/2;
+        const[x,z,ry]=lado===0?[u,-D,0]:lado===1?[D,u,-PI/2]:lado===2?[-u,D,PI]:[-D,-u,PI/2];
+        edificio(W,nom,x,z,ry,COLORES[r()*COLORES.length|0],{s,tint:[.92,.9,.88],mat:'lejos'});t+=w+.4+r()*1.6;}}
+  return true;}
 const base={name:'Ciudad en Ruinas',half:{x:52,z:52},seed:77,amb:.36,build:construir,
   sky:{sun:[-.55,.5,.5],top:[74,96,128],hor:[226,196,160],gnd:[92,86,80],sunCol:[255,214,160],cloudCol:[222,206,192],clouds:.9,cover:.44,glow:1.1},
   sunI:3.4,sunC:'#ffd9a8',envI:.62,luz:['#e6e4ea','#a08c78',2],fog:['#c8b196',.0072],exp:1.05,part:['polvo','#ffe2c0'],thumb:['#c99a6c','#4a4d57']};

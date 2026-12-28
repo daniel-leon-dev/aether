@@ -1,4 +1,5 @@
 import {THREE} from './util.js';
+import {filaCiudad} from './edificios-q.js';
 import {GEO} from './world.js';
 import {PI,negro,cristal,coche,palmera,maceta,banco,torreFondo} from './decorado.js';
 
@@ -158,7 +159,7 @@ function pista(W){
   // carros de equipaje y vehículos de pista
   for(let i=0;i<4;i++){const x=-20+i*3.2;W.B(x,.4,26,2.6,.12,1.4,'metal',{nc:1,tint:azul});W.B(x,.52,26,2.2,.7,1.1,'blanco',{nc:1,tint:[[.9,.4,.2],[.3,.4,.7],[.8,.8,.75],[.2,.5,.3]][i]});for(const a of [-1,1])W.G(GEO.cyl,x+a,.22,26.7,'metal',{rx:PI/2,s:[.22,.12,.22],tint:negro});}
   coche(W,-25,25,0,[.95,.75,.1]);coche(W,18,27,1,[.95,.95,.95]);
-  for(let i=0;i<6;i++)torreFondo(W,-60+i*24,-46-(i%2)*8,10,8,8+(i*7%4)*5,[.45,.5,.58],false);
+  if(!filaCiudad(W,-80,80,-52,0,{s:2.1,altos:.6,semilla:13,tint:[.85,.86,.9]}))for(let i=0;i<6;i++)torreFondo(W,-60+i*24,-46-(i%2)*8,10,8,8+(i*7%4)*5,[.45,.5,.58],false);
   // jardineras y bancos dentro del vestíbulo
   for(const s of [-1,1]){maceta(W,s*25,-17,1.2);maceta(W,s*9,-2.5,1);palmera(W,s*27,9,5.5);}
 }

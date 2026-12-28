@@ -50,7 +50,7 @@ function caja(S,r,st){const O=new Float32Array(N*N),k=1/(2*r+1);for(let l=0;l<N;
 const cache={};
 export function pbr(name){
   if(cache[name])return cache[name];
-  const f=R[name],H=new Float32Array(N*N),RO=new Float32Array(N*N).fill(-1),c1=document.createElement('canvas'),c2=document.createElement('canvas');c1.width=c1.height=c2.width=c2.height=N;
+  const f=R[name]||(console.warn('material sin textura',name),R.blanco),H=new Float32Array(N*N),RO=new Float32Array(N*N).fill(-1),c1=document.createElement('canvas'),c2=document.createElement('canvas');c1.width=c1.height=c2.width=c2.height=N;
   const x1=c1.getContext('2d'),x2=c2.getContext('2d'),d1=x1.createImageData(N,N),d2=x2.createImageData(N,N);
   for(let y=0,i=0;y<N;y++)for(let x=0;x<N;x++,i++){const p=f(x,y);d1.data[i*4]=p[0];d1.data[i*4+1]=p[1];d1.data[i*4+2]=p[2];d1.data[i*4+3]=255;H[i]=p[3];if(p[4]!==undefined)RO[i]=p[4];}
   for(let y=0,i=0;y<N;y++)for(let x=0;x<N;x++,i++){
