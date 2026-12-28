@@ -4,7 +4,7 @@ import {preparaVidrios,montaVidrios,preparaPuertas,montaPuertas} from './abertur
 // isla() calcula los datos (alturas, pueblos, carreteras, rio, puentes, edificios, botin, vehiculos, arboles) sin dibujar nada;
 // Isla (la clase) los convierte en el mundo jugable: terreno por alturas, edificios por zonas y colisiones en una rejilla dispersa.
 import {THREE,clamp,lerp,rng} from './util.js';
-import {World,STEP} from './world.js';
+import {World,STEP,olasTex} from './world.js';
 import {pbr,tileOf} from './textures.js';
 import {sombraPersonajes} from './sombras.js';
 import {montaAmbiente} from './ambiente-br.js';
@@ -534,7 +534,7 @@ export class Isla extends World{
     for(const name in t.g){const g=t.g[name];if(!g.p.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setIndex(g.p.length/3>65535?new THREE.Uint32BufferAttribute(g.i,1):new THREE.Uint16BufferAttribute(g.i,1));geo.computeBoundingSphere();
       const m=new THREE.Mesh(geo,this.mat(name));m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;t.det.add(m);}
     t.g=null;}
-  agua(){const g=new THREE.PlaneGeometry(40000,40000,1,1).rotateX(-Math.PI/2);const m=new THREE.MeshStandardMaterial({color:'#226578',roughness:.19,metalness:.08,transparent:true,opacity:.82,normalMap:pbr('roca').normalMap,normalScale:new THREE.Vector2(.18,.18)});m.normalMap=m.normalMap.clone();m.normalMap.repeat.set(1600,1600);m.normalMap.needsUpdate=true;
+  agua(){const g=new THREE.PlaneGeometry(40000,40000,1,1).rotateX(-Math.PI/2);const m=new THREE.MeshStandardMaterial({color:'#226578',roughness:.19,metalness:.08,transparent:true,opacity:.82,normalMap:olasTex(),normalScale:new THREE.Vector2(.32,.32)});m.normalMap=m.normalMap.clone();m.normalMap.repeat.set(6600,6600);m.normalMap.needsUpdate=true;
     // Reflejo del cielo rasante y dos frentes de ondas de distinta longitud.
     const tiempo={value:0};this.anim.push(t=>tiempo.value=t);
     // fondo bajo el agua: el relieve en una textura pequeña (altura de -8 a 8 m en un byte) para aclarar

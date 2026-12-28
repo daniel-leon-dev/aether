@@ -129,10 +129,14 @@ const MIRADOR={
       f1:{n:[[3,1.8,0,2.4],[7.5,2.6,.6,1.6]],s:[[7,1.8,0,2.4]],e:[[4,1.8,0,2.4]],w:[[3,1.6,.95,1.4]]},f2:{}});
     w.pop();
     // piscina con borde, escalerilla y tumbonas
-    w.B(-8,0,-10,12.4,.45,5.4,'piedra',{tint:[1.1,1.06,.98]});
-    w.B(-8,.45,-10,11.4,.02,4.4,'agua',{nc:1});
-    w.B(-8,.44,-10,11.4,.01,4.4,'blanco',{nc:1,tint:[.2,.6,.7]});
-    for(const z of [-11.7,-8.3])w.B(-2.6,.45,z,.06,.9,.06,'metal',{nc:1,tint:[.8,.8,.82]});
+    // hundida en el suelo: paredes y fondo de azulejo, escalones en un extremo y agua en la que se entra (se vadea hasta el pecho)
+    {const X=-8,Z=-10,W=11.4,D=4.4,F=1.45,az={tint:[.5,.82,.9]},pb={tint:[1.1,1.06,.98]};w.hoyo(X,Z,W,D);
+      w.B(X,-F-.3,Z,W,.3,D,'blanco',az);for(const s of[-1,1]){w.B(X,-F,Z+s*(D/2-.12),W,F,.24,'blanco',az);w.B(X+s*(W/2-.12),-F,Z,.24,F,D-.48,'blanco',az);}
+      for(let k=0;k<4;k++)w.B(X+W/2-.24-(4-k)*.45/2,-F,Z-D/2+.24+.75,(4-k)*.45,(k+1)*F/4,1.5,'blanco',{tint:[.62,.9,.96]});
+      w.B(X,-F+.01,Z,W-1,.01,.18,'blanco',{nc:1,tint:[.05,.18,.28]});
+      for(const s of[-1,1]){w.B(X,0,Z+s*(D/2+.25),W+1,.08,.5,'piedra',pb);w.B(X+s*(W/2+.25),0,Z,.5,.08,D,'piedra',pb);}
+      w.agua(X,Z,W-.48,D-.48,-.22);
+      for(const z of[Z-D/2+.3,Z-D/2+1.25])w.B(X+W/2-.1,0,z,.06,.9,.06,'metal',{nc:1,tint:[.8,.8,.82]});}
     w.B(-8,0,-6.6,14,.05,1.8,'madera',{nc:1,tint:[.9,.72,.55]});
     for(const x of [-13,-10.5,-5.5])tumbona(w,x,-6.6,1,c===teal?[.85,.95,.98]:[1,.9,.82]);
     sombrilla(w,-8,-6.4,c===teal?[.15,.5,.55]:[.9,.38,.2]);

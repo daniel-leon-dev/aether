@@ -162,10 +162,19 @@ export class World{
     }
     this.pop();}
   lamp(x,z,col='#ffc27a',h=3.8,int=1.3){{const[X,Z]=this.tp(x,z);(this.farolas||(this.farolas=[])).push([X,h-.26,Z]);}this.G(GEO.pole,x,h/2,z,'metal',{s:[1,h,1],tint:[.35,.35,.38]});this.B(x,0,z,.2,h,.2,'metal',{nv:1});this.B(x,h,z,.42,.12,.42,'metal',{nc:1,tint:[.3,.3,.32]});this.B(x,h-.26,z,.26,.26,.26,'luz',{nc:1,tint:hex(col)});this.light(x,h-.4,z,col,int,11,1);}
-  ground(mat,y=0,tint){const h=this.half;this.B(0,y-1,0,h.x*2+2,1,h.z*2+2,mat,{seg:1.3,tint,fijo:1});}
+  // el suelo se tiende al final de la construccion, para dejar los huecos (piscinas) que pidan los edificios
+  ground(mat,y=0,tint){this._suelo=[mat,y,tint];}
+  hoyo(x,z,w,d){const[X,Z]=this.tp(x,z),t=this.T[this.T.length-1];if(t.r&1)[w,d]=[d,w];(this.hoyos||(this.hoyos=[])).push([X-w/2,X+w/2,Z-d/2,Z+d/2]);}
+  // agua en la que se entra: superficie a la altura y, con su lamina dibujada
+  agua(x,z,w,d,y){const[X,Z]=this.tp(x,z),t=this.T[this.T.length-1];this.B(x,y-.02,z,w,.02,d,'agua',{nc:1});if(t.r&1)[w,d]=[d,w];(this.aguas||(this.aguas=[])).push({x0:X-w/2,x1:X+w/2,z0:Z-d/2,z1:Z+d/2,y:y+t.y});}
+  tiende(){const s=this._suelo;if(!s)return;this._suelo=null;const[mat,y,tint]=s,h=this.half,X0=-h.x-1,X1=h.x+1,Z0=-h.z-1,Z1=h.z+1,H=this.hoyos||[],o={seg:1.3,tint,fijo:1};
+    if(!H.length){this.B(0,y-1,0,X1-X0,1,Z1-Z0,mat,o);return;}
+    const den=(cx,cz)=>H.some(q=>cx>q[0]&&cx<q[1]&&cz>q[2]&&cz<q[3]),xs=[...new Set([X0,X1,...H.flatMap(q=>[q[0],q[1]])])].sort((a,b)=>a-b),zs=[...new Set([Z0,Z1,...H.flatMap(q=>[q[2],q[3]])])].sort((a,b)=>a-b);
+    for(let j=0;j<zs.length-1;j++){const cz=(zs[j]+zs[j+1])/2;let i=0;while(i<xs.length-1){if(den((xs[i]+xs[i+1])/2,cz)){i++;continue;}let k=i+1;while(k<xs.length-1&&!den((xs[k]+xs[k+1])/2,cz))k++;
+      this.B((xs[i]+xs[k])/2,y-1,cz,xs[k]-xs[i],1,zs[j+1]-zs[j],mat,o);i=k;}}}
   border(h=30){const a=this.half;for(const[x,z,w,d]of[[a.x+.5,0,1,a.z*2+2],[-a.x-.5,0,1,a.z*2+2],[0,a.z+.5,a.x*2+2,1],[0,-a.z-.5,a.x*2+2,1]])this.B(x,-1,z,w,h,d,'blanco',{nv:1,fijo:1});}
 
-  build(){this.def.build(this);this.index();return this;}
+  build(){this.def.build(this);this.tiende();this.index();return this;}
   index(){const h=this.half;this.ox=-h.x-4;this.oz=-h.z-4;this.gw=Math.ceil((h.x*2+8)/C4);this.gd=Math.ceil((h.z*2+8)/C4);this.cells=Array.from({length:this.gw*this.gd},()=>[]);
     this.boxes.forEach((b,i)=>{b.id=i;b.q=0;const x0=clamp((b.x0-this.ox)/C4|0,0,this.gw-1),x1=clamp((b.x1-this.ox)/C4|0,0,this.gw-1),z0=clamp((b.z0-this.oz)/C4|0,0,this.gd-1),z1=clamp((b.z1-this.oz)/C4|0,0,this.gd-1);for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)this.cells[z*this.gw+x].push(b);});this.stamp=0;}
   // cajas que se ponen y quitan durante la partida (cortinas de niebla)
@@ -200,8 +209,13 @@ export class World{
   free(x,y,z,r,h){for(const b of this.near(x,z,r,TMP))if(b.x1>x-r&&b.x0<x+r&&b.z1>z-r&&b.z0<z+r&&b.y1>y+.001&&b.y0<y+h)return false;return true;}
   // mueve un cuerpo (p = pies) con escalones
   move(e,dt){const p=e.pos,v=e.vel,r=e.r,h=e.h;let left=dt;
+    // en el agua: frena al caer, se anda mas despacio cuanto mas hondo y salpica al entrar y al moverse
+    let ag=null;if(this.aguas)for(const q of this.aguas)if(p.x>q.x0&&p.x<q.x1&&p.z>q.z0&&p.z<q.z1&&p.y<q.y+.05){ag=q;break;}
+    const hondo=ag?ag.y-p.y:0,fr=hondo>.35?Math.max(.5,1-(hondo-.35)*.5):1;
+    if(ag&&!(e.agua>0))this.chapotea?.(e,ag,Math.max(1,-v.y));else if(ag&&Math.hypot(v.x,v.z)>1.5&&(e.olaT=(e.olaT||0)-dt)<=0){e.olaT=.32;this.chapotea?.(e,ag,0);}
+    e.agua=hondo;if(ag&&v.y<-3)v.y+=(-3-v.y)*Math.min(1,dt*7);
     while(left>1e-5){const d=Math.min(left,.02);left-=d;
-      for(const ax of['x','z']){const dl=v[ax]*d;if(!dl)continue;p[ax]+=dl;let up=0,block=false,lim=0;
+      for(const ax of['x','z']){const dl=v[ax]*d*fr;if(!dl)continue;p[ax]+=dl;let up=0,block=false,lim=0;
         for(const b of this.near(p.x,p.z,r,TMP)){if(!(b.x1>p.x-r&&b.x0<p.x+r&&b.z1>p.z-r&&b.z0<p.z+r&&b.y1>p.y+.001&&b.y0<p.y+h))continue;
           if(b.y1-p.y<=STEP&&(e.ground||v.y<=0))up=Math.max(up,b.y1-p.y);else{const e0=dl>0?b[ax+'0']-r-.001:b[ax+'1']+r+.001;lim=block?(dl>0?Math.min(lim,e0):Math.max(lim,e0)):e0;block=true;}}
         if(!block&&up>0){if(this.free(p.x,p.y+up+.002,p.z,r,h)){p.y+=up+.001;e.stepUp=(e.stepUp||0)+up;if(v.y<0)v.y=0;}else{p[ax]-=dl;v[ax]=0;}}
@@ -251,7 +265,7 @@ export class World{
         ao[i]=1-(1-amb)*Math.min(1,occ/K*1.25);
         for(const L of this.lights){let dx=L.x-px,dy=L.y-py,dz=L.z-pz;const d2=dx*dx+dy*dy+dz*dz;if(d2>L.range*L.range)continue;const d=Math.sqrt(d2)||.01;dx/=d;dy/=d;dz/=d;const nl=(dx*nx+dy*ny+dz*nz)*.85+.15;if(nl<=0)continue;if(anyHit(list,px,py,pz,dx,dy,dz,d-.3)<d-.3)continue;const f=1-d/L.range,q=nl*f*f*1.7;bake[i*3]+=L.r*q;bake[i*3+1]+=L.g*q;bake[i*3+2]+=L.b*q;}}
       const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setAttribute('bake',new THREE.BufferAttribute(bake,3));geo.setAttribute('ao',new THREE.BufferAttribute(ao,1));geo.setIndex(g.i);
-      const m=new THREE.Mesh(geo,worldMat(name,this.q));m.castShadow=name!=='luz'&&name!=='agua';m.receiveShadow=true;m.matrixAutoUpdate=false;this.scene.add(m);}
+      const m=new THREE.Mesh(geo,worldMat(name,this.q));if(name==='agua'){m.onBeforeRender=()=>{AGUA_T.value=performance.now()/1000;};m.renderOrder=2;}m.castShadow=name!=='luz'&&name!=='agua';m.receiveShadow=true;m.matrixAutoUpdate=false;this.scene.add(m);}
     this.groups=null;
     if(this.glows.length){const n=this.glows.length,p=new Float32Array(n*3),c=new Float32Array(n*3),s=new Float32Array(n);this.glows.forEach((g,i)=>{p.set([g.x,g.y,g.z],i*3);c.set([g.c.r,g.c.g,g.c.b],i*3);s[i]=g.s;});
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setAttribute('sz',new THREE.BufferAttribute(s,1));this.scene.add(new THREE.Points(g,glowMat()));}
@@ -289,9 +303,25 @@ function superficie(s){
       #endif
     `);
 }
+const AGUA_T={value:0};let OLAS;
+// mapa de normales de olas, repetible: suma de senos de frecuencia entera (sin costuras al repetirse)
+export function olasTex(){if(OLAS)return OLAS;const N=128,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),T=Math.PI*2,W=[[1,2,.5,.3],[3,1,.3,1.1],[2,-3,.22,2],[5,2,.14,.7],[-4,5,.1,2.6],[7,-3,.07,1.4]];
+  const H=(u,v)=>W.reduce((s,[a,b,k,f])=>s+Math.sin(T*(a*u+b*v)+f)*k,0);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=i/N,v=j/N,e=1/N,dx=(H(u+e,v)-H(u-e,v))*N*.06,dz=(H(u,v+e)-H(u,v-e))*N*.06,l=Math.hypot(dx,dz,1),k=(j*N+i)*4;
+    im.data[k]=(-dx/l*.5+.5)*255;im.data[k+1]=(-dz/l*.5+.5)*255;im.data[k+2]=(1/l*.5+.5)*255;im.data[k+3]=255;}
+  x.putImageData(im,0,0);OLAS=new THREE.CanvasTexture(c);OLAS.wrapS=OLAS.wrapT=THREE.RepeatWrapping;OLAS.generateMipmaps=true;return OLAS;}
 function worldMat(name,q){const key=name+q;if(mats[key])return mats[key];let m;
   if(name==='luz')m=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
-  else if(name==='agua')m=new THREE.MeshStandardMaterial({color:'#1d4650',roughness:.12,metalness:.2,normalMap:pbr('roca').normalMap,normalScale:new THREE.Vector2(.25,.25)});
+  else if(name==='agua'){// olas de dos capas que se cruzan, reflejo segun el angulo y algo transparente (se ve el fondo de la piscina)
+    m=new THREE.MeshStandardMaterial({color:'#1f5866',roughness:.06,metalness:0,transparent:true,opacity:.84,envMapIntensity:1.4});
+    m.onBeforeCompile=s=>{s.uniforms.aT=AGUA_T;s.uniforms.aN={value:olasTex()};
+      s.vertexShader='varying vec3 vAW;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvAW=(modelMatrix*vec4(transformed,1.)).xyz;');
+      s.fragmentShader='uniform float aT;uniform sampler2D aN;varying vec3 vAW;\n'+s.fragmentShader
+        .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+          vec2 q=vAW.xz;vec3 n1=texture2D(aN,q*.29+vec2(aT*.035,aT*.022)).xyz*2.-1.,n2=texture2D(aN,q*.53-vec2(aT*.028,-aT*.041)).xyz*2.-1.,n3=texture2D(aN,q*1.4+vec2(-aT*.07,aT*.055)).xyz*2.-1.;
+          vec3 wn=normalize(vec3((n1.x+n2.x)*.5+n3.x*.25,1.,(n1.y+n2.y)*.5+n3.y*.25)*vec3(.55,1.,.55));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);`)
+        .replace('#include <opaque_fragment>',`float fre=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);outgoingLight=mix(outgoingLight,outgoingLight*1.15+vec3(.03,.05,.06),fre);diffuseColor.a=mix(diffuseColor.a,1.,fre*.8);
+          #include <opaque_fragment>`);};}
   else{const t=pbr(name);m=q>0?new THREE.MeshStandardMaterial({map:t.map,normalMap:name==='blanco'?null:t.normalMap,roughnessMap:t.orm,aoMap:name==='blanco'?null:t.orm,metalnessMap:t.metalness>.2?t.orm:null,roughness:1,metalness:t.metalness>.2?1:0,vertexColors:true}):new THREE.MeshLambertMaterial({map:t.map,vertexColors:true});
     m.onBeforeCompile=s=>{if(q>0&&name!=='blanco')superficie(s);if(q>0&&!['madera','arena'].includes(name))s.defines={...s.defines,SUELO:1};s.vertexShader='attribute vec3 bake;attribute float ao;varying vec3 vBake;varying float vAo;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBake=bake;vAo=ao;');s.fragmentShader='varying vec3 vBake;varying float vAo;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vBake*mix(.6,1.,vAo);')
       // oclusion precalculada: apaga sobre todo la luz del cielo en rincones y bajo voladizos; al sol solo deja un poco de sombra de contacto
