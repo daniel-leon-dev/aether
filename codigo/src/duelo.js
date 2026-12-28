@@ -181,7 +181,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
   ya(){const g=this.app.game;g.esp=false;this.ms=0;this.app.ui().show(null);this.app.despausa();},
   recibe(m){const g=this.app.game,R=g?.net&&g.riv;
     if(m.t==='falloCarga'&&m.sm===this.sm)return this.falloCarga();
-    if(m.t==='hola'){if(this.otraVersion(m.v))return;if(this.rival){this.rival.nom=String(m.n||'Rival').slice(0,14);this.rival.asp=m.a==='nomad'?'nomad':'op';const g=window.AETHER?.game;if(g?.riv)g.cuerpo(g.riv,this.rival.asp);}if(!this.host&&m.op)this.pon(m.op);return this.pinta();}
+    if(m.t==='hola'){if(this.otraVersion(m.v))return;if(this.rival){this.rival.nom=String(m.n||'Rival').slice(0,14);this.rival.asp=['nomad','polaco'].includes(m.a)?m.a:'op';const g=window.AETHER?.game;if(g?.riv)g.cuerpo(g.riv,this.rival.asp);}if(!this.host&&m.op)this.pon(m.op);return this.pinta();}
     if(!this.host){if(m.t==='op'){this.pon(m.op);return this.pinta();}if(m.t==='mapa'){this.pon(m.op);return void this.carga(m.sm|0);}if(m.t==='sala'){this.app.aSala();return;}}
     if(m.t==='listo'){
       if(!this.on||m.sm!==this.sm)return;
