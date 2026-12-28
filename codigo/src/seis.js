@@ -440,7 +440,7 @@ function climatizador(w,x,z,c){
 }
 function deposito(w,x,z){
   for(const a of [-1,1])for(const b of [-1,1])w.B(x+a,0,z+b,.16,3,.16,'metal',{tint:ink});
-  w.B(x,0,z,2.4,3,2.4,'metal',{nv:1});
+  // sin bloque invisible entre las patas: por debajo del deposito se puede pasar y disparar (solo chocan las patas y el tanque)
   w.G(GEO.cyl,x,4,z,'madera',{s:[1.5,2.2,1.5],tint:[.62,.48,.36]});
   for(const y of [3.3,4.6])w.G(GEO.cyl,x,y,z,'metal',{s:[1.53,.08,1.53],tint:negro});
   w.G(GEO.cone,x,5.45,z,'metal',{s:[1.6,.7,1.6],tint:[.4,.4,.42]});

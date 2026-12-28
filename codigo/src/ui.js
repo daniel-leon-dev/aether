@@ -317,7 +317,7 @@ export class UI{
       const lista=catalogo(v);
       this.sel=lista.find(([i])=>EQ().includes(i))?.[0]||lista[0][0];
       this.pr=null;this.clase=v;this.armory();$('#arm .li').scrollTop=0;}if(a==='hueco'){this.pr=null;this.clase=null;this.sel=EQ()[v];this.armory();$('#arm .li').scrollTop=0;}if(a==='lado'){this.pr=null;this.lado=v;this.abre=undefined;this.armory();}if(a==='abre'){this.pr=null;this.abre=v===this.abierto?'':v;this.armory();}if(a==='sel'){this.pr=null;this.sel=v;this.tab='armas';this.armory();}
-    if(a==='buy'&&this.buyThen(S.w,this.sel,WEAPONS[this.sel].price)){return this.equip(this.sel);}if(a==='equip'&&tengo(v))return this.equip(v);
+    if(a==='buy'&&this.buyThen(S.w,this.sel,WEAPONS[this.sel].price)){return this.equip(this.sel,false);}if(a==='equip'&&tengo(v))return this.equip(v);
     // lo que no es tuyo solo se enseña; se compra con su boton
     if(a==='prno'){this.pr=null;this.armory();}
     if(a==='prok'&&this.pr){const q=this.pieza(this.pr.a,this.pr.v);if(q.k&&!own||q.faltan||!this.buyThen(q.L,q.v,q.p))return;this.pr=null;if(q.k){c[q.k]=q.v;return this.ch();}if(q.a==='gear')A.game.p.max=vidaBase(A.game.val)+(A.game.gear('chaleco')?25:0);else S.ef=q.v;save();return this.armory();}
@@ -331,7 +331,8 @@ export class UI{
     if(a.startsWith('part-')){const k=a.slice(5);if(c[k]===v){delete c[k];this.ch();}else if(this.buyThen(M.p,v,precio(this.sel,PARTS[k][v]))){c[k]=v;this.ch();}}
     if(a==='charm'){if(c.charm===v){delete c.charm;this.ch();}else if(this.buyThen(M.c,v,CHARMS[v].price)){c.charm=v;this.ch();}}}
   ch(){save();this.armory();this.app.dirty=true;}
-  equip(id){
+  // cerrar=false: tras comprar se equipa pero te quedas en la armeria para seguir mirando
+  equip(id,cerrar=true){
     const g=this.app.game,extra=alternativas[id],hueco=extra?huecoDe(id):WEAPONS[id].slot;
     if(!extra)EQ()[hueco-1]=id;
     S[hueco===1?'principalExtra':'secundariaExtra']=extra?id:null;
@@ -340,7 +341,7 @@ export class UI{
       g.p.slot=hueco===1?g.p.principal:g.p.secundaria;
       g.p.ant=hueco-1;
     }
-    save();this.pr=null;this.app.dirty=true;sfx.click(1800,.7);this.app.closeArmory();}
+    save();this.pr=null;this.app.dirty=true;sfx.click(1800,.7);if(cerrar)this.app.closeArmory();else this.armory();}
   input(e){if(e.target.id==='nom'){S.nom=e.target.value.trim().slice(0,14);save();net.saluda();return;}const k=e.target.dataset.k;if(!k)return;if(k==='sv'){const n=parseFloat(e.target.value.replace(',','.'));if(n>=.01&&n<=20){S.set.sv=n;save();}return;}S.set[k]=+e.target.value;e.target.nextElementSibling.textContent=F[k](S.set[k]);if(k==='vol')setVol(S.set.vol);save();}
   // ---------- HUD ----------
   newMatch(g){
