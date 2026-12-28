@@ -31,6 +31,10 @@ function marca(scene){
   for(const o of scene.children){if(!o.userData.personaje)continue;
     o.traverse(m=>{if(!(m.isMesh||m.isSkinnedMesh)||m.isInstancedMesh)return;const x=m.material;if(!x||x.isShaderMaterial||x.transparent||x.isMeshBasicMaterial)return;m.layers.enable(CAPA);});}
 }
+// en la pantalla de carga: una pasada con el material de la sombra para que su shader (con huesos) ya exista
+// cuando el primer bot salte del avion; si no, se compilaba entonces y la imagen se paraba un momento
+export function calientaSombras(R,scene,vista){if(!(S.set.q>0))return;if(!rt)prepara();const ov=scene.overrideMaterial,prev=R.getRenderTarget(),fondo=scene.background;
+  scene.background=null;scene.overrideMaterial=mat;R.setRenderTarget(rt);try{R.render(scene,vista);}finally{scene.overrideMaterial=ov;scene.background=fondo;R.setRenderTarget(prev);}}
 // R: renderer, scene, camara del jugador, direccion hacia el sol
 export function sombrasPersonajes(R,scene,vista,sol){
   if(!(S.set.q>0)||!sol){CS.on.value=0;return;}

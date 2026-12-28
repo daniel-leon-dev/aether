@@ -126,7 +126,8 @@ export const BR={
     // puertas que se mueven y cristales que se rompen al pasar (solo cerca de la cámara)
     Puertas.update(dt);if(live)for(const e of g.ents)if(e.alive&&!e.fase&&!e.veh&&(e===p||e.pos.distanceToSquared(g.cam.position)<6400))atraviesa(g,e);
     // el mundo: terreno cercano, edificios que se montan al acercarse y la sombra del sol
-    g.w.lento=br.t<1;g.w.actualiza(g.cam.position);this.sol(g,dt);
+    // en el avion no se montan los edificios de cerca (desde ahi arriba basta con las siluetas): montar una zona para el juego un momento
+    g.w.lento=br.t<1||p.fase==='avion';g.w.actualiza(g.cam.position);this.sol(g,dt);
     if(g.net)Red.update(g,dt);
     BRH.update(g,dt);},
   // ---------- ruidos: los disparos sin silenciador se oyen de lejos y atraen a los bots (brritmo.js) ----------

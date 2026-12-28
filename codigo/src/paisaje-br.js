@@ -140,6 +140,8 @@ export function paisaje(G){
   // En las calles de los lados, coches aparcados junto a la acera y arboles en alcorques; en las de las fachadas,
   // paradas de autobus, quioscos, cabinas, papeleras y buzones. Los solares vacios son una plaza con fuente
   // (el mas cercano al centro), un parque o un aparcamiento.
+  // coches de adorno: solo uno de cada tres o cuatro, para que no se confundan con los que se conducen (se decide por sitio, sin gastar tiradas)
+  const pocos=(x,z,f)=>{const v=Math.sin(x*12.9898+z*78.233)*43758.5453;return v-Math.floor(v)<f;};
   const Z=rng(G.seed+9201),ciudad=[],cruces=[];
   for(const p of G.pueblos){if(p.mil)continue;const paso=36,nb=Math.ceil(p.R/paso),Rc=p.R+12,dentroP=(x,z,m=0)=>Math.hypot(x-p.x,z-p.z)<Rc-m,s1=()=>Z()<.5?1:-1;
     for(let a=-nb;a<=nb+1;a++)for(let b=-nb;b<=nb+1;b++){const X=p.x+(a-.5)*paso,Y=p.z+(b-.5)*paso;if(!dentroP(X,Y,10))continue;cruces.push([X,Y]);
@@ -148,7 +150,7 @@ export function paisaje(G){
       if(Z()<.45){const x=X+s1()*4.55,z=Y+s1()*6.8;ciudad.push(['hidrante',x,alto(x,z),z]);}}
     // calles de los lados (a lo largo de z): no tienen puertas ni caminos de entrada
     for(let a=-nb;a<=nb+1;a++){const X=p.x+(a-.5)*paso;for(let b=-nb;b<=nb;b++){const z0=p.z+(b-.5)*paso;for(const s of[-1,1]){
-      for(const t of[10.5,16.5,22.5])if(Z()<.33){const x=X+s*2.5,z=z0+t;if(dentroP(x,z,12))ciudad.push(['aparcado',x,alto(x,z),z,(s>0?0:Math.PI)+(Z()-.5)*.05,Z()*8|0]);}
+      for(const t of[10.5,16.5,22.5])if(Z()<.33){const x=X+s*2.5,z=z0+t,q=['aparcado',x,alto(x,z),z,(s>0?0:Math.PI)+(Z()-.5)*.05,Z()*8|0];if(dentroP(x,z,12)&&pocos(x,z,.3))ciudad.push(q);}
       for(const t of[11.5,18,24.5])if(Z()<.5){const x=X+s*4.45,z=z0+t;if(dentroP(x,z,12))ciudad.push(['arbolcalle',x,alto(x,z),z,.85+Z()*.4]);}}}}
     // aceras de las fachadas, lejos de las puertas y los caminos de entrada
     const fach=[];for(let a=-nb;a<=nb;a++)for(let b=-nb;b<=nb+1;b++){const Y=p.z+(b-.5)*paso;for(const sx of[-1,1])for(const sz of[-1,1]){const x=p.x+a*paso+sx*10.2,z=Y+sz*4.5;if(dentroP(x,z,14))fach.push([x,z,sz]);}}
@@ -163,7 +165,7 @@ export function paisaje(G){
         for(const[u,v]of[[1,1],[1,-1],[-1,1],[-1,-1]])pon('farola',cx+u*7,cz+v*7);}
       else if(tipo==='parque'){for(let k=0;k<9;k++){const u=(Z()-.5)*22,v=(Z()-.5)*22;if(Math.abs(u)<2.2||Math.abs(v)<2.2)continue;pon('arbolcalle',cx+u,cz+v,1+Z()*.6);}
         for(const[u,v,a]of[[3,6,-Math.PI/2],[-3,-6,Math.PI/2],[6,-3,Math.PI],[-6,3,0]])if(Z()<.8)pon('banco',cx+u,cz+v,a);pon('farola',cx+2,cz+2);pon('farola',cx-2,cz-2);pon('papelera',cx+2.4,cz-2.4,0);}
-      else for(const s of[-1,1])for(let k=0;k<8;k++)if(Z()<.6)pon('aparcado',cx-9.8+k*2.8,cz+s*6.3,(s>0?Math.PI:0)+(Z()-.5)*.08,Z()*8|0);});}
+      else for(const s of[-1,1])for(let k=0;k<8;k++)if(Z()<.6){const x=cx-9.8+k*2.8,z=cz+s*6.3,a=(s>0?Math.PI:0)+(Z()-.5)*.08,c=Z()*8|0;if(pocos(x,z,.3))pon('aparcado',x,z,a,c);}});}
   // nada encima de donde aparecen los vehiculos
   for(let i=ciudad.length;i--;){const q=ciudad[i],r=q[0]==='plaza'||q[0]==='parque'||q[0]==='aparcamiento'?16:5;if((G.vehiculos||[]).some(v=>Math.hypot(v.x-q[1],v.z-q[3])<r))ciudad.splice(i,1);}
   for(const q of costa)if(q[0]==='faro')for(let i=G.arboles.length;i--;)if(Math.hypot(G.arboles[i][0]-q[1],G.arboles[i][2]-q[3])<14)G.arboles.splice(i,1);
