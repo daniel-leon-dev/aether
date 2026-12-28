@@ -231,7 +231,7 @@ export class Game{
       // quieto (menos del 30 % de tu velocidad) la bala va donde apuntas; andando, corriendo o saltando se abre
       const mov=!p.ground?e[3]:f<.3?0:p.crouch&&!(p.slide>0)?e[1]:lerp(e[0],e[2],clamp((f-.6)/.3,0,1));return(lerp(v.fb[0],v.fb[1],smooth(p.ads))*s.k.sp*(p.crouch?.85:1)+v.gr*Math.min(1,p.si/8)*(p.crouch?.85:1)+mov)*PI/180;}
     const mv=clamp(Math.hypot(p.vel.x,p.vel.z)/5,0,1.6),air=p.ground?0:1,coh=s.rocket?air*.045+mv*.014:0,light=s.slot===2||s.cls==='subfusiles'?.65:1;
-    const hip=s.sp*.5*(p.crouch?.7:1)*(1+mv*.42+air*.9)+p.spread*.5+(p.runT||0)*.022+coh,ads=.0005+coh+mv*.036*light*(s.op.scope?1.25:1)+air*.035+p.spread*.2+(p.runT||0)*.03;return lerp(hip,ads,smooth(p.ads));}
+    const hip=s.sp*.5*(s.cad??1)*(p.crouch?.7:1)*(1+mv*.42+air*.9)+(s.cadMov||0)*Math.min(1,mv)+(s.cad?air*.03:0)+p.spread*.5*(s.cad?.35:1)+(p.runT||0)*.022+coh,ads=.0005+coh+mv*.036*light*(s.op.scope?1.25:1)+air*.035+p.spread*.2+(p.runT||0)*.03;return lerp(hip,ads,smooth(p.ads));}
   // retroceso de Valorant: la rafaga sube y luego se va a los lados; al soltar, la mira vuelve sola a donde estaba
   retro(dt){const p=this.p,s=p.st;p.si=p.si||0;p.rv=p.rv||0;p.rh=p.rh||0;p.rhT=p.rhT||0;const v=s.v;if(this.t-(p.fireT??-9)>Math.max(.11,75/s.rof)){p.si=Math.max(0,p.si-dt*(8+p.si*6));p.rhT=damp(p.rhT,0,10,dt);}
     const up=v?v.up*s.k.rec*Math.pow(Math.min(1,p.si/v.n),1.3)*(p.rm||1)*PI/180:0;p.rv=damp(p.rv,up,p.rv<up?30:14,dt);p.rh=damp(p.rh,p.rhT,24,dt);}

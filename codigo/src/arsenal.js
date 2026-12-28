@@ -10,7 +10,8 @@ export const ARMAS2={
  susurro:{jg:'val',name:'Susurro',sup:1,cls:'subfusiles',slot:1,type:'Subfusil silencioso',price:2600,dmg:25,rof:845,mag:30,rel:1.9,sp:.028,rec:.6,rng:16,auto:1,mv:1.04,ads:.15,snd:P(1.3,.55)},
  trituradora:{jg:'val',name:'Trituradora',cls:'escopetas',slot:1,type:'Escopeta automática',price:3200,dmg:11,pel:9,rof:210,mag:7,rel:2.2,sp:.044,rec:2.2,rng:13,auto:1,mv:1,ads:.19,snd:P(.8,1.4)},
  niebla:{jg:'val',name:'Niebla',sup:1,cls:'asalto',slot:1,type:'Fusil de asalto con silenciador de serie',price:4000,dmg:31,rof:660,mag:30,rel:2.1,sp:.026,rec:.95,rng:33,auto:1,mv:.97,ads:.2,snd:P(1.16,.7)},
- llanero:{jg:'val',name:'Llanero',cls:'precisión',slot:1,type:'Francotirador ligero de palanca',price:2800,dmg:80,rof:120,mag:5,rel:2.4,sp:.07,rec:3,rng:50,mv:.98,ads:.26,snd:P(.84,1.5),optic:'x4',bolt:1},
+ // cad: desde la cadera, como la Marshal: quieto casi no se abre; cadMov: lo que se abre al moverte (rad a toda velocidad)
+ llanero:{jg:'val',name:'Llanero',cls:'precisión',slot:1,type:'Francotirador ligero de palanca',price:2800,dmg:80,rof:120,mag:5,rel:2.4,sp:.07,cad:.07,cadMov:.034,rec:3,rng:50,mv:.98,ads:.26,snd:P(.84,1.5),optic:'x4',bolt:1},
  // ---------- Call of Duty ----------
  m4a1:{jg:'cod',name:'M4A1',cls:'asalto',slot:1,type:'Fusil de asalto para todo',price:3400,dmg:29,rof:680,mag:30,rel:1.9,sp:.025,rec:.75,rng:41,auto:1,mv:.98,ads:.18,snd:P(1.12,1)},
  scar:{jg:'cod',name:'SCAR-H',cls:'asalto',slot:1,type:'Fusil pesado · pocas balas y mucho daño',price:4200,dmg:37,rof:560,mag:20,rel:2.2,sp:.03,rec:1.2,rng:58,auto:1,mv:.94,ads:.22,snd:P(.86,1.35)},
