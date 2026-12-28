@@ -7,6 +7,7 @@ import {THREE} from './util.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import binPol from '../recursos/soldado.glb';
 import binBos from '../recursos/bosque.glb';
+import binRob from '../recursos/robot.glb';
 import binCal from '../recursos/caldera.glb';
 import binLla from '../recursos/llanero-estelar.glb';
 import {ARMAS_IMP} from './armas-importadas.js';
@@ -38,7 +39,7 @@ const cargaArma=(id,q)=>new Promise(ok=>{const b=q.bin.buffer.slice(q.bin.byteOf
     const v=([f,y])=>new THREE.Vector3(0,y,-f);
     ARMAS_IMP[id]=()=>{const o=new THREE.Group();for(const[g,m]of L){const me=new THREE.Mesh(g,m);me.userData.keep=1;me.castShadow=true;o.add(me);}o.userData={a:q.a,muzzle:v(q.a.muzzle),grip:v(q.a.grip),fore:v(q.a.fore),sightY:q.a.sight,id};return o;};
   }catch(e){console.warn(id,e);}ok();},e=>{console.warn(id,e);ok();});});
-export function precargaImportados(){return P||(P=Promise.all([carga('polaco',binPol),carga('bosque',binBos),...Object.entries(ARMAS).map(([id,q])=>cargaArma(id,q))]));}
+export function precargaImportados(){return P||(P=Promise.all([carga('polaco',binPol),carga('bosque',binBos),carga('robot',binRob),...Object.entries(ARMAS).map(([id,q])=>cargaArma(id,q))]));}
 function prepara(gl,BI){const L=[];gl.scene.updateMatrixWorld(true);
   // articulaciones del modelo: la cabeza a la altura de la nuestra y girado para mirar a -z como los del juego
   const pos={};gl.scene.traverse(o=>{if(!o.isBone)return;const m=String(o.name).match(/Bone\.?(\d{3})/);if(m&&!pos[+m[1]])pos[+m[1]]=o.getWorldPosition(new THREE.Vector3());});

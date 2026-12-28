@@ -6,7 +6,7 @@ import {WEAPONS,stats,makeWeapon,SKINS,OPTICS,PARTS,CHARMS,ESP,fragModel,rocketM
 import {CAMOS} from './camos.js';
 import {EFECTOS} from './fx.js';
 import {Character} from './character.js';
-import {S,save,aspecto} from './save.js';
+import {S,save,aspecto,ASPECTOS} from './save.js';
 import {ARENAS,RONDAS,U} from './duelobot.js';
 import {esFiesta} from './fiesta.js';
 import {MAPS,ZOM,ARENA,BRM} from './maps.js';
@@ -181,7 +181,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
   ya(){const g=this.app.game;g.esp=false;this.ms=0;this.app.ui().show(null);this.app.despausa();},
   recibe(m){const g=this.app.game,R=g?.net&&g.riv;
     if(m.t==='falloCarga'&&m.sm===this.sm)return this.falloCarga();
-    if(m.t==='hola'){if(this.otraVersion(m.v))return;if(this.rival){this.rival.nom=String(m.n||'Rival').slice(0,14);this.rival.asp=['nomad','polaco'].includes(m.a)?m.a:'op';const g=window.AETHER?.game;if(g?.riv)g.cuerpo(g.riv,this.rival.asp);}if(!this.host&&m.op)this.pon(m.op);return this.pinta();}
+    if(m.t==='hola'){if(this.otraVersion(m.v))return;if(this.rival){this.rival.nom=String(m.n||'Rival').slice(0,14);this.rival.asp=ASPECTOS.includes(m.a)?m.a:'robot';const g=window.AETHER?.game;if(g?.riv)g.cuerpo(g.riv,this.rival.asp);}if(!this.host&&m.op)this.pon(m.op);return this.pinta();}
     if(!this.host){if(m.t==='op'){this.pon(m.op);return this.pinta();}if(m.t==='mapa'){this.pon(m.op);return void this.carga(m.sm|0);}if(m.t==='sala'){this.app.aSala();return;}}
     if(m.t==='listo'){
       if(!this.on||m.sm!==this.sm)return;
@@ -229,7 +229,7 @@ const AVISOS={
 // Cada ordenador llama 0 a su propio equipo. Si vais en bandos distintos, el invitado da la vuelta a lo que manda el anfitrion
 export const giro=(g,s)=>g.gira?[s[1],s[0]]:s.slice(0,2);
 export const D={
-  rival(g){const R={rem:true,name:net.rival?.nom||'Rival',bi:0,wid:'aether',pos:V(0,-30,0),vel:V(),yaw:0,pitch:0,r:.36,h:1.8,hp:100,max:100,team:-1,st:stats('aether',{},net.val),ch:new Character(net.rival?.asp||'op'),sn:[],off:Infinity,ret:RET,ef:'nada',dmgBy:new Map(),hist:[],sd:0};R.ch.setGun(makeWeapon('aether',{},true));if(net.w)viste(R,net.w);return R;},
+  rival(g){const R={rem:true,name:net.rival?.nom||'Rival',bi:0,wid:'aether',pos:V(0,-30,0),vel:V(),yaw:0,pitch:0,r:.36,h:1.8,hp:100,max:100,team:-1,st:stats('aether',{},net.val),ch:new Character(net.rival?.asp||'robot'),sn:[],off:Infinity,ret:RET,ef:'nada',dmgBy:new Map(),hist:[],sd:0};R.ch.setGun(makeWeapon('aether',{},true));if(net.w)viste(R,net.w);return R;},
   // los dos nacen en puntas opuestas del mapa, sorteadas con el mismo numero
   nace(g){const a=net.sm%628/100,s=net.host?1:-1,dx=Math.cos(a)*s,dz=Math.sin(a)*s;let b=null,m=-1e9;for(const n of g.w.nodes){if(Math.abs(n.y)>.6)continue;const v=n.x*dx+n.z*dz-Math.abs(n.x*dz-n.z*dx)*.15;if(v>m){m=v;b=n;}}return b;},
   // ---------- enviar ----------
