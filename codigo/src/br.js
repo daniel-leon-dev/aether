@@ -71,6 +71,9 @@ export const BR={
     g.val=false;g.brDif=g.net?net.op.diff|0:S.set.brDif??1;p.inv=invNuevo();g.spawn(p,true);p.fase='avion';p.slot=2;p.hp=p.max=100;p.caido=0;p.brVel=1;p.principal=0;p.secundaria=1;p.especial=p.especial2=null;p.nades=0;p.tac={humo:0,ciega:0};p.cohetes=0;p.rol='libre';p.paraca=null;p.alive=true;p.pos.set(0,500,0);p.vel.set(0,0,0);p.dt=0;
     if(g.riv)Object.assign(g.riv,{inv:invNuevo(),fase:'avion'});
     this.avion(g);
+    // muestras ocultas de lo que aparece mas tarde (paracaidas, cajas de botin y de suministro) para que sus shaders
+    // se preparen en la carga y no congelen la imagen la primera vez que salen
+    if(!g.w.scene.getObjectByName('muestrasBR')){const m=new THREE.Group();m.name='muestrasBR';m.add(paracaidas('#c0392b'),cajaModelo(),cajaSuministro());m.position.set(0,-500,0);m.visible=false;g.w.scene.add(m);}
     g.brCaja=(c,L)=>this.dejaCaja(g,c,L,'Suministro','#b8432e',3e6+(c.id%1e5)*32);
     Bots.start(g);
     // lo que la partida normal pone en marcha, sin rachas ni objetivos

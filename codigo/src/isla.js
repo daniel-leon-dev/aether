@@ -524,6 +524,10 @@ export class Isla extends World{
       const d=Math.hypot(t.x-x,t.z-z);
       t.m.visible=d<2100;t.m.geometry=d<350?t.cerca:t.lejos;
     }}
+  // monta antes de jugar una zona de cada tipo para que sus materiales se compilen en la pantalla de carga y no en pleno vuelo
+  precalienta(cam){if(cam)this.actualiza(cam);const T=this.trozos.filter(t=>!t.det),uno=f=>{const t=T.find(f);if(t&&!t.det)this.monta(t);};
+    uno(t=>t.mil);uno(t=>t.puentes?.length);uno(t=>!t.mil&&!t.puentes&&t.lista?.some(e=>e.pueblo<0));
+    const p=T.filter(t=>!t.mil&&t.lista?.some(e=>e.pueblo>=0)).sort((a,b)=>b.lista.length-a.lista.length)[0];if(p&&!p.det)this.monta(p);}
   // caras de los edificios de una zona
   monta(t){this.doors.length=0;this.modo='caras';this.trozo=t;t.g={};for(const e of t.lista||[])construye(this,e,this.def.semilla);if(t.mil)this.muroBase(t.mil);for(const b of t.puentes||[])this.puente(b);
     t.det=new THREE.Group();this.raiz.add(t.det);montaVidrios(this,t);montaPuertas(this,t);
