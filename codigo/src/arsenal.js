@@ -69,11 +69,8 @@ export const modelos=(B,grip,THREE)=>{
   const miras=(g,a,b,y,h=.026)=>{for(const x of[-.012,.012])g.box(a,a+.01,y,y+h,.005,'dark',{b:0,x});g.box(b,b+.006,y,y+h-.002,.004,'dark',{b:0});};
   const lados=(fn)=>{for(const s of[-1,1])fn(s);};
   B.filo=g=>{
-    const a=B.cuchillo(g);
-    // Anilla de equilibrio y lomo dentado de la hoja de lanzamiento.
-    g.ring(0,-.116,.019,.004,'gold',{side:1});
-    for(let i=0;i<5;i++)g.ex([[-.012,.076+i*.014],[-.023,.085+i*.014],[-.01,.089+i*.014]],.004,'metal',{b:0});
-    return a;
+    // la hoja de lanzamiento es el karambit tal cual: ya trae su anilla y el lomo dentado pegado a la hoja
+    return B.cuchillo(g);
   };
   B.posta=g=>{
     grip(g,-.04,.035,'base',1.2);
