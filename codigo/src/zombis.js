@@ -135,7 +135,7 @@ export const Z={
   mete(am,s){const n=Math.min(s.mag-am.n,am.r);am.n+=n;am.r-=n;},
   llena(g,i,cargador){const p=g.p,id=g.en(i),a=p.am[i];if(!a||!id)return;const s=g.est(id);a.r=reserva(s);if(cargador)a.n=s.mag;},
   falta(g){const p=g.p,a=p.am[p.slot],s=p.st;return s.rocket?p.cohetes<4:a.r<reserva(s);},
-  vida(r){const k=[.8,1,1.2,1.4][S.set.diff];return k*(r<10?75+r*28:355*Math.pow(1.1,r-10));},
+  vida(r){const k=[.8,1,1.2,1.4,1.6][S.set.diff];return k*(r<10?75+r*28:355*Math.pow(1.1,r-10));},
   // ---------- BUCLE ----------
   update(g,dt){const z=g.z,W=g.w,p=g.p,live=g.state==='play';z.t+=live?dt:0;
     for(const k in z.cort){const c=z.cort[k],u=c.mt.uniforms;u.T.value=g.t;if(c.fin){u.K.value-=dt*1.1;if(u.K.value<=0){for(const m of c.ms)m.removeFromParent();c.mt.dispose();delete z.cort[k];}}}
@@ -175,7 +175,7 @@ export const Z={
     if(!n){const pm=p.pos.y<-2;for(let i=0;i<40;i++){const q=N[Math.random()*N.length|0];if(!z.abre.has(q.zn)||q.fq!==z.id)continue;const d=Math.hypot(q.x-p.pos.x,q.z-p.pos.z);if(d<11||d>60||H.some(o=>o!==p&&Math.hypot(q.x-o.pos.x,q.z-o.pos.z)<11))continue;let s=rand(8)-Math.abs(d-20)*.5-Math.max(0,q.fd-34)*.4+Horda.flanco(g,p,q);if((q.y<-2)!==pm)s-=6;if(d<30&&g.w.los(v0.set(q.x,q.y+1.4,q.z),v1.set(p.pos.x,p.pos.y+1.5,p.pos.z)))s-=9;if(t==='jefe'&&q.y<-2)s-=30;if(s>bs){bs=s;n=q;}}}
     if(!n){if(t==='jefe')z.falta=true;return false;}
     const r=z.ronda,k=T.tam*(t==='jefe'?1:rand(.95,1.05));
-    const hp=t==='jefe'?(1700+r*190)*(r/5)*[.8,1,1.2,1.4][S.set.diff]*(g.net?1.6:1):this.vida(r)*T.hp;
+    const hp=t==='jefe'?(1700+r*190)*(r/5)*[.8,1,1.2,1.4,1.6][S.set.diff]*(g.net?1.6:1):this.vida(r)*T.hp;
     this.crea(g,t,V(n.x,n.y+.02,n.z),k,hp,rand(6.28),z.nz=(z.nz||99)+1);return true;},
   crea(g,t,pos,k,hp,yaw,ni){const T=TIPO[t],r=g.z.ronda,n=pos,ch=saca(g,t);ch.corta(0);if(ch.herida)ch.herida.visible=false;ch.capa(0);ch.root.scale.setScalar(k);ch.root.visible=true;ch.dead=0;
     let v=t==='corredor'?rand(5.3,6.1):t==='jefe'?3.1:t==='bomba'?rand(3.2,4):rand(1.5,2.2)+Math.min(2.9,r*.27)*rand(.6,1);

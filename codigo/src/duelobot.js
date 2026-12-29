@@ -9,7 +9,7 @@ export const ARMAS={azar:'Al azar',ak47:'Fusil',px90:'Subfusil',trueno:'Escopeta
 export const RONDAS=[5,10,13];
 export const uno=()=>S.uno||(S.uno={map:0,meta:5,arma:'azar',r:{}});
 // premio por ganar a 5 rondas segun la dificultad; a mas rondas, en proporcion
-const PREMIO=[100,200,400,700];
+const PREMIO=[100,200,400,700,1000];
 // a los 25 segundos el rival va a por ti y sale en el radar, para que ninguna ronda se eternice
 const BUSCA=25;
 function caja(W){const X=W.half.x,Z=W.half.z;W.ground('hormigon');W.border();
