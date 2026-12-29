@@ -76,7 +76,7 @@ export const BR={
     br.vivosEq=br.equipos.filter(q=>q.m.length).length;
     // tu y los tuyos
     for(const e of g.ents)e.inv=null;
-    for(const e of g.ents){Object.assign(e,{k:0,d:0,s:0,hs:0,as:0,ob:0,gold:0,streak:0,multi:0,lastK:-9,dmg:0,inv:e.inv||invNuevo(),cae:0,caeN:0,fase:'avion',fuera:false,veh:null,asi:-1,resp:Infinity,alive:true,hp:100,max:100,lastHit:-9,dmgBy:new Map(),prot:0,qm:0});}
+    for(const e of g.ents){Object.assign(e,{k:0,d:0,s:0,hs:0,as:0,ob:0,kg:0,kh:0,gold:0,streak:0,multi:0,lastK:-9,dmg:0,inv:e.inv||invNuevo(),cae:0,caeN:0,fase:'avion',fuera:false,veh:null,asi:-1,resp:Infinity,alive:true,hp:100,max:100,lastHit:-9,dmgBy:new Map(),prot:0,qm:0});}
     g.val=false;g.brDif=g.net?net.op.diff|0:S.set.brDif??1;p.inv=invNuevo();g.spawn(p,true);p.fase='avion';p.slot=2;p.hp=p.max=100;p.caido=0;p.brVel=1;p.principal=0;p.secundaria=1;p.especial=p.especial2=null;p.nades=0;p.tac={humo:0,ciega:0};p.cohetes=0;p.rol='libre';p.paraca=null;p.alive=true;p.pos.set(0,500,0);p.vel.set(0,0,0);p.dt=0;
     if(g.riv)Object.assign(g.riv,{inv:invNuevo(),fase:'avion'});
     this.avion(g);
