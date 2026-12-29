@@ -39,7 +39,8 @@ export function acercamiento(e,r,azar=Math.random){
 
 // los bots suben de nivel con la zona: uno menos que el elegido al principio y casi uno más al final
 export function rampa(fase){return Math.max(-1,Math.min(.8,-1+(fase+1)*.3));}
-export function nivelBots(base,fase){return Math.max(0,Math.min(3,base+rampa(fase)));}
+// Elite se queda en Elite como mucho; solo Leyenda llega a Leyenda
+export function nivelBots(base,fase){return Math.max(0,Math.min(Math.max(3,base),base+rampa(fase)));}
 
 // mezcla dos niveles de dificultad seguidos; lo que solo tiene el de arriba entra a partir de la mitad
 export function mezcla(D,n){

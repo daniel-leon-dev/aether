@@ -138,7 +138,7 @@ function cambio(g,h,anterior){
     g.zvivos=g.z.vivos=[];g.z.jefe=g.z.cerca=g.z.txt=null;
     escenario(g,h);
     if(autoridad(g)){
-      const hp=Math.max(4400,3300+g.z.ronda*285)*(g.net?1.55:1)*[.8,1,1.2,1.4][S.set.diff];
+      const hp=Math.max(4400,3300+g.z.ronda*285)*(g.net?1.55:1)*[.8,1,1.2,1.4,1.6][S.set.diff];
       const e=Z.crea(g,'jefe',V(0,Y,-7),1.68,hp,PI,JEFE);
       e.historia=true;e.name='El Custodio';e.pulso=3;
     }

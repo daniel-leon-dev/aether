@@ -57,7 +57,7 @@ export const Bots={
       next:rand(.3),see:false,target:null,seenT:0,cool:0,burst:0,reload:0,nz:rand(99),ruta:null,ri:0,meta:null,lejos:true,cura:null,stT:0,std:0,lastT:-99,lastHit:-9,lootT:0,negro:new Set(),visto:new Set()};
     e.ch.root.visible=false;g.w.scene.add(e.ch.root);return e;},
   // reparto de saltos: cada escuadra elige un sitio y salta cuando el avion le pasa cerca
-  start(g){BASE=clamp(g.brDif|0,0,3);FASE=null;this.ajusta(g);const br=g.br,r=br.r,G=br.G,P=G.pueblos,E=g.w.edificios,a=br.avion;
+  start(g){BASE=clamp(g.brDif|0,0,4);FASE=null;this.ajusta(g);const br=g.br,r=br.r,G=br.G,P=G.pueblos,E=g.w.edificios,a=br.avion;
     // sitios posibles a lo largo de toda la ruta (como mucho a ~700 m de ella, lo que da de si planear): pueblos con
     // plazas segun su tamano y granjas sueltas. Cada escuadra coge uno libre y lejos de los ya cogidos, asi no caen todas juntas
     const sitios=[],lat=(x,z)=>this.distRuta(a,x,z),cuando=(x,z)=>BR.cuandoPasa(g,x,z),cabe=(x,z)=>{const t=cuando(x,z);return lat(x,z)<700&&t>5&&t<a.dur-4;};
@@ -222,7 +222,7 @@ export const Bots={
         if(g.net)Co.tiro(g,eye,ds,e);sfx.shot(st.snd,m,st.sup);if(!st.sup)g.fx.flash(m,false,1);e.ch.kick=1;e.loud=g.t;}
       if(a&&a.n<=0&&!e.reload)this.recarga(e,a);
       // granada
-      if(!plan&&!e.reload&&e.seenT>2&&d>10&&d<32&&(e.ng||0)<g.t&&hay(e.inv,'granada')){e.ng=g.t+rand(12,30);if(Math.random()<.4&&!br.equipos[e.team].m.some(x=>x.alive&&D2(x.pos,T.pos)<9)){saca(e.inv,'granada',1);g.throwNade(e,v0.set(T.pos.x-e.pos.x,d*.38,T.pos.z-e.pos.z).normalize().clone());}}
+      if(!plan&&!e.reload&&e.seenT>2&&d>10&&d<32&&(e.ng||0)<g.t&&hay(e.inv,'granada')){e.ng=g.t+rand(9,24);if(Math.random()<(dif().nade||.4)+.05&&!br.equipos[e.team].m.some(x=>x.alive&&D2(x.pos,T.pos)<9)){saca(e.inv,'granada',1);g.throwNade(e,v0.set(T.pos.x-e.pos.x,d*.38,T.pos.z-e.pos.z).normalize().clone());}}
     }else{e.seenT=0;e.cool-=dt;
       if(a&&!e.reload&&a.n<e.st.mag*.5&&g.t-(e.lastT||0)>2)this.recarga(e,a);
       if(plan?.sp===0&&!e.reload&&e.hp<75)this.curaLejos(g,e,0);

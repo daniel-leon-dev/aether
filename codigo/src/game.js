@@ -48,7 +48,9 @@ export const DIFF=[{n:'Recluta',err:.07,react:.62,turn:4.5,dmg:.42,rof:.6},{n:'R
   // fija: lo rapido que afinan al verte (los demas 1.6); oye: a cuantos metros oyen correr (agachado, no);
   // guia: cuanto corrigen el retraso al seguir a quien corre de lado (0 nada, 1 todo); ojo: cada cuanto miran;
   // mueve: pasos laterales rapidos entre rafagas, y si les das al cuerpo sin rematarlos se cubren y vuelven apuntando a la cabeza
-  {n:'Élite',err:.017,react:.15,turn:15,dmg:1,rof:1,espera:.5,fija:2.8,oye:16,guia:.6,ojo:.5,mueve:1}];
+  {n:'Élite',err:.017,react:.15,turn:15,dmg:1,rof:1,espera:.5,fija:2.8,oye:16,guia:.6,ojo:.5,mueve:1,nade:.5},
+  // Leyenda: un escalon por encima de Elite. Apuntan y reaccionan antes, esperan menos al perderte y tiran mas granadas
+  {n:'Leyenda',err:.011,react:.1,turn:20,dmg:1.12,rof:1.06,espera:.25,fija:3.6,oye:22,guia:.85,ojo:.4,mueve:1,nade:.7}];
 const v0=V(),v1=V(),v2=V(),FW=V(),RT=V(),UP=V(0,1,0);
 // cohetes por vida (contando el que ya va cargado)
 const COHETES=3;
@@ -568,7 +570,7 @@ export class Game{
     const tn=D.turn*(see?1:.8);const dy=angDiff(wantY,e.yaw);e.yaw+=clamp(dy*(1-Math.exp(-tn*dt*1.5)),-tn*dt,tn*dt);e.pitch=damp(e.pitch,wantP,tn*1.4,dt);
     e.cool=(e.cool||0)-dt;if(e.cuerpo){if(see&&live&&!e.usa&&e.cool<=0&&e.seenT>D.react&&!(T.prot>0)&&Math.abs(T.pos.y-e.pos.y)<1.6&&Math.hypot(T.pos.x-e.pos.x,T.pos.z-e.pos.z)<1.7){e.cool=.85;e.prot=0;e.ch.kick=1;sfx.patada(e.pos);this.damage(T,999,e,false,e.pos,TAJO);}}else if(see&&live&&!e.usa&&!e.cub&&!e.reload&&e.seenT>D.react*.88*e.skill&&Math.abs(dy)<.12&&e.cool<=0&&e.ammo>0&&!(T.prot>0)){const d=e.pos.distanceTo(T.pos);if(e.burst===undefined||e.burst<=0){e.burst=e.st.auto?(d<8?14:d<18?rand(4,8):rand(2,5))|0:1;}
       e.prot=0;e.burst--;e.ammo--;if(D.mueve&&e.burst<=0){e.std=Math.random()<.65?-(e.std||1):e.std||1;e.stT=this.t+rand(.45,.8);e.cr=false;}e.cool=60/(e.st.rof*(e.st.auto?1:D.rof))+(e.burst<=0?(e.st.auto?D.mueve?rand(.3,.55):rand(.16,.42)/D.rof:rand(.1,.3)):0);const m=this.muzW(e),ds=[];for(let i=0;i<(e.st.pel||1);i++){const d=this.dirFrom(e.yaw,e.pitch,e.st.pel?.055:.011+.012*e.skill,V());ds.push(d);this.shoot(e,eye.clone(),d,e.st,m,i<3);}if(this.net)Co.tiro(this,eye,ds,e);sfx.shot(e.st.snd,m,e.st.sup);this.fx.flash(m,false,1);e.ch.kick=1;e.loud=this.t;}
-    if(see&&e.seenT>2.5&&(e.ng||0)<this.t&&live&&!this.fi&&!e.cuerpo){e.ng=this.t+rand(14,40);const d=e.pos.distanceTo(T.pos);if(d>9&&d<24&&Math.random()<.35)this.throwNade(e,v0.set(T.pos.x-e.pos.x,d*.36,T.pos.z-e.pos.z).normalize().clone(),this.z?undefined:pick([undefined,undefined,'ciega','ciega','humo']));}
+    if(see&&e.seenT>2.5&&(e.ng||0)<this.t&&live&&!this.fi&&!e.cuerpo){e.ng=this.t+rand(9,26);const d=e.pos.distanceTo(T.pos);if(d>9&&d<26&&Math.random()<(D.nade||.4))this.throwNade(e,v0.set(T.pos.x-e.pos.x,d*.36,T.pos.z-e.pos.z).normalize().clone(),this.z?undefined:pick([undefined,undefined,'ciega','ciega','humo']));}
     const hs=Math.hypot(e.vel.x,e.vel.z);e.sd=(e.sd||0)+hs*dt;if(e.sd>2.2&&e.ground){e.sd=0;const d=this.cam.position.distanceTo(e.pos);if(d<20)sfx.step(e.pos,(this.enemies(e,this.p)?.6:.22),this.def.snow);}
     const cd=this.cam.position.distanceTo(e.pos);e.lod=(e.lod||0)+dt;e.fr=(e.fr||0)+1;if(cd<30||e.fr%2===0){e.ch.update(e.lod,{pos:v2.copy(e.pos).setY(e.pos.y-e.stepUp).clone(),yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground,crouch:e.crouch,reload:e.reload?1-e.reload:0,sprint:!see&&hs>5.2,golpe:(e.lateral||0)*Math.max(0,1-(this.t-e.lastHit)/.16)});e.lod=0;}
   }
@@ -576,8 +578,10 @@ export class Game{
   veta(e,P,i){const a=P?.[Math.max(0,i-1)],b=P?.[Math.min(P.length-1,i)];if(!a||!b||a===b)return;const V=e.veto||(e.veto=new Map()),t=this.t+25;V.set(a.i*65536+b.i,t);V.set(b.i*65536+a.i,t);}
   think(e,eye,D){if(Ta.ciego(this,e)){e.see=false;return;}let best=null,bs=1e9;for(const o of this.ents){if(!o.alive||!this.enemies(e,o)||o.prot>.2||e.cuerpo&&e.inal===o&&this.t<e.inalT)continue;const dx=o.pos.x-e.pos.x,dz=o.pos.z-e.pos.z,d=Math.hypot(dx,dz);if(d>(agresor(e,o,this.t)?95:62))continue;const a=Math.abs(angDiff(Math.atan2(-dx,-dz),e.yaw)),known=e.target===o&&e.see;if(a>(known?2.6:1.05)&&d>3.5&&!(e.alert&&this.t-e.alert<1&&e.target===o))continue;
       if(!this.w.los(eye,v0.set(o.pos.x,o.pos.y+o.h*.66,o.pos.z))&&!this.w.los(eye,v0.setY(o.pos.y+o.h-.12))||Ta.tapa(this,eye,v0.set(o.pos.x,o.pos.y+o.h*.66,o.pos.z)))continue;const s=amenaza(o,e,this.t,d,a,known);if(s<bs){bs=s;best=o;}}
-    if(best){if(e.target!==best){e.seenT=0;e.aimH=Math.random()<[.05,.13,.26,.45][S.set.diff];}e.target=best;e.see=true;e.last=(e.last||V()).copy(best.pos);e.lastT=this.t;return;}
+    if(best){if(e.target!==best){e.seenT=0;e.aimH=Math.random()<[.05,.13,.26,.45,.6][S.set.diff];}e.target=best;e.see=true;e.last=(e.last||V()).copy(best.pos);e.lastT=this.t;return;}
     // si te pierden de vista te siguen un rato, y bastante mas si has cambiado de altura (metro, escaleras, azoteas)
+    // al perderte de vista detras de algo, a veces tiran una granada justo ahi
+    if(e.see&&!e.cuerpo&&!this.fi&&!this.z&&e.target&&e.seenT>.6&&(e.ng||0)<this.t&&e.last){const L=e.last,d=Math.hypot(L.x-e.pos.x,L.z-e.pos.z);e.ng=this.t+rand(7,16);if(d>7&&d<26&&Math.random()<(D.nade||.4)*.9)this.throwNade(e,v0.set(L.x-e.pos.x,d*.36,L.z-e.pos.z).normalize().clone());}
     if(e.see){e.see=false;e.path=null;e.caza=e.target;e.cazaT=this.t+instinto(e).caza+(e.target&&Math.abs(e.target.pos.y-e.pos.y)>1.5?12:0);if(D.espera&&!e.meta&&Math.random()<D.espera){e.espera=this.t+rand(1.2,3);e.cazaT+=3;}}
     if(!(e.meta&&this.t<e.metaT)&&!(e.caza&&this.t<e.cazaT)&&(!e.last||this.t-e.lastT>3))for(const o of this.ents)if(o.alive&&this.enemies(e,o)&&this.t-(o.loud??-9)<.4){const d=o.pos.distanceTo(e.pos);if(d<24&&Math.random()<.3){e.last=o.pos.clone();e.lastT=this.t;e.path=null;break;}}
     // oyen pasos: se giran hacia ellos y, a veces, esperan apuntando a que aparezcas
