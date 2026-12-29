@@ -8,7 +8,7 @@ export const ARMAS2={
  filo:{jg:'otros',name:'Filo',cls:'pistolas',slot:2,type:'Tres cuchillos arrojadizos · matan de un golpe, con caída',price:600,dmg:175,rof:115,mag:3,rel:1.4,sp:.004,rec:.1,rng:30,mv:1.1,ads:.12,hoja:1,sup:1,snd:P(1,.3),sin:['optic','boca','bajo','carg']},
  posta:{jg:'otros',name:'Posta',cls:'pistolas',slot:2,type:'Recortada · dos tiros a quemarropa',price:900,dmg:14,pel:9,rof:180,mag:2,rel:2,sp:.081,rec:3,rng:6,mv:1.02,ads:.15,snd:P(.82,1.4),sin:['optic','boca','bajo','carg']},
  susurro:{jg:'val',name:'Susurro',sup:1,cls:'subfusiles',slot:1,type:'Subfusil silencioso',price:2600,dmg:25,rof:845,mag:30,rel:1.9,sp:.028,rec:.6,rng:16,auto:1,mv:1.04,ads:.15,snd:P(1.3,.55)},
- trituradora:{jg:'val',name:'Trituradora',cls:'escopetas',slot:1,type:'Escopeta automática',price:3200,dmg:11,pel:9,rof:210,mag:7,rel:2.2,sp:.044,rec:2.2,rng:13,auto:1,mv:1,ads:.19,snd:P(.8,1.4)},
+ trituradora:{jg:'val',name:'Trituradora',cls:'escopetas',slot:1,type:'Escopeta automática',price:3200,dmg:11,pel:9,rof:210,mag:7,rel:2.2,sp:.044,rec:2.2,rng:9,auto:1,mv:1,ads:.19,snd:P(.8,1.4)},
  niebla:{jg:'val',name:'Niebla',sup:1,cls:'asalto',slot:1,type:'Fusil de asalto con silenciador de serie',price:4000,dmg:31,rof:660,mag:30,rel:2.1,sp:.026,rec:.95,rng:33,auto:1,mv:.97,ads:.2,snd:P(1.16,.7)},
  // cad: desde la cadera, como la Marshal: quieto casi no se abre; cadMov: lo que se abre al moverte (rad a toda velocidad)
  llanero:{jg:'val',name:'Llanero',cls:'precisión',slot:1,type:'Francotirador ligero de palanca',price:2800,dmg:80,rof:120,mag:5,rel:2.4,sp:.07,cad:.07,cadMov:.034,rec:3,rng:50,mv:.98,ads:.26,snd:P(.84,1.5),optic:'x4',bolt:1},
