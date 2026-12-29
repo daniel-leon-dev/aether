@@ -14,6 +14,16 @@ export const CAMOS={
  nebula:{name:'Nébula',t:2,a:'#02140f',b:'#0a7a5a',c:'#c4ff5a',k:1.6,price:25000,baj:100,only:'ballesta',g:'#9dffc0',m:['#b8d8a0',.25,.9]},
  huracan:{name:'Huracán',t:7,a:'#1a2228',b:'#5d727e',c:'#e6fbff',k:.9,price:25000,baj:100,only:'ciclon',g:'#d0f6ff',m:['#2a343a',.3,.9]},
  corona:{name:'Corona solar',t:1,a:'#050208',b:'#3a0a5c',c:'#ff9adf',k:2.6,price:25000,baj:100,only:'eclipse',g:'#ff9adf',m:['#1a1024',.3,.9]},
+// skins propias de cada arma (una por arma, se ganan con bajas con ella)
+ perla:{name:'Perla',t:10,a:'#f4f5f8',b:'#e8eaf0',c:'#ffffff',k:1,price:25000,baj:100,only:'aether',g:'#ffc070',m:['#14121a',.2,1],r:0.12,mt:0.1},
+ reliquia:{name:'Reliquia',t:11,a:'#140904',b:'#3e2210',c:'#ffcf5a',k:1.2,price:25000,baj:100,only:'ak47',g:'#ffd77a',m:['#8a6a3a',.3,1],r:.5,mt:.3},
+ ocaso:{name:'Ocaso',t:12,a:'#1a0b3a',b:'#c2287a',c:'#ffa63a',k:1.2,price:25000,baj:100,only:'halcon',g:'#ff5a64',m:['#15161a',.3,.9],r:0.3,mt:0.4},
+ sombra:{name:'Sombra',t:13,a:'#040406',b:'#1b1028',c:'#a24dff',k:2,price:25000,baj:100,only:'interv',g:'#b77aff',m:['#16121c',.5,.8],r:.7,mt:.2},
+ horizonte:{name:'Horizonte de sucesos',t:14,a:'#000000',b:'#160b28',c:'#ffb36a',k:2.6,price:25000,baj:100,only:'eclipse',g:'#ffc58a',m:['#120c1c',.25,1],r:.2,mt:.7},
+ oceano:{name:'Océano profundo',t:15,a:'#010818',b:'#0a5a8a',c:'#7ae8ff',k:1.6,price:25000,baj:100,only:'cobra',g:'#6aff8a',m:['#101612',.25,1],r:0.15,mt:0.3},
+ fuegoazul:{name:'Fuego azul',t:16,a:'#02040c',b:'#2a6aff',c:'#c8f0ff',k:2.2,price:25000,baj:100,only:'p19',g:'#ffd27a',m:['#121216',.2,1],r:0.35,mt:0.2},
+ koi:{name:'Koi',t:17,a:'#1a6a78',b:'#ff6a1a',c:'#f6f2ea',k:.6,price:25000,baj:100,only:'vectra',g:'#9affd8',m:['#0e1014',.25,1],r:0.25,mt:0.1},
+ relampago:{name:'Relámpago',t:18,a:'#05061a',b:'#2a2a6a',c:'#c8d8ff',k:2.6,price:25000,baj:100,only:'awp',g:'#b8c8ff',m:['#121428',.3,.9],r:.35,mt:.4},
  escamas:{name:'Escamas',t:9,a:'#1c0503',b:'#8e1408',c:'#ffb020',k:1.6,price:25000,baj:100,only:'dragon',g:'#ffc040',m:['#c08a42',.25,1]}};
 export const camoCss=k=>{const c=CAMOS[k];return k==='prisma'?'linear-gradient(90deg,#ff5a5a,#ffd24a,#5aff8a,#4ab8ff,#c06aff,#ff5a5a) 0/200% 100%':`linear-gradient(110deg,${c.a},${c.b} 25%,${c.c} 50%,${c.b} 75%,${c.a}) 0/200% 100%`;};
 const FN=`varying vec2 vC;uniform float uT,uF;uniform vec3 uA,uB,uD;
@@ -37,11 +47,41 @@ void camo(vec2 p,out vec3 b,out vec3 e){float t=uT;b=uA;e=vec3(0.);
  float w=p.x*3.+cf(vec2(p.x*2.-t*1.1,p.y*9.))*2.2;float n=.5+.5*sin((p.y*9.+w)*2.4-t*3.);b=mix(uA,uB,n);e=uD*pow(n,9.)*.8;
 #elif CAMO==8
  float s=smoothstep(-.18,.18,sin(p.x*4.+cf(p*5.+t*.2)*5.+t*.35));float n=cf(p*8.+vec2(0.,-t*.5));vec3 F=mix(vec3(.12,.01,0.),uA,smoothstep(.4,.8,n)),H=mix(uB,uD,smoothstep(.35,.8,cf(p*9.-t*.05)));b=mix(F,H,s);e=mix(uA*smoothstep(.5,.85,n),uD*pow(cf(p*12.),3.)*1.5,s);
+#elif CAMO==10
+ float n=cf(p*2.+t*.02);vec3 pe=.5+.5*cos(6.2832*(n*.6+p.x*.2+vec3(0.,.33,.67)));b=uA*(.94+.06*cn(p*25.))+pe*.03;e=pe*.02;
+#elif CAMO==11
+ float gr=cf(vec2(p.x*2.5,p.y*30.+cf(p*3.)*4.));vec3 W=mix(uA,uB,smoothstep(.2,.8,gr))*(.8+.2*cn(p*80.));float bur=smoothstep(.55,.85,cf(p*2.2+3.));W=mix(W,vec3(.35,.05,.03),bur*.35);
+ vec2 q=p*vec2(5.,3.5);vec2 c=fract(q)-.5;float dm=abs(c.x)+abs(c.y);float rh=1.-smoothstep(.0,.03,abs(dm-.34));float rh2=1.-smoothstep(.0,.02,abs(dm-.24));float cen=smoothstep(.07,.05,dm);
+ float bd=1.-smoothstep(.0,.012,min(abs(fract(p.y*3.5)-.04),abs(fract(p.y*3.5)-.96)));float l=clamp(rh+rh2*.7+bd,0.,1.);vec3 G=uD*(.75+.35*cn(p*40.));
+ b=mix(W,G,l);b=mix(b,vec3(.75,.06,.05),cen);float sh=pow(.5+.5*sin(t*1.4-p.x*7.+p.y*3.),10.);float dust=step(.985,ch(floor(p*70.+vec2(t*.5,0.))));e=uD*l*(.15+.6*sh)+vec3(1.,.2,.1)*cen*(.4+.3*sin(t*2.))+uD*dust*.4;
+#elif CAMO==12
+ float g=clamp(p.x*1.1-.05+cf(p*2.)*.15,0.,1.);vec3 sky=mix(mix(uA,uB,smoothstep(.0,.6,g)),uD,smoothstep(.55,1.,g));float sun=0.;
+ float wv=sin(p.y*40.+sin(p.x*6.+t*.6)*2.);float lines=(1.-smoothstep(.0,.08,abs(wv)))*smoothstep(.35,.75,g);float st=1.-smoothstep(.0,.006,abs(fract(p.y*2.5)-.5)-.012);
+ b=sky*(.9+.1*cn(p*40.));b=mix(b,vec3(.95),st*.9);b=mix(b,sky*1.4,lines*.5);e=sky*(.18+lines*.35)+vec3(1.)*st*.12;
+#elif CAMO==13
+ float n=cf(p*3.+vec2(t*.08,0.)+cf(p*2.-t*.05)*2.),m=cf(p*6.-vec2(0.,t*.12)+n*3.);float sm=smoothstep(.5,.85,m*n*1.8);b=mix(uA,uB,sm);e=uD*pow(sm,2.)*.9;
+#elif CAMO==14
+ vec2 q=p-vec2(.5);q.x*=2.2;float r=length(q),a=atan(q.y,q.x);float ring=exp(-pow((r-.22)*22.,2.));float sw=.5+.5*sin(a*3.-t*1.6+r*30.);float dk=smoothstep(.2,.12,r);
+ b=mix(uB,uA,dk);b+=uD*ring*.4;float lens=exp(-pow((r-.3-sin(a*2.+t)*.02)*9.,2.))*.25;e=uD*(ring*(.6+.8*sw)+lens*sw);
+#elif CAMO==15
+ float dep=clamp(p.y*1.2-.1+cf(p*1.5)*.2,0.,1.);vec3 W=mix(uA,uB,dep);vec2 q=p*5.+vec2(t*.08,t*.05);float ca=pow(1.-abs(cf(q)*2.-1.),6.)+pow(1.-abs(cf(q*1.7+3.)*2.-1.),8.)*.6;
+ float bio=0.;for(int k=0;k<2;k++){vec2 g=p*(18.+float(k)*9.)+vec2(0.,t*.15);float d=length(fract(g)-.5);bio+=step(.9,ch(floor(g)+float(k)*7.))*smoothstep(.12,.0,d)*(.5+.5*sin(t*2.5+ch(floor(g))*30.));}
+ b=W+uD*ca*.18*dep;e=uD*ca*.3*dep+vec3(.3,1.,.9)*bio*1.2;
+#elif CAMO==16
+ vec2 q=vec2(p.x*7.,p.y*3.-t*.9);float n=cf(q+vec2(0.,cf(q*1.3)*1.5));float h=fract(p.y*1.)*0.;float fl=smoothstep(.35,.85,n*(1.3-fract(p.y*2.+.3)*.9));float core=smoothstep(.7,.95,n*(1.4-fract(p.y*2.+.3)*.9));
+ b=mix(uA,uB*.5,fl);b=mix(b,uD,core*.7);e=uB*fl*1.1+uD*core*1.2;
+#elif CAMO==17
+ vec2 q=p*3.;float rip=.5+.5*sin(length(fract(q+vec2(t*.03,0.))-.5)*40.-t*2.);b=mix(uA*.85,uA*1.15,rip*.3);for(int k=0;k<3;k++){float fk=float(k);vec2 c=vec2(fract(fk*.37+t*.02*(1.+fk*.3)),.3+.2*fk);
+  vec2 d=(p-c)*vec2(1.,2.2);d=vec2(d.x*cos(fk)-d.y*sin(fk),d.x*sin(fk)+d.y*cos(fk));float body=smoothstep(.13,.1,length(d*vec2(1.,2.)));float sp=step(.5,cf(p*14.+fk*3.));b=mix(b,mix(uB,uD,sp),body);}
+#elif CAMO==18
+ vec2 q=p*3.+vec2(t*.05,0.);float cl=cf(q)*.7+cf(q*2.3)*.3;b=mix(uA,uB,smoothstep(.3,.8,cl));float fl=0.;float k=floor(t*1.3);for(int j=0;j<2;j++){float fj=float(j);float on=step(.55,ch(vec2(k,fj)));
+  float y=p.y*5.+fj*2.3;float x=p.x*2.+(cf(vec2(y*1.5,k+fj*7.))-.5)*1.6+ch(vec2(k,fj+3.))*2.;float l=1.-smoothstep(.0,.05,abs(fract(x)-.5)-.0);fl+=l*on*smoothstep(.0,.15,fract(t*1.3))*(1.-smoothstep(.15,.6,fract(t*1.3)));}
+ e=uD*fl*2.+uB*smoothstep(.6,.9,cl)*.15;b=mix(b,uD,fl*.5);
 #else
  vec2 g=p*vec2(13.,15.);g.x+=.5*mod(floor(g.y),2.);vec2 c=fract(g)-vec2(.5,.0);float d=length(c*vec2(1.,.9));b=mix(uB,uA,smoothstep(.2,.62,d));float w=.5+.5*sin(t*1.6-p.x*7.+ch(floor(g))*1.6);e=uD*smoothstep(.42,.56,d)*smoothstep(.72,.58,d)*pow(w,2.)*1.1;
 #endif
 }`;
-export function camoMat(k,f=1){const c=CAMOS[k],m=new THREE.MeshStandardMaterial({color:'#fff',roughness:c.t===6||c.t===4?.2:.42,metalness:c.t===6?.85:c.t===4?.7:.35});const col=x=>({value:new THREE.Color(x)});
+export function camoMat(k,f=1){const c=CAMOS[k],m=new THREE.MeshStandardMaterial({color:'#fff',roughness:c.r??(c.t===6||c.t===4?.2:.42),metalness:c.mt??(c.t===6?.85:c.t===4?.7:.35)});const col=x=>({value:new THREE.Color(x)});
   m.defines={...m.defines,CAMO:c.t};m.customProgramCacheKey=()=>'camo'+c.t;
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uT:reloj,uF:{value:f},uK:{value:c.k},uA:col(c.a),uB:col(c.b),uD:col(c.c)});
     s.vertexShader='varying vec2 vC;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvC=uv;');
