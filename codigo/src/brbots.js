@@ -222,7 +222,7 @@ export const Bots={
         if(g.net)Co.tiro(g,eye,ds,e);sfx.shot(st.snd,m,st.sup);if(!st.sup)g.fx.flash(m,false,1);e.ch.kick=1;e.loud=g.t;}
       if(a&&a.n<=0&&!e.reload)this.recarga(e,a);
       // granada
-      if(!plan&&!e.reload&&e.seenT>2&&d>10&&d<32&&(e.ng||0)<g.t&&hay(e.inv,'granada')){e.ng=g.t+rand(9,24);if(Math.random()<(dif().nade||.4)+.05&&!br.equipos[e.team].m.some(x=>x.alive&&D2(x.pos,T.pos)<9)){saca(e.inv,'granada',1);g.throwNade(e,v0.set(T.pos.x-e.pos.x,d*.38,T.pos.z-e.pos.z).normalize().clone());}}
+      if(!plan&&!e.reload&&e.seenT>2&&d>10&&d<32&&(e.ng||0)<g.t&&hay(e.inv,'granada')){e.ng=g.t+rand(9,24);if(Math.random()<(dif().nade||.4)+.05&&!br.equipos[e.team].m.some(x=>x.alive&&D2(x.pos,T.pos)<9)){saca(e.inv,'granada',1);g.throwNade(e,g.lob(e,T.pos));}}
     }else{e.seenT=0;e.cool-=dt;
       if(a&&!e.reload&&a.n<e.st.mag*.5&&g.t-(e.lastT||0)>2)this.recarga(e,a);
       if(plan?.sp===0&&!e.reload&&e.hp<75)this.curaLejos(g,e,0);
