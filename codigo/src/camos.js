@@ -24,6 +24,7 @@ export const CAMOS={
  fuegoazul:{name:'Fuego azul',t:16,a:'#02040c',b:'#2a6aff',c:'#c8f0ff',k:2.2,price:25000,baj:100,only:'p19',g:'#ffd27a',m:['#121216',.2,1],r:0.35,mt:0.2},
  koi:{name:'Koi',t:17,a:'#1a6a78',b:'#ff6a1a',c:'#f6f2ea',k:.6,price:25000,baj:100,only:'vectra',g:'#9affd8',m:['#0e1014',.25,1],r:0.25,mt:0.1},
  relampago:{name:'Relámpago',t:18,a:'#05061a',b:'#2a2a6a',c:'#c8d8ff',k:2.6,price:25000,baj:100,only:'awp',g:'#b8c8ff',m:['#121428',.3,.9],r:.35,mt:.4},
+ lavaobs:{name:'Lava y obsidiana',t:20,a:'#ff5a0a',b:'#ffb020',c:'#ffe08a',k:1.6,price:25000,baj:100,only:'gemelas',g:'#ffb070',m:['#2a2a30',.3,1],r:.18,mt:.5},
  escamas:{name:'Escamas',t:9,a:'#1c0503',b:'#8e1408',c:'#ffb020',k:1.6,price:25000,baj:100,only:'dragon',g:'#ffc040',m:['#c08a42',.25,1]}};
 export const camoCss=k=>{const c=CAMOS[k];return k==='prisma'?'linear-gradient(90deg,#ff5a5a,#ffd24a,#5aff8a,#4ab8ff,#c06aff,#ff5a5a) 0/200% 100%':`linear-gradient(110deg,${c.a},${c.b} 25%,${c.c} 50%,${c.b} 75%,${c.a}) 0/200% 100%`;};
 const FN=`varying vec2 vC;uniform float uT,uF;uniform vec3 uA,uB,uD;
@@ -77,6 +78,10 @@ void camo(vec2 p,out vec3 b,out vec3 e){float t=uT;b=uA;e=vec3(0.);
  vec2 q=p*3.+vec2(t*.05,0.);float cl=cf(q)*.7+cf(q*2.3)*.3;b=mix(uA,uB,smoothstep(.3,.8,cl));float fl=0.;float k=floor(t*1.3);for(int j=0;j<2;j++){float fj=float(j);float on=step(.55,ch(vec2(k,fj)));
   float y=p.y*5.+fj*2.3;float x=p.x*2.+(cf(vec2(y*1.5,k+fj*7.))-.5)*1.6+ch(vec2(k,fj+3.))*2.;float l=1.-smoothstep(.0,.05,abs(fract(x)-.5)-.0);fl+=l*on*smoothstep(.0,.15,fract(t*1.3))*(1.-smoothstep(.15,.6,fract(t*1.3)));}
  e=uD*fl*2.+uB*smoothstep(.6,.9,cl)*.15;b=mix(b,uD,fl*.5);
+#elif CAMO==20
+ float s=smoothstep(-.18,.18,sin(p.x*4.+cf(p*5.+t*.2)*5.+t*.35));vec2 w=p*6.;vec2 i=floor(w),f=fract(w);float m1=8.,m2=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y),rr=o+vec2(ch(i+o),ch(i+o+2.3))-f;float d=dot(rr,rr);if(d<m1){m2=m1;m1=d;}else if(d<m2)m2=d;}
+ float cr=1.-smoothstep(.0,.07,sqrt(m2)-sqrt(m1));float pu=.7+.3*sin(t*2.+p.x*6.);vec3 Ob=vec3(.03,.025,.04)*(.8+.4*cf(p*8.))+uA*cr*pu;float n=cf(p*6.+vec2(0.,-t*.4));vec3 La=mix(uA*.6,uB,smoothstep(.3,.8,n));
+ b=mix(Ob,La,s);e=mix(uA*cr*pu*1.6,uB*smoothstep(.4,.9,n)*1.3+uA*.3,s);
 #else
  vec2 g=p*vec2(13.,15.);g.x+=.5*mod(floor(g.y),2.);vec2 c=fract(g)-vec2(.5,.0);float d=length(c*vec2(1.,.9));b=mix(uB,uA,smoothstep(.2,.62,d));float w=.5+.5*sin(t*1.6-p.x*7.+ch(floor(g))*1.6);e=uD*smoothstep(.42,.56,d)*smoothstep(.72,.58,d)*pow(w,2.)*1.1;
 #endif
