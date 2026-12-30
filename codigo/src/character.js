@@ -300,10 +300,20 @@ export class Character{
     const B=this.bones,R=this.root;this.t+=dt;R.position.copy(s.pos);const cr=this.crouch=lerp(this.crouch,s.crouch?1:0,1-Math.exp(-10*dt));
     if(s.dead){this.dead=Math.min(1,this.dead+dt*1.9);}else this.dead=0;const D=this.dead,De=D<.75?(D/.75)**2:1-Math.sin((D-.75)*4*PI)*.03;
     if(this.bor)this.bor.visible=bordeOn&&!s.dead;R.rotation.y=s.yaw;const sy=Math.sin(s.yaw),cy=Math.cos(s.yaw),fw=-s.vel.x*sy-s.vel.z*cy,rt=s.vel.x*cy-s.vel.z*sy,sp=s.dead?0:Math.hypot(s.vel.x,s.vel.z);this.speed=lerp(this.speed,sp,1-Math.exp(-12*dt));const m=clamp(this.speed/4.6,0,1.25);
-    this.ph+=dt*(4.2+this.speed*1.35)*(m>.04?1:0);let hyT=0;if(sp>.4){hyT=Math.atan2(-rt,Math.abs(fw)<.3&&Math.abs(rt)>.3?.8:Math.abs(fw))*(fw<-.3?-1:1);hyT=clamp(hyT,-1,1);}this.hy=lerp(this.hy,hyT,1-Math.exp(-9*dt));const dir=fw<-.3?-1:1,ph=this.ph*dir;this.air=lerp(this.air,s.ground?0:1,1-Math.exp(-12*dt));const air=this.air;
-    B.hips.position.y=.97-cr*.36-Math.abs(Math.sin(ph))*.03*m-(.02);B.hips.rotation.set(-m*.12*dir-cr*.1,this.hy,Math.sin(ph)*.035*m);
-    for(const[q,o]of[['R',0],['L',PI]]){const a=Math.sin(ph+o),c=Math.cos(ph+o);const st=q==='R'?-.05:.08;B['th'+q].rotation.set((a*.78*m+m*.1+st)*(1-air)+cr*1.25+air*(q==='R'?.7:.15),0,(q==='R'?1:-1)*.05*(1+cr*2));B['sh'+q].rotation.x=-(Math.max(0,c)*1.25*m+.1*m+.06)*(1-air)-cr*(1.75-Math.max(0,c)*.0)-air*.9;B['ft'+q].rotation.x=-(B['th'+q].rotation.x+B['sh'+q].rotation.x)*.75+B.hips.rotation.x*-.4;}
-    const br=Math.sin(this.t*1.8)*.012,pi=clamp(s.pitch,-1.1,1.1);B.spine.rotation.set(-cr*.12+m*.02*dir,-this.hy*.55,0);B.chest.rotation.set(pi*.45+br-.05,-this.hy*.45-.22,-Math.sin(ph)*.03*m);B.neck.rotation.set(pi*.25,.12,0);B.head.rotation.set(pi*.2+.06,.1,-.06);
+    // pasos: la zancada (A) crece con la velocidad y el ritmo se ajusta para que el pie no resbale por el suelo.
+    // Al girar parado da pasitos en el sitio (gi). ac: si acelera o frena, para inclinarse
+    const dy=s.dead||this.yA===undefined?0:Math.atan2(Math.sin(s.yaw-this.yA),Math.cos(s.yaw-this.yA))/Math.max(dt,1e-3);this.yA=s.yaw;this.yr=lerp(this.yr||0,dy,1-Math.exp(-10*dt));
+    this.gi=lerp(this.gi||0,this.speed<.7&&s.ground&&!s.dead?clamp(Math.abs(this.yr)/3,0,1):0,1-Math.exp(-8*dt));const gi=this.gi;
+    this.ac=lerp(this.ac||0,clamp((this.speed-(this.sp0??this.speed))/Math.max(dt,1e-3)/8,-1,1),1-Math.exp(-6*dt));this.sp0=this.speed;
+    const A=clamp(.18+this.speed*.13,0,.95)*clamp(this.speed/1.2,0,1),cad=clamp(this.speed/(1.7*Math.sin(Math.max(.25,A))),1.4,3.4);
+    this.ph+=dt*(PI*cad*(m>.04?1:0)+gi*PI*2.2);let hyT=0;if(sp>.4){hyT=Math.atan2(-rt,Math.abs(fw)<.3&&Math.abs(rt)>.3?.8:Math.abs(fw))*(fw<-.3?-1:1);hyT=clamp(hyT,-1,1);}this.hy=lerp(this.hy,hyT-clamp((this.yr||0)*.06,-.35,.35),1-Math.exp(-9*dt));const dir=fw<-.3?-1:1,ph=this.ph*dir;this.air=lerp(this.air,s.ground?0:1,1-Math.exp(-12*dt));const air=this.air;
+    // el peso pasa de una pierna a otra (la cadera se va al lado del pie que pisa) y, parado, se mece un poco
+    if(this.hx0===undefined)this.hx0=B.hips.position.x;const quieto=1-Math.min(1,m*3),mece=Math.sin(this.t*.6+this.ph0);
+    B.hips.position.x=this.hx0+Math.sin(ph)*.022*Math.min(1,m*1.5+gi)+mece*.012*quieto;
+    B.hips.position.y=.97-cr*.36-Math.abs(Math.sin(ph))*.03*(m+gi*.3)-(.02);B.hips.rotation.set(-m*.12*dir-cr*.1-this.ac*.06*dir,this.hy+Math.sin(ph)*.07*m,Math.sin(ph)*.035*m+mece*.02*quieto);
+    for(const[q,o]of[['R',0],['L',PI]]){const a=Math.sin(ph+o),c=Math.cos(ph+o);const st=q==='R'?-.05:.08;B['th'+q].rotation.set((a*(A+.22*gi)+m*.1+st)*(1-air)+cr*1.25+air*(q==='R'?.7:.15),0,(q==='R'?1:-1)*.05*(1+cr*2));B['sh'+q].rotation.x=-(Math.max(0,c)*(A*1.5+gi*.5)+.1*m+.06)*(1-air)-cr*(1.75-Math.max(0,c)*.0)-air*.9;B['ft'+q].rotation.x=-(B['th'+q].rotation.x+B['sh'+q].rotation.x)*.75+B.hips.rotation.x*-.4;}
+    const br=Math.sin(this.t*1.8)*.012,pi=clamp(s.pitch,-1.1,1.1);// el pecho gira al reves que la cadera al andar y se echa hacia delante al arrancar (hacia atras al frenar)
+    B.spine.rotation.set(-cr*.12+m*.02*dir-this.ac*.1*dir,-this.hy*.55-Math.sin(ph)*.04*m,0);B.chest.rotation.set(pi*.45+br-.05,-this.hy*.45-.22-Math.sin(ph)*.05*m,-Math.sin(ph)*.03*m);B.neck.rotation.set(pi*.25,.12,0);B.head.rotation.set(pi*.2+.06,.1,-.06);
     const cl=.12+m*.62*(fw>0?1:.2)+Math.sin(this.t*2.3+this.ph)*.05;B.c0.rotation.set(-cl*.5-cr*.5,0,0);B.c1.rotation.set(-cl*.45+Math.sin(ph*2)*.09*m,0,Math.sin(this.t*2)*.05);B.c2.rotation.set(-cl*.4+Math.sin(ph*2-1)*.16*m,0,Math.sin(this.t*2-1)*.07);
     // en el menu descansa el peso en una pierna, con la otra adelantada
     if(s.menu){B.hips.position.y=.957;B.hips.rotation.set(0,.2,.05);B.spine.rotation.set(-.02,-.12,-.07);B.chest.rotation.set(br-.03,-.18,-.01);B.neck.rotation.set(.02,.06,.03);B.head.rotation.set(.02,.06,-.03);
@@ -311,7 +321,7 @@ export class Character{
     this.kick=Math.max(0,this.kick-dt*9);this.tiro=Math.max(0,this.tiro-dt*2);R.updateMatrixWorld(true);
     // arma y brazos
     const g=this.gun;if(g){const u=g.userData,pist=u.a.muzzle[0]<.26;B.chest.getWorldPosition(v0);this.body.worldToLocal(v0);const rl=s.reload?Math.sin(clamp(s.reload,0,1)*PI):0,run=s.sprint?1:0;this.run=lerp(this.run||0,run,1-Math.exp(-9*dt));const rr=this.run;
-      this.gh.position.set(v0.x+.1-rr*.05,v0.y+(pist?.17:.1)-rr*.14-rl*.05,v0.z-(pist?.42:.27)+this.kick*.04+rr*.08);this.gh.position.y+=pi*.28;this.gh.position.z+=Math.abs(pi)*.06;this.gh.rotation.set(pi+rl*.35-rr*.35,rr*.75,rl*.25,'YXZ');
+      this.gh.position.set(v0.x+.1-rr*.05,v0.y+(pist?.17:.1)-rr*.14-rl*.05,v0.z-(pist?.42:.27)+this.kick*.04+rr*.08);this.gh.position.y+=pi*.28-Math.abs(Math.sin(ph))*.012*m;this.gh.position.x+=Math.sin(ph)*.008*m;this.gh.position.z+=Math.abs(pi)*.06;this.gh.rotation.set(pi+rl*.35-rr*.35,rr*.75,rl*.25,'YXZ');
       if(u.id==='bastion'){
         this.gh.position.set(0,v0.y+(s.guardia?.08:-.14)-rr*.1,v0.z-.49-this.kick*.12);
         this.gh.rotation.set(pi*.45,rr*.6,0);
