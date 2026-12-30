@@ -241,11 +241,13 @@ export const BRH={
       return boton('coge',o.id,nombre+' · '+estado,contenido+`<i class="${clase}">${estado}</i>`);
     }).join('');
     const atajo=caja&&!p.cae&&!p.veh&&!p.fase?boton('mejorar','','Recoger mejoras','↑ Mejorar'):'';
+    // al redibujar, cada columna se queda donde estaba (antes volvia arriba y la rueda parecia no hacer nada)
+    const scroll=[...m.querySelectorAll('section')].map(x=>x.scrollTop);
     m.innerHTML=`<section class="botin"><header ${label(caja?.n||'Cerca')}>${icono('cerca')}Botín${atajo}</header>
       <div class="rejilla">${suelo||'<div class="vacio">'+icono('cerca')+'</div>'}</div></section>
       <section class="bolsa"><header ${label('Mochila')}>${icono('mochila')}Mochila<meter value="${peso(inv)}" max="${capacidad(inv)}"></meter><small>${Math.ceil(peso(inv))} / ${capacidad(inv)}</small>${boton('cerrar','','Cerrar',icono('quita'))}</header>
       <div class="blindaje">${proteccion}</div><div class="armas">${equipo}</div>
-      <div class="rejilla">${objetos||'<div class="vacio">'+icono('mochila')+'</div>'}</div></section>`;},
+      <div class="rejilla">${objetos||'<div class="vacio">'+icono('mochila')+'</div>'}</div></section>`;m.querySelectorAll('section').forEach((x,k)=>{if(scroll[k])x.scrollTop=scroll[k];});},
   // ---------- municion (sustituye a ui.ammo) ----------
   ammo(ui,p){const g=ui.app.game,a=p.am[p.slot];if(!a||!p.st)return;const id=p.id,cal=CALIBRE[id],inv=p.inv;
     $('#wn').textContent=tipoMunicion(id)?nombreArma(id):p.st.name;

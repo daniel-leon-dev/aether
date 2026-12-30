@@ -83,7 +83,11 @@ export const Red={
       if(marca&&(!antes||antes.x!==marca.x||antes.y!==marca.y||antes.z!==marca.z))sfx.ui(1);
       const f=FASE[m.f|0]??null;if(R.fase!==f){if(f==='para'&&!R.paraca){R.fase='caida';BR.abre(g,R);}R.fase=f;}R.cae=m.c?1:0;R.caido=R.cae;
       const v=m.v?g.br.veh.find(x=>x.id===m.v):null;if(v!==R.veh||v&&R.asi!==m.a){if(R.veh)R.veh.baja(g,R,false);if(v&&m.a>=0&&!v.asientos[m.a])v.sube(R,m.a|0);}},
-    bb(g,R,m){if(!g.br||net.host||!Array.isArray(m.l))return;for(const q of m.l.slice(0,128)){if(!Array.isArray(q)||!q.every(fin))continue;const e=de(g,q[0]);if(!e?.aj)continue;if(e.fuera){e.fuera=false;BR.recuenta(g);}recibirAyuda(e,q[6],g.br.t,.75);const f=FASE[q[1]|0]??null;
+    bb(g,R,m){if(!g.br||net.host||!Array.isArray(m.l))return;
+      // el anfitrion manda todos los bots vivos: si uno falta dos veces seguidas es que ha muerto alla (lejos, entre bots)
+      // y el aviso no llego; sin esto seguia vivo aqui para siempre y el contador de vivos no bajaba
+      const estan=new Set(m.l.map(q=>Array.isArray(q)?q[0]:-1));for(const e of g.ents){if(!e.aj||!e.alive)continue;if(estan.has(e.ni)){e.falta=0;continue;}
+        if((e.falta=(e.falta||0)+1)>=2){e.falta=0;e.alive=false;e.hp=0;e.df=1;BR.muere(g,e,null);}}for(const q of m.l.slice(0,128)){if(!Array.isArray(q)||!q.every(fin))continue;const e=de(g,q[0]);if(!e?.aj)continue;if(e.fuera){e.fuera=false;BR.recuenta(g);}recibirAyuda(e,q[6],g.br.t,.75);const f=FASE[q[1]|0]??null;
         if(f!==e.fase){if(f==='para'&&!e.paraca){e.fase='caida';BR.abre(g,e);}e.fase=f;if(!f&&e.paraca){e.paraca.removeFromParent();e.paraca=null;}}e.cae=q[2]?1:0;
         const v=q[3]?g.br.veh.find(x=>x.id===q[3]):null;if(v!==e.veh||v&&e.asi!==q[4]){if(e.veh)e.veh.baja(g,e,false);if(v&&q[4]>=0&&!v.asientos[q[4]])v.sube(e,q[4]|0);}
         const id=ARMAS[q[5]];if(id&&id!==e.wid){e.wid=id;e.st=stats(id,{},false);e.ch.setGun(makeWeapon(id,{},true));}}},
