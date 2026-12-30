@@ -11,6 +11,8 @@ Cosas de Aether que no hemos hecho nosotros. Su licencia obliga a citar al autor
 | SciFi Robot (modelo 3D) | wei66655544 | https://skfb.ly/6trKT | CC BY 4.0 | Aspecto «Robot», el de serie del jugador. Adaptado: esqueleto añadido y texturas de 1K (`codigo/recursos/robot.glb`) |
 | Retro Modular House Pack (piezas 3D) | ElegantCrow | https://elegantcrow.itch.io/retro-modular-house-pack | CC0 | Casas de madera del Battle Royale, montadas con `codigo/herramientas/casas-kit.py` (`codigo/recursos/casas-kit.glb`). Texturas de AmbientCG (CC0) |
 | Ultimate Buildings Pack (edificios y piezas 3D) | Quaternius | https://quaternius.com | CC0 | Edificios de fondo de Ciudad en Ruinas, La Estación y Terminal 7; aparatos de aire y letreros en las fachadas. Preparados con `codigo/herramientas/edificios-q.py` (`codigo/recursos/edificios-q.bin`) |
+| Stylized Nature MegaKit, versión gratis (árboles, pinos y rocas 3D) | Quaternius | https://quaternius.com/packs/stylizednaturemegakit.html | CC0 | Árboles y pinos de cerca y rocas de la isla de Battle Royale (texturas reducidas a 512 px) |
+| Nature Kit 2.1 (rocas y arbustos 3D) | Kenney | https://kenney.nl/assets/nature-kit | CC0 | Rocas con musgo y arbustos de la isla de Battle Royale (colores cambiados a los del juego) |
 
 Textos de atribución, tal cual los pide el autor:
 
