@@ -17,6 +17,16 @@ import {OBJ,MUN,CALIBRE,ACC,PROT,admite,hay,peso,capacidad,nombreArma,tipoMunici
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0');};
 const aBordo=g=>g.ents.reduce((n,e)=>e.alive&&!e.fuera&&e.fase==='avion'?n+1:n,0);
+function sentido(x,a,b,c,d,color){
+  const largo=Math.hypot(c-a,d-b);
+  x.save();x.translate(a,b);x.rotate(Math.atan2(d-b,c-a));
+  x.strokeStyle='#101926';x.lineWidth=2;x.fillStyle=color;
+  for(let i=32;i<largo;i+=68){
+    x.beginPath();x.moveTo(i+8,0);x.lineTo(i-6,7);x.lineTo(i-3,0);x.lineTo(i-6,-7);
+    x.closePath();x.stroke();x.fill();
+  }
+  x.restore();
+}
 function marcaAliada(br,x,P,r){
   if(!br.marcaAliada)return;
   const [a,b]=P(br.marcaAliada.x,br.marcaAliada.z);
@@ -125,7 +135,9 @@ export const BRH={
     if(p.fase==='caida')return p.caidaT>1.5?'<kbd>F</kbd>Abrir el paracaídas':'';if(p.fase)return'';
     if(p.veh)return '<kbd>F</kbd>Bajar';
     if(p.tiro)return '<kbd>Espacio</kbd>Soltarte';
-    if(p.cae)return'Derribado · arrástrate hacia tu escuadra';
+    if(br.mando)return '<kbd>F</kbd>Abrir todas las celdas';
+    if(br.acceso)return '<kbd>F</kbd>Mantén para cruzar el túnel · '+esc(br.acceso);
+    if(p.cae)return'Última oportunidad · pistola sin recarga';
     const c=BR.compaCaido(g,p);if(c)return`Mantén <kbd>F</kbd> para levantar a ${esc(c.name)}`;
     const t=BR.torreCerca(g,p);if(t)return activa(t,br.zona)?(br.torreQ?'':'Mantén <kbd>F</kbd> para activar la torre de radio'):t.usada?'Torre de radio ya usada':'Las torres de radio están apagadas';
     const fu=BR.fuerteCerca(g,p);if(fu&&!fu.abierta)return br.fuerteQ?'':'Mantén <kbd>F</kbd> para forzar la caja fuerte · suena una alarma';
@@ -136,7 +148,7 @@ export const BRH={
     if(pu&&!v&&(!o||pu.dm<Math.hypot(o.x-p.pos.x,o.z-p.pos.z)))return`<kbd>F</kbd>${pu.ab?'Cerrar':'Abrir'} la puerta`;
     if(v&&(!o||Math.hypot(o.x-p.pos.x,o.z-p.pos.z)>1.4))return`<kbd>F</kbd>Subir · ${v.T.n}`;
     if(o)return`<kbd>F</kbd>${esc(textoObjeto(o))}`;if(v)return`<kbd>F</kbd>Subir · ${v.T.n}`;return'';},
-  progreso(g){const p=g.p,br=g.br;if(br.fuerteQ)return[`Forzando la caja fuerte · ${Math.max(0,FUERTE.abrir-br.fuerteT).toFixed(1).replace('.',',')} s`,clamp(br.fuerteT/FUERTE.abrir,0,1)];if(br.torreQ)return[`Activando la torre de radio · ${Math.max(0,TORRE.activar-br.torreT).toFixed(1).replace('.',',')} s`,clamp(br.torreT/TORRE.activar,0,1)];if(p.cura){const o=OBJ[p.cura.k];return[`${o.n} · ${Math.max(0,p.cura.dur-p.cura.t).toFixed(1).replace('.',',')} s`,clamp(p.cura.t/p.cura.dur,0,1)];}
+  progreso(g){const p=g.p,br=g.br;if(br.viaje)return['Túnel · '+br.acceso,br.viaje/4];if(br.fuerteQ)return[`Forzando la caja fuerte · ${Math.max(0,FUERTE.abrir-br.fuerteT).toFixed(1).replace('.',',')} s`,clamp(br.fuerteT/FUERTE.abrir,0,1)];if(br.torreQ)return[`Activando la torre de radio · ${Math.max(0,TORRE.activar-br.torreT).toFixed(1).replace('.',',')} s`,clamp(br.torreT/TORRE.activar,0,1)];if(p.cura){const o=OBJ[p.cura.k];return[`${o.n} · ${Math.max(0,p.cura.dur-p.cura.t).toFixed(1).replace('.',',')} s`,clamp(p.cura.t/p.cura.dur,0,1)];}
     if(br.reanima>0)return['Levantando',br.reanima/REANIMA];if(p.cae)return[p.salva?'Te están reanimando':'Te desangras',clamp(p.hp/100,0,1)];return null;},
   etiquetas(g){const p=g.p,br=g.br,W=innerWidth,H=innerHeight;let T=this.tg;if(!T){T=this.tg=new Map();}
     for(const e of br.equipos[p.team]?.m||[]){if(e===p)continue;let b=T.get(e);if(!b){b=document.createElement('b');b.className='brtag';b.textContent=e.name;$('#br').append(b);T.set(e,b);}
@@ -173,7 +185,7 @@ export const BRH={
     // búnker (verde si está abierto), helicópteros libres, el Loco del RPG y la ruta del avión de carga
     const bk=br.bunker;if(bk){const[a,b]=P(bk.x,bk.z),r=lw>1.5?8:5;x.save();x.translate(a,b);x.fillStyle=bk.abierto?'#3cff6a':'#5a6068';x.strokeStyle='#11161c';x.lineWidth=1.5;x.beginPath();x.moveTo(-r,r*.6);x.lineTo(-r,0);x.arc(0,0,r,Math.PI,0);x.lineTo(r,r*.6);x.closePath();x.fill();x.stroke();x.fillStyle='#11161c';x.fillRect(-r*.3,-r*.1,r*.6,r*.7);x.restore();}
     for(const v of br.veh){if(!v.T.aire||v.roto)continue;const[a,b]=P(v.pos.x,v.pos.z),r=lw>1.5?8:5.5;x.save();x.fillStyle='#1b2433dd';x.strokeStyle='#9fd8ff';x.lineWidth=1.4;x.beginPath();x.arc(a,b,r,0,7);x.fill();x.stroke();x.fillStyle='#9fd8ff';x.font=`bold ${lw>1.5?11:8}px sans-serif`;x.textAlign='center';x.fillText('H',a,b+(lw>1.5?4:3));x.restore();}
-    for(const A of br.ev?.aviones||[]){const[a,b]=P(A.x-A.dx*1500,A.z-A.dz*1500),[c,d]=P(A.x+A.dx*1500,A.z+A.dz*1500),[e,f]=P(A.m.position.x,A.m.position.z);x.save();x.strokeStyle='#ffae37cc';x.setLineDash([5,5]);x.lineWidth=lw;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.setLineDash([]);x.fillStyle='#ffae37';x.beginPath();x.arc(e,f,4,0,7);x.fill();x.restore();}
+    for(const A of br.ev?.aviones||[]){const[a,b]=P(A.x-A.dx*1500,A.z-A.dz*1500),[c,d]=P(A.x+A.dx*1500,A.z+A.dz*1500),[e,f]=P(A.m.position.x,A.m.position.z);x.save();x.strokeStyle='#ffae37cc';x.setLineDash([5,5]);x.lineWidth=lw;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.setLineDash([]);sentido(x,a,b,c,d,'#ffae37');x.fillStyle='#ffae37';x.beginPath();x.arc(e,f,4,0,7);x.fill();x.restore();}
     const lo=br.ev?.loco;if(lo?.alive){const[a,b]=P(lo.pos.x,lo.pos.z),r=lw>1.5?8:6;x.save();x.fillStyle='#ff3b2f';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(a,b,r,0,7);x.fill();x.stroke();x.fillStyle='#fff';x.font=`bold ${lw>1.5?12:9}px sans-serif`;x.textAlign='center';x.fillText('RPG',a,b-r-4);x.restore();}
     if(z&&z.modo!=='antes'){const[a,b]=P(z.c.x,z.c.z);x.strokeStyle='#4f8dff';x.lineWidth=lw*1.6;x.beginPath();x.arc(a,b,z.c.r*s,0,7);x.stroke();
       // fuera de la zona, en azul (el moveTo separa el circulo del rectangulo: sin el, se unian con una linea desde la esquina
@@ -182,7 +194,7 @@ export const BRH={
       if(z.n){const[c,d]=P(z.n.x,z.n.z);x.strokeStyle='#ffffff';x.lineWidth=lw;x.beginPath();x.arc(c,d,z.n.r*s,0,7);x.stroke();}}
     for(const r of z?.rojas||[]){const[a,b]=P(r.x,r.z);x.fillStyle='#ff3b2f40';x.strokeStyle='#ff5b47';x.lineWidth=lw;x.beginPath();x.arc(a,b,r.r*s,0,7);x.fill();x.stroke();}
     for(const c of z?.cajas||[]){const[a,b]=P(c.x,c.z);x.fillStyle='#ff5b47';x.fillRect(a-4,b-4,8,8);x.strokeStyle='#fff';x.lineWidth=1;x.strokeRect(a-4,b-4,8,8);}
-    const av=br.avion;if(av?.m&&av.t<av.dur){const[a,b]=P(av.A.x,av.A.z),[c,d]=P(av.B.x,av.B.z);x.strokeStyle='#ffffffaa';x.setLineDash([6,6]);x.lineWidth=lw;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.setLineDash([]);const[e,f]=P(av.pos.x,av.pos.z);x.fillStyle='#fff';x.beginPath();x.arc(e,f,4,0,7);x.fill();
+    const av=br.avion;if(av?.m&&av.t<av.dur){const[a,b]=P(av.A.x,av.A.z),[c,d]=P(av.B.x,av.B.z);x.strokeStyle='#ffffffaa';x.setLineDash([6,6]);x.lineWidth=lw;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.setLineDash([]);sentido(x,a,b,c,d,'#fff');const[e,f]=P(av.pos.x,av.pos.z);x.fillStyle='#fff';x.beginPath();x.arc(e,f,4,0,7);x.fill();
       if(lw===2){
         x.save();x.font='bold 17px sans-serif';x.textAlign='center';
         const texto=aBordo(g)+' a bordo';
@@ -200,6 +212,12 @@ export const BRH={
     // cuadricula de 1 km con letras
     x.strokeStyle='#ffffff22';x.lineWidth=1;x.fillStyle='#ffffff88';x.font='600 14px Saira,sans-serif';for(let i=-G.half;i<=G.half;i+=1000){const u=(i-ox)*s,v=(i-oz)*s;x.beginPath();x.moveTo(u,0);x.lineTo(u,L);x.moveTo(0,v);x.lineTo(L,v);x.stroke();}
     const P=(X,Z)=>[(X-ox)*s,(Z-oz)*s];
+    for(const e of br.redTunel||[]){
+      const [a,b]=P(e.boca[0],e.boca[2]);
+      x.textAlign='center';x.font='bold 13px sans-serif';x.lineWidth=3;x.strokeStyle='#081321';x.fillStyle='#78eaff';
+      const n=e.estacion+1,label=e.local==='Estación'?'Ⓣ '+n:'Ⓣ '+n+' '+e.local;
+      x.strokeText(label,a,b+17);x.fillText(label,a,b+17);
+    }
     // pueblos
     x.textAlign='center';for(const t of G.pueblos){const[a,b]=P(t.x,t.z);if(a<0||b<0||a>L||b>L)continue;x.font=`${t.mil?'700':'600'} ${clamp(12+Z*2,12,20)}px "Saira Condensed",sans-serif`;x.lineWidth=3;x.strokeStyle='#0b101ecc';x.strokeText(t.nombre||t.n||'',a,b-8);x.fillStyle=t.mil?'#ffc878':'#eef2fa';x.fillText(t.nombre||t.n||'',a,b-8);}
     // lugares sueltos (castillo, repetidor, parques eolicos): mas pequeños y en cursiva
@@ -218,7 +236,7 @@ export const BRH={
       while(etiquetas.some(([x,y])=>Math.abs(x-a)<185&&Math.abs(y-b)<20))b+=dir*21;
       etiquetas.push([a,b]);x.strokeText(e.name,a,b,180);x.fillText(e.name,a,b,180);
     }
-    const q=p.alive&&p.fase!=='avion'?p.pos:p.fase==='avion'?br.avion.pos:g.cam.position;const[a,b]=P(q.x,q.z);x.save();x.translate(a,b);x.rotate(-p.yaw);x.fillStyle='#fff';x.strokeStyle='#0b101e';x.lineWidth=2;x.beginPath();x.moveTo(0,-11);x.lineTo(7.5,8);x.lineTo(0,4);x.lineTo(-7.5,8);x.closePath();x.stroke();x.fill();x.restore();},
+    const q=p.alive&&p.fase!=='avion'?p.pos:p.fase==='avion'?br.avion.pos:g.cam.position;const[a,b]=P(q.x,q.z);x.save();x.translate(a,b);x.rotate(p.fase==='avion'?Math.atan2(br.avion.dir.x,-br.avion.dir.z):-p.yaw);x.fillStyle='#fff';x.strokeStyle='#0b101e';x.lineWidth=2;x.beginPath();x.moveTo(0,-11);x.lineTo(7.5,8);x.lineTo(0,4);x.lineTo(-7.5,8);x.closePath();x.stroke();x.fill();x.restore();},
   marca(g,e){const br=g.br,c=e.target,r=c.getBoundingClientRect(),v=br.vista;if(!v)return;const X=v.ox+(e.clientX-r.left)/r.width*c.width/v.s,Z=v.oz+(e.clientY-r.top)/r.height*c.height/v.s;
     if(br.marca&&Math.hypot(br.marca.x-X,br.marca.z-Z)<60/Math.max(1,br.zoom))br.marca=null;else br.marca={x:X,y:g.w.suelo(X,2000,Z),z:Z};sfx.ui(1);this.pintaMapa(g);},
   // ---------- inventario ----------

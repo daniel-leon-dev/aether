@@ -8,3 +8,19 @@ test('En la Batalla real ningún edificio se monta sobre otro (casas, naves, cab
     const malos=[];for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){const a=E[i],b=E[j];if(Math.abs(a.x-b.x)<(a.w+b.w)/2-.01&&Math.abs(a.z-b.z)<(a.d+b.d)/2-.01)malos.push(`${a.tipo}+${b.tipo} en ${a.x|0},${a.z|0}`);}
     assert.equal(malos.length,0,`isla ${seed} (${km} km): ${malos.slice(0,6).join('; ')}`);}
 });
+
+import {Isla,construye} from './src/isla.js';
+test('La prisión y el supermercado se conectan con pueblos distintos y salidas despejadas',()=>{
+  for(const km of [4,8]){
+    const w=new Isla({});w.gen=isla(5,km);w.modo='cajas';w.ventanas=[];w.trozo={};
+    const red=w.gen.edificios.filter(e=>e.local);
+    assert.deepEqual(red.slice(0,2).map(e=>e.local),['Prisión','Supermercado']);
+    assert.ok(red.length>2);
+    assert.equal(new Set(red.map(e=>e.pueblo)).size,red.length);
+    for(const e of red){
+      const o=construye(w,e,5),[x,y,z]=e.boca;
+      assert.ok(o.sp.length>=2);
+      assert.ok(!w.boxes.some(b=>b.x0<x+.35&&b.x1>x-.35&&b.z0<z+.35&&b.z1>z-.35&&b.y0<y+1.8&&b.y1>y+.1));
+    }
+  }
+});

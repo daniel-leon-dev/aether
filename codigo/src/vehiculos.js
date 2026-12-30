@@ -7,16 +7,16 @@ import {AGUA} from './isla.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V();
 // vmax en m/s; todo: cuanto pierde fuera de carretera (1 nada); cuerpo: altura de la caja de choque
 export const TIPOS_V={
-  sedan:{n:'Berlina',asientos:4,vmax:31,acel:7.5,giro:1.55,hp:1400,largo:4.4,ancho:1.8,cuerpo:1.05,todo:.72,ruedas:.34},
-  todo:{n:'Todoterreno',asientos:4,vmax:28,acel:6.6,giro:1.35,hp:2000,largo:4.5,ancho:2,cuerpo:1.25,todo:.95,ruedas:.42},
-  buggy:{n:'Buggy',asientos:2,vmax:30,acel:9,giro:1.9,hp:1100,largo:3.2,ancho:1.8,cuerpo:.9,todo:1,ruedas:.42},
-  enduro:{n:'Moto enduro',moto:true,asientos:2,vmax:32,acel:12,giro:2.55,hp:740,largo:2.2,ancho:.8,cuerpo:.9,todo:1,ruedas:.37},
-  moto:{n:'Moto deportiva',moto:true,asientos:2,vmax:40,acel:13,giro:2.3,hp:600,largo:2.1,ancho:.75,cuerpo:.8,todo:.69,ruedas:.32},
-  pickup:{n:'Camioneta',asientos:4,vmax:29,acel:7,giro:1.35,hp:1800,largo:5.2,ancho:2,cuerpo:1.2,todo:.9,ruedas:.42},
-  furgo:{n:'Furgoneta',asientos:4,vmax:26,acel:6.2,giro:1.25,hp:2200,largo:4.8,ancho:2,cuerpo:1.6,todo:.75,ruedas:.38},
-  lancha:{n:'Lancha',asientos:4,vmax:23,acel:6,giro:1.1,hp:1200,largo:5,ancho:2.1,cuerpo:.8,todo:1,agua:1},
+  sedan:{n:'Berlina',asientos:4,vmax:31,acel:7.5,giro:1.55,hp:1750,largo:4.4,ancho:1.8,cuerpo:1.05,todo:.72,ruedas:.34},
+  todo:{n:'Todoterreno',asientos:4,vmax:28,acel:6.6,giro:1.35,hp:2500,largo:4.5,ancho:2,cuerpo:1.25,todo:.95,ruedas:.42},
+  buggy:{n:'Buggy',asientos:2,vmax:30,acel:9,giro:1.9,hp:1375,largo:3.2,ancho:1.8,cuerpo:.9,todo:1,ruedas:.42},
+  enduro:{n:'Moto enduro',moto:true,asientos:2,vmax:32,acel:12,giro:2.55,hp:925,largo:2.2,ancho:.8,cuerpo:.9,todo:1,ruedas:.37},
+  moto:{n:'Moto deportiva',moto:true,asientos:2,vmax:40,acel:13,giro:2.3,hp:750,largo:2.1,ancho:.75,cuerpo:.8,todo:.69,ruedas:.32},
+  pickup:{n:'Camioneta',asientos:4,vmax:29,acel:7,giro:1.35,hp:2250,largo:5.2,ancho:2,cuerpo:1.2,todo:.9,ruedas:.42},
+  furgo:{n:'Furgoneta',asientos:4,vmax:26,acel:6.2,giro:1.25,hp:2750,largo:4.8,ancho:2,cuerpo:1.6,todo:.75,ruedas:.38},
+  lancha:{n:'Lancha',asientos:4,vmax:23,acel:6,giro:1.1,hp:1500,largo:5,ancho:2.1,cuerpo:.8,todo:1,agua:1},
   // vuela: Espacio sube, Ctrl o C baja; se oye y se ve desde muy lejos
-  heli:{n:'Helicóptero',aire:1,asientos:4,vmax:42,acel:9,giro:1.3,hp:1700,largo:8.6,ancho:2.2,cuerpo:2.1,todo:1,ruedas:.3}
+  heli:{n:'Helicóptero',aire:1,asientos:4,vmax:42,acel:9,giro:1.3,hp:2125,largo:8.6,ancho:2.2,cuerpo:2.1,todo:1,ruedas:.3}
 };
 // asientos en local: x a la derecha, z hacia delante (el vehiculo mira a +z)
 const ASIENTOS={heli:[[-.45,.75,1.35],[.45,.75,1.35],[-.45,.75,.1],[.45,.75,.1]],pickup:[[-.45,.45,.45],[.45,.45,.45],[-.5,.75,-1.5],[.5,.75,-1.5]],furgo:[[-.45,.5,.75],[.45,.5,.75],[-.45,.5,-.5],[.45,.5,-.5]],sedan:[[-.42,.25,.1],[.42,.25,.1],[-.42,.25,-.95],[.42,.25,-.95]],todo:[[-.45,.45,.15],[.45,.45,.15],[-.45,.45,-.95],[.45,.45,-.95]],buggy:[[-.4,.2,-.1],[.4,.2,-.1]],enduro:[[0,.61,-.05],[0,.68,-.6]],moto:[[0,.55,-.05],[0,.62,-.6]],lancha:[[-.45,.1,.3],[.45,.1,.3],[-.45,.1,-.9],[.45,.1,-.9]]};
@@ -251,12 +251,25 @@ export class Vehiculo{
   constructor(g,t,x,z,yaw,id){const T=this.T=TIPOS_V[t];this.t=t;this.id=id??IDV++;this.pos=V(x,0,z);this.yaw=yaw;this.v=0;this.vy=0;this.giro=0;this.marcha=1;this.cabeceo=0;this.deriva=0;this.frenando=false;this.pitch=0;this.roll=0;this.hp=T.hp;this.gas=rand(65,90);this.asientos=Array(T.asientos).fill(null);this.cajas=[];this.ard=0;this.roto=false;this.in={th:0,st:0,turbo:false,freno:false};this.lento=0;
     const col=COLORES[t];this.m=modelo(t,col[(this.id*7)%col.length]);g.w.scene.add(this.m);
     this.pos.y=T.agua?AGUA:g.w.suelo(x,200,z);this.coloca(g);this.cajasPon(g);}
+  taxi(){
+    if(this.cartel)return;
+    const cartel=this.cartel=new THREE.Group();
+    for(let i=-3;i<=3;i++){
+      const bloque=new THREE.Mesh(new THREE.BoxGeometry(.14,.23,.42),new THREE.MeshStandardMaterial({color:i%2?0xffbe00:0x151515,emissive:i%2?0x694000:0}));
+      bloque.position.x=i*.14;cartel.add(bloque);
+    }
+    cartel.position.y=this.t==='sedan'?1.54:1.97;this.m.add(cartel);
+  }
   get conductor(){return this.asientos[0];}
   // donde esta cada asiento en el mundo
   asiento(i,o=V()){return o.set(...ASIENTOS[this.t][i]).applyQuaternion(this.m.quaternion).add(this.pos);}
   colocaOcupante(e){
     this.asiento(e.asi,e.pos);
     e.pos.y-=.35;
+    if(e.asi===1&&!this.T.moto){
+      const k=e.asoma||0;
+      e.pos.add(V((this.T.ancho/2+.12-ASIENTOS[this.t][1][0])*k,.29*k,0).applyQuaternion(this.m.quaternion));
+    }
     e.vel.set(Math.sin(this.yaw)*this.v,0,Math.cos(this.yaw)*this.v);
   }
   libre(){return this.asientos.findIndex(a=>!a);}
@@ -308,7 +321,7 @@ export class Vehiculo{
   // altura del suelo bajo cada rueda
   ruedas(g){const T=this.T,s=Math.sin(this.yaw),c=Math.cos(this.yaw),L=T.largo*.4,A=T.ancho*.42,W=g.w,y=this.pos.y+1.2;
     const h=(f,l)=>W.suelo(this.pos.x+s*f+c*l,y,this.pos.z+c*f-s*l);return[h(L,-A),h(L,A),h(-L,-A),h(-L,A)];}
-  dano(g,q,by){if(this.roto||this.ard>0||q<=0)return;this.hp-=q;this.ultimo=by;if(this.hp<=0){this.hp=0;this.ard=6;}}
+  dano(g,q,by){if(this.roto||this.ard>0||q<=0)return;this.hp-=q;this.ultimo=by;if(this.hp<=0){this.hp=0;this.ard=8;}}
   aviso(g,dt){
     if(this.roto||this.hp>this.T.hp*.35||g.cam.position.distanceTo(this.pos)>350)return;
     const fuego=this.ard>0&&this.ard<=4;
@@ -376,7 +389,7 @@ export class Vehiculo{
     const dx=Math.sin(rumbo)*this.v*dt,dz=Math.cos(rumbo)*this.v*dt;const antes=v0.copy(this.pos);this.pos.x+=dx;this.pos.z+=dz;
     // en la orilla solo puede ir hacia abajo, hacia el agua: monte arriba no sube
     if(orilla){const h0=W.h(antes.x,antes.z),h1=W.h(this.pos.x,this.pos.z);if(h1>h0+.005&&h1>AGUA+.3){this.pos.copy(antes);this.v=0;}}
-    const golpe=dentro?0:this.choca(g);if(golpe>0){this.pos.copy(antes);const q=Math.abs(this.v);if(q>6){this.dano(g,(q-6)*(q-6)*2.2,null);for(const e of this.asientos)if(e)g.damage(e,Math.max(0,(q-11)*2.5),null,false,this.pos.clone(),{name:'Choque'});sfx.impact?.(this.pos,'metal');}this.v*=-.25;this.deriva=0;}
+    const golpe=dentro?0:this.choca(g);if(golpe>0){this.pos.copy(antes);const q=Math.abs(this.v);if(q>6){this.dano(g,Math.min(T.hp*.42,(q-6)*(q-6)*1.25),null);for(const e of this.asientos)if(e)g.damage(e,Math.max(0,(q-11)*2.5),null,false,this.pos.clone(),{name:'Choque'});sfx.impact?.(this.pos,'metal');}this.v*=-.25;this.deriva=0;}
     if(agua&&!enAgua&&!orilla&&Math.abs(this.v)>1){this.v*=.9;}
     this.pos.x=clamp(this.pos.x,-W.half.x+5,W.half.x-5);this.pos.z=clamp(this.pos.z,-W.half.z+5,W.half.z-5);
     // altura: pegado al suelo o volando
