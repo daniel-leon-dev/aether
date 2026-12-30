@@ -201,6 +201,8 @@ function munon(b){
 }
 // ---------- PERSONAJE ANIMADO ----------
 const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),v0=V(),v1=V(),v2=V(),v3=V(),m0=new THREE.Matrix4(),DN=V(0,-1,0);
+// hueco del puno cerrado respecto al hueso de la mano y giro del cuchillo para que el mango vaya por el
+const PUNO=new THREE.Vector3(-.02,-.075,0),QPU=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2),M1=new THREE.Matrix4();
 export class Character{
   constructor(kind,idx=0,team=-1){
     if(IMPORT_K.includes(kind)&&!IMPORT[kind])kind='sol';const IM=IMPORT[kind],JJ=IM?IM.J:J;this.J=JJ;
@@ -350,7 +352,10 @@ export class Character{
         if(u.a.vert)sujetar('L',fo,V(1,0,0),1.37,V(.023,-.067,-.004),V(-.3,-1,.18));
         else sujetar('L',fo,V(0,0,1),2.42,V(.021,-.065,-.004),V(-.36,-1,.18));
       }else{
-        gr.z+=.02;this.ik('uaR','faR','haR',gr,v3.set(.75,-.65,.35).clone());fo.y-=.03;this.ik('uaL','faL','haL',fo,v3.set(-.6,-.8,.1).clone());}
+        gr.z+=.02;this.ik('uaR','faR','haR',gr,v3.set(.75,-.65,.35).clone());fo.y-=.03;this.ik('uaL','faL','haL',fo,v3.set(-.6,-.8,.1).clone());
+        // el cuchillo va dentro del puno: el mango pasa por el hueco de los dedos (eje Z de la mano, la hoja sale por el pulgar)
+        if(u.id==='cuchillo'&&!s.menu){const h=B.haR;this.body.updateMatrixWorld(true);M1.copy(this.body.matrixWorld).invert().multiply(h.matrixWorld);M1.decompose(v1,q1,v2);
+          this.gh.quaternion.copy(q1).multiply(QPU);this.gh.position.copy(PUNO).applyMatrix4(M1).sub(u.grip.clone().applyQuaternion(this.gh.quaternion));}}
     }
     else for(const[q,o,x]of[['R',PI,1],['L',0,-1]]){B['ua'+q].rotation.set(Math.sin(ph+o)*.6*m,0,x*.12);B['fa'+q].rotation.set(.25+m*.7,0,0);}
     if(s.zom&&!s.dead&&!s.rastra)this.zombi(s,ph,m);
