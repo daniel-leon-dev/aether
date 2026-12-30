@@ -1,4 +1,4 @@
-import {companeros,vistaEquipo,zoomMapa} from './brmapa.js';
+import {companeros,zoomMapa} from './brmapa.js';
 import {mejora,comparar} from './saqueo.js';
 import {Puertas} from './aberturas.js';
 import {icono} from './iconos-br.js';
@@ -174,7 +174,8 @@ export const BRH={
       }
     }},
   // ---------- mapa grande ----------
-  mapa(g){const m=$('#brmapa'),abre=m.hidden;this.cierra(g);if(!abre)return;Object.assign(g.br,vistaEquipo(g.br,g.p));m.hidden=false;g.br.libre='mapa';g.keys={};document.exitPointerLock?.();this.pintaMapa(g);},
+  mapa(g){const m=$('#brmapa'),abre=m.hidden;this.cierra(g);if(!abre)return;// se abre con el mapa entero (antes se acercaba a tu escuadra); con la rueda se acerca
+    g.br.zoom=1;g.br.centro=null;m.hidden=false;g.br.libre='mapa';g.keys={};document.exitPointerLock?.();this.pintaMapa(g);},
   cierra(g){const br=g.br,ab=br.libre;$('#brmapa').hidden=true;$('#brinv').hidden=true;br.libre=null;if(ab&&g.state==='play')g.ui.app.lock();},
   pintaMapa(g){const br=g.br,p=g.p,c=$('#brmapa canvas'),x=c.getContext('2d'),L=c.width,G=br.G,Z=br.zoom||1,cen=Z>1?br.centro||{x:p.pos.x,z:p.pos.z}:{x:0,z:0},vis=G.S/Z,s=L/vis;
     const ox=clamp(cen.x-vis/2,-G.half,G.half-vis),oz=clamp(cen.z-vis/2,-G.half,G.half-vis);br.vista={ox,oz,s,lado:vis};
@@ -261,7 +262,7 @@ export const BRH={
   // eliminado con un regreso guardado: en unos segundos vuelve a caer del cielo
   regreso(g,by){$('#dead').style.display='none';this.cierra(g);const e=$('#brfin');e.hidden=false;e.className='mini';e.innerHTML=`<p>Eliminado por ${by&&by!==g.p?esc(by.name):'la zona'}</p><p class="note">La torre de radio te devuelve a la partida en unos segundos</p>`;},
   vuelve(g){const e=$('#brfin');if(e){e.hidden=true;e.innerHTML='';}$('#dead').style.display='none';},
-  toastFin(g,t){const e=$('#brfin');e.hidden=false;e.className='mini';e.innerHTML=`<p>${t}</p><p class="note"><kbd>Espacio</kbd> cambiar de compañero · <kbd>Esc</kbd> salir</p>`;},
+  toastFin(g,t){const e=$('#brfin');e.hidden=false;e.className='mini';e.innerHTML=`<p>${t}</p><p class="note"><kbd>Espacio</kbd> cambiar de compañero · <kbd>T</kbd> primera o tercera persona · <kbd>Esc</kbd> salir</p>`;},
   siguiente(g){const br=g.br,p=g.p,L=g.ents.filter(e=>e.alive&&e.team===p.team&&e!==p);if(!L.length)return;const i=L.indexOf(br.mira);br.mira=L[(i+1)%L.length];},
   // resumen de la partida: al ganar, al caer tu escuadra o al acabar
   resumen(g,win,bonus){const br=g.br,p=g.p,puesto=win?1:br.puesto||BR.puestoDe(g,p.team),eqs=br.equipos.filter(q=>q.m.length).length,c=(n,v)=>`<div><dt>${n}</dt><dd>${v}</dd></div>`,t=br.t;

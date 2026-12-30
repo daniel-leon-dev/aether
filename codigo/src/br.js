@@ -195,7 +195,7 @@ export const BR={
       if(e.player)e.cy=hy;else e.yaw=hy;}if(mando)e.diveV=mando.dive;},
   aterriza(g,e){if(e.fase==='caida'&&e.vel.y<-20&&e.player){}e.fase=null;e.vel.set(e.vel.x*.2,0,e.vel.z*.2);e.ground=true;if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}if(e.ch){e.ch.root.rotation.x=0;e.ch.root.rotation.z=0;}e.cy=null;e.ban=0;if(e.player){sfx.step(null,.7);g.ui.toast('¡A por botín!');}if(e.brb)Bots.aterriza(g,e);},
   // postura en el aire
-  pinta(g,e,dt){const c=e.ch;if(!c)return;c.root.visible=!(e.player&&!g.third&&e.fase!=='caida'&&e.fase!=='para')||e.fase==='caida'||e.fase==='para';
+  pinta(g,e,dt){const c=e.ch;if(!c)return;c.root.visible=(!(e.player&&!g.third&&e.fase!=='caida'&&e.fase!=='para')||e.fase==='caida'||e.fase==='para')&&!(e.ojos&&!g.p.alive);
     const cy=e.cy??e.yaw,giro=Math.atan2(Math.sin(cy-(e.cyA??cy)),Math.cos(cy-(e.cyA??cy)))/Math.max(dt,1e-3);e.cyA=cy;e.ban=damp(e.ban||0,clamp(-giro*.35,-.55,.55),3,dt);
     if(e.fase==='caida'){// caida libre: mas en picado cuanto mas mira abajo, se ladea al girar y se mece un poco con el aire
       const k=e.diveV??clamp((-e.vel.y-44)/22,0,1),t=performance.now()/1000+(e.ph||0);c.update(dt,{pos:e.pos,yaw:cy,pitch:0,vel:CERO,ground:false});
@@ -434,7 +434,7 @@ export const BR={
     if(code==='Tab'){BRH.inventario(g);return true;}
     if(code==='KeyM'){BRH.mapa(g);return true;}
     if(code==='KeyB'){g.ui.toast('En Batalla real solo vale lo que encuentres');return true;}
-    if(!p.alive){if(code==='Space'||code==='KeyF'){BRH.siguiente(g);return true;}return true;}
+    if(!p.alive){if(code==='Space'||code==='KeyF'){BRH.siguiente(g);return true;}if(code==='KeyT'){br.tercera=!br.tercera;g.ui.toast(br.tercera?'Viendo en tercera persona':'Viendo en primera persona');}return true;}
     if(g.state!=='play')return true;
     if(code==='marcar'){
       if(br.libre||p.cae)return true;
@@ -500,5 +500,10 @@ export const BR={
   // ---------- espectador ----------
   espectador(g,dt){const p=g.p,br=g.br;p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:p.df||1});const L=g.ents.filter(e=>e.alive&&e.team===p.team&&e!==p);let t=L.find(e=>e===br.mira)||L[0];
     if(!t&&g.riv?.alive)t=g.riv;if(!t&&p.killer?.alive)t=p.killer;if(!t){p.dt=(p.dt||0)+dt;g.deathCam(dt);return true;}br.mira=t;
+    // primera persona (por defecto): la camara en sus ojos y mirando a donde mira; con T, por detras como antes
+    for(const e of L)if(e!==t)e.ojos=false;t.ojos=!br.tercera;
+    if(!br.tercera){const c=g.cam,ojo=t.player?(t.eye||1.6):(t.cr||t.crouch?1.05:1.55)+(t.cae?-1.1:0);c.position.set(t.pos.x,t.pos.y+ojo,t.pos.z);
+      p.yaw=t.yaw;p.pitch=clamp(t.pitch||0,-1.3,1.3);c.rotation.set(p.pitch,p.yaw,0,'YXZ');c.fov=S.set.fov||80;c.updateProjectionMatrix();c.updateMatrixWorld();
+      listener(c.position,p.yaw,g.w);g.view={x:c.position.x,y:c.position.y,z:c.position.z};g.scoped=false;if(t.ch)t.ch.root.visible=false;return true;}
     const yaw=t.player?t.yaw:t.yaw;p.yaw=damp(p.yaw,yaw,3,dt);this.orbita(g,v0.set(t.pos.x,t.pos.y+1.5,t.pos.z),4.5,dt,.4);return true;}
 };
