@@ -721,10 +721,19 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #brmapa,#brinv {position:absolute;inset:0;pointer-events:auto;background:#060a14cc;display:flex;align-items:center;justify-content:center;text-shadow:none}
 #brmapa .hoja {display:flex;gap:20px;align-items:flex-start}
 #brmapa canvas {width:min(86vh,62vw);height:min(86vh,62vw);border:1px solid var(--linea);border-radius:var(--r);cursor:crosshair}
-#brmapa aside {width:220px;display:grid;gap:12px}
-#brmapa .ley {list-style:none;padding:0;display:grid;gap:6px;font-size:.9rem;color:var(--mu)}
-#brmapa .ley i {display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border-radius:50%}
-#brmapa .z1 {border:2px solid #4f8dff}#brmapa .z2 {border:2px solid #fff}#brmapa .z3 {background:#ff3b2f60;border:2px solid #ff5b47}#brmapa .z4 {background:#ff5b47;border-radius:2px!important}#brmapa .z5 {background:var(--laton);border-radius:2px!important}
+#brmapa aside {width:min(32vw,350px);max-height:86vh;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 12px;scrollbar-color:#879bb0 #142035;background:#0b1423f5;border:1px solid var(--linea);border-radius:var(--r)}
+#brmapa header {padding:12px 0 8px}
+#brmapa .note {font-size:13px;line-height:1.45;margin:5px 0;color:#afbdd0}
+#brmapa .ley section {padding:10px 0;border-top:1px solid var(--linea)}
+#brmapa .ley h3 {margin:0 0 6px;color:#ffce83;font-size:14px;text-transform:uppercase;letter-spacing:.08em}
+#brmapa .ley ul {list-style:none;padding:0;margin:0}
+#brmapa .ley li {display:flex;align-items:center;gap:10px;min-height:26px;font-size:14px;line-height:1.3;color:#e4edf9}
+#brmapa .ley svg {width:20px;height:20px;flex:none;font-family:sans-serif}
+@media(max-width:700px) and (orientation:portrait){
+  #brmapa .hoja {flex-direction:column;gap:8px;max-height:96vh}
+  #brmapa canvas {width:min(90vw,54vh);height:min(90vw,54vh);align-self:center}
+  #brmapa aside {width:90vw;max-height:38vh}
+}
 #brinv {gap:14px;padding:8vh 4vw;align-items:stretch;background:#040913ba}
 #brinv section {min-width:0;overflow:auto;background:#0d1423f5;border:1px solid #ffffff24;border-radius:12px;padding:0 clamp(10px,1.4vw,22px) 18px}
 #brinv .botin {flex:1.25;max-width:430px}
