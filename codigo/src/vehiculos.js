@@ -32,6 +32,14 @@ TIPOS_V.monster={...TIPOS_V.todo,n:'Monster truck',vmax:32,acel:9,hp:3700,ruedas
 ASIENTOS.policia=ASIENTOS.sedan;
 ASIENTOS.monster=ASIENTOS.todo.map(([x,y,z])=>[x,y+.83,z]);
 COLORES.policia=['#101e37'];COLORES.monster=['#ec5125','#9dce32'];
+for(const [tipo,n,base,vmax] of [['carrito','Carrito','buggy',10],['choque','Coche de choque','buggy',14],['deportivo','Deportivo','sedan',50],['avioneta','Avioneta','heli',67]]){
+  TIPOS_V[tipo]={...TIPOS_V[base],n,vmax,acel:vmax*.55};
+  ASIENTOS[tipo]=ASIENTOS[base];COLORES[tipo]=['#ef3325','#19a9e3'];
+}
+for(const t of ['carrito','choque']){
+  Object.assign(TIPOS_V[t],{asientos:1,largo:2,ancho:1.32,ruedas:.2,giro:2.6});
+  ASIENTOS[t]=[[0,.38,-.2]];
+}
 const VIDRIO=()=>mt('#315365',{roughness:.16,metalness:.35,transparent:true,opacity:.65}),GOMA=()=>mt('#161616',{roughness:.9,metalness:0}),LLANTA=()=>mt('#8a8c90',{roughness:.35,metalness:.8});
 // perfil lateral extruido a lo ancho (x en el largo, y alto)
 function perfil(pts,ancho,mat){const s=new THREE.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const g=new THREE.ExtrudeGeometry(s,{depth:ancho,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:2});g.translate(0,0,-ancho/2);g.rotateY(-Math.PI/2);return new THREE.Mesh(g,mat);}
@@ -187,6 +195,26 @@ function detalles(g,t,T,c){
 const caja=(w,h,d,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return o;};
 const tubo=(a,b,r,m)=>{const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length(),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,6),m);o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o;};
 function modelo(t,color){
+  if(t==='avioneta'){
+    const g=heliModelo(color),u=g.userData;
+    u.rotor.position.set(0,1.35,2.95);u.rotor.scale.setScalar(.32);
+    u.rotor.rotation.x=Math.PI/2;u.cola.visible=false;
+    u.exterior.add(caja(10,.16,1.9,mt(color),0,1.3,0),caja(3,.13,1,mt(color),0,2,-4));
+    return g;
+  }
+  if(t==='deportivo'){const g=modelo('sedan',color);g.add(caja(2,.12,.45,GOMA(),0,1.23,-1.84));return g;}
+  if(t==='carrito'||t==='choque'){
+    const g=new THREE.Group(),ruedas=[],freno=new THREE.Group();
+    g.add(freno,caja(1.25,.25,1.9,mt(color),0,.36,0));
+    for(const s of [-1,1]){
+      for(const z of [-.65,.65]){const r=rueda(.2,.14);r.position.set(s*.54,.2,z);g.add(r);ruedas.push(r);}
+      if(t==='carrito')for(let j=0;j<8;j++)g.add(caja(.055,.65,.055,LLANTA(),s*.56,.78,j*.22-.78));
+      else g.add(caja(.16,.3,2,GOMA(),s*.62,.4,0));
+      g.add(caja(.1,.09,1.8,LLANTA(),s*.56,1.04,0));
+    }
+    g.add(caja(1.25,.1,.1,mt(color),0,1.06,-.88));
+    g.userData={personaje:1,ruedas,freno};return g;
+  }
   if(t==='policia'||t==='monster'){
     const patrulla=t==='policia',g=modelo(patrulla?'sedan':'todo',color);
     if(patrulla){

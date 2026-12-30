@@ -15,6 +15,7 @@ const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 function aLinea(L,x,z){let b=Infinity;for(let i=0;i<L.length-1;i++){const[a0,a1]=L[i],[b0,b1]=L[i+1],dx=b0-a0,dz=b1-a1,l=dx*dx+dz*dz||1,t=clamp(((x-a0)*dx+(z-a1)*dz)/l,0,1),d=Math.hypot(x-a0-dx*t,z-a1-dz*t);if(d<b)b=d;}return b;}
 
 // ---------- datos ----------
+import {parcelas} from './brparcelas.js';
 export function paisaje(G){
   if(G.paisaje)return G.paisaje;
   const R=rng(G.seed+9001),S=G.S,half=G.half,ocho=G.km!==4,alto=G.alto;
@@ -218,6 +219,13 @@ export function paisaje(G){
     if(q<.45||inc>2.5){const n=2+(V()*3|0);for(let i=0;i<n;i++){const u=X+(V()-.5)*5,w=Z+(V()-.5)*5;G.rocas.push([u,alto(u,w),w,lerp(1,2.4,V())*(i?.8:1)]);}}
     else if(q<.75)abierto.push(['murete',X,y,Z,V()*Math.PI,4+(V()*5|0)]);
     else abierto.push(['tronco',X,y,Z,V()*Math.PI,lerp(4.5,7.5,V())]);}
+  parcelas(G,(x,z,r)=>libreHito(x,z,r)&&aVia(x,z,'rio')>rioAncho+r&&pend(x,z,r)<14,allana,quitaArboles);
+  for(const p of G.destinos){
+    const dentro=(x,z)=>Math.hypot(x-p.x,z-p.z)<p.R+4;
+    for(const l of [G.rocas,abierto,coches,balas,arbustos])for(let i=l.length;i--;)if(dentro(l[i][0],l[i][2]))l.splice(i,1);
+    for(let i=ruinas.length;i--;)if(ruinas[i].some(([x,,z])=>dentro(x,z)))ruinas.splice(i,1);
+    lugares.push(p);
+  }
   G.lugares=lugares;
   return G.paisaje={campos,campoEn,vallas,postes,balas,coches,ruinas,arbustos,silos,depositos,carteles,mil,costa,pueblo,via,ciudad,cruces,hitos,abierto};
 }

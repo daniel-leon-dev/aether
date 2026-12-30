@@ -24,3 +24,16 @@ test('La prisión y el supermercado se conectan con pueblos distintos y salidas 
     }
   }
 });
+
+import {paisaje} from './src/paisaje-br.js';
+test('Destinos separados, suelo nivelado e isla del tesoro ocasional',()=>{
+  for(const [semilla,km] of [[6,4],[33,8],[17,4],[5,8]]){
+    const G=isla(semilla,km);paisaje(G);
+    assert.equal(G.destinos.length,semilla%3===0?12:11);
+    for(const a of G.destinos){
+      for(const b of G.destinos)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>a.R+b.R);
+      if(a.id===0)assert.ok(G.alto(a.x,a.z)<0);
+      else assert.ok(Math.abs(a.y-G.alto(a.x+10,a.z-10))<.1);
+    }
+  }
+});

@@ -1,3 +1,4 @@
+import {abreBanco,acciona} from './brdestinos.js';
 import {caracteriza,trampa,humoNinja} from './brespeciales.js';
 import {pulsa,sorpresa,blindado} from './brcaos.js';
 import {sfx} from './audio.js';
@@ -153,6 +154,8 @@ export const Red={
     bcb(g,R,m){const c=typeof m.i==='string'?g.br?.cobs?.find(x=>x.i===m.i):g.br?.cobs?.[m.i|0];if(c&&!c.rota)BR.rompeCob(g,c,true);},
     bespecial(g,R,m){if(!net.host&&g.br)caracteriza(g,m.id,m.k);},
     bniebla(g,R,m){if(!net.host&&g.br)humoNinja(g,m.id);},
+    bbanco(g){if(g.br)abreBanco(g,true);},
+    bgrua(g){if(g.br)acciona(g,g.br.G.destinos.find(d=>d.id===8),true);},
     bcaos(g,R){if(net.host&&g.br)pulsa(g,R);},
     bsorpresa(g,R,m){if(!net.host&&g.br)sorpresa(g,m.k);},
     bsalto(g,R,m){if(!net.host&&g.br&&Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(fin)&&!g.p.veh)g.p.pos.fromArray(m.pos);},
