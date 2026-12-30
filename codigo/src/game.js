@@ -1,4 +1,5 @@
 import {amenaza,lateral,roza,agresor} from './amenaza.js';
+import {impacto as impactoIsla} from './brdanos.js';
 import {ladoGolpe} from './impacto.js';
 import {dirige,salto} from './impulso.js';
 import {instinto,recuerda,rodea} from './instinto.js';
@@ -287,6 +288,7 @@ export class Game{
       for(let i=0;i<5;i++)this.fx.spark.add(e.x-d.x*.4,e.y-d.y*.4,e.z-d.z*.4,rand(-2,2),rand(0,3),rand(-2,2),3,1.6,.4,1,.1,.17);
       return;
     }
+    if(this.br&&t.hit&&!t.e)impactoIsla(this,t.box,s,e,by);
     if(this.br?.regla==='bala'&&t.hit&&!s.llama&&!s.rocket&&!by.rem&&!by.aj)this.explode(e.clone(),by,{name:'Bala explosiva',rad:2.6,dmg:24});
     if(t.e){const q=danoImpacto(s,L,t.part,by.player&&t.e.z)*(s.queda||1);if(!s.llama&&!(t.e.prot>0))this.fx.hitBody(e,d,s.arc);if(!s.llama&&!(t.e.prot>0))Sangre.impacto(this,t.e,e,d,q,t.part);this.parte=t.part;this.miem=t.m;if(s.fuego&&(!by.rem||t.e.player)&&!(t.e.prot>0)){t.e.qm=2.4;t.e.qb=by;t.e.qs={...s,name:s.name+' · fuego',sil:1};}this.damage(t.e,q,by,t.part==='head'&&!s.llama,de,s);if(t.e.z&&by.player&&s.elemento!==undefined)Astral.impacto(this,t.e,q,s);if((s.perf||0)>nv)this.shoot(by,V().copy(e).addScaledVector(d,.3),d,{...s,dmg:s.dmg*.85,k:s.k&&{...s.k,d:s.k.d*.85},lleva:L+.3,desde:de},e.clone(),fx,over,nv+1,t.e);if(over&&by.player){let c=0;for(const x of this.ents)if(x!==t.e&&x.alive&&this.enemies(by,x)&&x.pos.distanceTo(t.e.pos)<7&&c<2){c++;this.fx.bolt(e,v0.set(x.pos.x,x.pos.y+1.2,x.pos.z));sfx.arc(x.pos);this.damage(x,q*.55,by,false,de,s);}}}
     else if(t.hit&&t.box?.veh&&this.br)BR.tiroCoche(this,t.box.veh,s,by,e);
@@ -339,6 +341,11 @@ export class Game{
   // este ordenador decide lo que hace quien dispara: su jugador y sus bots (en solitario, todo)
   mando(by){return!this.net||!!by&&(!!by.player||!by.rem&&!by.aj);}
   explode(p,by,s,arc){if(this.z||this.br)rompe(this,p);if(this.br)Puertas.explota(this,p,this.mando(by));this.fx.boom(p,arc,this.mancha(p));sfx.boom(p);const d0=this.cam.position.distanceTo(p);this.p.shake=Math.min(2.4,this.p.shake+Math.max(0,(16-d0)*.13));for(const e of[...this.ents]){if(!e.alive||(e!==by&&!this.enemies(by,e)))continue;v0.set(e.pos.x,e.pos.y+.9,e.pos.z);const d=v0.distanceTo(p),RR=s.rad||6.2;if(d>RR||s.cono&&!sector(p,s.cono,e.pos))continue;
+      if(this.br&&!e.veh&&!e.rem&&!e.aj&&!(s.rocket&&e===by)){
+        const impulso=Math.min(14,(s.dmg||100)*.08)*Math.max(0,1-d/RR);
+        e.vel.addScaledVector(v1.copy(e.pos).sub(p).normalize(),impulso);e.vel.y+=impulso*.6;
+        if(impulso>1)e.ground=false;
+      }
       // salto con cohete: tu propia explosion te lanza lejos de ella a cambio de algo de vida
       if(s.rocket&&e===by&&e.player&&d<4.5){const f=14*(1-d/6);v1.copy(v0).sub(p).normalize();e.vel.x+=v1.x*f*.8;e.vel.z+=v1.z*f*.8;e.vel.y=Math.max(e.vel.y*.5,0)+Math.max(.55,v1.y)*f;e.ground=false;e.jumped=true;e.slide=0;}v1.copy(p).setY(p.y+.35);if(d>1.4&&!this.w.los(v1,v0)&&!this.w.los(v1,v0.setY(e.pos.y+1.55)))continue;const dano=danoExplosion(s,d,e===by);if(s.fuego&&e!==by&&!(e.prot>0)&&(!by.rem||e.player)){e.qm=2.4;e.qb=by;e.qs={...s,name:s.name+' · fuego',sil:1,rad:0};}this.damage(e,dano,by,false,p.clone(),s);
       if(e.z&&by.player&&s.elemento!==undefined)Astral.impacto(this,e,dano,s);}

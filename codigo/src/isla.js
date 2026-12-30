@@ -464,7 +464,39 @@ export class Isla extends World{
   // solo mira lo del edificio que se esta construyendo
   clear(){return true;}
   // dos pasadas sobre los mismos edificios: al cargar solo las cajas de choque; las caras, al acercarse a cada zona
-  B(x,y,z,w,h,d,mat,o={}){if(this.modo==='cajas'){if(o.nc)return null;return super.B(x,y,z,w,h,d,mat,o.nv?o:{...o,nv:1});}if(o.nv)return null;return super.B(x,y,z,w,h,d,mat,o.nc?o:{...o,nc:1});}
+  B(x,y,z,w,h,d,mat,o={}){
+    // Identificar la misma sección en las pasadas de colisión y de dibujo.
+    const muro=!o.nc&&!o.nv&&h>=1.9&&h<=5&&Math.min(w,d)<=.56&&Math.max(w,d)>=1.1&&['adobe','madera','chapa','blanco','hormigon'].includes(mat);
+    if(muro&&Math.max(w,d)>4){
+      const n=Math.ceil(Math.max(w,d)/3.5);
+      for(let i=0;i<n;i++){
+        const f=(i+.5)/n-.5;
+        this.B(x+(w>d?w*f:0),y,z+(w>d?0:d*f),w>d?w/n:w,h,w>d?d:d/n,mat,o);
+      }
+      return null;
+    }
+    let clave;
+    if(muro||o.tramo){
+      const [a,b]=this.tp(x,z);
+      clave=[a,y+this.T.at(-1).y,b,w,h,d,mat].join('/');
+    }
+    if(this.modo==='cajas'){
+      if(o.nc)return null;
+      const q=super.B(x,y,z,w,h,d,mat,o.nv?o:{...o,nv:1});
+      if(clave){
+        q.muro=muro;q.tramo=o.tramo;
+        (this.paneles??=new Map()).set(clave,q);
+      }
+      return q;
+    }
+    if(o.nv)return null;
+    const q=clave&&this.paneles?.get(clave);
+    if(q?.destruido)return null;
+    const lote=q&&this.grp(mat),desde=lote?.i.length;
+    const b=super.B(x,y,z,w,h,d,mat,o.nc?o:{...o,nc:1});
+    if(q)(lote.secciones??=[]).push({q,desde,hasta:lote.i.length});
+    return b;
+  }
   G(geo,x,y,z,mat,o={}){if(this.modo==='cajas'){if(o.box)super.G(geo,x,y,z,mat,o);return;}super.G(geo,x,y,z,mat,o.box?{...o,box:0}:o);}
   // en la pasada de las cajas no hace falta dibujar nada
   grpVacio(){return{p:[],n:[],u:[],c:[],i:[],far:[]};}
@@ -481,7 +513,11 @@ export class Isla extends World{
     // campos, vallas, tendido, coches, ruinas, silos... (quita los arboles que caen en los campos) y su choque
     const PZ=paisaje(G);chocaPaisaje(this,PZ);
     // arboles y rocas: solo choque (se dibujan aparte con instancias)
-    for(const[x,y,z,h]of G.arboles)this.B(x,y-.5,z,.55,h*.55+.5,.55,'madera',{nv:1});// la caja de la roca cubre casi toda la piedra dibujada (antes 1,5 veces su tamaño y se metia uno por los lados)
+    for(const a of G.arboles){
+      const [x,y,z,h]=a;
+      const tronco=this.B(x,y-.5,z,.55,h*.55+.5,.55,'madera',{nv:1});
+      tronco.arbol=a;
+    }// la caja de la roca cubre casi toda la piedra dibujada (antes 1,5 veces su tamaño y se metia uno por los lados)
     // con los modelos de roca, la caja es la de la roca dibujada (un poco mas estrecha para no tropezar con el aire)
     for(const[x,y,z,s]of G.rocas){const f=rocaForma(x,y,z,s);if(f)this.B(f.cx,f.suelo,f.cz,f.w*.86,f.y+(NAT.bb[f.n].max.y*f.k)-f.suelo-.05,f.d*.86,'roca',{nv:1});else this.B(x,y-.4,z,s*1.85,s*1.15,s*1.85,'roca',{nv:1});}
     // cristales y puertas: se apuntan en esta pasada; las caras se rehacen al acercarse y no las repiten
@@ -495,13 +531,19 @@ export class Isla extends World{
     if(this.trozo.lod&&e.tipo!=="surtidor"){const dim={terminal:[23,13,17],radar:[10,21,10],casa:[10,8,6.4],casagrande:[12,10,6.4],bloque:[14,10,9.6],escuela:[24,14,6.4],central:[26,18,9],cabana:[6,5,2.8],nave:[18,12,6],hangar:[24,16,8],barracon:[16,8,3.2],torre:[4,4,10]}[e.tipo];let[w,d,h]=dim;if(e.r&1)[w,d]=[d,w];this.trozo.lod.push([e.x,e.y,e.z,w,h,d,e.tipo]);}}
   muroBase(p){const s=p.muro,h=3.2;for(const[ax,x,z]of[['x',p.x-s,p.z-s],['x',p.x-s,p.z+s],['z',p.x-s,p.z-s],['z',p.x+s,p.z-s]])this.wall(ax,x,z,s*2,h,.5,[[s,9,0,h],[s*.4,4,0,h]],'hormigon',p.y,{tint:[.8,.82,.78]});}
   puente(b){const L=b.L,y=b.y,w=9;this.push(b.x,b.z,b.eje==='x'?1:0,0);
-    this.B(0,y-.6,0,w,.6,L,'hormigon',{tint:[.8,.8,.78]});for(const s of[-1,1]){this.B(s*(w/2-.2),y,0,.4,1,L,'hormigon',{tint:[.75,.75,.72]});}
-    for(let z=-L/2+12;z<L/2-6;z+=22)this.B(0,-8,z,w*.7,y+7.4,2.2,'hormigon',{tint:[.7,.7,.68]});
-    for(let z=-L/2+4;z<L/2-2;z+=8){
+    const hueco=Math.min(14,L*.5),ala=(L-hueco)/2;
+    for(const lado of [-1,0,1]){
+      const z=lado*(hueco+ala)/2,l=lado?ala:hueco,tramo=lado?null:b;
+      this.B(0,y-.6,z,w,.6,l,'hormigon',{tint:[.8,.8,.78],tramo});
+      for(const s of [-1,1])this.B(s*(w/2-.2),y,z,.4,1,l,'hormigon',{tint:[.75,.75,.72],tramo});
+      if(lado)this.B(0,y-.02,z,w-1,.04,l,'asfalto',{nc:1});
+    }
+    for(let z=-L/2+12;z<L/2-6;z+=22)if(Math.abs(z)>hueco/2+1)this.B(0,-8,z,w*.7,y+7.4,2.2,'hormigon',{tint:[.7,.7,.68]});
+    for(let z=-L/2+4;z<L/2-2;z+=8){if(Math.abs(z)<hueco/2+1.5)continue;
       this.B(0,y+.024,z,.16,.012,3,'blanco',{nc:1});
       for(const s of [-1,1])this.B(s*4.3,y+1,z,.28,.16,.35,'blanco',{nc:1});
     }
-    this.B(0,y-.02,0,w-1,.04,L,'asfalto',{nc:1});this.pop();}
+    this.pop();}
   // ---------- rejilla dispersa ----------
   index(){const h=this.half;this.ox=-h.x-8;this.oz=-h.z-8;this.gw=Math.ceil((h.x*2+16)/C);this.gd=Math.ceil((h.z*2+16)/C);
     this.idx=new Int32Array(this.gw*this.gd).fill(-1);this.cells=[];
@@ -639,10 +681,10 @@ export class Isla extends World{
     if(!this.acG){this.acG=new Map();G.arboles.forEach((a,i)=>{const k=Math.floor(a[0]/64)*4096+Math.floor(a[2]/64);if(!this.acG.has(k))this.acG.set(k,[]);this.acG.get(k).push(i);});
       this.acPool=new Map();this.acYa=new Set();}
     const ve=new Set(),cx=Math.floor(x/64),cz=Math.floor(z/64),r=Math.ceil(R/64);
-    for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)for(const t of this.acG.get((cx+i)*4096+cz+j)||[]){const a=G.arboles[t];if(a.ref&&Math.hypot(a[0]-x,a[2]-z)<R)ve.add(t);}
+    for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)for(const t of this.acG.get((cx+i)*4096+cz+j)||[]){const a=G.arboles[t];if(!a.talado&&a.ref&&Math.hypot(a[0]-x,a[2]-z)<R)ve.add(t);}
     let igual=ve.size===this.acYa.size;if(igual)for(const t of ve)if(!this.acYa.has(t)){igual=false;break;}if(igual)return;
     const M4=new THREE.Matrix4(),Z=new THREE.Matrix4().makeScale(0,0,0),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),toca=new Set();
-    for(const t of this.acYa)if(!ve.has(t)){const a=G.arboles[t],[m,i,an,yaw]=a.ref;m.setMatrixAt(i,M4.compose(P.set(a[0],a[1],a[2]),Q.setFromAxisAngle(UP,yaw),S.set(an,a[3]/10,an)));toca.add(m);}
+    for(const t of this.acYa)if(!ve.has(t)){const a=G.arboles[t],[m,i,an,yaw]=a.ref;if(a.talado)continue;m.setMatrixAt(i,M4.compose(P.set(a[0],a[1],a[2]),Q.setFromAxisAngle(UP,yaw),S.set(an,a[3]/10,an)));toca.add(m);}
     const por=new Map();for(const t of ve){const a=G.arboles[t],L=a[4]?PINOS:ARBOLES,nm=L[Math.floor(azar(a[0],a[2],7)*L.length)];if(!por.has(nm))por.set(nm,[]);por.get(nm).push(t);}
     for(const t of ve)if(!this.acYa.has(t)){const[m,i]=G.arboles[t].ref;m.setMatrixAt(i,Z);toca.add(m);}
     for(const m of toca)m.instanceMatrix.needsUpdate=true;this.acYa=ve;
@@ -661,6 +703,7 @@ export class Isla extends World{
   monta(t){this.doors.length=0;this.modo='caras';this.trozo=t;t.g={};for(const e of t.lista||[])construye(this,e,this.def.semilla);if(t.mil)this.muroBase(t.mil);for(const b of t.puentes||[])this.puente(b);
     t.det=new THREE.Group();this.raiz.add(t.det);montaVidrios(this,t);montaPuertas(this,t);
     for(const name in t.g){const g=t.g[name];if(!g.p.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setIndex(g.p.length/3>65535?new THREE.Uint32BufferAttribute(g.i,1):new THREE.Uint16BufferAttribute(g.i,1));geo.computeBoundingSphere();
+      for(const {q,desde,hasta} of g.secciones||[])q.cara={indice:geo.index,desde,hasta};
       const m=new THREE.Mesh(geo,this.mat(name));m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;t.det.add(m);}
     t.det.matrixAutoUpdate=false;this.raiz.sucio=true;t.g=null;this.alMontar?.(t.det);}
   agua(){const g=new THREE.PlaneGeometry(40000,40000,1,1).rotateX(-Math.PI/2);const m=new THREE.MeshStandardMaterial({color:'#226578',roughness:.19,metalness:.08,transparent:true,opacity:.82,normalMap:olasTex(),normalScale:new THREE.Vector2(.32,.32)});m.normalMap=m.normalMap.clone();m.normalMap.repeat.set(6600,6600);m.normalMap.needsUpdate=true;

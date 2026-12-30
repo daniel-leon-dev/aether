@@ -35,6 +35,7 @@ import {prepara,caos,pulsa,junto as juntoBoton} from './brcaos.js';
 import {Locuras,LOCO} from './brlocuras.js';
 import {Tanques,TANQUE} from './brtanque.js';
 import {Tren} from './brtren.js';
+import {mueveRestos,casco,propaga,onda} from './brdanos.js';
 import {destinos,pasoDestinos,usaDestino,quitaDestinos,abreBanco} from './brdestinos.js';
 import {reparto} from './brespeciales.js';
 import {Zombis} from './brzombis.js';
@@ -125,7 +126,7 @@ export const BR={
   // ---------- cada fotograma ----------
   update(g,dt){const br=g.br;if(!br)return;const p=g.p,live=g.state==='play';
     if(live){
-      br.t+=dt;pasoDestinos(g,dt);caos(g);reparto(g);
+      br.t+=dt;mueveRestos(g,dt);propaga(g);pasoDestinos(g,dt);caos(g);reparto(g);
       br.entrada=juntoPuerta(br.bunker,p);br.mando=Eventos.mandoCerca(g,p);br.acceso=null;
       if(p.alive&&!p.cae&&!p.veh&&!p.fase&&!p.tiro&&!br.libre&&br.redTunel.length>1){
         const i=br.redTunel.findIndex(({boca:[x,y,z]})=>Math.hypot(p.pos.x-x,p.pos.y-y,p.pos.z-z)<2);
@@ -447,7 +448,7 @@ export const BR={
   // daño recibido con casco y chaleco
   dano(g,e,q,by,head,s){if(e.zbr)return Zombis.dano(g,e,q,by);const inv=e.inv;if(!inv||e.fase==='avion')return 0;if(e.veh&&s?.name==='Atropello')return 0;
     const parte=g.parte;let pr=null;if(head&&inv.casco)pr=inv.casco;else if(!head&&parte!=='leg'&&inv.chaleco)pr=inv.chaleco;
-    if(pr&&s?.name!=='Zona'&&s?.name!=='Caída'&&s?.name!=='Desangrado'){const k=pr===inv.casco?'casco':'chaleco',red=PROT[k][pr.lv-1][0];pr.dur-=q*(1-red*.5);q*=1-red;if(pr.dur<=0){inv[k]=null;if(e.player){g.ui.toast((k==='casco'?'Casco':'Chaleco')+' roto');sfx.click(500,.8);}}}
+    if(pr&&s?.name!=='Zona'&&s?.name!=='Caída'&&s?.name!=='Desangrado'){const k=pr===inv.casco?'casco':'chaleco',red=PROT[k][pr.lv-1][0];pr.dur-=q*(1-red*.5);q*=1-red;if(pr.dur<=0){if(k==='casco')casco(g,e,pr.lv);inv[k]=null;if(e.player){g.ui.toast((k==='casco'?'Casco':'Chaleco')+' roto');sfx.click(500,.8);}}}
     if(by?.player&&e!==by)g.br.dano+=Math.min(q,e.hp);
     if(e.cura&&!e.player&&q>0)e.cura=null;
     return q;},
@@ -662,7 +663,8 @@ export const BR={
       if(f.t<=0)br.fuegos.splice(i,1);}},
   // explosiones que tocan vehiculos
   explosion(g,p,s){
-    const banco=g.br.G.destinos?.find(d=>d.id===2);
+    onda(g,p,s);
+    const banco=g.br.G?.destinos?.find(d=>d.id===2);
     if(banco?.puerta&&Math.hypot(p.x-banco.x,p.y-banco.y-1,p.z-banco.z+4)<5)abreBanco(g);
     ruido(g.br.ruidos,p.x,p.z,g.t,OIDO.explosion,-1);
     for(const c of g.br.cobs||[]){if(c.rota)continue;const d=Math.hypot(c.x-p.x,c.y+.6-p.y,c.z-p.z),R=(s.rad||6.2)+1.2;if(d<R&&golpea(c,(s.dmg||150)*(1-d/R)*3,true))this.rompeCob(g,c);}for(const v of g.br.veh){const d=v.pos.distanceTo(p);const R=s.rad||6.2;if(d<R)v.dano(g,(s.dmg||150)*(1-d/R)*2.2,null);}},
@@ -671,7 +673,7 @@ export const BR={
   // al salir de la partida: sonidos, modelos y pantalla
   limpia(g){const br=g.br;if(!br)return;br.avion?.son?.stop();br.avion?.m?.removeFromParent();br.viento?.stop();for(const v of br.veh){v.so?.stop();v.so=null;}br.zona?.quita();br.suelo.limpia();for(const c of br.cajas)c.m.removeFromParent();for(const t of br.torres||[]){t.m.removeFromParent();for(const b of t.cajas)g.w.quita(b);}for(const f of br.fuertes||[]){f.m.removeFromParent();g.w.quita(f.caja);}br.tiroM?.removeFromParent();for(const b of br.tiroC||[])g.w.quita(b);for(const c of br.cobs||[]){c.m.removeFromParent();if(!c.rota)g.w.quita(c.caja);}if(g.p.tiro){this.para(g.p.tiro);g.p.tiro=null;}for(const R of br.rayos||[])for(const m of[R.nucleo,R.halo,R.chispas])m.removeFromParent();
     for(const e of g.ents){if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.veh=null;e.cae=0;e.fase=null;e.caido=0;if(e.ch)e.ch.root.rotation.x=0;}
-    for(const f of br.fuegosV||[])f.m.removeFromParent();for(const s of br.saltos||[]){s.m.removeFromParent();g.w.quita(s.caja);}for(const n of br.muelles||[])n.m.removeFromParent();for(const m of br.minas||[])m.m.removeFromParent();quitaDestinos(g);br.marcasSuelo?.removeFromParent();if(br.boton){br.boton.m.removeFromParent();g.w.quita(br.boton.caja);}g.p.ch.root.scale.setScalar(1);g.w.lunar=false;Locuras.limpia(g);Tren.limpia(g);Eventos.limpia(g);BRH.limpia();Puertas.limpia();g.p.brVel=1;g.p.inv=null;g.brCaja=null;g.br=null;},
+    for(const f of br.fuegosV||[])f.m.removeFromParent();for(const s of br.saltos||[]){s.m.removeFromParent();g.w.quita(s.caja);}for(const n of br.muelles||[])n.m.removeFromParent();for(const m of br.minas||[])m.m.removeFromParent();mueveRestos(g,Infinity);quitaDestinos(g);br.marcasSuelo?.removeFromParent();if(br.boton){br.boton.m.removeFromParent();g.w.quita(br.boton.caja);}g.p.ch.root.scale.setScalar(1);g.w.lunar=false;Locuras.limpia(g);Tren.limpia(g);Eventos.limpia(g);BRH.limpia();Puertas.limpia();g.p.brVel=1;g.p.inv=null;g.brCaja=null;g.br=null;},
   // ---------- espectador ----------
   espectador(g,dt){const p=g.p,br=g.br;p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:p.df||1});const L=g.ents.filter(e=>e.alive&&e.team===p.team&&e!==p);let t=L.find(e=>e===br.mira)||L[0];
     if(!t&&g.riv?.alive)t=g.riv;if(!t&&p.killer?.alive)t=p.killer;if(!t){p.dt=(p.dt||0)+dt;g.deathCam(dt);return true;}br.mira=t;

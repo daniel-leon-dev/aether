@@ -90,7 +90,8 @@ function matrizPuerta(d,media){const r=d.rota;
   else if(r==='cae'){yaw=angulo(d,d.k0);rx=d.rk*(d.nx?-d.lado:d.lado);}
   else if(r==='cuelga'){const k=clamp(d.rk,0,1.25);yaw=angulo(d,d.k0+(.62-d.k0)*k,d.lado);rx=.17*k*(d.nx?-d.lado:d.lado);rz=.07*k;}
   else if(r==='mitad')yaw=angulo(d,d.k0+(.86-d.k0)*clamp(d.rk,0,1.2),d.lado);
-  E.set(rx,yaw,rz,'YXZ');return M4.compose(P.set(d.nx?d.x:d.x-d.w/2,d.y,d.nx?d.z-d.w/2:d.z),Q.setFromEuler(E),S.set(d.w/DIM_HOJA[0],d.h/DIM_HOJA[1],1));}
+  const vuelo=r==='cae'?Math.min(1,d.vuelo||0):0;
+  E.set(rx,yaw,rz,'YXZ');return M4.compose(P.set(d.nx?d.x+vuelo*d.lado*3:d.x-d.w/2,d.y+4*vuelo*(1-vuelo),d.nx?d.z-d.w/2:d.z+vuelo*d.lado*3),Q.setFromEuler(E),S.set(d.w/DIM_HOJA[0],d.h/DIM_HOJA[1],1));}
 // caja de choque de la puerta cerrada (la madera se atraviesa a tiros, como en el resto del mapa)
 function cajaPuerta(d){const a=d.w/2,e=.06,c=d.nx?{x0:d.x-e,x1:d.x+e,z0:d.z-a,z1:d.z+a,y0:d.y,y1:d.y+d.h,m:'madera'}:{x0:d.x-a,x1:d.x+a,z0:d.z-e,z1:d.z+e,y0:d.y,y1:d.y+d.h,m:'madera'};
   Object.defineProperty(c,'puerta',{value:d});return c;}
@@ -130,7 +131,7 @@ export const Puertas={
   rompe(g,d,modo,lado,remoto,dir){if(d.rota)return false;const w=g.w;
     if(!d.ab)w.quita(d.caja);d.k0=d.k;d.ab=true;d.rota=ROTURAS.includes(modo)?modo:'astillas';d.lado=lado<0?-1:1;d.tiembla=0;
     // cae: arranca con un empujón; cuelga y mitad: un muelle que se pasa un poco y vuelve
-    d.rk=d.rota==='cae'?.06:0;d.rv=d.rota==='cae'?1.6:d.rota==='mitad'?7:5.5;moviendo.add(d);pinta(d);
+    d.vuelo=0;d.rk=d.rota==='cae'?.06:0;d.rv=d.rota==='cae'?1.6:d.rota==='mitad'?7:5.5;moviendo.add(d);pinta(d);
     const nx=d.nx?d.lado:0,nz=d.nx?0:d.lado,D={x:dir?.x??nx,y:dir?.y??.1,z:dir?.z??nz},c={x:d.x,y:d.y+(d.rota==='mitad'?1.7:1.15),z:d.z};
     astillas(g,d,c,D,d.rota==='astillas'?38:d.rota==='mitad'?24:10,d.rota==='astillas'?5:3.5);
     sfx.madera?.(V.set(d.x,d.y+1,d.z),d.rota==='astillas'||d.rota==='mitad'?1:.6);
@@ -139,12 +140,12 @@ export const Puertas={
   empuja(g,e){const G=g.w.puertasG;if(!G)return;for(const d of enCelda(G,e.pos.x,e.pos.z))if(!d.ab&&Math.hypot(d.x-e.pos.x,d.z-e.pos.z)<1.25&&Math.abs(d.y-e.pos.y)<1.2)this.alterna(g,d,e,false);},
   // una explosión al lado revienta las puertas cerradas; un poco más lejos, las abre de golpe
   explota(g,o,manda=true){const G=g.w.puertasG;if(!G)return;for(const d of enCelda(G,o.x,o.z)){if(d.ab||Math.abs(d.y-o.y)>2.5)continue;const r=Math.hypot(d.x-o.x,d.z-o.z);if(r>=3.5)continue;
-    if(r<2.4){if(manda){const lado=Math.sign(d.nx?d.x-o.x:d.z-o.z)||d.dentro,l=r||1;this.rompe(g,d,r<1.4||Math.random()<.4?'astillas':'cae',lado,false,{x:(d.x-o.x)/l,y:.3,z:(d.z-o.z)/l});}}
+    if(r<2.4){if(manda){const lado=Math.sign(d.nx?d.x-o.x:d.z-o.z)||d.dentro,l=r||1;this.rompe(g,d,r<1.4?'cae':'astillas',lado,false,{x:(d.x-o.x)/l,y:.3,z:(d.z-o.z)/l});}}
     else this.alterna(g,d,null,false);}},
   update(dt){for(const d of moviendo){let fin=false;
     if(!d.rota){const meta=d.ab?1:0;d.k+=clamp(meta-d.k,-dt*2.8,dt*2.8);d.tiembla=Math.max(0,d.tiembla-dt);fin=d.k===meta&&!d.tiembla;}
     else if(d.rota==='cae'){// una tabla que cae girando sobre su canto: cuanto más tumbada, más acelera; rebota un poco al tocar el suelo
-      const T=1.53;d.rv+=6.4*Math.sin(d.rk)*dt;d.rk+=d.rv*dt;if(d.rk>=T){d.rk=T;if(d.rv>.6)d.rv*=-.22;else{d.rv=0;fin=true;}}}
+      d.vuelo+=dt*1.7;const T=1.53;d.rv+=6.4*Math.sin(d.rk)*dt;d.rk+=d.rv*dt;if(d.rk>=T){d.rk=T;if(d.rv>.6)d.rv*=-.22;else{d.rv=0;fin=true;}}}
     else if(d.rota==='astillas')fin=true;
     else{d.rv+=(80*(1-d.rk)-9*d.rv)*dt;d.rk+=d.rv*dt;fin=Math.abs(1-d.rk)<.004&&Math.abs(d.rv)<.05;if(fin)d.rk=1;}
     pinta(d);if(fin)moviendo.delete(d);}},
