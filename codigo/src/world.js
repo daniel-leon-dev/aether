@@ -18,7 +18,7 @@ export class World{
   // caja: centro x,z y base y. o: tint, nc (sin colision), nv (invisible)
   B(x,y,z,w,h,d,mat='adobe',o={}){
     const t=this.T[this.T.length-1],[X,Z]=this.tp(x,z);if(t.r&1)[w,d]=[d,w];y+=t.y;
-    const b={x0:X-w/2,y0:y,z0:Z-d/2,x1:X+w/2,y1:y+h,z1:Z+d/2,m:o.fijo?'':mat,hueco:o.hueco};
+    const b={x0:X-w/2,y0:y,z0:Z-d/2,x1:X+w/2,y1:y+h,z1:Z+d/2,m:o.fijo?'':mat,hueco:o.hueco,esc:o.esc};
     if(!o.nc)this.boxes.push(b);if(!o.nv){const k=mat+(o.tint||'')+(o.nc?1:0),q=this.eps||(this.eps=new Map());if(!q.has(k))q.set(k,q.size);const e=(o.nc?.004:0)+(q.get(k)%9)*.0014,c={x0:b.x0-e,y0:b.y0-(y>.03?e:0),z0:b.z0-e,x1:b.x1+e,y1:b.y1+(h>.1?e:0),z1:b.z1+e};this.faces(c,mat,o);this.vis.push([c,mat,o.tint]);}return b;}
   grp(m){return this.groups[m]||(this.groups[m]={p:[],n:[],u:[],c:[],i:[],far:[]});}
   faces(b,mat,o){
@@ -55,7 +55,7 @@ export class World{
     put(at,len,0,h);}
   stairs(x,z,dir,w,rise,steps,run,mat,y=0,o={}){ // sube hacia dir: 0 +x,1 -z,2 -x,3 +z ; x,z = pie
     this.push(x,z,dir);{const t=this.T[this.T.length-1],L=run*steps;(this.escaleras||(this.escaleras=[])).push({pie:this.tp(-.7,0),arriba:this.tp(L+.7,0),y:t.y+y,sube:rise,w});}
-    for(let i=0;i<steps;i++){const h=rise*(i+1)/steps;o.open?this.B(run*(i+.5),y+h-.12,0,run+.02,.12,w,mat,o):this.B(run*(i+.5),y,0,run,h,w,mat,o);}this.pop();}
+    for(let i=0;i<steps;i++){const h=rise*(i+1)/steps;o.open?this.B(run*(i+.5),y+h-.12,0,run+.02,.12,w,mat,o):this.B(run*(i+.5),y,0,run,h,w,mat,{...o,esc:1});}this.pop();}
   // casa de w x d, planta baja + arriba (habitacion o terraza). f1/f2: huecos por lado {n,s,e,w}
   house(w,d,o){
     const H=o.h||3.3,t=.35,m=o.mat,fr={frame:o.frame,ftint:o.ftint,tint:o.tint,plinth:o.plinth,corn:o.corn},f1=o.f1||{},f2=o.f2||{},w2=w/2,d2=d/2,MD=[.62,.5,.4];
@@ -262,7 +262,7 @@ export class World{
     while(left>1e-5){const d=Math.min(left,.02);left-=d;
       for(const ax of['x','z']){const dl=v[ax]*d*fr;if(!dl)continue;p[ax]+=dl;let up=0,block=false,lim=0;
         for(const b of this.near(p.x,p.z,r,TMP)){if(!(b.x1>p.x-r&&b.x0<p.x+r&&b.z1>p.z-r&&b.z0<p.z+r&&b.y1>p.y+.001&&b.y0<p.y+h))continue;
-          if(b.y1-p.y<=STEP&&(e.ground||v.y<=0))up=Math.max(up,b.y1-p.y);else{const e0=dl>0?b[ax+'0']-r-.001:b[ax+'1']+r+.001;lim=block?(dl>0?Math.min(lim,e0):Math.max(lim,e0)):e0;block=true;}}
+          if(b.y1-p.y<=(b.esc?STEP*1.6:STEP)&&(e.ground||v.y<=0))up=Math.max(up,b.y1-p.y);else{const e0=dl>0?b[ax+'0']-r-.001:b[ax+'1']+r+.001;lim=block?(dl>0?Math.min(lim,e0):Math.max(lim,e0)):e0;block=true;}}
         if(!block&&up>0){if(this.free(p.x,p.y+up+.002,p.z,r,h)){p.y+=up+.001;e.stepUp=(e.stepUp||0)+up;if(v.y<0)v.y=0;}else{p[ax]-=dl;v[ax]=0;}}
         else if(block){const back=p[ax]-dl;p[ax]=dl>0?Math.max(back-.2,Math.min(lim,back+.0001)):Math.min(back+.2,Math.max(lim,back-.0001));v[ax]=0;}}
       v.y-=20*d;let ny=p.y+v.y*d;const was=e.ground;let baja=-1e9;e.ground=false;

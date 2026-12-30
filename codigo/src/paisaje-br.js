@@ -216,7 +216,10 @@ export function chocaPaisaje(W,P){
   for(const[t,x,y,z,a]of P.costa){if(t==='faro'){W.B(x,y-1,z,4.2,20,4.2,'piedra',{nv:1});W.B(x+Math.cos(a+3.14)*5.5,y-.3,z+Math.sin(a+3.14)*5.5,5,3.3,5,'piedra',{nv:1});}
     else if(t==='muelle'){const dx=Math.cos(a),dz=Math.sin(a);for(let i=0;i<7;i++)W.B(x+dx*(i*3.4+1.7),y-.32+.1,z+dz*(i*3.4+1.7),3,.3,3,'madera',{nv:1});}
     else if(t==='caseta')caja(x,y,z,2.1,2.4,2.1,a);}
-  for(const[t,x,y,z,a]of P.pueblo)if(t==='basura')caja(x,y,z,1.6,1.3,1,a);
+  // setos y tapias de los pueblos (antes se atravesaban): cada trozo va a lo largo de z
+  for(const[t,x,y,z,a]of P.pueblo){if(t==='basura')caja(x,y,z,1.6,1.3,1,a);else if(t==='seto')W.B(x,y,z,.9,1.4,2.1,'madera',{nv:1});else if(t==='tapia')W.B(x,y-.2,z,.35,1.35,2.1,'piedra',{nv:1});}
+  // vallas de madera de los campos: tres postes de choque por tramo de 3 m (girar una caja larga la dejaria con huecos o la haria enorme)
+  for(const[x,y,z,a,caido]of P.vallas){if(caido)continue;const dx=Math.cos(a),dz=-Math.sin(a);for(const k of[-1,0,1])W.B(x+dx*k,y-.2,z+dz*k,.45,1.35,.45,'madera',{nv:1});}
   for(const[t,x,y,z,a]of P.ciudad||[]){
     if(t==='aparcado')caja(x,y-.1,z,1.8,1.45,4.3,a);
     else if(t==='arbolcalle'||t==='farola'||t==='semaforo')W.B(x,y,z,.3,4,.3,'metal',{nv:1});
@@ -345,7 +348,7 @@ function pieza(L,tipo,q,r){
     L.caja('madera',x,y,z,2,2.3,2,-a,c,{tile:1});L.caja('liso',x,y+2.3,z,2.3,.15,2.3,-a,[.92,.9,.86]);L.caja('liso',x+ca*1.01,y+.1,z+sa*1.01,.05,1.8,.8,-a,c.map(v=>v*.6));
     for(let i=0;i<5;i++)L.caja('madera',x+ca*1.6,y+.06+i*.001,z+sa*1.6,1.2,.06,2,-a,[.7,.6,.45]);return;}
   // ---- pueblos ----
-  if(tipo==='seto'){const c=rgb('#476a2e',.8+r()*.25);L.geo(CAJA,'liso',x,y+.6,z,.9,1.2+r()*.25,2.2,E.set(0,q[3]+(r()-.5)*.08,0),c);L.geo(BOLA,'liso',x,y+1.15,z,.55,.35,1.1,E.set(0,q[3],0),c.map(v=>v*1.1));return;}
+  if(tipo==='seto'){const c=rgb('#476a2e',.8+r()*.25);L.geo(CAJA,'liso',x,y+.6,z,.9,1.2+r()*.25,2.2,E.set(0,q[3]-Math.PI/2+(r()-.5)*.08,0),c);L.geo(BOLA,'liso',x,y+1.15,z,.55,.35,1.1,E.set(0,q[3]-Math.PI/2,0),c.map(v=>v*1.1));return;}
   if(tipo==='tapia'){const c=rgb('#d8cfbf',.85+r()*.2);L.caja('piedra',x,y-.2,z,.3,1.25,2.02,q[3]-Math.PI/2,c,{tile:2});L.caja('piedra',x,y+1.05,z,.4,.1,2.04,q[3]-Math.PI/2,c.map(v=>v*.9));return;}
   if(tipo==='basura'){const a=q[3],c=rgb(['#2f6a3a','#3a4f6e','#5a5a5a'][q[4]]);L.caja('metal',x,y,z,1.5,1.15,.95,a,c);L.caja('metal',x,y+1.15,z,1.56,.1,1.02,a,c.map(v=>v*.7),{rx:.08});return;}
   // ---- ciudad ----
