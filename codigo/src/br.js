@@ -112,7 +112,7 @@ export const BR={
       if(a.t>=a.dur){for(const e of g.ents)if(e.fase==='avion'&&!e.rem&&!e.aj)this.salta(g,e);if(a.t>a.dur+25){a.m.removeFromParent();a.son?.stop();a.m=null;}}}
     if(live&&br.zona)br.zona.update(dt);
     // los vehiculos lejanos no se dibujan (eran miles de piezas por toda la isla); el que lleva alguien se ve siempre
-    {const c=g.cam.position;for(const v of br.veh){if(!v.m)continue;const dx=v.pos.x-c.x,dz=v.pos.z-c.z,dy=v.pos.y-c.y;v.m.visible=!!v.conductor||dx*dx+dz*dz+dy*dy<450*450;}}
+    {const c=g.cam.position;for(const v of br.veh){if(!v.m)continue;const dx=v.pos.x-c.x,dz=v.pos.z-c.z,dy=v.pos.y-c.y;v.m.visible=!!v.conductor||dx*dx+dz*dz+dy*dy<320*320;}}
     for(const v of br.veh){v.aviso(g,dt);v.sombra(g,dt);if(v.remoto>g.t||v.red&&(v.conductor?.rem||v.conductor?.aj)){v.avanzaRemoto(g,dt);v.animaRuedas(dt);continue;}if(v.conductor||v.frenando||Math.abs(v.v)>.05||v.vy||v.ard>0)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
     if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);
     // Antes del desangrado para proteger incluso el último instante de vida.
@@ -365,6 +365,8 @@ export const BR={
   guarda(g,am,n){const id=am.id,cal=CALIBRE[id];if(cal&&n>0)mete(g.p.inv,cal,n);},
   // granadas de la mochila a las teclas
   sincroniza(g){const p=g.p,b=p.inv.b;p.nades=b.granada|0;p.tac={humo:b.humo|0,ciega:b.cegadora|0};g.ui.ammo(p);BRH.inv(g);},
+  // la E lanza granadas y, si no quedan, el coctel incendiario (asi no hay que ir al 5)
+  molotovE(g){const p=g.p;if(p.fase||p.cae||p.veh||!hay(p.inv,'molotov'))return false;if(p.thr>g.t)return true;p.thr=g.t+.7;this.molotov(g,p);return true;},
   gasta(g,k){const inv=g.p.inv,m={humo:'humo',ciega:'cegadora'}[k]||'granada';saca(inv,m,1);this.sincroniza(g);},
   // coger un objeto del suelo
   coge(g,e,o,plan){const br=g.br,inv=e.inv;if(!br.suelo.todos.has(o.id))return false;let ok=false;const suelta=[];

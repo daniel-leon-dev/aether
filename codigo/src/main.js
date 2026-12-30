@@ -104,6 +104,7 @@ async function loadMap(i){
 // 1 contra 1: cargar el mapa y esperar a que los dos esten listos
 // pantalla completa al empezar; en ella Chrome y Edge dejan que el juego se quede las teclas, asi Ctrl+W (agacharse
 // y andar) ya no cierra la pestaña ni saca el aviso de salir. Esc se mantiene pulsado un momento para salir.
+let avisoCtrl=false;
 const completa=()=>{document.documentElement.requestFullscreen?.().catch(()=>{});};
 const TECLAS=['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyF','KeyT','KeyN','KeyC','KeyV','KeyB','KeyM','KeyG','KeyZ','KeyX','Tab','Space','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7'];
 document.addEventListener('fullscreenchange',()=>{try{if(document.fullscreenElement)navigator.keyboard?.lock?.(TECLAS).catch(()=>{});else navigator.keyboard?.unlock?.();}catch{}});
@@ -201,6 +202,8 @@ app.closeArmory=()=>{if(app.dirty&&app.running){game.equip(false);}app.dirty=fal
 app.applySettings=()=>{setVol(S.set.vol);size();};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&app.running&&!paused&&game.state!=='end'&&!app.test&&!game.br?.libre){if(reciente())return pideClic();paused=true;game.keys={};ui.pause();}});
 addEventListener('pointerdown',e=>{if(app.running&&!paused&&game?.br&&!game.br.libre&&!document.pointerLockElement&&!e.target.closest?.('button,#pau,#brfin'))lock();});
+// al volver a la partida con un clic se vuelve a pantalla completa: solo en ella el juego se queda Ctrl+W y no cierra la pestaña
+addEventListener('pointerdown',()=>{if(app.running&&!paused&&!document.fullscreenElement)completa();});
 addEventListener('blur',()=>{if(game)game.keys={};});
 addEventListener('mousemove',e=>{if(document.pointerLockElement&&app.running&&!paused&&Math.abs(e.movementX)<400&&Math.abs(e.movementY)<400)game.look(e.movementX,e.movementY);});
 function marcar(){
@@ -226,7 +229,7 @@ let rueda=-1e9;addEventListener('wheel',e=>{const seguido=e.timeStamp-rueda<150;
 if(FUERA)addEventListener('beforeunload',e=>{
   if(net.on){e.preventDefault();e.returnValue=true;}
 });
-addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code)&&app.running)e.preventDefault();if(app.running&&e.ctrlKey&&e.code!=='ControlLeft')e.preventDefault();if(!app.running&&ui&&ui.cur!=='arm')return ui.tecla(e);if(e.repeat)return;
+addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code)&&app.running)e.preventDefault();if(app.running&&e.ctrlKey&&e.code!=='ControlLeft')e.preventDefault();if(app.running&&e.code==='ControlLeft'&&!document.fullscreenElement&&!avisoCtrl){avisoCtrl=true;ui?.toast?.('Agáchate con C: fuera de pantalla completa, Ctrl + W cierra la pestaña');}if(!app.running&&ui&&ui.cur!=='arm')return ui.tecla(e);if(e.repeat)return;
   if(ui?.cur==='arm'){if(e.code==='KeyB'||e.code==='Escape')app.closeArmory();return;}if(!app.running||paused)return;if(!game.br?.libre)game.keys[e.code]=true;// con la mochila o el mapa abiertos no se anda
   if(game.br&&BR.tecla(game,e.code))return;
   if(game.z&&/^Digit[4567]$/.test(e.code)){if(!game.p.caido)Astral.tecla(game,+e.code[5]);return;}
