@@ -14,6 +14,7 @@ import {BR,REANIMA} from './br.js';
 import {TORRE,activa} from './brtorres.js';
 import {FUERTE} from './brfuertes.js';
 import {Locuras} from './brlocuras.js';
+import {Tanques} from './brtanque.js';
 import {OBJ,MUN,CALIBRE,ACC,PROT,admite,hay,peso,capacidad,nombreArma,tipoMunicion,nombreObjeto,textoObjeto,accNombre} from './botin.js';
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0');};
@@ -135,7 +136,7 @@ export const BRH={
     if(p.fase==='avion')return BR.sobreMapa(g,br.avion.pos)?'<kbd>F</kbd>Saltar':'';
     if(p.fase==='caida')return p.caidaT>1.5?'<kbd>F</kbd>Abrir el paracaídas':'';if(p.fase)return'';
     if(p.veh?.T.aire&&p.asi===0)return '<kbd>T</kbd>'+(br.exterior?'Cabina':'Vista exterior')+' · '+Math.max(0,Math.round(p.veh.pos.y-g.w.h(p.pos.x,p.pos.z)))+' m de altura · <kbd>F</kbd>Saltar';
-    if(p.veh)return '<kbd>F</kbd>Bajar';
+    if(p.veh)return Tanques.aviso(g,p)||'<kbd>F</kbd>Bajar';
     {const l=Locuras.aviso(g,p);if(l!=null)return l;}// globos y ruletas (brlocuras.js)
     if(p.tiro)return '<kbd>Espacio</kbd>Soltarte';
     if(br.entrada)return '<kbd>F</kbd>Abrir el búnker';
