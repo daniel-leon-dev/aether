@@ -13,11 +13,15 @@ export const MUN={
   '556':{n:'5,56 mm',peso:.5,caja:30,c:'#7fae4c'},
   '762':{n:'7,62 mm',peso:.7,caja:30,c:'#c8773c'},
   '12g':{n:'Calibre 12',peso:1.25,caja:10,c:'#c84a3a'},
-  '300':{n:'.300 Magnum',peso:1,caja:10,c:'#6c5cb4'}
+  '300':{n:'.300 Magnum',peso:1,caja:10,c:'#6c5cb4'},
+  // solo salen en las cajas fuertes, con su arma
+  cohete:{n:'Cohete',peso:6,caja:2,c:'#8fa24e'},
+  virote:{n:'Virote explosivo',peso:3,caja:4,c:'#b98cff'}
 };
 // que municion usa cada arma del suelo
 export const CALIBRE={p19:'9mm',avispa:'9mm',brisa:'9mm',vibora:'9mm',px90:'9mm',cobra:'45',matador:'45',susurro:'45',trueno:'12g',trituradora:'12g',mandibula:'12g',
-  ak47:'762',scar:'762',halcon:'762',llanero:'762',interv:'762',kar98:'762',m24:'762',m4a1:'556',niebla:'556',orion:'556',m250:'556',awp:'300',bengala:null};
+  ak47:'762',scar:'762',halcon:'762',llanero:'762',interv:'762',kar98:'762',m24:'762',m4a1:'556',niebla:'556',orion:'556',m250:'556',awp:'300',bengala:null,
+  rpg:'cohete',ballesta:'virote',ciclon:'556',eclipse:'300'};
 // Armas del suelo con su peso de aparición, siguiendo el reparto de PUBG en Erangel: cada una ocupa
 // el hueco de su equivalente (P92, P1911, R1895, Skorpion, S1897, S686, S12K, UZI, UMP45, Vector,
 // M416, AKM, M16A4, SCAR-L, Beryl, SKS, Kar98k, M24, Win94, Mosin y M249). Por clases queda así:
@@ -118,6 +122,18 @@ export function suministro(r=Math.random){const L=[],wid=SUMINISTRO[r()*SUMINIST
   L.push(r()<.5?{k:'chaleco',lv:3,dur:250}:{k:'casco',lv:3,dur:230});
   L.push({k:pick(['kit','adrenalina','botiquin']),n:1});if(r()<.5)L.push({k:'x8',n:1});
   if(r()<.4)L.push({k:'mochila',lv:3});return L.map(o=>({n:1,...o}));}
+
+// las cajas fuertes: un arma de las locas, cargada, con su municion, y proteccion de nivel 3.
+// Los bots no saben usarlas (brbots.js no las coge).
+export const PREMIOS={rpg:{n:3,mun:4},ballesta:{n:3,mun:8},ciclon:{n:2,mun:100},eclipse:{n:2,mun:12}};
+export const esPremio=id=>Object.hasOwn(PREMIOS,id);
+export function cajaFuerte(r=Math.random){const L=[],ids=Object.keys(PREMIOS),tot=ids.reduce((s,k)=>s+PREMIOS[k].n,0);let x=r()*tot,wid=ids[0];
+  for(const k of ids){x-=PREMIOS[k].n;if(x<=0){wid=k;break;}}
+  const w=WEAPONS[wid],a=armaNueva(wid,w.mag);if(wid==='eclipse')a.cfg={optic:'x4'};
+  L.push({k:'arma',a},{k:'mun',m:CALIBRE[wid],n:PREMIOS[wid].mun});
+  L.push(r()<.5?{k:'chaleco',lv:3,dur:250}:{k:'casco',lv:3,dur:230});
+  L.push({k:'adrenalina',n:1});if(r()<.5)L.push({k:'kit',n:1});else L.push({k:'granada',n:2});
+  return L.map(o=>({n:1,...o}));}
 
 // ---------- modelos de los objetos del suelo ----------
 const proto={},MATS={};

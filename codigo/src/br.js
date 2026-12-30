@@ -18,7 +18,7 @@ import {net} from './duelo.js';
 import {dado} from './coop.js';
 import {AGUA} from './isla.js';
 import {Vehiculo,TIPOS_V} from './vehiculos.js';
-import {Suelo,siembra,invNuevo,OBJ,MUN,CALIBRE,ACC,PROT,MOCHILA,NIVEL,admite,caben,mete,saca,hay,pesoDe,peso,capacidad,armaNueva,esPistola,nombreObjeto,textoObjeto,accNombre,suministro,modeloObjeto} from './botin.js';
+import {Suelo,siembra,invNuevo,OBJ,MUN,CALIBRE,ACC,PROT,MOCHILA,NIVEL,admite,caben,mete,saca,hay,pesoDe,peso,capacidad,armaNueva,esPistola,nombreObjeto,textoObjeto,accNombre,suministro,modeloObjeto,cajaFuerte,esPremio} from './botin.js';
 import {Zona,cajaSuministro} from './zona.js';
 import {Bots} from './brbots.js';
 import {BRH} from './brhud.js';
@@ -26,6 +26,9 @@ import {Red} from './brred.js';
 import {ruido,OIDO} from './brritmo.js';
 import {TORRE,sitiosTorres,torreModelo,cajasTorre,pintaTorre,rayo,pasaRayo,junto,activa,apagadas} from './brtorres.js';
 import {Puertas,atraviesa} from './aberturas.js';
+import {FUERTE,sitiosFuertes,fuerteModelo,cajaChoque as choqueFuerte,pintaFuerte,junto as juntoFuerte,delante} from './brfuertes.js';
+import {TIRO,generaTirolinas,cercaDe,punto,velocidad,modelos as modelosTiro} from './brtirolinas.js';
+import {generaCoberturas,cajaChoque as choqueCob,coberturaModelo,golpea,astillas} from './brcoberturas.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V(0,1,0),CERO=V();
 export const TOTAL=100;
 // tiempos de curas, reanimar y aguantar en el suelo
@@ -92,7 +95,7 @@ export const BR={
     g.equip(true);g.setThird(false);g.ui.newMatch(g);BRH.start(g);if(g.net)Red.start(g);
     // la luz del sol: su sombra sigue al jugador
     w.scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)br.sol=o;});if(br.sol){const c=br.sol.shadow.camera;c.left=c.bottom=-95;c.right=c.top=95;c.near=1;c.far=600;c.updateProjectionMatrix();}
-    br.zona=new Zona(g);sfx.beep(true);br.ruidos=[];this.torres(g);
+    br.zona=new Zona(g);sfx.beep(true);br.ruidos=[];this.torres(g);this.extras(g);
     Puertas.limpia();if(g.net){Puertas.avisa=d=>Red.puerta(g,d);Puertas.avisaRotura=d=>Red.puertaRota(g,d);}
   },
   // ruta del avion: una linea que cruza la isla
@@ -114,7 +117,7 @@ export const BR={
     // los vehiculos lejanos no se dibujan (eran miles de piezas por toda la isla); el que lleva alguien se ve siempre
     {const c=g.cam.position;for(const v of br.veh){if(!v.m)continue;const dx=v.pos.x-c.x,dz=v.pos.z-c.z,dy=v.pos.y-c.y;v.m.visible=!!v.conductor||dx*dx+dz*dz+dy*dy<320*320;}}
     for(const v of br.veh){v.aviso(g,dt);v.sombra(g,dt);if(v.remoto>g.t||v.red&&(v.conductor?.rem||v.conductor?.aj)){v.avanzaRemoto(g,dt);v.animaRuedas(dt);continue;}if(v.conductor||v.frenando||Math.abs(v.v)>.05||v.vy||v.ard>0)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
-    if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);
+    if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);this.pasoFuertes(g,dt,live);this.pasoCob(g,dt);
     // Antes del desangrado para proteger incluso el último instante de vida.
     const objetivo=live&&p.alive&&!p.cae&&!p.veh&&!p.fase&&!br.libre&&g.keys.KeyF?this.compaCaido(g,p):null;
     iniciarAyuda(br,p,objetivo,dt);
@@ -163,6 +166,55 @@ export const BR={
     else if(team===p.team&&p.alive)g.ui.toast(quien.name+' ha activado una torre de radio');
     else if(team!==p.team&&Math.hypot(t.x-p.pos.x,t.z-p.pos.z)<1800)g.ui.toast('Alguien ha activado una torre de radio');
     if(g.net&&!remoto)Red.torre(g,t.i,quien);},
+  // ---------- cajas fuertes, tirolinas y coberturas que se rompen (brfuertes.js, brtirolinas.js, brcoberturas.js) ----------
+  // el orden importa: cada cosa busca sitio libre teniendo en cuenta lo anterior, igual en los dos ordenadores
+  extras(g){const br=g.br,w=g.w,G=br.G;
+    br.fuertes=sitiosFuertes(w,G,dado(br.sem+41),br.km===4?7:14,br.km===4?260:420).map(f=>{f.m=fuerteModelo(f);w.scene.add(f.m);f.caja=choqueFuerte(f);w.pon(f.caja);return f;});br.fuerteQ=null;br.fuerteT=0;
+    br.tiros=generaTirolinas(w,G,dado(br.sem+47),br.km);const M=modelosTiro(br.tiros);br.tiroM=M.grupo;w.scene.add(M.grupo);br.tiroC=M.choques;for(const b of M.choques)w.pon(b);
+    br.cobs=generaCoberturas(w,G,dado(br.sem+53)).map(c=>{c.m=coberturaModelo(c);c.m.visible=false;w.scene.add(c.m);c.caja=choqueCob(c);c.caja.cob=c;w.pon(c.caja);return c;});br.cobT=0;},
+  fuerteCerca(g,e){for(const f of g.br.fuertes||[])if(juntoFuerte(f,e.pos))return f;return null;},
+  // forzar la caja: mantener F; la alarma suena desde el primer momento y se oye lejos
+  pasoFuertes(g,dt,live){const br=g.br,p=g.p;for(const f of br.fuertes||[])pintaFuerte(f,dt);
+    const f=live&&p.alive&&!p.cae&&!p.veh&&!p.fase&&!p.tiro&&!br.libre&&g.keys.KeyF?this.fuerteCerca(g,p):null;
+    if(f&&!f.abierta){if(br.fuerteQ!==f){if(br.fuerteQ)br.fuerteQ.cargando=false;br.fuerteQ=f;br.fuerteT=0;br.fuertePit=0;ruido(br.ruidos,f.x,f.z,g.t,FUERTE.alarma,p.team);}
+      br.fuerteT+=dt;f.cargando=true;p.cura=null;
+      if((br.fuertePit-=dt)<=0){br.fuertePit=.3;br.fuerteTono=!br.fuerteTono;sfx.beep(br.fuerteTono);}
+      if(br.fuerteT>=FUERTE.abrir){br.fuerteQ=null;br.fuerteT=0;this.abreFuerte(g,f,p);}}
+    else if(br.fuerteQ){br.fuerteQ.cargando=false;br.fuerteQ=null;br.fuerteT=0;}},
+  // se abre: quien la abre deja el botin delante (y se lo cuenta al otro con la caja, como las de los caidos)
+  abreFuerte(g,f,quien,remoto){const br=g.br,p=g.p;if(f.abierta)return;f.abierta=true;f.cargando=false;v0.set(f.x,f.y+.6,f.z);sfx.click(260,1,v0);sfx.click(140,1,v0);
+    if(!remoto){const d=delante(f),L=cajaFuerte(Math.random),c=this.dejaCaja(g,{x:d.x,y:f.y+.3,z:d.z},L,'Caja fuerte');c.fuerte=1;
+      if(quien===p){g.ui.toast('¡Caja fuerte abierta! Dentro: '+WEAPONS[L[0].a.id].name+' · pulsa F para cogerlo');sfx.charge();}}
+    else if(quien?.team===p.team&&quien!==p)g.ui.toast(quien.name+' ha abierto una caja fuerte');
+    else if(Math.hypot(f.x-p.pos.x,f.z-p.pos.z)<500)g.ui.toast('Alguien ha abierto una caja fuerte cerca');
+    if(g.net&&!remoto)Red.fuerte(g,f.i,quien);},
+  // ---------- tirolinas ----------
+  tiroCerca(g,p){if(!g.br.tiros?.length)return null;const f=v0.set(0,0,-1).applyQuaternion(g.cam.quaternion);return cercaDe(g.br.tiros,p.pos,f,!p.ground);},
+  cuelgaDe:T=>T.tipo==='cuerda'?1.25:TIRO.cuelga,
+  engancha(g,h){const p=g.p;p.tiro={T:h.T,s:clamp(h.s,.02,h.T.L-.02),dir:h.dir,v:h.T.tipo==='cuerda'?3:7,son:null};p.cura=null;p.slide=0;sfx.click(900,.7);
+    if(!g.br.tiroAviso){g.br.tiroAviso=1;g.ui.toast('Puedes disparar colgado · Espacio para soltarte');}},
+  // colgado: avanza por el cable; luego la partida normal mueve la camara y deja disparar (los pies no tocan nada)
+  cuelga(g,dt,live){const p=g.p,c=p.tiro,T=c.T;if(p.cae||!p.alive){this.sueltaTiro(g);return;}
+    punto(T,c.s,v1,v2);if(live){const sp=velocidad(T,c.dir,v2);c.v+=(sp-c.v)*Math.min(1,dt*2.2);c.s+=c.dir*c.v*dt;}
+    if(c.s<=0||c.s>=T.L){this.llega(g);return;}
+    punto(T,c.s,v1,v2);p.pos.set(v1.x,v1.y-this.cuelgaDe(T),v1.z);p.vel.set(0,0,0);p.ground=false;p.brVel=0;p.sprint=false;p.slide=0;
+    if(!c.son)c.son=bucle('viento');c.son.set(clamp(c.v/32,.12,.55),1.5,null);},
+  para(c){c.son?.stop();c.son=null;},
+  // al final del cable te deja de pie junto al poste (o dentro de la azotea si era una cuerda)
+  llega(g){const p=g.p,c=p.tiro;if(!c)return;const T=c.T,pie=c.dir>0?T.pieB:T.pieA;this.para(c);p.tiro=null;
+    punto(T,c.dir>0?T.L:0,v1,v2);p.pos.set(pie.x,g.w.suelo(pie.x,pie.y+1.2,pie.z)+.02,pie.z);
+    if(T.tipo==='tiro')p.vel.set(v2.x*c.dir*3,0,v2.z*c.dir*3);else p.vel.set(0,0,0);p.ground=true;sfx.step(null,.6);},
+  // soltarse en marcha: sales con el impulso que llevabas
+  sueltaTiro(g){const p=g.p,c=p.tiro;if(!c)return;this.para(c);p.tiro=null;if(!p.alive)return;punto(c.T,c.s,v1,v2);
+    if(c.T.tipo==='cuerda')p.vel.set(0,c.dir>0?2:-2,0);else{p.vel.copy(v2).multiplyScalar(c.dir*c.v*.85);p.vel.y=Math.max(p.vel.y,1.5);p.inercia=g.t+1.4;}},
+  // ---------- coberturas ----------
+  pasoCob(g,dt){const br=g.br;if((br.cobT-=dt)>0)return;br.cobT=.3;const c0=g.cam.position;for(const c of br.cobs||[])if(!c.rota)c.m.visible=(c.x-c0.x)**2+(c.z-c0.z)**2<250*250;},
+  // cada uno cuenta sus tiros (y los de sus bots) y avisa al romperla
+  tiroCob(g,c,s,by,pt){if(c.rota||!by||by.rem||by.aj)return;const q=(s.dmg||20)*(s.pel?s.pel*.6:1);
+    for(let k=0;k<2;k++)g.fx.trozo(1,[pt.x,pt.y,pt.z],[rand(-1.5,1.5),rand(.5,2.5),rand(-1.5,1.5)],rand(.03,.07),.8,c.tipo==='sacos'?'#b3a982':'#a57a50',c.y);
+    if(golpea(c,q,false))this.rompeCob(g,c);},
+  rompeCob(g,c,remoto){if(c.rota)return;c.rota=true;c.hp=0;c.m.removeFromParent();g.w.quita(c.caja);astillas(g,c);v0.set(c.x,c.y+.6,c.z);if(c.tipo==='sacos')sfx.impact(v0,'piedra');else sfx.madera(v0,1);
+    if(g.net&&!remoto)Red.cob(g,c.i);},
   // vuelve a la partida cayendo del cielo, con una pistola y unas vendas
   regresa(g,e,x,z){const br=g.br,p=g.p,inv=invNuevo();inv.pistola=armaNueva('p19',17);mete(inv,'9mm',34);mete(inv,'venda',3);
     if(e.player){p.inv=inv;g.spawn(p,true);Object.assign(p,{slot:6,caido:0,brVel:1,principal:0,secundaria:1,especial:null,especial2:null,nades:0,tac:{humo:0,ciega:0},cohetes:0,rol:'libre',paraca:null,killer:null,dt:0});
@@ -220,6 +272,7 @@ export const BR={
       return !!p.fase;}
     if(br.viento){br.viento.stop();br.viento=null;}
     if(p.veh){this.enCoche(g,dt,live);return true;}
+    if(p.tiro)this.cuelga(g,dt,live);
     return false;},
   // camara en tercera persona alrededor de un punto
   orbita(g,o0,dist,dt,alto=0){const o=OR.copy(o0),p=g.p,c=g.cam,pit=clamp(p.pitch,-1.35,.6),d=v1.set(Math.sin(p.yaw)*Math.cos(pit),-Math.sin(pit),Math.cos(p.yaw)*Math.cos(pit));
@@ -283,7 +336,7 @@ export const BR={
     if(p.nada&&!p.veh){p.draw=Math.max(p.draw,.9);p.cool=Math.max(p.cool,.1);p.sprint=false;}
     p.brVel=p.nada&&!p.veh?.5:c?.45:p.cae?1:(p.inv.imp>=60?1.06:1);
     // municion de reserva del arma en la mano
-    const am=p.am[p.slot],a=this.armaEn(g,p.slot);if(am&&a){const cal=CALIBRE[a.id];am.r=cal?hay(p.inv,cal):0;}
+    const am=p.am[p.slot],a=this.armaEn(g,p.slot);if(am&&a){const cal=CALIBRE[a.id];am.r=cal?hay(p.inv,cal):0;if(p.st?.rocket)p.cohetes=(am.n|0)+am.r;}
     // derribado: sin armas
     if(p.cae){p.draw=1;p.cool=1;}
     // la pistola de bengalas pide un suministro donde se dispara
@@ -324,7 +377,7 @@ export const BR={
   compaCaido(g,p){for(const e of g.ents)if(e!==p&&e.alive&&e.cae&&e.team===p.team&&Math.hypot(e.pos.x-p.pos.x,e.pos.z-p.pos.z)<2.2&&Math.abs(e.pos.y-p.pos.y)<1.6)return e;return null;},
   levanta(g,e,quien,remoto){e.cae=0;e.caido=0;e.hp=12;e.max=100;e.salva=null;e.ayudaLejana=false;e.reviveT=0;e.prot=1;e.derriba=null;if(e.player){g.equip();g.ui.toast('Te han levantado');}if(quien?.player)g.ui.toast('Has levantado a '+e.name);sfx.charge();if(g.net&&!remoto)Red.levanta(g,e);},
   // ---------- muerte: caja con todo y fuera de la partida ----------
-  muere(g,e,by){const br=g.br;e.fuera=true;e.resp=Infinity;e.cae=0;e.caido=0;e.cura=null;if(e.veh)this.desmonta(g,e);if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}
+  muere(g,e,by){const br=g.br;if(e.player)this.sueltaTiro(g);e.fuera=true;e.resp=Infinity;e.cae=0;e.caido=0;e.cura=null;if(e.veh)this.desmonta(g,e);if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}
     // con un regreso guardado (torre de radio) vuelve en unos segundos
     if((e.player||e.rem)&&e.regreso&&!apagadas(br.zona)){e.regreso=false;e.vuelve=br.t+(e.player?5:30);}
     br.muertos++;
@@ -343,9 +396,9 @@ export const BR={
     for(const a of[...inv.armas,inv.pistola])if(a)add({k:'arma',a});if(inv.casco)add({k:'casco',lv:inv.casco.lv,dur:inv.casco.dur});if(inv.chaleco)add({k:'chaleco',lv:inv.chaleco.lv,dur:inv.chaleco.dur});if(inv.mochila)add({k:'mochila',lv:inv.mochila});
     for(const k in inv.b){const n=inv.b[k];if(n<=0)continue;if(MUN[k])add({k:'mun',m:k,n});else add({k,n});}
     e.inv=invNuevo();if(!L.length)return;this.dejaCaja(g,e.pos,L,e.name);},
-  dejaCaja(g,pos,L,nombre,col,base){const br=g.br,y=g.w.suelo(pos.x,pos.y+1,pos.z),c={x:pos.x,y,z:pos.z,ids:[],m:nombre==='Suministro'?cajaSuministro():cajaModelo(col),n:nombre};c.m.position.set(c.x,c.y,c.z);g.w.scene.add(c.m);
+  dejaCaja(g,pos,L,nombre,col,base){const br=g.br,y=g.w.suelo(pos.x,pos.y+1,pos.z),c={x:pos.x,y,z:pos.z,ids:[],m:nombre==='Suministro'?cajaSuministro():nombre==='Caja fuerte'?new THREE.Group():cajaModelo(col),n:nombre};c.m.position.set(c.x,c.y,c.z);g.w.scene.add(c.m);
     L.forEach((o,i)=>{const it=br.suelo.pon({...o,id:base!=null?base+i:Red.id(g),x:c.x,y:c.y+.62,z:c.z,caja:1});c.ids.push(it.id);});br.cajas.push(c);if(g.net&&base==null)Red.caja(g,c,L);return c;},
-  cajaRemota(g,pos,L,nombre){const br=g.br,c={x:pos.x,y:pos.y,z:pos.z,ids:[],m:cajaModelo(),n:nombre};c.m.position.set(c.x,c.y,c.z);g.w.scene.add(c.m);for(const o of L){br.suelo.pon(o);c.ids.push(o.id);}br.cajas.push(c);},
+  cajaRemota(g,pos,L,nombre){const br=g.br,fuerte=nombre==='Caja fuerte',c={x:pos.x,y:pos.y,z:pos.z,ids:[],m:fuerte?new THREE.Group():cajaModelo(),n:nombre,fuerte};c.m.position.set(c.x,c.y,c.z);g.w.scene.add(c.m);for(const o of L){br.suelo.pon(o);c.ids.push(o.id);}br.cajas.push(c);},
   cajas(g){const br=g.br;for(let i=br.cajas.length;i--;){const c=br.cajas[i];if(!c.ids.some(id=>br.suelo.todos.has(id))){c.m.removeFromParent();br.cajas.splice(i,1);}}},
   // ---------- final ----------
   fin(g,w){const br=g.br;if(br.fin)return;br.fin=true;const p=g.p,vivos=br.equipos.filter(q=>q.m.length&&!q.fuera),gana=w!=null?br.equipos[w]||null:vivos.length===1?vivos[0]:null,win=!!gana&&gana.id===p.team;
@@ -404,6 +457,8 @@ export const BR={
   saquea(g,caja){
     const p=g.p,lista=caja.ids.map(id=>g.br.suelo.todos.get(id)).filter(Boolean);
     let equipo=false;
+    // de una caja fuerte, el arma especial se coge siempre (deja en el suelo la que lleves en la mano)
+    if(caja.fuerte)for(const o of lista)if(o.k==='arma'&&esPremio(o.a.id)&&this.coge(g,p,o)){equipo=true;g.ui.toast(WEAPONS[o.a.id].name+' en la mano');}
     const total=saquear(p.inv,lista,(o,plan)=>{
       const ok=this.coge(g,p,o,plan);
       if(ok&&(o.k==='arma'||ACC[o.k]))equipo=true;
@@ -439,6 +494,8 @@ export const BR={
     if(code==='KeyB'){g.ui.toast('En Batalla real solo vale lo que encuentres');return true;}
     if(!p.alive){if(code==='Space'||code==='KeyF'){BRH.siguiente(g);return true;}if(code==='KeyT'){br.tercera=!br.tercera;g.ui.toast(br.tercera?'Viendo en tercera persona':'Viendo en primera persona');}return true;}
     if(g.state!=='play')return true;
+    // colgado: Espacio suelta; F, curas y cocteles no (las armas si se cambian)
+    if(p.tiro){if(code==='Space'){this.sueltaTiro(g);return true;}if(code==='KeyF'||/^Digit[5-90]$/.test(code))return true;}
     if(code==='marcar'){
       if(br.libre||p.cae)return true;
       const marca=marcaMira(g);
@@ -456,6 +513,8 @@ export const BR={
       if(p.cae)return true;
       if(this.compaCaido(g,p))return true; // se mantiene pulsada
       const torre=this.torreCerca(g,p);if(torre&&activa(torre,br.zona))return true; // tambien
+      const fu=this.fuerteCerca(g,p);if(fu&&!fu.abierta)return true; // tambien
+      const ti=this.tiroCerca(g,p);if(ti){this.engancha(g,ti);return true;}
       const caja=this.cajaCerca(g);
       if(caja){this.saquea(g,caja);return true;}
       const o=this.mirado(g),v=this.vehiculoCerca(g,p),pu=Puertas.mirada(g);
@@ -495,11 +554,12 @@ export const BR={
       if((f.tick-=dt)<=0){f.tick=.5;for(const e of g.ents)if(e.alive&&!e.fase&&Math.hypot(e.pos.x-f.p.x,e.pos.z-f.p.z)<3.2&&Math.abs(e.pos.y-f.p.y)<2)g.damage(e,6,f.by,false,f.p.clone(),{name:'Fuego'});}
       if(f.t<=0)br.fuegos.splice(i,1);}},
   // explosiones que tocan vehiculos
-  explosion(g,p,s){ruido(g.br.ruidos,p.x,p.z,g.t,OIDO.explosion,-1);for(const v of g.br.veh){const d=v.pos.distanceTo(p);const R=s.rad||6.2;if(d<R)v.dano(g,(s.dmg||150)*(1-d/R)*2.2,null);}},
+  explosion(g,p,s){ruido(g.br.ruidos,p.x,p.z,g.t,OIDO.explosion,-1);
+    for(const c of g.br.cobs||[]){if(c.rota)continue;const d=Math.hypot(c.x-p.x,c.y+.6-p.y,c.z-p.z),R=(s.rad||6.2)+1.2;if(d<R&&golpea(c,(s.dmg||150)*(1-d/R)*3,true))this.rompeCob(g,c);}for(const v of g.br.veh){const d=v.pos.distanceTo(p);const R=s.rad||6.2;if(d<R)v.dano(g,(s.dmg||150)*(1-d/R)*2.2,null);}},
   // disparos a un coche: cada uno cuenta los suyos y se lo dice al otro
   tiroCoche(g,v,s,by,p){if(!by||by.rem||by.aj)return;const q=(s.dmg||20)*(s.pel?s.pel*.6:1);v.dano(g,q,by);g.fx.spark.add(p.x,p.y,p.z,0,1.5,0,3,1.6,.5,1,.12,.2);sfx.impact?.(p,'metal');if(g.net)Red.danoCoche(g,v,q);},
   // al salir de la partida: sonidos, modelos y pantalla
-  limpia(g){const br=g.br;if(!br)return;br.avion?.son?.stop();br.avion?.m?.removeFromParent();br.viento?.stop();for(const v of br.veh){v.so?.stop();v.so=null;}br.zona?.quita();br.suelo.limpia();for(const c of br.cajas)c.m.removeFromParent();for(const t of br.torres||[]){t.m.removeFromParent();for(const b of t.cajas)g.w.quita(b);}for(const R of br.rayos||[])for(const m of[R.nucleo,R.halo,R.chispas])m.removeFromParent();
+  limpia(g){const br=g.br;if(!br)return;br.avion?.son?.stop();br.avion?.m?.removeFromParent();br.viento?.stop();for(const v of br.veh){v.so?.stop();v.so=null;}br.zona?.quita();br.suelo.limpia();for(const c of br.cajas)c.m.removeFromParent();for(const t of br.torres||[]){t.m.removeFromParent();for(const b of t.cajas)g.w.quita(b);}for(const f of br.fuertes||[]){f.m.removeFromParent();g.w.quita(f.caja);}br.tiroM?.removeFromParent();for(const b of br.tiroC||[])g.w.quita(b);for(const c of br.cobs||[]){c.m.removeFromParent();if(!c.rota)g.w.quita(c.caja);}if(g.p.tiro){this.para(g.p.tiro);g.p.tiro=null;}for(const R of br.rayos||[])for(const m of[R.nucleo,R.halo,R.chispas])m.removeFromParent();
     for(const e of g.ents){if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.veh=null;e.cae=0;e.fase=null;e.caido=0;if(e.ch)e.ch.root.rotation.x=0;}
     for(const f of br.fuegosV||[])f.m.removeFromParent();BRH.limpia();Puertas.limpia();g.p.brVel=1;g.p.inv=null;g.brCaja=null;g.br=null;},
   // ---------- espectador ----------

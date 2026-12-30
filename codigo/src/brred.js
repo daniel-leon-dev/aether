@@ -33,7 +33,7 @@ export const Red={
   foto(g){const br=g.br,q=[],L=[];for(const id of br.semilla||[])if(!br.suelo.todos.has(id))q.push(id);
     for(const[id,o]of br.suelo.todos)if(!br.semilla?.has(id)&&fin(id)){const{mesh,...r}=o;L.push(r);}
     const v=br.veh.filter(x=>!x.roto).map(x=>[x.id,r2(x.pos.x),r2(x.pos.y),r2(x.pos.z),r2(x.yaw),0,r2(x.pitch||0),r2(x.roll||0),Math.round(x.hp),Math.round(x.gas),0,0,0]);
-    net.manda({t:'bfoto',bt:r2(br.t),av:br.avion?r2(br.avion.t):0,q,L:L.slice(0,4000),v,roto:br.veh.filter(x=>x.roto).map(x=>x.id)});br.zona?.envia();},
+    net.manda({t:'bfoto',bt:r2(br.t),av:br.avion?r2(br.avion.t):0,q,L:L.slice(0,4000),v,roto:br.veh.filter(x=>x.roto).map(x=>x.id),cf:(br.fuertes||[]).filter(f=>f.abierta).map(f=>f.i),cb:(br.cobs||[]).filter(c=>c.rota).map(c=>c.i)});br.zona?.envia();},
   guarda(g){const p=g.p;try{localStorage.setItem('aether.brvuelta',JSON.stringify({sm:net.sm,vivo:p.alive&&!p.fuera,fase:p.fase,pos:[r2(p.pos.x),r2(p.pos.y),r2(p.pos.z)],yaw:r2(p.yaw),hp:Math.ceil(p.hp),inv:p.inv,slot:p.slot,cae:p.cae?1:0,rg:p.regreso?1:0}));}catch{}},
   // ids de lo que se tira durante la partida: cada uno en su tramo para no pisarse
   id(g){return(net.host||!g.net?1e6:2e6)+SIG++;},
@@ -61,6 +61,8 @@ export const Red={
   danoCoche(g,v,q){net.manda({t:'bd',i:v.id,q:Math.round(q)});},
   explota(g,v){net.manda({t:'bx',i:v.id});},
   torre(g,i,e){net.manda({t:'btr',i,u:e.ni});},
+  fuerte(g,i,e){net.manda({t:'bcf',i,u:e?.ni});},
+  cob(g,i){net.manda({t:'bcb',i});},
   fin(g,w){net.manda({t:'bf',w});},
   pideCaja(g,x,z){net.manda({t:'bpc',x:Math.round(x),z:Math.round(z)});},
   puerta(g,d){net.manda({t:'bpu',i:d.id,a:d.ab?1:0});},
@@ -93,6 +95,9 @@ export const Red={
       for(const id of m.q.slice(0,60000))if(fin(id))br.suelo.quita(id);
       let sig=SIG;for(const x of m.L.slice(0,4000)){const o=limpio(x);if(!o)continue;br.suelo.pon(o);if(o.id>2e6&&o.id<3e6)sig=Math.max(sig,o.id-2e6+1);}SIG=sig;
       if(Array.isArray(m.v))for(const q of m.v.slice(0,200)){if(!Array.isArray(q)||!q.every(fin))continue;const v=br.veh.find(x=>x.id===q[0]);if(!v||v.roto)continue;v.pos.set(q[1],q[2],q[3]);v.yaw=q[4];v.hp=q[8];v.gas=q[9];v.recibeMovimiento(g,q);}
+      // cajas fuertes ya abiertas y coberturas rotas
+      if(Array.isArray(m.cf))for(const i of m.cf.slice(0,64)){const f=br.fuertes?.[i|0];if(f)f.abierta=true;}
+      if(Array.isArray(m.cb))for(const i of m.cb.slice(0,2000)){const c=br.cobs?.[i|0];if(c&&!c.rota)BR.rompeCob(g,c,true);}
       if(Array.isArray(m.roto))for(const id of m.roto){const v=br.veh.find(x=>x.id===id);if(v&&!v.roto){v.roto=true;v.m.visible=false;}}
       // lo mio, como lo deje
       let s=null;try{s=JSON.parse(localStorage.getItem('aether.brvuelta')||'null');}catch{}const p=g.p;
@@ -132,6 +137,8 @@ export const Red={
     bg(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v)v.gas=clamp(+m.g||0,0,100);},
     bd(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&fin(m.q))v.dano(g,clamp(m.q,0,5000),null);},
     bx(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&!v.roto)v.explota(g);},
+    bcf(g,R,m){const f=g.br?.fuertes?.[m.i|0];if(f&&!f.abierta)BR.abreFuerte(g,f,de(g,m.u)||R,true);},
+    bcb(g,R,m){const c=g.br?.cobs?.[m.i|0];if(c&&!c.rota)BR.rompeCob(g,c,true);},
     btr(g,R,m){const t=g.br?.torres?.[m.i|0];if(t&&!t.usada)BR.activaTorre(g,t,de(g,m.u)||R,true);},
     bf(g,R,m){if(!g.br||net.host)return;BR.fin(g,m.w|0);},
     bpu(g,R,m){const d=g.br&&g.w.puertas?.[m.i|0];if(d&&!!m.a!==d.ab)Puertas.alterna(g,d,null,true);},
