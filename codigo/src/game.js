@@ -434,7 +434,7 @@ export class Game{
     }
     p.melee=1;this.rapido=p.slot!==3;p.trk=null;sfx.whiz(null,.54);}
   // Y: con el cuchillo en la mano hace un truco (girarlo en la anilla, mirarlo, lanzarlo y cogerlo); con otra arma, la inspeccion de siempre
-  inspecciona(){const p=this.p;if(!p.alive)return;if(p.slot===2){if(!p.cu&&!(p.melee>0)&&!p.trk){this.nTruco=((this.nTruco??-1)+1)%3;const mar=this.nTruco===0&&this.cf('cuchillo').forma==='mariposa';p.trk={k:mar?3:this.nTruco,t:0,fin:mar?2.6:[1.7,2.2,1.55][this.nTruco]};}return;}this.tacto.inspecciona();}
+  inspecciona(){const p=this.p;if(!p.alive)return;if(p.slot===2){if(!p.cu&&!(p.melee>0)&&!p.trk){this.nTruco=((this.nTruco??-1)+1)%3;const pr=this.nTruco===0&&TRUCO_PROPIO[this.cf('cuchillo').forma];p.trk=pr?{k:pr[0],t:0,fin:pr[1]}:{k:this.nTruco,t:0,fin:[1.7,2.2,1.55][this.nTruco]};}return;}this.tacto.inspecciona();}
   cuchillo(dt,K,live){const p=this.p,c=p.cu;if(p.trk){p.trk.t+=dt;if(p.trk.t>=p.trk.fin)p.trk=null;}if(c){const a=c.t;c.t+=dt;if(a<c.da&&c.t>=c.da&&live)this.corta();if(c.t>=c.fin)p.cu=null;}
     if(live&&!p.cu&&p.draw<=.15&&!(p.melee>0)&&(K.M1||K.M2)){const f=!K.M1;p.lado=!p.lado;p.trk=null;p.cu=f?{f,t:0,da:.26,fin:.95}:{f,t:0,da:.12,fin:.5,l:p.lado?1:-1};sfx.whiz(null);p.ch.kick=1;}}
   corta(){const p=this.p;const escudo=p.slot===3;let b=null,bd=escudo?1.95:2.4;FW.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw));const o=V(this.view.x,this.view.y,this.view.z);for(const e of this.ents){if(!e.alive||!this.enemies(p,e))continue;v0.set(e.pos.x-p.pos.x,0,e.pos.z-p.pos.z);const d=v0.length();if(d<bd&&Math.abs(e.pos.y-p.pos.y)<1.6&&(d<.5||v0.normalize().dot(FW)>.6)&&this.w.los(o,v1.set(e.pos.x,e.pos.y+e.h*.65,e.pos.z))){b=e;bd=d;}}
@@ -524,6 +524,8 @@ export class Game{
     this.shT=(this.shT||0)-dt;if(this.shT<0){this.shT=.12;const s=this.w.sunDir,c=this.cam.position;this.lit=this.w.ray(c.x,c.y,c.z,s.x,s.y,s.z,60)===Infinity?1:.12;}this.sh=damp(this.sh??1,this.lit,7,dt);this.vmL.intensity=this.w.def.sunI*this.sh*.8;this.vmL.color.set(this.w.def.sunC);this.vmL.position.copy(this.w.sunDir).applyQuaternion(Q1.copy(this.cam.quaternion).invert()).multiplyScalar(5);this.vm.environmentIntensity=this.w.def.envI*lerp(1.25,1.9,this.sh);for(const l of this.vmK)l.intensity=l.userData.i*lerp(.5,1,this.sh)/(this.w.def.exp||1);this.vm.environmentRotation.y=-p.yaw;
   }
   // gira el grupo H un angulo alrededor del eje x del arma, por un punto suyo (la anilla, el centro de la hoja...)
+  // lo mismo con cualquier eje del arma (EJX, EJY, EJZ)
+  giraEje(H,piv,eje,ang){KP.copy(piv).applyQuaternion(H.quaternion);H.position.add(KP);H.quaternion.multiply(KQ.setFromAxisAngle(eje,ang));KP.copy(piv).applyQuaternion(H.quaternion);H.position.sub(KP);}
   giraEn(H,piv,ang){KP.copy(piv).applyQuaternion(H.quaternion);H.position.add(KP);H.quaternion.multiply(KQ.setFromAxisAngle(EJX,ang));KP.copy(piv).applyQuaternion(H.quaternion);H.position.sub(KP);}
   // la mariposa: la hoja (con el mango B) gira b en el pasador de arriba y el mango B gira ademas m. El mango A no se mueve
   mariposa(u,b,m){const G=u?.grps;if(!G?.mangoB)return;const y=.046,pon=(o,a)=>{o.quaternion.setFromAxisAngle(EJX,a);o.position.set(0,y-y*Math.cos(a),-y*Math.sin(a));};pon(G.body,b);pon(G.mangoB,b+m);}
@@ -541,6 +543,19 @@ export class Game{
       const f=(a,d=.09)=>smooth((k-a)/d),veces=[[.12,.24,.36,.46],[.52,.62,.74,.86]];let b=0,m=0;
       for(const[a1,a2,a3,a4]of veces){m+=PI*f(a1);b+=PI*f(a2);b-=PI*f(a3);m-=PI*f(a4);}
       this.mariposa(this.gun?.userData,b,m);H.rotation.y+=e*(.5+Math.sin(k*PI*4)*.25);H.rotation.z+=e*Math.sin(k*PI*8)*.08;H.position.y+=e*.03;this.manoK=mano;}
+    else if(c.k===4){
+      // bayoneta: la sube, la hace girar entre los dedos sobre su largo (dos vueltas) y acaba apuntando al frente
+      const a=smooth((k-.16)/.5),pu=Math.sin(clamp((k-.7)/.22,0,1)*PI);H.position.y+=e*.04;
+      this.giraEje(H,KA.set(0,.06,0),EJY,a*PI*4);H.rotation.x-=pu*.55;H.position.z-=pu*.05;this.manoK=mano;}
+    else if(c.k===5){
+      // machete: pesa. Lo gira despacio para ver las dos caras y luego da dos tajos al aire
+      const g=smooth((k-.14)/.3),v=smooth((k-.44)/.14),t1=Math.sin(clamp((k-.6)/.13,0,1)*PI),t2=Math.sin(clamp((k-.76)/.13,0,1)*PI);
+      H.rotation.y+=e*(g*PI*.9-v*PI*.9);H.rotation.z+=e*g*(1-v)*.25;H.position.y+=e*.02;
+      const tj=t1+t2;H.rotation.x-=tj*.9;H.position.y-=tj*.05;H.position.z-=tj*.06;H.position.x+=(t1-t2)*.03;this.manoK=mano;}
+    else if(c.k===6){
+      // daga: la voltea en la mano (punta abajo), da una punalada y la vuelve a voltear
+      const v=smooth((k-.14)/.16)-smooth((k-.72)/.16),st=Math.sin(clamp((k-.42)/.18,0,1)*PI);
+      this.giraEn(H,KA.set(0,-.01,0),v*PI);H.rotation.z+=v*.25;H.position.y+=v*.03;H.position.z-=st*.12;H.position.y-=st*.04;this.manoK=mano;}
     else if(c.k===1){const g=smooth((k-.3)/.3),b=smooth((k-.62)/.2);H.rotation.y+=e*(.9-g*2.2+b*.6);H.rotation.z+=e*(-.3+g*.7);H.rotation.x+=e*Math.sin(k*7)*.04;H.position.x+=e*g*.03;}
     else{const s=clamp((k-.22)/.42,0,1),vuela=s>0&&s<1,alto=4*s*(1-s)*.17;
       if(vuela){H.position.y+=alto;H.position.z-=alto*.2;this.giraEn(H,KA.set(0,.06,0),-smooth(s)*PI*2);}
@@ -626,6 +641,9 @@ export class Game{
 }
 // 103 grados a lo ancho en 16:9, el campo de vision fijo de Valorant
 const FOVV=2*Math.atan(Math.tan(51.5*PI/180)*9/16)*180/PI;
+// el primer truco de la Y, propio de cada forma de cuchillo: [numero de truco, segundos]. El karambit usa el 0 (girarlo en la anilla)
+const TRUCO_PROPIO={mariposa:[3,2.6],bayoneta:[4,2.1],machete:[5,2.5],daga:[6,2.2]};
+const EJY=new THREE.Vector3(0,1,0),EJZ=new THREE.Vector3(0,0,1);
 const KP=V(),KA=V(),KQ=new THREE.Quaternion(),EJX=V(1,0,0),HP=V(),M4=new THREE.Matrix4(),ZERO=V(),Q1=new THREE.Quaternion(),QG=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.28,0,0)),QV=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.2,0,0)),QH=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0,1,0),V(0,0,-1),V(-1,0,0)));
 function sph(o,d,x,y,z,r){const a=x-o.x,b=y-o.y,c=z-o.z,t=a*d.x+b*d.y+c*d.z,q=a*a+b*b+c*c-t*t;return q>r*r||t<0?-1:t-Math.sqrt(r*r-q);}
 // zonas del muñeco para lo que dispara el jugador: siguen a los huesos, asi que lo que se ve es lo que cuenta (brazos y piernas en movimiento incluidos).
