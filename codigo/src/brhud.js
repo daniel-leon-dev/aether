@@ -262,7 +262,7 @@ export const BRH={
     $('#wn').textContent=tipoMunicion(id)?nombreArma(id):p.st.name;
     $('#an b').textContent=p.slot===2?'':a.n;$('#an span').textContent=p.slot===2||!cal?'':'/ '+hay(inv,cal);$('#an').className=p.slot!==2&&a.n<=p.st.mag*.25?'lo':'';
     const tk=(k,n)=>`<span><kbd>${k}</kbd>${n}</span>`,b=inv.b;
-    $('#eq').innerHTML=[[0,'1'],[1,'2'],[6,'3']].filter(([i])=>i!==p.slot&&BR.armaEn(g,i)).map(([i,k])=>tk(k,nombreArma(BR.armaEn(g,i).id))).join('')+(p.slot===2?'':tk('4','Cuchillo'))+(b.granada?tk('E',b.granada+' granada'+(b.granada>1?'s':'')):'')+(b.humo?tk('G',b.humo+' humo'):'')+(b.cegadora?tk('X',b.cegadora+' cegadora'+(b.cegadora>1?'s':'')):'')+(b.molotov?tk('5',b.molotov+' cóctel'+(b.molotov>1?'es':'')):'')
+    $('#eq').innerHTML=[[0,'1'],[1,'2'],[6,'3']].filter(([i])=>i!==p.slot&&BR.armaEn(g,i)).map(([i,k])=>tk(k,nombreArma(BR.armaEn(g,i).id))).join('')+(p.slot===2?'':tk('4','Cuchillo'))+(b.granada?tk('E',b.granada+' granada'+(b.granada>1?'s':'')):'')+(b.humo?tk('G',b.humo+' humo'):'')+(b.cegadora?tk('X',b.cegadora+' cegadora'+(b.cegadora>1?'s':'')):'')+(b.molotov?tk(b.granada?'5':'E · 5',b.molotov+' cóctel'+(b.molotov>1?'es':'')):'')
       +(b.venda||b.botiquin||b.kit?tk('6',b.bebida||b.analgesico||b.adrenalina?'Curar / beber':'Curar'):b.bebida||b.analgesico||b.adrenalina?tk('6','Beber'):'');},
   // ---------- eliminado ----------
   muerto(g,by){const br=g.br,q=br.equipos[g.p.team],siguen=q?.m.some(e=>e.alive)||g.riv?.alive;$('#dead').style.display='none';this.cierra(g);

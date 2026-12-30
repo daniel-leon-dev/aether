@@ -84,6 +84,10 @@ export function paisaje(G){
   for(let k=0;k<(ocho?110:45);k++){const c=G.carreteras[R()*G.carreteras.length|0];if(!c||c.P.length<3)continue;const i=R()*(c.P.length-1)|0,[x0,z0]=c.P[i],[x1,z1]=c.P[i+1],l=Math.hypot(x1-x0,z1-z0)||1,t=R(),s=R()<.5?1:-1;
     const x=lerp(x0,x1,t)+(-(z1-z0)/l)*6.2*s,z=lerp(z0,z1,t)+((x1-x0)/l)*6.2*s,y=alto(x,z);if(y<1.5||enPueblo(x,z,.9)||casaCerca(x,z,8))continue;
     coches.push([x,y,z,Math.atan2(x1-x0,z1-z0)+(R()-.5)*.7+(R()<.5?0:Math.PI),R()*5|0,R()<.12]);}
+  // la mayoria de los coches del arcen se pueden conducir (como en otros battle royale, a mitad de camino): solo quedan de adorno
+  // los volcados y casi la mitad. Se decide por sitio, sin gastar tiradas, para que salga igual en los dos ordenadores
+  const azar=(x,z,k=0)=>{const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v);},TV=['sedan','pickup','todo','furgo','sedan','pickup'];
+  if(G.vehiculos)for(let i=coches.length;i--;){const[x,,z,a,,volc]=coches[i];if(volc||azar(x,z)<.45)continue;G.vehiculos.push({t:TV[azar(x,z,1)*TV.length|0],x,z,yaw:a});coches.splice(i,1);}
   // muros de piedra en ruinas: restos de casas (tres o cuatro paños) o tapias sueltas
   for(let t=0,n=0;t<4000&&n<(ocho?70:28);t++){const x=(R()-.5)*S*.85,z=(R()-.5)*S*.85;if(!libre(x,z,10)||campoEn(x,z,8))continue;const[p]=llano(x,z,7);if(p>2)continue;
     const ang=R()*3.14,ca=Math.cos(ang),sa=Math.sin(ang),w=lerp(6,10,R()),d=lerp(5,8,R()),y=alto(x,z),L=[];
@@ -180,6 +184,8 @@ export function paisaje(G){
         for(const[u,v,a]of[[3,6,-Math.PI/2],[-3,-6,Math.PI/2],[6,-3,Math.PI],[-6,3,0]])if(Z()<.8)pon('banco',cx+u,cz+v,a);pon('farola',cx+2,cz+2);pon('farola',cx-2,cz-2);pon('papelera',cx+2.4,cz-2.4,0);}
       else for(const s of[-1,1])for(let k=0;k<8;k++)if(Z()<.6){const x=cx-9.8+k*2.8,z=cz+s*6.3,a=(s>0?Math.PI:0)+(Z()-.5)*.08,c=Z()*8|0;if(pocos(x,z,.3))pon('aparcado',x,z,a,c);}});}
   // nada encima de donde aparecen los vehiculos
+  // y en las ciudades, uno de cada tres aparcados tambien se conduce
+  if(G.vehiculos)for(let i=ciudad.length;i--;){const q=ciudad[i];if(q[0]!=='aparcado'||azar(q[1],q[3],2)<.7)continue;G.vehiculos.push({t:q[5]%3===2?'furgo':azar(q[1],q[3],3)<.3?'pickup':'sedan',x:q[1],z:q[3],yaw:q[4]});ciudad.splice(i,1);}
   for(let i=ciudad.length;i--;){const q=ciudad[i],r=q[0]==='plaza'||q[0]==='parque'||q[0]==='aparcamiento'?16:5;if((G.vehiculos||[]).some(v=>Math.hypot(v.x-q[1],v.z-q[3])<r))ciudad.splice(i,1);}
   for(const q of costa)if(q[0]==='faro')for(let i=G.arboles.length;i--;)if(Math.hypot(G.arboles[i][0]-q[1],G.arboles[i][2]-q[3])<14)G.arboles.splice(i,1);
   // los arboles que caen dentro de un campo se quitan (en la granja no hay bosque)
@@ -225,7 +231,7 @@ export function chocaPaisaje(W,P){
   for(const L of P.ruinas)for(const[x,y,z,w,h,d,a]of L)caja(x,y-.3,z,w,h+.3,d,a);
   for(const[x,y,z,h]of P.silos)W.B(x,y,z,4.6,h,4.6,'metal',{nv:1});
   for(const[x,y,z]of P.depositos)for(const a of[-1,1])for(const b of[-1,1])W.B(x+a*2.4,y,z+b*2.4,.45,12,.45,'metal',{nv:1});
-  for(const[t,x,y,z,a,v]of P.mil){if(t==='hesco')caja(x,y-.2,z,1.1,1.1*v+.2,1.1,a);else if(t==='sacos')caja(x,y-.1,z,v?4.2:2.6,1.05,.8,a);else if(t==='contenedor')caja(x,y-.05,z,6,2.6,2.45,a);else if(t==='tanque')caja(x,y,z,8,3.2,3.2,a);else if(t==='camion')caja(x,y-.1,z,2.4,2.9,6.8,a);}
+  for(const[t,x,y,z,a,v]of P.mil){if(t==='hesco')caja(x,y-.2,z,1.1,1.1*v+.2,1.1,a);else if(t==='sacos')caja(x,y-.1,z,v?4.2:2.6,1.05,.8,a);else if(t==='contenedor')caja(x,y-.05,z,6,2.6,2.45,a);else if(t==='tanque')caja(x,y,z,8,3.2,3.2,a);else if(t==='camion')caja(x,y-.1,z,2.5,3.2,7.6,a);}
   for(const[t,x,y,z,a,largo]of P.costa){if(t==='faro'){W.B(x,y-1,z,4.2,20,4.2,'piedra',{nv:1});W.B(x+Math.cos(a+3.14)*5.5,y-.3,z+Math.sin(a+3.14)*5.5,5,3.3,5,'piedra',{nv:1});}
     else if(t==='muelle'){const dx=Math.cos(a),dz=Math.sin(a);for(let i=0;i<(largo||7);i++)W.B(x+dx*(i*3.4+1.7),y-.32+.1,z+dz*(i*3.4+1.7),3,.3,3,'madera',{nv:1});}
     else if(t==='caseta')caja(x,y,z,2.1,2.4,2.1,a);}
@@ -345,9 +351,34 @@ function pieza(L,tipo,q,r){
     L.caja('metal',x,y,z,6,2.6,2.45,a,c,{tile:.6});for(let i=-2;i<=2;i++)L.caja('metal',x+dx*i*1.3,y+.1,z+dz*i*1.3,.08,2.4,2.5,a,c.map(v=>v*.85));L.caja('metal',x-dx*3.02,y+.15,z-dz*3.02,.06,2.3,2.3,a,c.map(v=>v*.7));return;}
   if(tipo==='tanque'){const a=q[3],c=rgb('#c9ccc8'),dx=Math.cos(a),dz=-Math.sin(a);L.cil('metal',x,y+1.8,z,1.55,7.6,a,c,{rz:Math.PI/2,tile:1.2});for(const s of[-1,1])L.geo(CUPULA,'metal',x+dx*3.8*s,y+1.8,z+dz*3.8*s,1.55,.6,1.55,E.set(0,a,-s*Math.PI/2,'YXZ'),c);
     for(const s of[-2.6,0,2.6])L.caja('metal',x+dx*s,y,z+dz*s,.3,1,2.6,a,[.35,.35,.33]);L.caja('liso',x,y+1.8,z,7.65,.35,3.14,a,[.7,.15,.1]);return;}
-  if(tipo==='camion'){const a=q[3],c=rgb('#4d5636',.85+r()*.2),ox=Math.sin(a),oz=Math.cos(a),put=(lx,ly,lz,w,h,d,m,col)=>L.caja(m,x+ox*lz+oz*lx,y+ly,z+oz*lz-ox*lx,w,h,d,a,col);
-    put(0,.55,2.2,2.3,1.5,1.9,'metal',c);put(0,2.05,2.35,2.1,.55,1.5,'liso',[.08,.09,.1]);put(0,.9,-1.1,2.4,.25,4.6,'metal',c.map(v=>v*.9));put(0,1.15,-1.1,2.45,1.65,4.5,'liso',rgb('#5c6342',.9));
-    for(const s of[-1,1])for(const t of[2.3,-.4,-2.4])L.cil('liso',x+ox*t+oz*s*1.02,y+.52,z+oz*t-ox*s*1.02,.52,.42,a,[.07,.07,.07],{rz:Math.PI/2});return;}
+  // camion militar: cabina con morro, cristales, parachoques, rejilla, faros, retrovisores, depositos, chasis,
+  // caja con lona sobre arcos, guardabarros y ruedas dobles con buje
+  if(tipo==='camion'){const a=q[3],c=rgb('#4d5636',.85+r()*.2),os=c.map(v=>v*.78),lona=rgb('#5c6342',.9),ng=[.06,.06,.06],cr=[.1,.13,.15],ac=[.45,.46,.44],
+      ox=Math.sin(a),oz=Math.cos(a),P=(lx,lz)=>[x+ox*lz+oz*lx,z+oz*lz-ox*lx],put=(lx,ly,lz,w,h,d,m,col,o)=>{const[X,Z]=P(lx,lz);L.caja(m,X,y+ly,Z,w,h,d,a,col,o);},
+      rue=(lx,lz,r0=.52)=>{const[X,Z]=P(lx,lz);L.cil('liso',X,y+r0,Z,r0,.42,a,ng,{rz:Math.PI/2});const[X2,Z2]=P(lx+Math.sign(lx)*.2,lz);L.cil('metal',X2,y+r0,Z2,.24,.06,a,ac,{rz:Math.PI/2,lados:8});};
+    // chasis y parachoques
+    put(0,.62,0,1.5,.22,7.4,'metal',ng);put(0,.55,3.55,2.45,.28,.22,'liso',os);
+    // morro (capo) y cabina
+    put(0,.8,2.95,2.2,.85,1.1,'liso',c);put(0,1.62,2.92,2.1,.08,1.05,'liso',c.map(v=>v*.95),{rx:-.12});
+    put(0,.8,1.6,2.35,1.15,1.6,'liso',c);put(0,1.95,1.6,2.3,1.05,1.6,'liso',c);put(0,3.02,1.6,2.35,.1,1.7,'liso',os);
+    // cristales: parabrisas en dos hojas y ventanillas
+    for(const s2 of[-1,1]){put(s2*.53,2.05,2.42,.95,.8,.04,'liso',cr,{rx:.08});put(s2*1.18,2.12,1.65,.04,.6,1.05,'liso',cr);
+      // retrovisor, faro, intermitente, escalon, deposito y guardabarros
+      put(s2*1.38,2.2,2.25,.06,.42,.06,'metal',ng);put(s2*1.42,2.3,2.25,.08,.34,.22,'metal',ng);
+      put(s2*.85,1.0,3.52,.32,.24,.06,'liso',[.92,.9,.8]);put(s2*1.05,1.0,3.52,.1,.1,.06,'liso',[.9,.55,.15]);
+      put(s2*1.18,.55,1.6,.4,.06,.5,'metal',ac);put(s2*1.0,.7,.25,.45,.5,1.1,'metal',[.35,.37,.34]);
+      put(s2*1.1,1.12,2.3,.5,.08,1.25,'liso',os);put(s2*1.25,1.15,-1.4,.4,.08,3.2,'liso',os);
+      put(s2*1.2,.75,-4.05,.3,.2,.06,'liso',[.6,.08,.06]);}
+    // rejilla
+    for(let k=0;k<6;k++)put(0,.72+k*.12,3.51,1.3,.05,.04,'metal',ng);
+    // caja: suelo, laterales bajos, lona con arcos y portón
+    put(0,.95,-1.6,2.45,.22,4.9,'liso',os);for(const s2 of[-1,1])put(s2*1.2,1.17,-1.6,.06,.55,4.9,'liso',c);
+    put(0,1.6,-1.6,2.42,1.55,4.85,'liso',lona);put(0,3.12,-1.6,2.2,.12,4.85,'liso',lona.map(v=>v*1.06));
+    for(let k=0;k<5;k++)put(0,1.6,.75-k*1.18,2.48,1.62,.07,'liso',lona.map(v=>v*.82));
+    put(0,1.17,-4.07,2.45,.55,.06,'liso',c);put(0,1.9,-4.05,2.1,1.2,.04,'liso',lona.map(v=>v*.7));
+    // ruedas: una delante y dos ejes detras
+    for(const s2 of[-1,1]){rue(s2*1.02,2.3);rue(s2*1.02,-.9);rue(s2*1.02,-2.4);}
+    return;}
   if(tipo==='helipuerto'){const a=q[3];L.caja('liso',x,y+.02,z,20,.1,20,a,[.42,.43,.42]);const ca=Math.cos(a),sa=Math.sin(a),k=(lx,lz,w,d)=>L.caja('liso',x+ca*lx+sa*lz,y+.07,z-sa*lx+ca*lz,w,.06,d,a,[.95,.8,.2]);
     for(let i=0;i<24;i++){const t=i/24*6.283;L.caja('liso',x+Math.cos(t)*8,y+.07,z+Math.sin(t)*8,1.8,.06,.4,-t+Math.PI/2,[.92,.92,.9]);}k(-2.2,0,.8,7);k(2.2,0,.8,7);k(0,0,3.6,.8);return;}
   if(tipo==='alambre'){const a=q[3];for(let i=0;i<3;i++)L.geo(ARO,'liso',x+Math.cos(a)*(i-1),y+.35,z-Math.sin(a)*(i-1),.38,.38,.38,E.set(0,a+Math.PI/2,0),[.32,.32,.3]);return;}

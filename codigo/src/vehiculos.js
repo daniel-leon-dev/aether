@@ -12,11 +12,13 @@ export const TIPOS_V={
   buggy:{n:'Buggy',asientos:2,vmax:30,acel:9,giro:1.9,hp:1100,largo:3.2,ancho:1.8,cuerpo:.9,todo:1,ruedas:.42},
   enduro:{n:'Moto enduro',moto:true,asientos:2,vmax:32,acel:12,giro:2.55,hp:740,largo:2.2,ancho:.8,cuerpo:.9,todo:1,ruedas:.37},
   moto:{n:'Moto deportiva',moto:true,asientos:2,vmax:40,acel:13,giro:2.3,hp:600,largo:2.1,ancho:.75,cuerpo:.8,todo:.69,ruedas:.32},
+  pickup:{n:'Camioneta',asientos:4,vmax:29,acel:7,giro:1.35,hp:1800,largo:5.2,ancho:2,cuerpo:1.2,todo:.9,ruedas:.42},
+  furgo:{n:'Furgoneta',asientos:4,vmax:26,acel:6.2,giro:1.25,hp:2200,largo:4.8,ancho:2,cuerpo:1.6,todo:.75,ruedas:.38},
   lancha:{n:'Lancha',asientos:4,vmax:23,acel:6,giro:1.1,hp:1200,largo:5,ancho:2.1,cuerpo:.8,todo:1,agua:1}
 };
 // asientos en local: x a la derecha, z hacia delante (el vehiculo mira a +z)
-const ASIENTOS={sedan:[[-.42,.25,.1],[.42,.25,.1],[-.42,.25,-.95],[.42,.25,-.95]],todo:[[-.45,.45,.15],[.45,.45,.15],[-.45,.45,-.95],[.45,.45,-.95]],buggy:[[-.4,.2,-.1],[.4,.2,-.1]],enduro:[[0,.61,-.05],[0,.68,-.6]],moto:[[0,.55,-.05],[0,.62,-.6]],lancha:[[-.45,.1,.3],[.45,.1,.3],[-.45,.1,-.9],[.45,.1,-.9]]};
-const COLORES={sedan:['#e8e6e0','#a8281e','#2d4f8a','#5d6266','#3d5a3a','#c8a23a'],todo:['#5a6142','#7d6f4f','#3d4436','#2a2c2a'],buggy:['#e07a1f','#d0b02a','#3a8a5a'],enduro:['#ff6815','#98ce24','#1dbfa8'],moto:['#245aff','#e82925','#e8e6e0'],lancha:['#e8e6e0','#2d4f8a']};
+const ASIENTOS={pickup:[[-.45,.45,.45],[.45,.45,.45],[-.5,.75,-1.5],[.5,.75,-1.5]],furgo:[[-.45,.5,.75],[.45,.5,.75],[-.45,.5,-.5],[.45,.5,-.5]],sedan:[[-.42,.25,.1],[.42,.25,.1],[-.42,.25,-.95],[.42,.25,-.95]],todo:[[-.45,.45,.15],[.45,.45,.15],[-.45,.45,-.95],[.45,.45,-.95]],buggy:[[-.4,.2,-.1],[.4,.2,-.1]],enduro:[[0,.61,-.05],[0,.68,-.6]],moto:[[0,.55,-.05],[0,.62,-.6]],lancha:[[-.45,.1,.3],[.45,.1,.3],[-.45,.1,-.9],[.45,.1,-.9]]};
+const COLORES={pickup:['#b5402e','#e8e6e0','#3a4a5c','#6b6f55','#c8a23a'],furgo:['#f2f0e8','#d9c25a','#4a6f9a','#8a8f94','#b23a30'],sedan:['#e8e6e0','#a8281e','#2d4f8a','#5d6266','#3d5a3a','#c8a23a'],todo:['#5a6142','#7d6f4f','#3d4436','#2a2c2a'],buggy:['#e07a1f','#d0b02a','#3a8a5a'],enduro:['#ff6815','#98ce24','#1dbfa8'],moto:['#245aff','#e82925','#e8e6e0'],lancha:['#e8e6e0','#2d4f8a']};
 
 // ---------- modelos ----------
 const mats={};const mt=(c,o={})=>mats[c+JSON.stringify(o)]||(mats[c+JSON.stringify(o)]=new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.35,...o}));
@@ -142,11 +144,25 @@ function detalles(g,t,T,c){
     if(t==='sedan')g.add(caja(1.48,.06,.24,negro,0,1.12,-L+.28));
     if(alto)for(let i=-3;i<=3;i++)g.add(caja(.16,.09,.08,faro,i*.19,2,.56));
   }
+  // camioneta y furgoneta: juntas de puertas, manillas, asientos, tubo de escape, estribos y en la furgoneta baca y puerta corredera
+  if(t==='pickup'||t==='furgo'){const fur=t==='furgo',top=fur?2.1:1.85;
+    for(const k of[-1,1]){
+      for(const z of(fur?[L-1.0,L-1.75,-L+.15]:[L-.7,-.3]))g.add(caja(.012,top-.55,.014,negro,k*(A+.05),(top+.55)/2,z));
+      g.add(caja(.05,.045,.2,acero,k*(A+.06),1.25,fur?L-1.0:L-1.0),caja(.08,.06,fur?L*1.4:1.1,negro,k*(A+.08),.42,fur?-.2:L-1.3));
+      g.add(caja(.5,.5,.14,negro,k*.45,1.0,fur?L-1.55:L-1.5),caja(.5,.14,.5,negro,k*.45,.82,fur?L-1.35:L-1.3));
+      if(fur)g.add(caja(.012,.05,1.4,acero,k*(A+.05),1.95,-.4),tubo([k*.75,2.18,-L+.4],[k*.75,2.18,L-1.4],.03,negro));}
+    if(fur)for(let i=0;i<4;i++)g.add(caja(1.55,.04,.05,negro,0,2.2,-L+.4+i*((L*2-1.8)/3)));
+    else g.add(caja(.5,.04,.03,acero,0,1.42,-L+.0));
+    g.add(disco(.06,.25,acero,.55,.35,-L+.1));}
+  // limpiaparabrisas
+  if(t==='sedan'||alto||t==='pickup'||t==='furgo'){const yw=alto?1.17:t==='sedan'?.89:t==='furgo'?1.24:1.15,zw=alto?L-1.22:t==='sedan'?L-1.32:t==='furgo'?L-.6:L-.98;
+    for(const k of[-.35,.35])g.add(caja(.55,.02,.03,negro,k,yw+.04,zw));}
   // matriculas, volante y salpicadero (se ven por el cristal), y en la lancha barandillas, asientos y franja
   const placa=mt('#ecebe6',{metalness:.1,roughness:.5}),azul=mt('#1d3f9a',{metalness:.1}),cuero=mt('#2b2622',{metalness:0,roughness:.8});
   const matricula=(x,y,z,w=.52)=>{g.add(caja(w,.12,.02,placa,x,y,z),caja(.06,.12,.022,azul,x-w/2+.03,y,z));};
   const volante=(x,y,z,inc)=>{const v=new THREE.Mesh(new THREE.TorusGeometry(.18,.022,6,18),cuero);v.position.set(x,y,z);v.rotation.x=inc;g.add(v);g.add(tubo([x,y,z],[x,y-.18,z+.22],.03,negro));};
   if(t==='sedan'||alto){const y=alto?.72:.5;matricula(0,y,L+.14);matricula(0,alto?.62:.56,-L-.12);g.add(caja(T.ancho-.3,.16,.4,cuero,0,alto?1.18:.9,L-(alto?1.25:1.45)));volante(-.42,alto?1.3:1.02,L-(alto?1.45:1.65),-.45);}
+  else if(t==='pickup'||t==='furgo'){const L2=T.largo/2;matricula(0,.62,L2+.19);matricula(0,.62,-L2-.17);volante(-.45,1.28,L2-(t==='furgo'?1.1:1.3),-.45);}
   else if(t==='buggy'){matricula(0,.62,-1.45,.4);volante(-.4,1.08,.42,-.5);g.add(caja(1,.12,.3,cuero,0,.86,.62));}
   else if(T.moto)g.add(caja(.2,.13,.015,placa,0,.78,-.95),caja(.03,.13,.018,azul,-.085,.78,-.95));
   else if(t==='lancha'){volante(-.45,1.2,.62,-.6);for(const z of[-.25,-1.25])for(const s of[-1,1])g.add(caja(.6,.14,.55,cuero,s*.45,1.0,z),caja(.6,.45,.1,cuero,s*.45,1.25,z-.25));
@@ -170,6 +186,22 @@ function modelo(t,color){const g=new THREE.Group(),c=mt(color,{roughness:.27,met
     for(const s of[-1,1]){g.add(caja(.32,.12,.05,mt('#fff6d8',{emissive:'#fff2c8',emissiveIntensity:.6}),s*a*.33,alto?.85:.62,L+.08));g.add(caja(.3,.1,.05,mt('#c81e1e',{emissive:'#801010',emissiveIntensity:.5}),s*a*.36,alto?.95:.7,-L-.06));}
 
     for(const s of[-1,1])for(const z of[L-.85,-L+.8])pon(s*(a/2-.05),z,T.ruedas,.26);}
+  else if(t==='pickup'||t==='furgo'){const a=T.ancho,L=T.largo/2,A=a/2,fur=t==='furgo',vid=VIDRIO();
+    // camioneta: cabina delante y caja abierta detras; furgoneta: caja alta cerrada con el parabrisas inclinado
+    g.add(perfil(fur?[[-L,.4],[L,.4],[L+.05,1.0],[L-.55,1.22],[-L,1.22]]:[[-L,.45],[L,.45],[L+.05,1.0],[L-.9,1.12],[-L,1.12]],a,c));
+    if(fur){g.add(perfil([[-L,1.2],[L-.85,1.2],[L-1.3,2.15],[-L,2.15]],a,c),perfil([[L-.86,1.22],[L-.56,1.22],[L-1.0,1.98],[L-1.3,1.98]],a-.14,vid));
+      for(const s2 of[-1,1])g.add(caja(.02,.5,.9,vid,s2*(A+.03),1.7,L-1.5));g.add(caja(.02,.06,L*2-.9,negro,A+.035,1.25,-.4),caja(a*.9,.05,.05,negro,0,1.4,-L-.03));}
+    else{g.add(perfil([[-.35,1.1],[L-.95,1.1],[L-1.4,1.9],[-.35,1.9]],a-.08,c),perfil([[L-.97,1.13],[L-.9,1.13],[L-1.33,1.86],[L-1.4,1.86]],a-.22,vid));
+      for(const s2 of[-1,1])g.add(caja(.02,.5,1.15,vid,s2*(A-.0),1.55,L-1.75),caja(.02,.5,.04,negro,s2*(A+.005),1.55,L-1.75));g.add(caja(a-.4,.4,.02,vid,0,1.55,-.39));
+      // caja: suelo hundido y bordes
+      g.add(caja(a-.2,.06,L+.15,negro,0,1.0,-L*.5-.15));for(const s2 of[-1,1])g.add(caja(.08,.36,L+.2,c,s2*(A-.04),1.28,-L*.5-.15));g.add(caja(a,.36,.08,c,0,1.28,-L+.04),caja(a,.36,.08,c,0,1.28,-.4));
+      g.add(tubo([-A+.15,1.47,-.5],[A-.15,1.47,-.5],.04,negro));}
+    for(const s2 of[-1,1]){g.add(caja(.32,.12,.05,faro,s2*a*.33,.85,L+.08),caja(.26,.14,.05,piloto,s2*a*.38,fur?1.0:.95,-L-.06),caja(.14,.08,.06,ambar,s2*A*.85,.78,L+.075));
+      for(const z of[L-.85,-L+.8]){const arco=new THREE.Mesh(new THREE.TorusGeometry(T.ruedas+.06,.05,6,16,Math.PI),negro);arco.rotation.y=Math.PI/2;arco.position.set(s2*(A+.05),T.ruedas,z);g.add(arco);}
+      g.add(caja(.2,.13,.17,negro,s2*(A+.12),1.27,fur?L-.95:L-1.05),caja(.08,.075,L*1.8,negro,s2*(A+.045),.5,0));}
+    g.add(caja(a+.05,.18,.16,negro,0,.45,L+.1),caja(a+.05,.18,.16,negro,0,.45,-L-.08),caja(a*.55,.26,.04,negro,0,.68,L+.06));
+    for(let i=0;i<4;i++)g.add(caja(a*.5,.025,.02,acero,0,.6+i*.05,L+.09));
+    for(const s2 of[-1,1])for(const z of[L-.85,-L+.8])pon(s2*(A-.05),z,T.ruedas,.28);}
   else if(t==='buggy'){const m=mt('#2a2a2c',{metalness:.7});g.add(perfil([[-1.4,.35],[1.5,.35],[1.6,.6],[.6,.75],[-1.4,.75]],1.2,c));
     for(const s of[-1,1]){g.add(tubo([s*.6,.75,.9],[s*.55,1.55,.1],.04,m));g.add(tubo([s*.55,1.55,.1],[s*.55,1.55,-.9],.04,m));g.add(tubo([s*.55,1.55,-.9],[s*.6,.75,-1.3],.04,m));g.add(caja(.42,.5,.45,mt('#202020'),s*.38,.9,-.15));}
     g.add(tubo([-.55,1.55,.1],[.55,1.55,.1],.04,m));g.add(tubo([-.55,1.55,-.9],[.55,1.55,-.9],.04,m));
