@@ -188,6 +188,7 @@ export const sfx={
     }else cerrojo(o,t,p,fase===1?.92:.7);
   },
   dry(){const o=out(null,1,.45,.04);if(o)cerrojo(o,ac.currentTime,1.65,.58);},
+  sirena(pos){const o=out(pos,100,.42,.3);if(!o)return;tn(o,ac.currentTime,.42,'triangle',540,1060,.32);tn(o,ac.currentTime+.4,.45,'triangle',1060,540,.32);},
   claxon(pos){const o=out(pos,80,.65,.55);if(!o)return;for(const f of [370,466])tn(o,ac.currentTime,.46,'sawtooth',f,f,.14);},
   click(f=2600,g=.5,pos){const o=out(pos,6,g,.1);if(!o)return;const t=ac.currentTime;nz(o,t,.035,'bandpass',f,f*.7,1,4);tn(o,t,.03,'square',f*.18,f*.1,.18);},
   slide(snow){

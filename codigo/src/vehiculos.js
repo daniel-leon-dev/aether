@@ -27,6 +27,11 @@ const COLORES={tanque:['#5a6142','#6b6a50','#7d7356'],heli:['#3d4a36','#1f2a33',
 
 // ---------- modelos ----------
 const mats={};const mt=(c,o={})=>mats[c+JSON.stringify(o)]||(mats[c+JSON.stringify(o)]=new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.35,...o}));
+TIPOS_V.policia={...TIPOS_V.sedan,n:'Patrulla',vmax:38,acel:10,hp:1950};
+TIPOS_V.monster={...TIPOS_V.todo,n:'Monster truck',vmax:32,acel:9,hp:3700,ruedas:.86,ancho:2.9,cuerpo:2.25,todo:1};
+ASIENTOS.policia=ASIENTOS.sedan;
+ASIENTOS.monster=ASIENTOS.todo.map(([x,y,z])=>[x,y+.83,z]);
+COLORES.policia=['#101e37'];COLORES.monster=['#ec5125','#9dce32'];
 const VIDRIO=()=>mt('#315365',{roughness:.16,metalness:.35,transparent:true,opacity:.65}),GOMA=()=>mt('#161616',{roughness:.9,metalness:0}),LLANTA=()=>mt('#8a8c90',{roughness:.35,metalness:.8});
 // perfil lateral extruido a lo ancho (x en el largo, y alto)
 function perfil(pts,ancho,mat){const s=new THREE.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const g=new THREE.ExtrudeGeometry(s,{depth:ancho,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:2});g.translate(0,0,-ancho/2);g.rotateY(-Math.PI/2);return new THREE.Mesh(g,mat);}
@@ -181,7 +186,31 @@ function detalles(g,t,T,c){
 }
 const caja=(w,h,d,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return o;};
 const tubo=(a,b,r,m)=>{const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length(),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,6),m);o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o;};
-function modelo(t,color){if(t==='heli')return heliModelo(color);if(t==='tanque')return tanqueModelo(color);const g=new THREE.Group(),c=mt(color,{roughness:.27,metalness:.48}),T=TIPOS_V[t],ruedas=[];
+function modelo(t,color){
+  if(t==='policia'||t==='monster'){
+    const patrulla=t==='policia',g=modelo(patrulla?'sedan':'todo',color);
+    if(patrulla){
+      for(const s of [-1,1]){
+        g.add(caja(.03,.41,2.4,mt('#f8fafc'),s*.91,.59,0));
+        for(let i=0;i<10;i++)g.add(caja(.04,.1,.22,mt(i%2?'#205fe5':'#ffd732'),s*.92,.66,-1+i*.22));
+      }
+      g.add(caja(1.34,.09,.34,GOMA(),0,1.48,-.4));
+      g.userData.balizas=[-1,1].map(s=>{
+        const color=s<0?'#006aff':'#ff2525';
+        const luz=caja(.63,.15,.29,new THREE.MeshStandardMaterial({color,emissive:color}),s*.33,1.59,-.4);
+        g.add(luz);return luz;
+      });
+    }else{
+      for(const o of g.children)o.position.y+=.83;
+      for(const r of g.userData.ruedas){
+        r.scale.set(2.6,2.05,2.05);r.position.y=.86;r.position.x=Math.sign(r.position.x)*1.24;
+        g.add(tubo([0,1.43,r.position.z],[r.position.x,.86,r.position.z],.12,LLANTA()));
+      }
+      g.add(caja(1.8,.22,4.6,GOMA(),0,1.25,0));
+    }
+    return g;
+  }
+  if(t==='heli')return heliModelo(color);if(t==='tanque')return tanqueModelo(color);const g=new THREE.Group(),c=mt(color,{roughness:.27,metalness:.48}),T=TIPOS_V[t],ruedas=[];
   const pon=(x,z,r,w)=>{const q=rueda(r,w);q.position.set(x,r,z);g.add(q);ruedas.push(q);return q;};
   if(t==='sedan'||t==='todo'){const a=T.ancho,L=T.largo/2,alto=t==='todo';
     const base=alto?[[-L,.42],[L,.42],[L+.05,.95],[L-.9,1.15],[-L+.1,1.15],[-L,.9]]:[[-L,.32],[L,.32],[L+.05,.72],[L-1.1,.86],[-L+.2,.9],[-L,.7]];
@@ -295,6 +324,28 @@ export class Vehiculo{
   get conductor(){return this.asientos[0];}
   // donde esta cada asiento en el mundo
   asiento(i,o=V()){return o.set(...ASIENTOS[this.t][i]).applyQuaternion(this.m.quaternion).add(this.pos);}
+  impacto(p){
+    if(this.T.tanque)return -1;
+    const l=p.clone().sub(this.pos).applyQuaternion(this.m.quaternion.clone().invert());
+    let parte=-1,d=Infinity;
+    for(const [i,r] of this.m.userData.ruedas.entries()){
+      const q=Math.hypot(l.z-r.position.z,l.y-r.position.y);
+      if(q<d&&q<this.T.ruedas*1.35&&Math.abs(l.x-r.position.x)<.65){parte=i;d=q;}
+    }
+    if(parte<0&&l.y>this.T.cuerpo*.72&&!this.T.moto&&!this.T.tanque)parte=8;
+    this.rompe(parte);return parte;
+  }
+  rompe(parte){
+    if(parte===8&&!this.sinCristal){
+      this.m.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===0x315365){o.visible=false;this.sinCristal=true;}});
+      if(this.sinCristal)sfx.vidrio(this.pos);
+    }
+    const rueda=this.m.userData.ruedas[parte];
+    if(!rueda||!Number.isInteger(parte)||rueda.userData.pinchada)return;
+    rueda.userData.pinchada=true;rueda.scale.y*=.54;rueda.position.y*=.65;
+    this.pinchazos=(this.pinchazos||0)+1;
+    this.tiron=(this.tiron||0)+Math.sign(rueda.position.x||1)*.085;
+  }
   vistaPiloto(activa){
     if(!this.T.aire)return;
     const u=this.m.userData;
@@ -369,6 +420,14 @@ export class Vehiculo{
     const h=(f,l)=>W.suelo(this.pos.x+s*f+c*l,y,this.pos.z+c*f-s*l);return[h(L,-A),h(L,A),h(-L,-A),h(-L,A)];}
   dano(g,q,by){if(this.roto||this.ard>0||q<=0)return;this.hp-=q;this.ultimo=by;if(this.hp<=0){this.hp=0;this.ard=8;}}
   aviso(g,dt){
+    if(this.t==='policia'){
+      const activa=this.sirena&&this.conductor&&!this.roto;
+      this.m.userData.balizas.forEach((l,i)=>l.material.emissiveIntensity=activa&&((g.t*8|0)%2===i)?5:.14);
+      if(activa&&g.t>=(this.pitido||0)){
+        this.pitido=g.t+.85;sfx.sirena(this.pos);
+        g.br.ruidos.push({x:this.pos.x,z:this.pos.z,r:500,t:g.t,id:-1-Math.floor(g.t*10),team:this.conductor.team});
+      }
+    }
     if(this.roto||this.hp>this.T.hp*.35||g.cam.position.distanceTo(this.pos)>350)return;
     const fuego=this.ard>0&&this.ard<=4;
     if(this.ard>0&&g.p.veh===this&&this.segundo!==Math.ceil(this.ard)){
@@ -405,7 +464,7 @@ export class Vehiculo{
     if(vuela)haySuelo=true;
     const puede=!sinGas&&(!!agua===enAgua||orilla)&&haySuelo;
     const infinito=g.br?.regla==='nitro';const turbo=puede&&(infinito||I.turbo)&&I.th>0&&!I.freno;
-    const vmax=orilla?5:T.vmax*(turbo?1.12:1)*(pista?1:T.todo);
+    const vmax=orilla?5:T.vmax*Math.max(.28,1-(this.pinchazos||0)*.21)*(turbo?1.12:1)*(pista?1:T.todo);
     const opuesto=this.v*I.th<0;
     this.frenando=!!this.conductor&&(I.freno||opuesto);
     // Frenar hasta cero antes de invertir la marcha, incluso sin combustible.
@@ -428,7 +487,22 @@ export class Vehiculo{
     const rapidez=clamp(Math.abs(this.v)/T.vmax,0,1);
     const derrape=!agua&&!T.moto&&I.freno&&Math.abs(this.v)>6;
     this.giro=damp(this.giro,I.st,I.st?9:13,dt);
-    const giro=this.giro*T.giro*clamp(this.v/5,-1,1)*agarre*(1-.57*rapidez)*(derrape?1.55:1);
+    if(derrape&&g.br&&g.cam.position.distanceTo(this.pos)<120&&g.t>=(this.huella||0)){
+      this.huella=g.t+.035;
+      if(!g.br.marcasSuelo){
+        const m=new THREE.InstancedMesh(new THREE.BoxGeometry(.23,.015,1),mt('#292622'),360);
+        m.count=0;m.frustumCulled=false;W.scene.add(m);g.br.marcasSuelo=m;g.br.indiceMarca=0;
+      }
+      const m=g.br.marcasSuelo;
+      for(const lado of [-1,1]){
+        const p=V(lado*T.ancho*.41,0,-T.largo*.32).applyQuaternion(this.m.quaternion).add(this.pos);
+        p.y=W.suelo(p.x,p.y+.5,p.z)+.032;
+        m.setMatrixAt(g.br.indiceMarca++%360,new THREE.Matrix4().compose(p,this.m.quaternion,V(1,1,Math.max(.5,Math.abs(this.v)*.05))));
+        m.count=Math.min(360,m.count+1);
+      }
+      m.instanceMatrix.needsUpdate=true;
+    }
+    const giro=(this.giro+(this.tiron||0))*T.giro*clamp(this.v/5,-1,1)*agarre*(1-.57*rapidez)*(derrape?1.55:1);
     if(haySuelo){
       this.yaw-=giro*dt;
       this.deriva=damp(this.deriva,giro*rapidez*(derrape?.54:agua?.24:T.moto?.035:pista?.08:.16),derrape?5:9,dt);
@@ -511,7 +585,13 @@ export class Vehiculo{
   // choque con cajas del mapa (arboles, muros, otros vehiculos): >0 si hay que retroceder
   choca(g){const T=this.T,W=g.w,s=Math.sin(this.yaw),c=Math.cos(this.yaw),r=T.ancho*.48,n=T.largo>3?3:2,y0=this.pos.y+.5,y1=this.pos.y+T.cuerpo+.3;
     for(let i=0;i<n;i++){const f=(n===1?0:i/(n-1)-.5)*(T.largo-T.ancho*.9),x=this.pos.x+s*f,z=this.pos.z+c*f;
-      for(const b of W.near(x,z,r,TMP)){if(b.veh===this||b.y1<y0||b.y0>y1||b.terreno)continue;if(b.x1>x-r&&b.x0<x+r&&b.z1>z-r&&b.z0<z+r)return 1;}}return 0;}
+      for(const b of W.near(x,z,r,TMP)){if(b.veh===this||b.y1<y0||b.y0>y1||b.terreno)continue;if(b.x1>x-r&&b.x0<x+r&&b.z1>z-r&&b.z0<z+r){
+        if(this.t==='monster'&&b.veh&&b.veh.T.cuerpo<1.6&&Math.abs(this.v)>7){
+          if(g.t>=(this.aplasta||0)){this.aplasta=g.t+.6;b.veh.dano(g,1100,this.conductor);this.vy=5;}
+          continue;
+        }
+        return 1;
+      }}}return 0;}
   atropella(g){const T=this.T,r=T.largo/2+.3;for(const e of g.ents){if(!e.alive||e.veh===this||e.cae)continue;const dx=e.pos.x-this.pos.x,dz=e.pos.z-this.pos.z;if(Math.abs(dx)>r||Math.abs(dz)>r||Math.abs(e.pos.y-this.pos.y)>1.6)continue;
       const s=Math.sin(this.yaw),c=Math.cos(this.yaw),fw=dx*s+dz*c,lt=dx*c-dz*s;if(Math.abs(fw)>T.largo/2+.3||Math.abs(lt)>T.ancho/2+.35)continue;
       if(g.t-(e.atropT||0)<.5)continue;e.atropT=g.t;const q=(Math.abs(this.v)-3)*8.5,by=this.conductor||this.ultimoConductor;if(!by||g.enemies(by,e))g.damage(e,q,by||e,false,this.pos.clone(),{name:'Atropello',dmg:q});

@@ -249,6 +249,10 @@ export function isla(seed,km=8){
   // en el rio tambien
   for(let k=4;k<rio.length-4;k+=9){const[x,z]=rio[k];if(alto(x,z)<-2)vehiculos.push({t:'lancha',x,z,yaw:R()*6.28});}
 
+  let coches=0;
+  for(const v of vehiculos)if(['todo','sedan','pickup','furgo'].includes(v.t)){
+    if(coches%9===0)v.t='policia';else if(coches%9===1)v.t='monster';coches++;
+  }
   return{seed,km,S,half,N,res,H,alto,pueblos,carreteras,calles,rio,anchoRio,puentes,edificios:edif,arboles,rocas,vehiculos,sitios};
 }
 
