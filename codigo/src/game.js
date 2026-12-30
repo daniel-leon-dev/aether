@@ -39,6 +39,7 @@ import {porEquipos,conObjetivo} from './modos.js';
 import {F,GENTE_FIESTA,INFECTADO} from './fiesta.js';
 import {REPARTO,armaDe,perfil,ideal} from './perfiles.js';
 import {BR} from './br.js';
+import {armaPartida} from './unarma.js';
 import {Bots} from './brbots.js';
 import {Red} from './brred.js';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -85,20 +86,23 @@ export class Game{
   start(world,def,keep){this.brazos();if(this.br)BR.limpia(this);this.cam.far=420;this.cam.updateProjectionMatrix();this.cajas=[];this.corte=null;this.dispositivos=[];this.hachas=[];this.vuelos=[];this.w=world;this.def=def;world.chapotea=(e,q,f)=>{// salpicadura: gotas que suben y caen, un velo de espuma y el sonido
       const x=e.pos.x,z=e.pos.z,y=q.y,k=Math.min(1,f/9),n=f?10+k*22|0:4;for(let i=0;i<n;i++){const a=rand(6.28),r=rand(.4,1.6+k*2.4);this.fx.spark.add(x+Math.cos(a)*.25,y,z+Math.sin(a)*.25,Math.cos(a)*r+e.vel.x*.3,rand(1.2,2.4+k*4),Math.sin(a)*r+e.vel.z*.3,.78,.9,1,.8,rand(.05,.11),rand(.35,.7),-9.8);}
       for(let i=0;i<(f?4:1);i++)this.fx.smoke.add(x+rand(-.3,.3),y+.05,z+rand(-.3,.3),rand(-.3,.3),.25,rand(-.3,.3),.85,.92,.95,f?.35:.18,rand(.5,.9),rand(.6,1),0,1.4);
-      if(f||e.player)sfx.chapoteo(v0.set(x,y,z),f?.5+k*.6:.25);};this.net=net.on;this.esp=this.net;this.ajeno=this.net&&!net.host;this.gira=0;this.riv=null;this.mode=this.net?net.op.modo:def.mode;this.eqs=porEquipos(this.mode);this.o=null;this.vuelta=this.vueltaT=0;this.caidos=[];this.zfue=new Set();this.val=this.mode!=='zom'&&!!(this.net?net.val:S.set.tiro);this.t=0;this.nades=[];this.quitaFilos();this.state='count';this.count=3.99;this.time=this.net?(net.op.lim?600:net.op.min*60):S.set.min*60;this.scores=[0,0];this.feed=[];this.slow=1;this.killcam=new Killcam();
+      if(f||e.player)sfx.chapoteo(v0.set(x,y,z),f?.5+k*.6:.25);};this.net=net.on;this.esp=this.net;this.ajeno=this.net&&!net.host;this.gira=0;this.riv=null;this.mode=this.net?net.op.modo:def.mode;this.una=null;this.eqs=porEquipos(this.mode);this.o=null;this.vuelta=this.vueltaT=0;this.caidos=[];this.zfue=new Set();this.val=this.mode!=='zom'&&!!(this.net?net.val:S.set.tiro);this.t=0;this.nades=[];this.quitaFilos();this.state='count';this.count=3.99;this.time=this.net?(net.op.lim?600:net.op.min*60):S.set.min*60;this.scores=[0,0];this.feed=[];this.slow=1;this.killcam=new Killcam();
     // batalla real: lo prepara todo br.js
     if(this.mode==='br'){this.val=false;this.riv=this.net?D.rival(this):null;this.limit=Infinity;this.z=this.campo=this.uno=null;this.w.scene.add(this.p.ch.root,this.lzDot);if(this.riv)this.w.scene.add(this.riv.ch.root);this.p.ven=null;BR.start(this);return;}
     // los rivales se mantienen de un mapa a otro, pero juegan solo los que caben segun el modo
     // en Elite y Leyenda no hay cuchilleros: a esos niveles solo regalan bajas
+    // modo un arma: la misma para todos (solo jugando por tu cuenta)
+    this.una=this.net?null:armaPartida(this.mode);
     const az=this.net?dado(net.sm):Math.random;if(!keep||!this.plantilla||this.plantillaDif!==S.set.diff){this.plantillaDif=S.set.diff;const nm=baraja(NAMES,az);this.plantilla=[];for(let i=0;i<BOTW.length;i++){const k=(this.net||S.set.diff>=3)&&REPARTO[i]==='cuchillero'?'soldado':REPARTO[i];this.plantilla.push({name:nm[i],bi:i,perfil:k,wid:armaDe(k,BOTW[i],az)});}}
     const gente=this.gente||(conObjetivo(this.mode)&&(def.gente?16:Math.min(def.half.x,def.half.z)<20||def.half.x<23?8:10))||def.gente||(this.mode==='uno'?0:def.bots)||GENTE[this.mode]||GENTE_FIESTA[this.mode]||GENTE.ffa;this.ents=this.net?[this.p,this.riv=D.rival(this),...(this.mode==='duelo'||this.mode==='uno'?[]:this.plantilla.slice(0,Math.max(0,gente-2)))]:[this.p,...this.plantilla.slice(0,gente-1)];
     this.p.slot=0;this.p.ant=0;this.p.lost=0;this.p.ni=!this.net||net.host?1:2;if(this.riv)this.riv.ni=3-this.p.ni;const order=baraja(this.ents.slice(this.net?2:1),az);this.ents.forEach(e=>{e.team=-1;});if(this.eqs){const sep=this.net&&net.sep;this.gira=sep&&!net.host?1:0;this.p.team=0;if(this.riv)this.riv.team=sep?1:0;order.forEach((e,i)=>e.team=(i<gente/2-(this.net&&!sep?2:1)?0:1)^this.gira);}
     // sin limite de bajas se juega todo el tiempo y gana quien mas lleve
     this.limit=this.net?net.op.lim||Infinity:!S.set.gana?Infinity:def.tope?Math.round(S.set.min*def.tope/5):this.mode==='tdm'?Math.round(S.set.min*8):Math.round(S.set.min*3);
+    for(const e of this.plantilla){if(e.widPropia===undefined)e.widPropia=e.wid;e.wid=this.una||e.widPropia;}
     for(const e of this.ents){Object.assign(e,{emboscada:null,lastHit:-9,thr:0,fireT:-9,loud:-9,lastT:-99,alert:-99,atacante:null,atacadoT:-99,k:0,d:0,s:0,hs:0,as:0,ob:0,kg:0,kh:0,gold:0,streak:0,multi:0,lastK:-9,nacio:null,us:0,usa:'',puede:'',cuerpo:e.wid==='cuchillo',quieto:0,apostado:0});if(e.rem)this.w.scene.add(e.ch.root);else if(!e.player){if(e.ch)e.ch.root.removeFromParent();Object.assign(e,{ni:e.bi+3,aj:this.net&&!net.host,sn:[],prot:0,qm:0,dmgBy:new Map(),alive:false,pos:V(),vel:V(),yaw:0,pitch:0,r:.34,h:1.8,max:100,skill:rand(.8,1.25),ch:new Character(this.br?'sol':e.bi%2?'bosque':'polaco',e.bi,e.team),st:stats(e.wid,{},this.val),aim:V(),stT:0,std:0,cr:false,see:false,lastT:-99,ng:0,loud:-9,cool:0,burst:0,sk:0,nz:rand(99),next:rand(.3)});e.ch.setGun(makeWeapon(e.wid,{},true));this.w.scene.add(e.ch.root);}}
     this.w.scene.add(this.p.ch.root,this.lzDot);this.z=this.campo=this.uno=null;if(this.mode==='zom')Z.start(this);if(this.mode==='campo')C.start(this);if(this.mode==='uno')U.start(this,net.op.meta);Ra.start(this);Ta.start(this);O.start(this);F.start(this,this.net?dado(net.sm):Math.random);this.p.ven=null;this.blob();for(const e of this.ents)if(!e.player&&!e.z&&e.ch)e.ch.enemigo(this.enemies(this.p,e));for(const e of this.ents)if(e.rem||e.tiro)e.alive=false;else if(e.aj)e.ch.root.visible=false;else this.spawn(e,true);this.equip(true);this.setThird(false);this.ui.newMatch(this);}
   // armas que llevas: en zombis pueden ser las compradas durante la partida
-  eq(){if(this.br)return BR.eq(this);return this.z?this.z.eq:this.fi?.eq||(this.campo||this.net&&net.justo?eq1():S.eq);}
+  eq(){if(this.br)return BR.eq(this);return this.z?this.z.eq:this.fi?.eq||(this.una?[this.una,this.una]:null)||(this.campo||this.net&&net.justo?eq1():S.eq);}
   // el equipamiento comprado no cuenta en un 1 contra 1 igualado
   gear(k){return!(this.net&&net.justo)&&this.mode!=='uno'&&S.gear.includes(k);}
   est(id){const s=stats(id,this.cf(id),this.val);return this.z?Z.arma(this,s,id):s;}
@@ -113,12 +117,14 @@ export class Game{
       else if(e.slot>=2&&!first){e.slot=e.ant||0;this.equip();}this.setThird(this.third);this.ui.spawned();}else{e.cub=null;e.cuT=0;e.ciega=0;e.ammo=e.st.mag;e.next=this.t+rand(.2);}if(this.fi)F.nace(this,e);}
   // lo que hay en cada hueco: 0 y 1 las armas, 2 el cuchillo, 3 Bastión, 4 y 5 las especiales de la principal y de la secundaria
   en(i){if(this.br)return BR.en(this,i);if(i===4&&!this.z)return this.p.especial||'arco';if(i===5&&!this.z)return this.p.especial2||'duales';return i===3&&!this.z?'bastion':i===2?'cuchillo':this.eq()[i];}
-  ammo(){if(this.br)return BR.ammo(this);const p=this.p;p.am=this.eq().map(id=>{const s=this.est(id);return{n:s.mag,r:this.z?reserva(s):0};});if(this.fi?.eq)return F.municion(this);if(!this.z){p.am.push({n:1},{n:1});p.cargasEspeciales=new Map();equipaEspecial(this,S.principalExtra||null,1);equipaEspecial(this,S.secundariaExtra||null,2);}}
+  ammo(){if(this.br)return BR.ammo(this);const p=this.p;p.am=this.eq().map(id=>{const s=this.est(id);return{n:s.mag,r:this.z?reserva(s):0};});if(this.fi?.eq)return F.municion(this);if(this.una){p.principal=0;p.secundaria=1;p.especial=p.especial2=null;p.am.push({n:1},{n:1});return;}if(!this.z){p.am.push({n:1},{n:1});p.cargasEspeciales=new Map();equipaEspecial(this,S.principalExtra||null,1);equipaEspecial(this,S.secundariaExtra||null,2);}}
   // monta el arma equipada en las manos
   equip(refill){const p=this.p;if(p.slot>=2&&this.z)p.slot=0;const id=this.en(p.slot);p.tension=0;p.seco=false;p.id=id;p.cu=null;p.trk=id==='cuchillo'&&p.slot===2?{k:0,t:-.22,fin:1,corto:1}:null;p.ads=0;p.melee=0;this.rapido=false;p.st=this.est(id);if(refill||!p.am[p.slot])this.ammo();p.am.forEach((a,i)=>{const m=this.est(this.en(i)).mag;if(a.n>m){if(this.z)a.r+=a.n-m;a.n=m;}});
     if(this.gun)this.hold.remove(this.gun);this.gun=makeWeapon(id,this.cf(id));this.hold.add(this.gun);p.ch.setGun(makeWeapon(id,this.cf(id),true));p.reload=0;p.draw=1;this.tacto.limpia();p.cool=Math.max(p.cool,.05);p.gir=0;this.charmV=V();this.charmA=V();sfx.mecanismo(0,p.st.snd);this.ui.weapon(p);if(this.net)net.arma();}
   swap(i){if(this.killcam.clip||this.p.caido)return;const p=this.p;if(i>2&&!(this.br&&i===6))return;
     if(this.fi&&!F.cambia(this,i))return;
+    // con un arma solo se cambia entre ella y el cuchillo
+    if(this.una&&i!==0&&i!==2)return;
     if(i===0&&!this.z)i=p.principal;
     if(i===1&&!this.z)i=p.secundaria||1;
     if(i===p.slot||!p.alive)return;if(i===2&&this.z){this.ui.toast('En zombis corres con Mayúsculas y golpeas con la V');return;}if(!this.en(i))return;if(p.slot!==2)p.ant=p.slot===1||p.slot===5?1:0;p.slot=i;this.equip();}

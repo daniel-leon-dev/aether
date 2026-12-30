@@ -37,6 +37,7 @@ import {foto} from './mapas.js';
 import {TIPOS,mapasPara,mapaPara,porEquipos,conObjetivo,RONDAS_SD} from './modos.js';
 import {O,PUESTA} from './objetivos.js';
 import {F as Fi,esFiesta} from './fiesta.js';
+import {CON_UNA,GRUPOS,armasDe,modoUna,elegida} from './unarma.js';
 import {perfil} from './perfiles.js';
 import avatar from '../recursos/avatar.webp';
 import retratoPol from '../recursos/soldado.webp';
@@ -123,12 +124,20 @@ export class UI{
   duelobot(){this.modo='uno';this.vista='reglas';this.menu();}
   // ---------- menu ----------
   // tres vistas: titulo (pulsa cualquier tecla), raiz (lista de modos) y reglas (lo del modo elegido y el boton de empezar)
+  // modo un arma: las tuyas, una que eliges o una al azar (de un tipo o de cualquiera)
+  menuUna(){
+    const m=modoUna(),g=(k,n,L,v,c='')=>grupo('una',n,k,L,v,c);
+    let h=g('unModo','Armas',[['','Las tuyas'],['elige','Una para todos'],['azar','Una al azar']],m);
+    if(m==='elige')h+=Object.entries(GRUPOS).map(([k,[n]])=>g('unArma',n,armasDe(k).map(id=>[id,WEAPONS[id].name]),elegida(),'tres')).join('');
+    if(m==='azar')h+=g('unGrupo','De',[['','Cualquiera'],...Object.entries(GRUPOS).map(([k,[n]])=>[k,n])],GRUPOS[S.set.unGrupo]?S.set.unGrupo:'','tres');
+    return h+(m?'<p class="note">Tú y los bots lleváis la misma arma toda la partida, más el cuchillo y las granadas.</p>':'');
+  }
   menu(){
     const vuelve=foco('#menu'),el=$('#menu'),clave=this.vista+this.modo,igual=this.pin===clave&&!el.hidden,top=igual?el.querySelector('.ops')?.scrollTop||0:0;this.show('menu');
     const o=uno(),R=recs(),dif=DIFF.map((d,i)=>[i,d.n]),nivel=()=>grupo('diff','Dificultad','diff',dif,S.set.diff),num=(n,a,b)=>n+' '+(n===1?a:b);
     const M={
-      partida:()=>{this.map=mapaPara(S.tipo,this.map);const m=MAPS[this.map],k=S.tipo,obj=conObjetivo(k);return{m,t:'Partida',r:`${TIPOS[k].n} · ${m.name}`,p:m.desc,d:TIPOS[k].d,a:'play',b:'Jugar',g:grupo('map','Mapa','map',mapasPara(k).map(([i,q])=>[i,ficha(q)]),this.map,'mapas'),
-        h:grupo('tipo','Modo','tipo',Object.entries(TIPOS).map(([q,x])=>[q,x.n]),k,'modos')+nivel()
+      partida:()=>{this.map=mapaPara(S.tipo,this.map);const m=MAPS[this.map],k=S.tipo,obj=conObjetivo(k);return{m,t:'Partida',r:`${TIPOS[k].n} · ${m.name}${CON_UNA.includes(k)&&modoUna()?' · '+(modoUna()==='elige'?'Solo '+WEAPONS[elegida()].name:'Un arma al azar'):''}`,p:m.desc,d:TIPOS[k].d,a:'play',b:'Jugar',g:grupo('map','Mapa','map',mapasPara(k).map(([i,q])=>[i,ficha(q)]),this.map,'mapas'),
+        h:grupo('tipo','Modo','tipo',Object.entries(TIPOS).map(([q,x])=>[q,x.n]),k,'modos')+nivel()+(CON_UNA.includes(k)?this.menuUna():'')
           +(obj||esFiesta(k)?'':grupo('opt','Termina','gana',[[0,'Por tiempo'],[1,'Por bajas']],S.set.gana))+(k==='sd'?grupo('opt','Gana','rondas',RONDAS_SD.map(v=>[v,v+' rondas']),S.set.rondas||4):grupo('opt','Duración','min',[3,5,8,10,15].map(v=>[v,v+' min']),S.set.min))};},
       uno:()=>{const m=ARENAS[o.map],q=o.r[S.set.diff];return{m,t:'Duelo por rondas',r:`Contra un bot · ${m.name}`,p:m.desc,d:'Tú contra un bot. Quien muere pierde la ronda.',a:'ugo',b:'Empezar duelo',g:grupo('uop','Arena','map',ARENAS.map((q,i)=>[i,ficha(q)]),o.map,'mapas'),
         h:nivel()+grupo('uop','Gana el primero a','meta',RONDAS.map(n=>[n,n+' rondas']),o.meta)+grupo('uop','Arma del bot','arma',Object.entries(ARMAS),o.arma,'tres')
@@ -307,6 +316,7 @@ export class UI{
     if(a==='dmas')net.empieza(+v);if(a==='dsala'){net.manda({t:'sala'});A.aSala();}if(a==='listo'){A.lock();$('#pau').innerHTML=`<div class="box aviso"><h2>Listo</h2><p class="note">Esperando a ${esc(net.rival?.nom||'tu rival')}…</p></div>`;net.yoListo();}
     if(a==='uno'){if(A.running)A.quit();this.duelobot();}if(a==='ugo')A.uno();if(a==='umenu')this.raiz();if(a==='entrar')this.entrar();if(a==='uarm'){A.openArmory();A.from='uno';}if(a==='uop'){const k=b.dataset.k;if(k==='diff')S.set.diff=+v;else uno()[k]=k==='arma'?v:+v;save();this.duelobot();}if(a==='modo'){this.modo=S.modo=v;this.vista='reglas';save();this.menu();}if(a==='aj'){this.aj=v;this.settings(this.back);}
     if(a==='poder'){Astral.cambia();this.menu();return;}if(a==='play')A.play(this.map);if(a==='zom')A.play(ZOM);if(a==='br')A.br();if(a==='tiro')A.tiro();if(a==='campo')this.campo();if(a==='prueba')A.prueba(v);if(a==='top'){ops()[b.dataset.k]=+v;save();this.campo();}if(a==='arm')A.openArmory();if(a==='set')this.settings(A.running?'pause':'menu');if(a==='ctl')this.controls(A.running?'pause':'menu');if(a==='back')this.back==='pause'?A.game.campo?this.campo():this.pause():this.menu();if(a==='resume')A.resume();if(a==='quit')A.quit();if(a==='map'){this.map=S.map=+v;save();this.menu();}if(a==='tipo'){S.tipo=v;this.map=S.map=mapaPara(v,this.map);save();this.menu();}if(a==='diff'){S.set.diff=+v;save();this.menu();}if(a==='close'){this.pr=null;A.closeArmory();}if(a==='next')A.next();if(a==='repite')A.repite();
+    if(a==='una'){S.set[b.dataset.k]=v;save();this.menu();return;}
     if(a==='opt'){S.set[b.dataset.k]=+v;save();A.applySettings();this.cur==='menu'?this.menu():this.settings(this.back);}
     if(a==='rol'){
       S.rol=v;save();if(A.running&&A.game.campo)naceClase(A.game);
@@ -353,7 +363,7 @@ export class UI{
     $('#hud').insertAdjacentHTML('beforeend','<div id="pinPropio" class="brpin" hidden></div><div id="pinEquipo" class="brpin" hidden></div>');
     $('#zn')?.remove();if(!g.br)BRH.limpia();$('#historiaZ')?.remove();$('#poderZ')?.remove();if(g.z)$('#hud').insertAdjacentHTML('beforeend','<div id="poderZ" style="position:absolute;bottom:138px;left:20px;white-space:pre-line;background:#0b101ec4;color:#bceaff;padding:4px 9px;border-left:2px solid #78caff"></div>');this.g=g;this.show(null);$('#kf').innerHTML='';$('#pop').innerHTML='';$('#dead').style.display='none';$('#tags').innerHTML='';$('#marcas').innerHTML='';this.mk={};this.banda('');$('#obj').hidden=$('#acc').hidden=true;this.tg=[];if(!g.br)for(const e of g.ents)if(!e.player&&e.team===0){const b=document.createElement('b');b.textContent=e.name;$('#tags').append(b);this.tg.push([e,b]);}this.c={};for(const k of['zp','zb'])$('#'+k).style.display='none';$('#zx').innerHTML='';if(!g.br)this.miniMap();this.weapon(g.p);}
   countdown(c){if(this.g.o){$('#cd').innerHTML=c>1&&!this.g.esp?`${O.titulo(this.g)||modeN[this.g.mode]}<small>${O.papel(this.g)}</small><b>${Math.ceil(c-1)}</b>`:'';return;}$('#cd').innerHTML=c>1&&!this.g.esp?`${this.g.def.name}<small>${this.g.br?'Batalla real · '+['','solos','dúos','tríos','escuadras de 4'][this.g.br.tam]:this.g.z?'Aguanta todas las rondas que puedas':this.g.uno?`Ronda ${this.g.uno.n} · ${this.g.scores.join(' a ')}`:modeN[this.g.mode]+(this.g.fi?' · '+Fi.meta(this.g):this.g.limit===Infinity?' · gana quien más bajas haga':' · primero en llegar a '+this.g.limit)}</small><b>${Math.ceil(c-1)}</b>`:'';}
-  go(){$('#cd').innerHTML='';if(this.g.o)this.toast(O.papel(this.g));else if(this.g.fi)this.toast(Fi.papel(this.g));else if(this.g.br)this.toast('Pulsa F para saltar cuando quieras');else if(!this.g.z&&!this.g.uno)this.toast(this.g.mode==='duelo'?'¡A por '+this.g.riv.name+'!':this.g.mode==='tdm'?'¡A por el otro equipo!':'¡Todos contra todos!');}
+  go(){$('#cd').innerHTML='';if(this.g.o)this.toast(O.papel(this.g));else if(this.g.fi)this.toast(Fi.papel(this.g));else if(this.g.br)this.toast('Pulsa F para saltar cuando quieras');else if(!this.g.z&&!this.g.uno)this.toast(this.g.mode==='duelo'?'¡A por '+this.g.riv.name+'!':this.g.mode==='tdm'?'¡A por el otro equipo!':'¡Todos contra todos!');if(this.g.una)this.toast('Esta partida, todos con '+WEAPONS[this.g.una].name);}
   spawned(){$('#dead').style.display='none';this.ammo(this.g?.p||this.app.game.p);}
   weapon(p){$('#wn').textContent=p.st.name;const s=$('#scope');s.className=p.st.op.scope===2?'n':'';if(p.st.op.scope)s.innerHTML=visor(p.st.op);this.ammo(p);}
   ammo(p){if(this.app.game?.br)return BRH.ammo(this,p);const a=p.am[p.slot];if(!a||!p.st)return;$('#an b').textContent=p.id==='duales'?(a.manos||[12,12]).join(' · '):p.slot===2||p.slot===3?'':p.over>0?'∞':a.n;$('#an span').textContent=p.slot>=2?'':'/ '+(p.st.rocket?Math.max(0,p.cohetes-a.n):this.app.game.z?a.r:p.st.mag);$('#an').className=p.slot<2&&a.n<=p.st.mag*.25&&!(p.over>0)?'lo':'';const G=this.app.game,q=G.z?G.eq():G.fi?.eq?[G.fi.eq[0]].filter(x=>x!=='cuchillo'):equipadas(G.eq());const tk=(k,n)=>`<span><kbd>${k}</kbd>${n}</span>`;$('#eq').innerHTML=[0,1].filter(i=>i!==(p.slot>=3?0:p.slot)&&q[i]).map(i=>tk(i+1,WEAPONS[q[i]].name)).join('')+(p.slot===2||this.app.game.z?'':tk(3,'Cuchillo'))+(p.slot===3?tk('M2','Cubrir')+tk('M1','Golpear'):tk('V','Cuchillada'))+(G.fi?'':tk('E',p.nades===1?'1 granada':p.nades+' granadas'))+(G.z||!p.tac||G.fi?'':Object.entries(TACTICAS).map(([k,q])=>tk(q.tecla,p.tac[k]+' '+q.n.toLowerCase())).join(''))+(this.app.game.z&&p.sen?tk('Z',p.sen===1?'1 radio':p.sen+' radios'):'');}
