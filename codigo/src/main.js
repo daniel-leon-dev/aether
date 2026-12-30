@@ -78,7 +78,7 @@ function thumbs(){const sc=studio.sc,T=studio.pv,cam=new THREE.OrthographicCamer
   T.clear();R.toneMappingExposure=1;studio.st.visible=true;size();}
 function drawStudio(dt){const s=studio,arm=ui.cur==='arm';s.st.visible=!arm;s.pv.visible=arm;R.setClearColor('#0b101e',1);R.clear();const w=innerWidth,h=innerHeight;s.modo(arm);R.toneMappingExposure=arm?1.55:1.05;
   if(!s.drag){s.yaw+=s.vy;s.vy*=.94;}
-  if(arm){if(ui.tab!=='armas'&&ui.tab!=='especial')return;const e=$('#arm .visor');if(!e)return;const r=e.getBoundingClientRect();if(!r.width||!r.height)return;R.setViewport(r.left,h-r.bottom,r.width,r.height);R.setScissor(r.left,h-r.bottom,r.width,r.height);R.setScissorTest(true);R.setClearColor('#0b101e',1);R.clear();s.cam.aspect=r.width/r.height;s.cam.clearViewOffset();s.cam.near=.02;s.cam.far=30;s.cam.fov=28;const {x,y,z}=s.pv.userData.size;
+  if(arm){if(!['armas','especial','cuchillo'].includes(ui.tab))return;const e=$('#arm .visor');if(!e)return;const r=e.getBoundingClientRect();if(!r.width||!r.height)return;R.setViewport(r.left,h-r.bottom,r.width,r.height);R.setScissor(r.left,h-r.bottom,r.width,r.height);R.setScissorTest(true);R.setClearColor('#0b101e',1);R.clear();s.cam.aspect=r.width/r.height;s.cam.clearViewOffset();s.cam.near=.02;s.cam.far=30;s.cam.fov=28;const {x,y,z}=s.pv.userData.size;
     const depth=x+z*Math.abs(Math.sin(s.yaw));
     const height=y+depth*Math.abs(Math.sin(s.pit));
     s.cam.position.set(0,0,Math.max((z*Math.abs(Math.cos(s.yaw))+x*Math.abs(Math.sin(s.yaw)))/s.cam.aspect,height)*2.36+depth*.45);
