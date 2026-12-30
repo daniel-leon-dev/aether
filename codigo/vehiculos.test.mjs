@@ -186,3 +186,16 @@ test('Patrulla y monster tienen ruedas independientes y el cristal se rompe',()=
     assert.equal(v.m.userData.ruedas.length,4);
   }
 });
+
+test('Caos conserva las armas especiales y restaura la escala tras miniaturas',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {caos}=await import('./src/brcaos.js');
+  const br={t:40,caos:true,turno:-1,orden:['rpg','mini','luna','muertos']};
+  const e={alive:true,inv:{armas:[{id:'trueno'}]},especialBR:'abuelo'};
+  const g={br,ents:[e],w:{},ui:{toast(){}}};
+  caos(g);
+  assert.equal(e.inv.armas[0].id,'trueno');
+  br.t=100;caos(g);assert.equal(e.escalaBR,.55);
+  br.t=160;caos(g);assert.equal(e.escalaBR,1);
+  e.alive=false;e.brb=true;br.t=220;caos(g);assert.equal(e.alive,false);
+});

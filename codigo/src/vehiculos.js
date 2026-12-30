@@ -448,6 +448,11 @@ export class Vehiculo{
     const h=(f,l)=>W.suelo(this.pos.x+s*f+c*l,y,this.pos.z+c*f-s*l);return[h(L,-A),h(L,A),h(-L,-A),h(-L,A)];}
   dano(g,q,by){if(this.roto||this.ard>0||q<=0)return;this.hp-=q;this.ultimo=by;if(this.hp<=0){this.hp=0;this.ard=8;}}
   aviso(g,dt){
+    if(g.p.veh===this&&g.ui){
+      if(this.gas<10&&!this.reserva){this.reserva=true;g.ui.toast('Reserva · queda menos del 10 % de combustible');}
+      if(this.gas>=10)this.reserva=false;
+      if(this.hp<this.T.hp*.35&&!this.critico){this.critico=true;g.ui.toast('Vehículo dañado · busca cobertura');}
+    }
     if(this.t==='policia'){
       const activa=this.sirena&&this.conductor&&!this.roto;
       this.m.userData.balizas.forEach((l,i)=>l.material.emissiveIntensity=activa&&((g.t*8|0)%2===i)?5:.14);
@@ -562,7 +567,7 @@ export class Vehiculo{
     const suelo=Math.max(W.suelo(this.pos.x,this.pos.y+1,this.pos.z),AGUA-.3),alto=this.pos.y-suelo;
     this.rpm=damp(this.rpm||0,this.conductor&&this.gas>0&&!this.roto?1:0,.8,dt);
     if(vivo){const quiere=(I.alt||0)*11+(this.pos.y>suelo+380?-4:0);this.vy=damp(this.vy,quiere,2.2,dt);
-      this.v=damp(this.v,I.th*T.vmax*(I.turbo&&I.th>0?1.15:1),I.th?.9:.6,dt);this.yaw-=(I.st||0)*T.giro*dt;this.gas=Math.max(0,this.gas-dt*(.12+Math.abs(this.v)/T.vmax*.2));}
+      this.v=damp(this.v,I.th*T.vmax*((I.turbo||g.br?.regla==='nitro')&&I.th>0?1.15:1),I.th?.9:.6,dt);this.yaw-=(I.st||0)*T.giro*dt;if(g.br?.regla!=='nitro')this.gas=Math.max(0,this.gas-dt*(.12+Math.abs(this.v)/T.vmax*.2));}
     else{if(alto>.05)this.vy-=(this.rpm>.3?6:16)*dt;this.v=damp(this.v,0,.4,dt);}
     // en tierra no se mueve de lado ni hacia delante hasta despegar un poco
     if(alto<.3&&this.vy<=0)this.v=damp(this.v,0,4,dt);
