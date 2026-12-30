@@ -36,25 +36,43 @@ class Pieza{
   malla(o,c=.005){ocluye(Object.values(this.p).flat(),c,.9);for(const m in this.p){const g=mergeGeometries(this.p[m].map(q=>proyecta(q,4)));g.userData.keep=1;const e=new THREE.Mesh(g,hm(m));e.userData.keep=1;o.add(e);}return o;}
 }
 // mano derecha cerrada sobre un cilindro a lo largo de Y (la izquierda es su espejo). El dorso mira a +X y la muñeca sale por +Z
-function mano(R,mec){const H=new Pieza(),pm=mec?'cueroN':'cuero',fm=mec?'acero':'guante',tm=mec?'cueroN':'guante';
+function mano(R,mec){const H=new Pieza(),D=[],pm=mec?'cueroN':'cuero',fm=mec?'acero':'guante',tm=mec?'cueroN':'guante';
   H.elipse([[.064,R+.012,-.002,.0215,.0275],[.05,R+.0125,-.002,.0205,.0295],[.032,R+.013,-.0015,.0185,.0355],[.012,R+.0135,0,.0165,.0405],[-.006,R+.0145,.0,.0145,.0415],[-.016,R+.016,.0,.011,.0395],[-.02,R+.0165,0,.006,.036]],mec?'cueroN':'guante',24,2.7);
   // palma y base del pulgar
   H.bola(R-.001,.021,.026,.0125,.02,.025,pm,.35,-.25);H.bola(R-.0005,-.018,.022,.0095,.018,.024,pm,-.1,-.2);
   const l=[.95,1.05,1,.84];for(let i=0;i<4;i++){const y=.0305-i*.0203,r=.0098-(i===3?.0013:0),q=l[i];let P=[V(R+.0185,y,-.006),V(R+.0215,y,-.022*q),V(R+.011,y-.0008,-.0415*q),V(R-.007,y-.0015,-.0475*q),V(R-.024,y-.002,-.038*q),V(-R*.72-.004,y-.003,-.017*q)];
     if(mec&&i===0||!mec&&0)P=[V(R+.0185,y,-.006),V(R+.0205,y+.005,-.026),V(R+.013,y+.0095,-.05),V(R-.0,y+.0115,-.0635),V(R-.016,y+.0115,-.066),V(-.002,y+.011,-.0625)];
-    H.dedo(P,[r*1.12,r*1.12,r,r*1.02,r*.94,r*.86],i===3||!mec?tm:tm);
-    if(mec){ // falanges de acero con junta dorada
-      const c=new THREE.CatmullRomCurve3(P,false,'centripetal');for(const[t0,t1,k]of[[.06,.27,1.2],[.33,.52,1.18],[.58,.76,1.14]]){const a=c.getPoint(t0),b=c.getPoint(t1),d=b.clone().sub(a),L=d.length(),g=new THREE.CylinderGeometry(r*k*.96,r*k,L,16,1,false);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize()));g.translate((a.x+b.x)/2+.0012,(a.y+b.y)/2,(a.z+b.z)/2-.0006);H.add(g,fm,.002);}
-      const k=c.getPoint(.02);H.bola(k.x+.0035,k.y,k.z,.0082,.0088,.0094,'au');}
-    else{ // refuerzos de goma sobre los nudillos y costuras
-      H.bola(R+.0262,y,-.0085,.0066,.0088,.0125,'goma');H.bola(R+.0262,y,-.026*q,.0052,.0072,.0088,'goma',0,.45);H.bola(R+.0125,y-.0008,-.0485*q,.0072,.0068,.0046,'goma',0,.9);}}
-  const T=[V(R+.002,.03,.036),V(R-.009,.0385,.024),V(R-.024,.0425,.008),V(R-.038,.0425,-.007),V(R-.05,.041,-.018)];H.dedo(T,[.0135,.0125,.0112,.0105,.009],tm);
+    // el dedo empieza en el nudillo (P[1]); el trozo hasta ahi es de la palma
+    H.dedo(P.slice(0,3),[r*1.12,r*1.12,r*1.05],tm);
+    D.push({J:[P[1],P[2].clone().lerp(P[3],.5),P[4],P[5]],rs:[r*1.08,r*1.0,r*.93,r*.8]});
+    if(mec){const k=P[0].clone().lerp(P[1],.12);H.bola(k.x+.0035,k.y,k.z,.0082,.0088,.0094,'au');}
+    else H.bola(R+.0262,y,-.0085,.0066,.0088,.0125,'goma');}
+  const T=[V(R+.002,.03,.036),V(R-.009,.0385,.024),V(R-.024,.0425,.008),V(R-.038,.0425,-.007),V(R-.05,.041,-.018)];H.dedo(T.slice(0,2),[.0135,.0131],tm);
+  D.push({J:[T[1],T[2],T[3],T[4]],rs:[.013,.0118,.0108,.0092],pulgar:1});
   if(mec){H.caja(R+.0285,0,.02,.0055,.066,.042,'acero',-.12);H.caja(R+.0312,0,.02,.0035,.05,.028,'au',-.12);H.bola(R+.0335,0,.02,.0025,.0095,.0095,'glow');H.bola(R-.0265,.0445,.004,.0095,.0085,.011,'acero');}
   else{H.caja(R+.0285,.0,.028,.0032,.052,.03,'goma',-.1);for(let i=0;i<3;i++)H.caja(R+.0305,0,.019+i*.0085,.0022,.042,.0034,'goma',-.1);}
-  return H;}
+  H.dedos=D;return H;}
+// dedo con tres falanges que se doblan: cada una es un grupo que gira sobre su eje Y local (el eje de doblar el dedo).
+// Se construye a partir de la postura cerrada de siempre, asi con curl 1 se ve igual que antes; con 0 queda estirado
+const EY=V(0,1,0);
+function cadena(padre,{J,rs,pulgar},m,mec){
+  const d=[0,1,2].map(i=>J[i+1].clone().sub(J[i])),n=d[0].clone().cross(J[3].clone().sub(J[0])).normalize();if(n.y<0)n.negate();
+  // estirado: el dedo sale recto hacia delante (-Z); el pulgar, en la direccion de su primera falange
+  const o=(pulgar?d[0].clone():V(0,0,-1)).addScaledVector(n,-(pulgar?d[0]:V(0,0,-1)).dot(n)).normalize(),z=o.clone().negate(),x=n.clone().cross(z).normalize();
+  const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,n,z)),qi=q.clone().invert(),raiz=new THREE.Group();raiz.position.copy(J[0]);raiz.quaternion.copy(q);padre.add(raiz);
+  const fi=d.map(v=>{const l=v.clone().applyQuaternion(qi);return Math.atan2(-l.x,-l.z);}),ar=a=>Math.atan2(Math.sin(a),Math.cos(a)),r=[fi[0],ar(fi[1]-fi[0]),ar(fi[2]-fi[1])];
+  let p=raiz;const j=[];
+  for(let i=0;i<3;i++){const g=new THREE.Group();if(i)g.position.set(0,0,-d[i-1].length());p.add(g);j.push(g);const L=d[i].length(),P=new Pieza(),a=rs[i],b=rs[i+1];
+    const c=new THREE.CylinderGeometry(b,a,L,14,1,true);c.rotateX(-PI/2);c.translate(0,0,-L/2);P.add(c,m);P.bola(0,0,0,a,a,a,m);if(i===2)P.bola(0,0,-L,b,b*.95,b*1.15,m);
+    if(mec&&!pulgar){const s=new THREE.CylinderGeometry(b*1.16,a*1.18,L*.7,14);s.rotateX(-PI/2);s.translate(0,0,-L*.47);P.add(s,'acero',.002);}
+    P.malla(g,.003);p=g;}
+  return{j,r,c:1};}
+// dobla los dedos: c[i] de 0 (estirado) a 1 (cerrado como siempre) para indice, corazon, anular, menique y pulgar.
+// Un numero solo vale para los cinco. Si un dedo lleva tres valores, son sus tres articulaciones
+export function doblaDedos(hand,c){const D=hand?.userData?.dedos;if(!D)return;for(let i=0;i<D.length;i++){const v=Array.isArray(c)?c[i]??1:c,k=Array.isArray(v)?v:[v,v,v];for(let n=0;n<3;n++)D[i].j[n].rotation.y=D[i].r[n]*k[n];}}
 // op: brazos del operador (guante tactico y manga en los dos); si no, el derecho lleva el guantelete del Nomada
 export function fpArm(der,op=false){
-  const mec=der&&!op,H=new THREE.Group(),A=new THREE.Group();mano(der?.021:.0225,mec).malla(H);if(!der)H.scale.x=-1;
+  const mec=der&&!op,H=new THREE.Group(),A=new THREE.Group(),M=mano(der?.021:.0225,mec);M.malla(H);H.userData.dedos=M.dedos.map(f=>cadena(H,f,mec?'cueroN':'guante',mec));doblaDedos(H,1);if(!der)H.scale.x=-1;
   // antebrazo: de la muñeca (origen) hacia +Z. Manga con arrugas de tela
   const G=new Pieza(),manga=(z0,z1,r0,r1,m,am=.0032,n=26)=>{const F=[];for(let i=0;i<=n;i++){const t=i/n,z=z0+(z1-z0)*t,r=r0+(r1-r0)*t;F.push(a=>{const w=am*(Math.sin(z*92+Math.sin(a*2+z*24)*1.7)*.75+Math.sin(z*171+a*3+1)*.4+Math.sin(a*5+z*38)*.3),q=r+w;return[Math.cos(a)*q,Math.sin(a)*q*.94,z];});}G.piel(F,m,34);};
   if(mec){
