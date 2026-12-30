@@ -172,7 +172,7 @@ export const Eventos={
       const v=br.veh.filter(v=>['sedan','todo'].includes(v.t)&&!v.roto&&!v.ard&&v.gas>10&&!v.asientos.some(Boolean)&&distancia(v)>90&&distancia(v)<850)
         .sort((a,b)=>distancia(a)-distancia(b))[0];
       if(!v)return;
-      const e=g.ents.filter(e=>e.brb&&!e.preso&&!e.aj&&e.alive&&!e.veh&&!e.cae&&!e.fase&&!e.loco&&e.team!==g.p.team&&e.pos.distanceTo(g.p.pos)>100&&!br.equipos[e.team]?.m.some(x=>x.rem))
+      const e=g.ents.filter(e=>e.brb&&!e.especialBR&&!e.preso&&!e.aj&&e.alive&&!e.veh&&!e.cae&&!e.fase&&!e.loco&&e.team!==g.p.team&&e.pos.distanceTo(g.p.pos)>100&&!br.equipos[e.team]?.m.some(x=>x.rem))
         .sort((a,b)=>a.pos.distanceTo(v.pos)-b.pos.distanceTo(v.pos))[0];
       if(!e)return;
       d={k,i:e.ni,v:v.id};
@@ -180,7 +180,7 @@ export const Eventos={
     else if(k==='carga'){const a=Math.random()*6.283,n=EVENTO.carga,P=[],paso=clamp(m.r*.4,40,110);
       for(let i=0;i<n;i++){const s=(i-(n-1)/2)*paso,o=rand(-18,18);let x=m.x+Math.sin(a)*s+Math.cos(a)*o,zz=m.z+Math.cos(a)*s-Math.sin(a)*o;if(g.w.suelo(x,900,zz)<AGUA+.4)continue;P.push([Math.round(x),Math.round(zz),s]);}
       if(!P.length)P.push([Math.round(m.x),Math.round(m.z),0]);d={k,a:Math.round(a*1000)/1000,x:Math.round(m.x),z:Math.round(m.z),P,L:P.map(()=>cargaAerea(Math.random)),id:(Math.random()*9e4|0)*8};}
-    else if(k==='loco'){const p=g.p,c=g.ents.filter(e=>e.brb&&!e.preso&&e.alive&&!e.fase&&!e.cae&&!e.aj&&!e.veh&&e.team!==p.team&&!g.br.equipos[e.team]?.m.some(x=>x.player||x.rem));if(!c.length)return;
+    else if(k==='loco'){const p=g.p,c=g.ents.filter(e=>e.brb&&!e.especialBR&&!e.preso&&e.alive&&!e.fase&&!e.cae&&!e.aj&&!e.veh&&e.team!==p.team&&!g.br.equipos[e.team]?.m.some(x=>x.player||x.rem));if(!c.length)return;
       c.sort((a,b)=>Math.abs(Math.hypot(a.pos.x-p.pos.x,a.pos.z-p.pos.z)-500)-Math.abs(Math.hypot(b.pos.x-p.pos.x,b.pos.z-p.pos.z)-500));d={k,i:c[0].ni};}
     else if(k==='meteoritos'){const t=z.tierra(m.x,m.z,m.r*.6);d={k,x:Math.round(t.x),z:Math.round(t.z),s:Math.random()*1e9|0};}
     else if(k==='zombis'){const t=z.tierra(m.x,m.z,m.r*.6),P=br.G.pueblos.filter(q=>Math.hypot(q.x-m.x,q.z-m.z)<m.r*.9).sort((a,b)=>Math.hypot(a.x-t.x,a.z-t.z)-Math.hypot(b.x-t.x,b.z-t.z))[0],c=P?{x:P.x+Math.min((P.R||30)*.5,35),z:P.z}:t;d={k,x:Math.round(c.x),z:Math.round(c.z),s:Math.random()*1e9|0,n:P?.n||''};}

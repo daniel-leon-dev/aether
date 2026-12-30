@@ -35,6 +35,7 @@ import {prepara,caos,pulsa,junto as juntoBoton} from './brcaos.js';
 import {Locuras,LOCO} from './brlocuras.js';
 import {Tanques,TANQUE} from './brtanque.js';
 import {Tren} from './brtren.js';
+import {reparto} from './brespeciales.js';
 import {Zombis} from './brzombis.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V(0,1,0),CERO=V();
 export const TOTAL=100;
@@ -123,7 +124,7 @@ export const BR={
   // ---------- cada fotograma ----------
   update(g,dt){const br=g.br;if(!br)return;const p=g.p,live=g.state==='play';
     if(live){
-      br.t+=dt;caos(g);
+      br.t+=dt;caos(g);reparto(g);
       br.entrada=juntoPuerta(br.bunker,p);br.mando=Eventos.mandoCerca(g,p);br.acceso=null;
       if(p.alive&&!p.cae&&!p.veh&&!p.fase&&!p.tiro&&!br.libre&&br.redTunel.length>1){
         const i=br.redTunel.findIndex(({boca:[x,y,z]})=>Math.hypot(p.pos.x-x,p.pos.y-y,p.pos.z-z)<2);

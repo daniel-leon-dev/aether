@@ -1,3 +1,4 @@
+import {especial} from './brespeciales.js';
 import {amenaza,lateral,agresor} from './amenaza.js';
 // Bots de la Batalla real. Saltan del avion con su escuadra, buscan botin, se curan, van a la zona,
 // cogen coches, levantan a los suyos y pelean. Solo los que estan cerca de alguien de verdad se mueven
@@ -145,6 +146,7 @@ export const Bots={
         BR.desmonta(g,e);e.cocheT=g.t;e.ruta=null;
       }
     }
+    if(especial(g,e,dt,this))return;
     if(e.zombiBR&&!e.cae&&!e.veh){
       let objetivo=null,d=Infinity;
       for(const q of g.ents)if(q.alive&&!q.fase&&!q.zombiBR&&q.team!==e.team){

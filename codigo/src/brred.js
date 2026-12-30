@@ -1,3 +1,4 @@
+import {caracteriza,trampa,humoNinja} from './brespeciales.js';
 import {pulsa,sorpresa,blindado} from './brcaos.js';
 import {sfx} from './audio.js';
 import {marcaRecibida} from './marcas.js';
@@ -69,7 +70,7 @@ export const Red={
   // objetos raros (brraros.js)
   muelle(g,p){net.manda({t:'bmu',x:r2(p.x),y:r2(p.y),z:r2(p.z)});},
   escudo(g,c){net.manda({t:'bes',i:c.i,x:r2(c.x),y:r2(c.y),z:r2(c.z),r:c.giro});},
-  mina(g,m){net.manda({t:'bmi',i:m.i,x:r2(m.x),y:r2(m.y),z:r2(m.z),q:m.team,u:m.by?.ni});},
+  mina(g,m){net.manda({t:'bmi',falsa:!!m.falsa,i:m.i,x:r2(m.x),y:r2(m.y),z:r2(m.z),q:m.team,u:m.by?.ni});},
   minaBoom(g,i){net.manda({t:'bmx',i});},
   fin(g,w){net.manda({t:'bf',w});},
   pideCaja(g,x,z){net.manda({t:'bpc',x:Math.round(x),z:Math.round(z)});},
@@ -150,6 +151,8 @@ export const Red={
     bx(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&!v.roto)v.explota(g);},
     bcf(g,R,m){const f=g.br?.fuertes?.[m.i|0];if(f&&!f.abierta)BR.abreFuerte(g,f,de(g,m.u)||R,true);},
     bcb(g,R,m){const c=typeof m.i==='string'?g.br?.cobs?.find(x=>x.i===m.i):g.br?.cobs?.[m.i|0];if(c&&!c.rota)BR.rompeCob(g,c,true);},
+    bespecial(g,R,m){if(!net.host&&g.br)caracteriza(g,m.id,m.k);},
+    bniebla(g,R,m){if(!net.host&&g.br)humoNinja(g,m.id);},
     bcaos(g,R){if(net.host&&g.br)pulsa(g,R);},
     bsorpresa(g,R,m){if(!net.host&&g.br)sorpresa(g,m.k);},
     bsalto(g,R,m){if(!net.host&&g.br&&Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(fin)&&!g.p.veh)g.p.pos.fromArray(m.pos);},
@@ -159,7 +162,7 @@ export const Red={
     bev(g,R,m){if(g.br)Eventos.recibe(g,m);},
     bmu(g,R,m){if(g.br&&[m.x,m.y,m.z].every(fin))estallaMuelle(g,V(m.x,m.y,m.z));},
     bes(g,R,m){const br=g.br;if(!br||typeof m.i!=='string'||m.i.length>20||![m.x,m.y,m.z].every(fin)||br.cobs.some(c=>c.i===m.i))return;BR.ponEscudo(g,m.i,m.x,m.y,m.z,m.r?1:0);},
-    bmi(g,R,m){const br=g.br;if(!br||!fin(m.i)||![m.x,m.y,m.z].every(fin)||br.minas.some(x=>x.i===m.i))return;BR.ponMina(g,m.i,m.x,m.y,m.z,m.q|0,de(g,m.u)||R);},
+    bmi(g,R,m){const br=g.br;if(!br||!fin(m.i)||![m.x,m.y,m.z].every(fin)||br.minas.some(x=>x.i===m.i))return;const mina=BR.ponMina(g,m.i,m.x,m.y,m.z,m.q|0,de(g,m.u)||R);if(m.falsa&& !net.host)trampa(g,mina);},
     bmx(g,R,m){const x=g.br?.minas.find(q=>q.i===m.i);if(x)BR.estallaMina(g,x,true);},
     btr(g,R,m){const t=g.br?.torres?.[m.i|0];if(t&&!t.usada)BR.activaTorre(g,t,de(g,m.u)||R,true);},
     bf(g,R,m){if(!g.br||net.host)return;BR.fin(g,m.w|0);},
