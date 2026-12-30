@@ -54,6 +54,7 @@ const grupos=[
     [vagon('#6b7a5a'),'Vagón blindado abierto']
   ]],
   ['Eventos',[
+    [circulo('#ffbb27','#ff1616'),'Botón rojo · regla aleatoria'],
     [circulo('white','#ff3b2f'),'El Loco del RPG'],
     [circulo('#ff7a2a','#ff7a2a33','stroke-dasharray="4 3"'),'Lluvia de meteoritos'],
     [forma('#b48bff','M11 2L17 11L11 20L5 11Z'),'Cristal curativo']

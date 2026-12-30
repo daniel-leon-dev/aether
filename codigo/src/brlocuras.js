@@ -18,7 +18,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V();
 const M={};const mat=(c,o={})=>M[c+JSON.stringify(o)]||(M[c+JSON.stringify(o)]=new THREE.MeshStandardMaterial({color:c,roughness:.7,...o}));
 
 // ---------- sitios: suelo llano y libre junto a las casas ----------
-function sitios(w,G,r,n,radio,lejos,usados){const out=[];
+export function sitios(w,G,r,n,radio,lejos,usados){const out=[];
   for(const p of G.pueblos){if(out.length>=n)break;if(p.mil)continue;
     for(let k=0;k<40;k++){const a=r()*6.283,d=p.R*(.25+r()*.6),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d,y=w.h(x,z);
       if(y<AGUA+1||Math.abs(w.suelo(x,y+20,z)-y)>.08||!w.free(x,y+.05,z,radio,4))continue;

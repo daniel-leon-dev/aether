@@ -1,3 +1,4 @@
+import {reglas,junto as juntoBoton} from './brcaos.js';
 import {leyenda} from './brleyenda.js';
 import {companeros,zoomMapa} from './brmapa.js';
 import {mejora,comparar} from './saqueo.js';
@@ -126,6 +127,7 @@ export const BRH={
       $('#brp').innerHTML=k('Casco',inv.casco,'casco')+k('Chaleco',inv.chaleco,'chaleco')+(inv.mochila?`<span><b>Mochila ${inv.mochila}</b></span>`:'')+(inv.imp>0?`<span class="imp"><b>Impulso</b><i style="--q:${inv.imp/100}"></i></span>`:'')+(p.regreso?'<span class="regreso" title="Si te eliminan, vuelves en paracaídas"><b>Regreso listo</b></span>':'');});
     // avion y altura
     let alt='';if(p.fase==='avion')alt=`<b>${aBordo(g)} a bordo</b>${br.aviso||'Pulsa F para saltar'} · ${mmss(Math.max(0,br.avion.dur-br.avion.t))}`;else if(p.fase==='caida'||p.fase==='para'){const h=p.pos.y-g.w.suelo(p.pos.x,p.pos.y,p.pos.z);alt=`<b>${Math.round(h)} m</b>${Math.round(-p.vel.y*3.6)} km/h${p.fase==='caida'?' · W: picar · mira abajo para caer más rápido':''}`;}else if(p.veh){alt=`<b>${Math.round(Math.abs(p.veh.v)*3.6)} km/h</b>${p.veh.T.n}${!p.veh.T.agua&&p.veh.v>.1?" · D"+p.veh.marcha:""}${p.veh.v<-.1?" · R":p.veh.frenando?" · FRENO":p.veh.in.turbo&&p.veh.in.th>0&&p.veh.gas>0?" · TURBO":""} · vida ${Math.ceil(p.veh.hp/p.veh.T.hp*100)} % · gasolina ${Math.ceil(p.veh.gas)} %`;}
+    if(br.regla)alt+='<b>'+reglas[br.regla]+' · '+Math.ceil(br.extra?br.boton.fin-br.t:60-(br.t-40)%60)+' s</b>';
     if(p.veh?.ard>0)alt=`<b style="color:#ff714d">⚠ Explosión en ${Math.ceil(p.veh.ard)} s</b><kbd>F</kbd> Sal y aléjate`;
     set('alt',alt,v=>{$('#bra').innerHTML=v;$('#bra').style.display=v?'':'none';});
     // aviso de la F y barra de progreso
@@ -147,6 +149,7 @@ export const BRH={
     if(p.tiro)return '<kbd>Espacio</kbd>Soltarte';
     if(br.entrada)return '<kbd>F</kbd>Abrir el búnker';
     if(br.bunker?.abierto&&br.bunker.puerta&&Math.hypot(p.pos.x-br.bunker.x,p.pos.z-br.bunker.z)<9)return 'Abriendo el búnker…';
+    if(juntoBoton(g,p))return br.boton.fin>br.t?'Recargando · '+Math.ceil(br.boton.fin-br.t)+' s':'<kbd>F</kbd>Pulsar el botón rojo';
     if(br.mando)return '<kbd>F</kbd>Abrir todas las celdas';
     if(br.acceso)return '<kbd>F</kbd>Mantén para cruzar el túnel · '+esc(br.acceso);
     if(p.cae)return'Última oportunidad · pistola sin recarga';
@@ -194,6 +197,7 @@ export const BRH={
     x.save();x.strokeStyle='#f2b21bcc';x.lineWidth=lw>1.5?2:1.4;for(const T of br.tiros||[]){if(T.tipo!=='tiro')continue;const[a,b]=P(T.A.x,T.A.z),[c,d]=P(T.B.x,T.B.z);x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();}x.restore();
     for(const f of br.fuertes||[]){const[a,b]=P(f.x,f.z),r=lw>1.5?6:4;x.save();x.translate(a,b);x.fillStyle=f.abierta?'#4a4f57':'#e9b949';x.strokeStyle=f.abierta?'#7d8794':'#1d1a12';x.lineWidth=1.2;x.fillRect(-r,-r,r*2,r*2);x.strokeRect(-r,-r,r*2,r*2);
       x.beginPath();x.arc(0,0,r*.45,0,7);x.stroke();x.restore();}
+    if(br.boton){const [a,b]=P(br.boton.x,br.boton.z);x.save();x.fillStyle='#ff1616';x.strokeStyle='#ffbb27';x.lineWidth=3;x.beginPath();x.arc(a,b,8,0,7);x.fill();x.stroke();x.restore();}
     Tren.mapa(g,x,P,lw);Locuras.mapa(g,x,P,lw);
     // búnker (verde si está abierto), helicópteros libres, el Loco del RPG y la ruta del avión de carga
     const bk=br.bunker;if(bk){const[a,b]=P(bk.x,bk.z),r=lw>1.5?8:5;x.save();x.translate(a,b);x.fillStyle=bk.abierto?'#3cff6a':'#5a6068';x.strokeStyle='#11161c';x.lineWidth=1.5;x.beginPath();x.moveTo(-r,r*.6);x.lineTo(-r,0);x.arc(0,0,r,Math.PI,0);x.lineTo(r,r*.6);x.closePath();x.fill();x.stroke();x.fillStyle='#11161c';x.fillRect(-r*.3,-r*.1,r*.6,r*.7);x.restore();}

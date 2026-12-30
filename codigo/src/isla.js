@@ -549,7 +549,7 @@ export class Isla extends World{
         // cuestas demasiado empinadas: no se suben andando
         if(!block&&e.ground&&!e.nada){const t=this.h(p.x,p.z),t0=ax==='x'?this.h(antes,p.z):this.h(p.x,antes);if(t-t0>Math.abs(dl)*1.3&&t>p.y-.05){p[ax]=antes;v[ax]=0;}}
         p[ax]=clamp(p[ax],-this.half.x+1,this.half.x-1);}
-      v.y-=20*d;let ny=p.y+v.y*d;const was=e.ground;let baja=-1e9;e.ground=false;
+      v.y-=(this.lunar?6:20)*d;let ny=p.y+v.y*d;const was=e.ground;let baja=-1e9;e.ground=false;
       for(const b of this.near(p.x,p.z,r,TMP)){if(!(b.x1>p.x-r&&b.x0<p.x+r&&b.z1>p.z-r&&b.z0<p.z+r))continue;if(b.veh&&b.veh===e.veh)continue;
         if(v.y<=0&&b.y1<=p.y+.02&&ny<=b.y1){ny=b.y1;e.ground=true;}else if(v.y>0&&b.y0>=p.y+h-.05&&ny+h>b.y0){ny=b.y0-h-.001;v.y=0;}
         else if(v.y<=0&&was&&!e.jumped&&e.snap!==false&&b.y1<p.y&&p.y-b.y1<=STEP)baja=Math.max(baja,b.y1);}
