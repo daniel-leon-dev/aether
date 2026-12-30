@@ -59,7 +59,7 @@ function inicia(g,k){
   if(!manda)return;
   if(k==='taxi'||k==='carga')for(let i=0;i<(k==='taxi'?10:4);i++)Eventos.lanza(g,k);
   if(k==='cambio'){
-    const vivos=g.ents.filter(e=>e.alive&&!e.fase&&!e.veh&&!e.cae&&!e.preso&&!e.tiro&&!e.globo);
+    const vivos=g.ents.filter(e=>e.alive&&!e.zbr&&!e.fase&&!e.veh&&!e.cae&&!e.preso&&!e.tiro&&!e.globo);
     const posiciones=vivos.map(e=>e.pos.toArray());
     vivos.forEach((e,i)=>{
       const pos=posiciones[(i+1)%vivos.length];
