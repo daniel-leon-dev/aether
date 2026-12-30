@@ -16,6 +16,9 @@ const FASE=[null,'avion','caida','para'],faseN=f=>Math.max(0,FASE.indexOf(f??nul
 // también las que no salen en la Armería (los cerrojos de la isla)
 const ARMAS=Object.getOwnPropertyNames(WEAPONS);
 let SIG=1;
+// lo guardado por el propio invitado antes de recargar: solo armas y protecciones que existen
+const arma=a=>a&&typeof a==='object'&&Object.hasOwn(WEAPONS,a.id)?{id:a.id,n:clamp(a.n|0,0,200),cfg:Object.fromEntries(Object.entries(a.cfg||{}).filter(([h,k])=>['optic','boca','bajo','carg'].includes(h)&&typeof k==='string'&&Object.hasOwn(ACC,k)))}:null;
+const prot=o=>o&&typeof o==='object'?{lv:clamp(o.lv|0,1,3),dur:clamp(+o.dur||1,1,300)}:null;
 // un objeto que llega de fuera se comprueba antes de ponerlo en el suelo
 function limpio(o){if(!o||typeof o!=='object'||![o.id,o.x,o.y,o.z].every(fin))return null;const k=String(o.k||'');const b={id:o.id,x:o.x,y:o.y,z:o.z,n:clamp(o.n|0,1,999),k};
   if(k==='arma'){if(!o.a||!Object.hasOwn(WEAPONS,o.a.id))return null;const c={};for(const h of['optic','boca','bajo','carg'])if(typeof o.a.cfg?.[h]==='string'&&Object.hasOwn(ACC,o.a.cfg[h]))c[h]=o.a.cfg[h];b.a={id:o.a.id,n:clamp(o.a.n|0,0,200),cfg:c};}
@@ -24,10 +27,18 @@ function limpio(o){if(!o||typeof o!=='object'||![o.id,o.x,o.y,o.z].every(fin))re
   else if(!Object.hasOwn(OBJ,k)&&!Object.hasOwn(ACC,k))return null;
   if(o.caja)b.caja=1;return b;}
 export const Red={
-  start(g){SIG=1;Object.assign(Co.rx,this.rx);g.br.envT=0;g.br.botT=0;g.br.vehT=0;},
+  start(g){SIG=1;Object.assign(Co.rx,this.rx);g.br.envT=0;g.br.botT=0;g.br.vehT=0;g.br.guardaT=0;net.alVolver=()=>{if(g.br&&net.host)this.foto(g);};},
+  // ---------- volver a una partida empezada (el invitado ha recargado la pagina, por ejemplo al pulsar Ctrl+W sin querer) ----------
+  // el anfitrion le cuenta como va: tiempo, botin cogido y tirado, coches y zona; lo suyo (sitio, vida, mochila) lo guarda el propio invitado
+  foto(g){const br=g.br,q=[],L=[];for(const id of br.semilla||[])if(!br.suelo.todos.has(id))q.push(id);
+    for(const[id,o]of br.suelo.todos)if(!br.semilla?.has(id)&&fin(id)){const{mesh,...r}=o;L.push(r);}
+    const v=br.veh.filter(x=>!x.roto).map(x=>[x.id,r2(x.pos.x),r2(x.pos.y),r2(x.pos.z),r2(x.yaw),0,r2(x.pitch||0),r2(x.roll||0),Math.round(x.hp),Math.round(x.gas),0,0,0]);
+    net.manda({t:'bfoto',bt:r2(br.t),av:br.avion?r2(br.avion.t):0,q,L:L.slice(0,4000),v,roto:br.veh.filter(x=>x.roto).map(x=>x.id)});br.zona?.envia();},
+  guarda(g){const p=g.p;try{localStorage.setItem('aether.brvuelta',JSON.stringify({sm:net.sm,vivo:p.alive&&!p.fuera,fase:p.fase,pos:[r2(p.pos.x),r2(p.pos.y),r2(p.pos.z)],yaw:r2(p.yaw),hp:Math.ceil(p.hp),inv:p.inv,slot:p.slot,cae:p.cae?1:0,rg:p.regreso?1:0}));}catch{}},
   // ids de lo que se tira durante la partida: cada uno en su tramo para no pisarse
   id(g){return(net.host||!g.net?1e6:2e6)+SIG++;},
   update(g,dt){const br=g.br,p=g.p;
+    if(!net.host&&(br.guardaT-=dt)<=0){br.guardaT=2;if(!p.fase||p.fase==='para')this.guarda(g);}
     // mi estado propio de este modo
     if((br.envT-=dt)<=0||br.ultimaAyuda!==br.ayudando){br.ultimaAyuda=br.ayudando;br.envT=.1;const marca=br.marca&&g.riv?.team===p.team?[r2(br.marca.x),r2(br.marca.y),r2(br.marca.z)]:null;
       net.manda({t:'bp',marca,rg:p.regreso?1:0,ayuda:br.ayudando||0,f:faseN(p.fase),c:p.cae?1:0,v:p.veh?p.veh.id:0,a:p.asi??-1,h:Math.ceil(p.hp)});}
@@ -36,7 +47,7 @@ export const Red={
     // los coches que muevo yo
     if((br.vehT-=dt)<=0){br.vehT=.06;const l=[];for(const v of br.veh){if(v.roto||v.remoto>g.t)continue;const mio=v.conductor?(v.conductor.player||!v.conductor.rem&&!v.conductor.aj):v.dueno===(net.host?1:2);if(!mio)continue;
         if(Math.abs(v.v)<.05&&!v.vy&&v.quieto&&!v.ard&&v.luzEnviada===v.frenando&&v.giroEnviado===r2(v.giro))continue;v.luzEnviada=v.frenando;v.giroEnviado=r2(v.giro);v.quieto=Math.abs(v.v)<.05&&!v.vy;v.dueno=net.host?1:2;l.push([v.id,r2(v.pos.x),r2(v.pos.y),r2(v.pos.z),r2(v.yaw),r2(v.v),r2(v.pitch),r2(v.roll),Math.round(v.hp),Math.round(v.gas),r2(v.ard),v.giroEnviado,+v.frenando]);}
-      if(l.length)net.manda({t:'bv',l});}},
+      if(l.length)net.manda({t:'bv',a:Math.round(performance.now()),l});}},
   // ---------- avisos ----------
   salta(){},vida(){},
   coche(g,e,v,i){net.manda({t:'bs',e:e.ni,v:v.id,i});},
@@ -56,10 +67,13 @@ export const Red={
   puertaRota(g,d){net.manda({t:'bpr',i:d.id,m:ROTURAS.indexOf(d.rota),l:d.lado});},
   // ---------- pintar al otro jugador y a los bots del anfitrion ----------
   mueveRival(g,e,dt){if(e.fase==='avion'){e.ch.root.visible=false;return;}if(e.fase==='caida'||e.fase==='para'){D.mueve(g,e,dt);e.ch.root.visible=true;BR.pinta(g,e,dt);if(e.paraca)e.paraca.position.copy(e.pos);return;}
+    // en tierra hay que volver a enseñarlo: si no se vio el momento en que empezaba a caer (al volver a entrar, por ejemplo) se quedaba invisible
+    if(e.alive)e.ch.root.visible=!(e.ojos&&!g.p.alive);
     if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.ch.root.rotation.x=0;
-    if(e.veh){e.veh.colocaOcupante(e);e.ch.root.visible=e.alive;e.ch.update(dt,{pos:e.pos,yaw:e.veh.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});return;}
+    if(e.veh){e.veh.colocaOcupante(e);e.ch.root.visible=e.alive&&!(e.ojos&&!g.p.alive);e.ch.update(dt,{pos:e.pos,yaw:e.veh.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});return;}
     D.mueve(g,e,dt);if(e.cae&&e.alive)e.ch.update(dt,{pos:e.pos,yaw:e.yaw,pitch:0,vel:e.vel,ground:true,rastra:true});},
-  mueveBot(g,e,dt){if(!e.alive){e.ch.root.visible=g.cam.position.distanceTo(e.pos)<520;if(e.ch.root.visible&&!(e.q2>2)){e.q2=(e.q2||0)+dt;e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});}return;}
+  mueveBot(g,e,dt){this.bot(g,e,dt);if(e.ojos&&!g.p.alive&&e.alive)e.ch.root.visible=false;},// ojos: lo estoy viendo en primera persona desde el
+  bot(g,e,dt){if(!e.alive){e.ch.root.visible=g.cam.position.distanceTo(e.pos)<520;if(e.ch.root.visible&&!(e.q2>2)){e.q2=(e.q2||0)+dt;e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});}return;}
     if(e.fase==='avion'){e.ch.root.visible=false;return;}
     if(e.veh){
       e.veh.colocaOcupante(e);
@@ -74,6 +88,21 @@ export const Red={
     e.ch.update(e.lod,{pos:e.pos,yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground,crouch:e.crouch,reload:a.r,sprint:Math.hypot(e.vel.x,e.vel.z)>5.2,rastra:!!e.cae});e.lod=0;},
   // ---------- recibir ----------
   rx:{
+    bfoto(g,R,m){const br=g.br;if(!br||net.host||!Array.isArray(m.q)||!Array.isArray(m.L))return;
+      if(fin(m.bt))br.t=m.bt;if(br.avion&&fin(m.av))br.avion.t=Math.max(br.avion.t,m.av);
+      for(const id of m.q.slice(0,60000))if(fin(id))br.suelo.quita(id);
+      let sig=SIG;for(const x of m.L.slice(0,4000)){const o=limpio(x);if(!o)continue;br.suelo.pon(o);if(o.id>2e6&&o.id<3e6)sig=Math.max(sig,o.id-2e6+1);}SIG=sig;
+      if(Array.isArray(m.v))for(const q of m.v.slice(0,200)){if(!Array.isArray(q)||!q.every(fin))continue;const v=br.veh.find(x=>x.id===q[0]);if(!v||v.roto)continue;v.pos.set(q[1],q[2],q[3]);v.yaw=q[4];v.hp=q[8];v.gas=q[9];v.recibeMovimiento(g,q);}
+      if(Array.isArray(m.roto))for(const id of m.roto){const v=br.veh.find(x=>x.id===id);if(v&&!v.roto){v.roto=true;v.m.visible=false;}}
+      // lo mio, como lo deje
+      let s=null;try{s=JSON.parse(localStorage.getItem('aether.brvuelta')||'null');}catch{}const p=g.p;
+      if(s&&s.sm===net.sm&&Array.isArray(s.pos)&&s.pos.every(fin)){
+        if(!s.vivo){p.alive=false;p.hp=0;p.fase=null;p.fuera=true;BR.recuenta?.(g);g.ui.toast('Has vuelto a la partida: estabas eliminado');return;}
+        p.fase=null;p.pos.set(...s.pos);p.vel.set(0,0,0);p.yaw=fin(s.yaw)?s.yaw:p.yaw;p.hp=clamp(s.hp|0,1,p.max);p.regreso=!!s.rg;
+        if(s.inv&&typeof s.inv==='object'&&s.inv.b){const i=s.inv;p.inv={armas:[Array.isArray(i.armas)?arma(i.armas[0]):null,Array.isArray(i.armas)?arma(i.armas[1]):null],pistola:arma(i.pistola),casco:prot(i.casco),chaleco:prot(i.chaleco),mochila:clamp(i.mochila|0,0,3),b:{},imp:0};
+          for(const[k,n]of Object.entries(i.b))if(Object.hasOwn(MUN,k)||Object.hasOwn(OBJ,k)||Object.hasOwn(ACC,k))p.inv.b[k]=clamp(n|0,0,9999);}
+        p.slot=[0,1,2,6].includes(s.slot)?s.slot:2;if(p.slot===6&&!p.inv.pistola||p.slot<2&&!p.inv.armas[p.slot])p.slot=2;
+        if(s.cae){p.cae=0;}g.ammo();g.equip(true);BR.sincroniza(g);g.ui.toast('Has vuelto a la partida donde estabas');}},
     bp(g,R,m){if(!g.br)return;
       recibirAyuda(R,m.ayuda,g.br.t,.4);
       // regreso guardado en una torre de radio; y si ya ha vuelto, vuelve a contar
@@ -92,7 +121,7 @@ export const Red={
         const v=q[3]?g.br.veh.find(x=>x.id===q[3]):null;if(v!==e.veh||v&&e.asi!==q[4]){if(e.veh)e.veh.baja(g,e,false);if(v&&q[4]>=0&&!v.asientos[q[4]])v.sube(e,q[4]|0);}
         const id=ARMAS[q[5]];if(id&&id!==e.wid){e.wid=id;e.st=stats(id,{},false);e.ch.setGun(makeWeapon(id,{},true));}}},
     bv(g,R,m){if(!g.br||!Array.isArray(m.l))return;for(const q of m.l.slice(0,120)){if(!Array.isArray(q)||q.length<11||!q.every(fin))continue;const v=g.br.veh.find(x=>x.id===q[0]);if(!v||v.roto)continue;
-        const c=v.conductor;if(c&&(c.player||!c.rem&&!c.aj))continue;v.dueno=net.host?2:1;v.hp=q[8];v.gas=q[9];v.giro=q[11]||0;v.frenando=!!q[12];if(q[10]>0)v.ard=q[10];v.recibeMovimiento(g,q);v.sonido(g);}},
+        const c=v.conductor;if(c&&(c.player||!c.rem&&!c.aj))continue;v.dueno=net.host?2:1;v.hp=q[8];v.gas=q[9];v.giro=q[11]||0;v.frenando=!!q[12];if(q[10]>0)v.ard=q[10];v.recibeMovimiento(g,q,m.a);v.sonido(g);}},
     bs(g,R,m){if(!g.br)return;const e=de(g,m.e),v=g.br.veh.find(x=>x.id===m.v);if(!e||!v||e.player)return;if(m.i<0){if(e.veh)e.veh.baja(g,e,false);}else{if(e.veh)e.veh.baja(g,e,false);if(!v.asientos[m.i|0])v.sube(e,m.i|0);}},
     bq(g,R,m){if(g.br)g.br.suelo.quita(m.i);},
     bn(g,R,m){const o=g.br?.suelo.todos.get(m.i);if(o)o.n=clamp(m.n|0,1,999);},

@@ -114,7 +114,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
       if(FUERA)return this.control({...m,s:'entra'});
       this.saluda();
       if(this.on){
-        this.elListo=false;
+        this.elListo=false;this.vuelta=true;// cuando este listo se le cuenta como va la partida
         this.manda({t:'mapa',op:this.op,sm:this.sm});
       }else this.limpiaRed();
       return;
@@ -177,7 +177,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
     this.app.aSala();
   },
   yoListo(){this.listo=true;this.manda({t:'listo',sm:this.sm});this.arranca();},
-  arranca(){if(this.host&&this.listo&&this.elListo){this.manda({t:'ya',sm:this.sm});this.ya();}},
+  arranca(){if(this.host&&this.listo&&this.elListo){if(this.vuelta){this.vuelta=false;this.alVolver?.();}this.manda({t:'ya',sm:this.sm});this.ya();}},
   ya(){const g=this.app.game;g.esp=false;this.ms=0;this.app.ui().show(null);this.app.despausa();},
   recibe(m){const g=this.app.game,R=g?.net&&g.riv;
     if(m.t==='falloCarga'&&m.sm===this.sm)return this.falloCarga();
