@@ -56,6 +56,7 @@ function cajaModelo(col='#5a4a32'){const g=new THREE.Group(),m=new THREE.MeshSta
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.userData.keep=1;}});return g;}
 
 export const BR={
+  red:()=>Red,// para las pruebas de volver a la partida
   // ---------- empezar ----------
   start(g){
     const op=g.net?net.op:{tam:S.set.brTam||4,km:S.set.brKm||8},km=op.km===4?4:8,tam=clamp(op.tam|0||4,1,4),sem=g.net?net.sm:Math.random()*1e6|0,r=dado(sem+7);
@@ -63,7 +64,7 @@ export const BR={
       suelo:new Suelo(w.scene),veh:[],equipos:[],avion:null,flota:[],aviso:[],r};
     // la camara ve lejos y la niebla deja ver el horizonte
     g.cam.far=6000;g.cam.updateProjectionMatrix();
-    for(const o of siembra(w.botinSitios,G.seed))br.suelo.pon(o);
+    for(const o of siembra(w.botinSitios,G.seed))br.suelo.pon(o);br.semilla=new Set(br.suelo.todos.keys());// lo del principio: para contar a quien vuelve que falta y que sobra
     G.vehiculos.forEach((v,i)=>br.veh.push(new Vehiculo(g,v.t,v.x,v.z,v.yaw,i+1)));
     // jugadores: tu, tu hermano (si jugais por wifi) y bots hasta 100, por escuadras
     const nEq=Math.ceil(TOTAL/tam),N=nombres(TOTAL,r),p=g.p;g.ents=[p];
@@ -473,7 +474,9 @@ export const BR={
       const orden=p.hp<50?['kit','botiquin','venda']:p.hp<65?['botiquin','venda','kit']:['venda','botiquin','kit'];
       const k=orden.find(k=>hay(p.inv,k)&&p.hp<OBJ[k].hasta);
       if(k)this.cura(g,p,k);
-      else g.ui.toast(p.hp>=100?'Salud completa':'Sin curas disponibles para tu nivel de salud');
+      else{// sin nada que curar: un potenciador (la bebida primero), asi no hace falta abrir la mochila
+        const b=p.inv.imp<100?['bebida','analgesico','adrenalina'].find(x=>hay(p.inv,x)):null;
+        if(b)this.cura(g,p,b);else g.ui.toast(p.hp>=100?(p.inv.imp>=100?'Salud y potenciador al máximo':'Salud completa · no llevas bebidas'):'Sin curas disponibles para tu nivel de salud');}
       return true;
     }
     const cura={Digit7:'venda',Digit8:'botiquin',Digit9:'kit',Digit0:null}[code];
@@ -502,7 +505,7 @@ export const BR={
     if(!t&&g.riv?.alive)t=g.riv;if(!t&&p.killer?.alive)t=p.killer;if(!t){p.dt=(p.dt||0)+dt;g.deathCam(dt);return true;}br.mira=t;
     // primera persona (por defecto): la camara en sus ojos y mirando a donde mira; con T, por detras como antes
     for(const e of L)if(e!==t)e.ojos=false;t.ojos=!br.tercera;
-    if(!br.tercera){const c=g.cam,ojo=t.player?(t.eye||1.6):(t.cr||t.crouch?1.05:1.55)+(t.cae?-1.1:0);c.position.set(t.pos.x,t.pos.y+ojo,t.pos.z);
+    if(!br.tercera){const c=g.cam,ojo=t.player?(t.eye||1.6):(t.cr||t.crouch?1.05:1.55)+(t.cae?-1.1:0);c.position.set(t.pos.x-Math.sin(t.yaw)*.2,t.pos.y+ojo,t.pos.z-Math.cos(t.yaw)*.2);// un poco por delante de la cara
       p.yaw=t.yaw;p.pitch=clamp(t.pitch||0,-1.3,1.3);c.rotation.set(p.pitch,p.yaw,0,'YXZ');c.fov=S.set.fov||80;c.updateProjectionMatrix();c.updateMatrixWorld();
       listener(c.position,p.yaw,g.w);g.view={x:c.position.x,y:c.position.y,z:c.position.z};g.scoped=false;if(t.ch)t.ch.root.visible=false;return true;}
     const yaw=t.player?t.yaw:t.yaw;p.yaw=damp(p.yaw,yaw,3,dt);this.orbita(g,v0.set(t.pos.x,t.pos.y+1.5,t.pos.z),4.5,dt,.4);return true;}

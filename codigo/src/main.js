@@ -102,7 +102,12 @@ async function loadMap(i){
   setLoad('Preparando las armas',.88);await wait();
 }
 // 1 contra 1: cargar el mapa y esperar a que los dos esten listos
-app.duelo=async i=>{initAudio();app.net=net;await begin(i,false,true);};
+// pantalla completa al empezar; en ella Chrome y Edge dejan que el juego se quede las teclas, asi Ctrl+W (agacharse
+// y andar) ya no cierra la pestaña ni saca el aviso de salir. Esc se mantiene pulsado un momento para salir.
+const completa=()=>{document.documentElement.requestFullscreen?.().catch(()=>{});};
+const TECLAS=['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyF','KeyT','KeyN','KeyC','KeyV','KeyB','KeyM','KeyG','KeyZ','KeyX','Tab','Space','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7'];
+document.addEventListener('fullscreenchange',()=>{try{if(document.fullscreenElement)navigator.keyboard?.lock?.(TECLAS).catch(()=>{});else navigator.keyboard?.unlock?.();}catch{}});
+app.completa=completa;app.duelo=async i=>{initAudio();app.net=net;completa();await begin(i,false,true);};
 app.despausa=()=>{paused=false;};
 // el rival se ha ido a mitad de partida, o el anfitrion vuelve a la sala
 app.aSala=()=>{if(game.br)BR.limpia(game);if(game.z)Z.cobra(game);app.running=false;paused=false;ui.g=null;game.net=null;net.estado='sala';net.rival&&(net.listo=net.elListo=false);document.exitPointerLock?.();menuGun();ui.duelo();};
@@ -186,7 +191,7 @@ const lock=()=>{try{const p=canvas.requestPointerLock({unadjustedMovement:true})
 const reciente=()=>game?.br&&performance.now()-(game.br.cerrado||-1e9)<2500;
 const pideClic=()=>{game.keys={};ui.toast?.('Haz clic para volver a apuntar');};
 const needClick=()=>{if(app.running&&!document.pointerLockElement&&!paused&&game.state!=='end'&&!app.test&&!game.br?.libre){if(reciente())return pideClic();paused=true;ui.pause();}};
-app.play=i=>{if(net.sala)net.sal();if(i<ZOM)i=mapaPara(S.tipo,i);initAudio();document.documentElement.requestFullscreen?.().catch(()=>{});begin(i,false);};app.next=()=>app.mi===ZOM?begin(ZOM,false):begin(app.siguiente(),true);app.repite=()=>begin(app.mi,true);app.siguiente=()=>{const L=mapasPara(S.tipo),i=L.findIndex(([j])=>j===app.mi);return L[(i+1)%L.length][0];};
+app.play=i=>{if(net.sala)net.sal();if(i<ZOM)i=mapaPara(S.tipo,i);initAudio();completa();begin(i,false);};app.next=()=>app.mi===ZOM?begin(ZOM,false):begin(app.siguiente(),true);app.repite=()=>begin(app.mi,true);app.siguiente=()=>{const L=mapasPara(S.tipo),i=L.findIndex(([j])=>j===app.mi);return L[(i+1)%L.length][0];};
 app.resume=()=>{paused=false;ui.show(null);suspend(false);lock();};
 // menu del campo de tiro: elegir prueba y ver marcas
 app.campo=()=>{paused=true;game.keys={};document.exitPointerLock?.();ui.campo();};app.tiro=()=>app.play(TIRO);app.br=()=>app.play(BRM);app.uno=()=>app.play(ARENA+uno().map);app.prueba=m=>{C.modo(game,m);game.campo.res=null;app.resume();};
@@ -243,4 +248,4 @@ let fondo=0;setInterval(()=>{if(!document.hidden||!ready||!app.running||!game?.n
 setInterval(()=>musica(ready&&!app.running&&!document.hidden&&$('#load').classList.contains('off'),ui?.tono),200);
 requestAnimationFrame(loop);
 // acceso para pruebas automaticas
-Object.assign(app,{MAPS,net,lock,Z,sfx,audioInfo,nodos,initAudio,suspend,S,R,begin,tick,drawGame,drawStudio,ui:()=>ui,world:()=>world,studio:()=>studio,setPaused:v=>paused=v});app.mk=(id,c={})=>makeWeapon(id,c,true);window.AETHER=app;
+Object.assign(app,{BR,MAPS,net,lock,Z,sfx,audioInfo,nodos,initAudio,suspend,S,R,begin,tick,drawGame,drawStudio,ui:()=>ui,world:()=>world,studio:()=>studio,setPaused:v=>paused=v});app.mk=(id,c={})=>makeWeapon(id,c,true);window.AETHER=app;

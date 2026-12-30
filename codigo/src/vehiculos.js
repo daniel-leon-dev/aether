@@ -218,8 +218,15 @@ export class Vehiculo{
     for(let i=0;i<n;i++){const f=(i+.5)/n-.5,cx=this.pos.x+s*f*T.largo,cz=this.pos.z+c*f*T.largo,hx=(Math.abs(s)*tr+Math.abs(c)*T.ancho)/2*.92,hz=(Math.abs(c)*tr+Math.abs(s)*T.ancho)/2*.92;
       const b={x0:cx-hx,x1:cx+hx,z0:cz-hz,z1:cz+hz,y0:this.pos.y+.15,y1:this.pos.y+T.cuerpo,m:'metal',veh:this};W.pon(b);this.cajas.push(b);}}
   coloca(){const m=this.m;m.userData.freno.visible=this.frenando&&!this.roto;m.position.copy(this.pos);m.rotation.set(this.pitch+this.cabeceo,this.yaw,this.roll,'YXZ');}
-  recibeMovimiento(g,q){
+  // a: hora del otro ordenador al mandarlo (ms). Con ella se pinta el coche donde estaba hace un momento, entre dos
+  // muestras, como a los jugadores; antes se seguia la ultima que llegaba y a la minima espera daba tirones
+  recibeMovimiento(g,q,a){
     const objetivo=V(q[1],q[2],q[3]);
+    if(Number.isFinite(a)&&g.riv){const L=this.sn||(this.sn=[]),t=a/1000;if(L.length&&t<=L[L.length-1].a)return;
+      if(L.length&&L[L.length-1].p.distanceToSquared(objetivo)>900)L.length=0;// salto grande (explosion, reaparece): sin mezclar
+      L.push({a:t,p:objetivo,y:q[4],i:q[6],r:q[7],v:q[5]});if(L.length>30)L.splice(0,L.length-30);
+      if(!(this.remoto>g.t)){this.pos.copy(objetivo);this.yaw=q[4];this.coloca();this.cajasPon(g);}this.remoto=g.t+1.2;this.red=null;return;}
+    this.sn=null;
     this.v=q[5];
     // Primera muestra o salto grande: evitar recorrer de golpe todo el trayecto.
     if(!(this.remoto>g.t)||this.pos.distanceToSquared(objetivo)>100){
@@ -230,6 +237,12 @@ export class Vehiculo{
     this.red={objetivo,yaw:q[4],pitch:q[6],roll:q[7],restante:.15};
   }
   avanzaRemoto(g,dt){
+    if(this.sn?.length&&!this.roto){const L=this.sn,off=Number.isFinite(g.riv?.off)?g.riv.off:0,t=performance.now()/1000-off-.14;
+      let i=L.length-1;while(i>0&&L[i].a>t)i--;const A=L[i],B=L[i+1];
+      if(B){const k=clamp((t-A.a)/Math.max(1e-3,B.a-A.a),0,1);this.pos.lerpVectors(A.p,B.p,k);this.yaw=A.y+angDiff(B.y,A.y)*k;this.pitch=lerp(A.i,B.i,k);this.roll=lerp(A.r,B.r,k);this.v=lerp(A.v,B.v,k);}
+      else{// sin muestra nueva todavia: sigue recto un poco (hasta 0,35 s) con la velocidad que llevaba
+        const e=clamp(t-A.a,0,.35);this.pos.set(A.p.x+Math.sin(A.y)*A.v*e,A.p.y,A.p.z+Math.cos(A.y)*A.v*e);this.yaw=A.y;this.pitch=A.i;this.roll=A.r;this.v=A.v;}
+      this.coloca();this.lento+=dt;if(this.lento>=.06){this.lento=0;this.cajasPon(g);}return;}
     const r=this.red;
     if(!r||this.roto)return;
     // Avanzar ambos puntos a la misma velocidad y amortiguar solo el error de red.
