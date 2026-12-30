@@ -246,6 +246,8 @@ export const sfx={
     nz(o,t,.022,'highpass',3000,1200,.52);
     nz(o,t,.16/k,'bandpass',rand(3800,4900)*k,640*k,.96,4);
   },
+  // trueno de la tormenta: un chasquido y un retumbo largo (k: 1 cerca, 0,3 lejos)
+  trueno(k=1){const o=out(null,1,.85*k,.9);if(!o)return;const t=ac.currentTime;nz(o,t,.22,'highpass',3000,700,.45*k);nz(o,t+.05,3.4,'lowpass',520,40,1.1);nz(o,t+.5,2.6,'lowpass',300,35,.9);tn(o,t,1.8,'sine',62,26,.45);},
   boom(pos){
     const o=out(pos,30,.97,.72);if(!o)return;
     const t=ac.currentTime;

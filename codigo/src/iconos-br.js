@@ -30,12 +30,13 @@ const trazos={
   arma:'M1 9h14v4H9l-1 5H6l1-5H4l-3 2z M15 11h8 M10 13l2 5h3l-2-5 M7 7h6',
   usa:'M4 12l5 5L20 6',tira:'M12 3v13 M6 10l6 6 6-6 M3 17v4h18v-4',
   todo:'M8 3v12l-4-4 M8 15l4-4 M16 3v12l-4-4 M16 15l4-4 M3 20h18',
+  muelle:'M12 21a5 5 0 1 0 0-10a5 5 0 0 0 0 10z M12 11V7 M9 4l3 3 3-3 M8 16h8',escudo:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M12 7v10',mina:'M4 15h16v3H4z M7 15l2-4h6l2 4 M12 11V8 M10 5l2 3 2-3',
   pon:'M4 12h16 M12 4v16',quita:'M5 5l14 14 M5 19L19 5'
 };
 export function icono(k){
   const arma=k in CALIBRE;
   const tipo=arma?(esPistola(k)?'pistola':'arma'):MUN[k]?'mun':k;
-  const color=MUN[k]?.c||MUN[CALIBRE[k]]?.c||({cura:'#77e5ba',impulso:'#75cdfb',arrojable:'#ffa574'})[OBJ[k]?.t]||'currentColor';
+  const color=MUN[k]?.c||MUN[CALIBRE[k]]?.c||({cura:'#77e5ba',impulso:'#75cdfb',arrojable:'#ffa574',raro:'#9fd8ff'})[OBJ[k]?.t]||'currentColor';
   if(arma)return silueta(k,color);
   return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${trazos[tipo]||trazos.optic}"/></svg>`;
 }

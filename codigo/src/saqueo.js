@@ -1,7 +1,7 @@
 import {ACC,MUN,PROT,CALIBRE,admite,esPistola,hay,caben} from './botin.js';
 import {WEAPONS} from './weapons.js';
 
-const reservas={kit:1,botiquin:2,venda:5,adrenalina:1,bebida:2,analgesico:1,granada:2,humo:2};
+const reservas={kit:1,botiquin:2,venda:5,adrenalina:1,bebida:2,analgesico:1,granada:2,humo:2,muelle:3,escudo:2,mina:3};
 const armas=inv=>[...inv.armas,inv.pistola].filter(Boolean);
 const proteccion=(k,o)=>o.dur*PROT[k][o.lv-1][0]/(1-PROT[k][o.lv-1][0]/2);
 
@@ -36,7 +36,7 @@ export function mejora(inv,o){
   return n?{n}:false;
 }
 
-const orden=['mochila','casco','chaleco','arma','accesorio','kit','botiquin','mun','venda','adrenalina','bebida','analgesico','granada','humo'];
+const orden=['mochila','casco','chaleco','arma','accesorio','kit','botiquin','mun','muelle','escudo','mina','venda','adrenalina','bebida','analgesico','granada','humo'];
 const prioridad=o=>orden.indexOf(ACC[o.k]?'accesorio':o.k);
 export function saquear(inv,lista,recoger){
   let total=0;

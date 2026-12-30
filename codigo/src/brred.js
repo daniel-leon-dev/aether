@@ -11,6 +11,8 @@ import {Co,de} from './coop.js';
 import {BR} from './br.js';
 import {MUN,OBJ,ACC} from './botin.js';
 import {Puertas,ROTURAS} from './aberturas.js';
+import {Eventos} from './breventos.js';
+import {estallaMuelle} from './brraros.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),CERO=V(),fin=Number.isFinite,r2=x=>Math.round(x*100)/100;
 const FASE=[null,'avion','caida','para'],faseN=f=>Math.max(0,FASE.indexOf(f??null));
 // también las que no salen en la Armería (los cerrojos de la isla)
@@ -33,7 +35,7 @@ export const Red={
   foto(g){const br=g.br,q=[],L=[];for(const id of br.semilla||[])if(!br.suelo.todos.has(id))q.push(id);
     for(const[id,o]of br.suelo.todos)if(!br.semilla?.has(id)&&fin(id)){const{mesh,...r}=o;L.push(r);}
     const v=br.veh.filter(x=>!x.roto).map(x=>[x.id,r2(x.pos.x),r2(x.pos.y),r2(x.pos.z),r2(x.yaw),0,r2(x.pitch||0),r2(x.roll||0),Math.round(x.hp),Math.round(x.gas),0,0,0]);
-    net.manda({t:'bfoto',bt:r2(br.t),av:br.avion?r2(br.avion.t):0,q,L:L.slice(0,4000),v,roto:br.veh.filter(x=>x.roto).map(x=>x.id),cf:(br.fuertes||[]).filter(f=>f.abierta).map(f=>f.i),cb:(br.cobs||[]).filter(c=>c.rota).map(c=>c.i)});br.zona?.envia();},
+    net.manda({t:'bfoto',bt:r2(br.t),av:br.avion?r2(br.avion.t):0,q,L:L.slice(0,4000),v,roto:br.veh.filter(x=>x.roto).map(x=>x.id),cf:(br.fuertes||[]).filter(f=>f.abierta).map(f=>f.i),cb:(br.cobs||[]).filter(c=>c.rota&&typeof c.i==='number').map(c=>c.i)});br.zona?.envia();},
   guarda(g){const p=g.p;try{localStorage.setItem('aether.brvuelta',JSON.stringify({sm:net.sm,vivo:p.alive&&!p.fuera,fase:p.fase,pos:[r2(p.pos.x),r2(p.pos.y),r2(p.pos.z)],yaw:r2(p.yaw),hp:Math.ceil(p.hp),inv:p.inv,slot:p.slot,cae:p.cae?1:0,rg:p.regreso?1:0}));}catch{}},
   // ids de lo que se tira durante la partida: cada uno en su tramo para no pisarse
   id(g){return(net.host||!g.net?1e6:2e6)+SIG++;},
@@ -63,6 +65,11 @@ export const Red={
   torre(g,i,e){net.manda({t:'btr',i,u:e.ni});},
   fuerte(g,i,e){net.manda({t:'bcf',i,u:e?.ni});},
   cob(g,i){net.manda({t:'bcb',i});},
+  // objetos raros (brraros.js)
+  muelle(g,p){net.manda({t:'bmu',x:r2(p.x),y:r2(p.y),z:r2(p.z)});},
+  escudo(g,c){net.manda({t:'bes',i:c.i,x:r2(c.x),y:r2(c.y),z:r2(c.z),r:c.giro});},
+  mina(g,m){net.manda({t:'bmi',i:m.i,x:r2(m.x),y:r2(m.y),z:r2(m.z),q:m.team,u:m.by?.ni});},
+  minaBoom(g,i){net.manda({t:'bmx',i});},
   fin(g,w){net.manda({t:'bf',w});},
   pideCaja(g,x,z){net.manda({t:'bpc',x:Math.round(x),z:Math.round(z)});},
   puerta(g,d){net.manda({t:'bpu',i:d.id,a:d.ab?1:0});},
@@ -138,7 +145,12 @@ export const Red={
     bd(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&fin(m.q))v.dano(g,clamp(m.q,0,5000),null);},
     bx(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&!v.roto)v.explota(g);},
     bcf(g,R,m){const f=g.br?.fuertes?.[m.i|0];if(f&&!f.abierta)BR.abreFuerte(g,f,de(g,m.u)||R,true);},
-    bcb(g,R,m){const c=g.br?.cobs?.[m.i|0];if(c&&!c.rota)BR.rompeCob(g,c,true);},
+    bcb(g,R,m){const c=typeof m.i==='string'?g.br?.cobs?.find(x=>x.i===m.i):g.br?.cobs?.[m.i|0];if(c&&!c.rota)BR.rompeCob(g,c,true);},
+    bev(g,R,m){if(g.br)Eventos.recibe(g,m);},
+    bmu(g,R,m){if(g.br&&[m.x,m.y,m.z].every(fin))estallaMuelle(g,V(m.x,m.y,m.z));},
+    bes(g,R,m){const br=g.br;if(!br||typeof m.i!=='string'||m.i.length>20||![m.x,m.y,m.z].every(fin)||br.cobs.some(c=>c.i===m.i))return;BR.ponEscudo(g,m.i,m.x,m.y,m.z,m.r?1:0);},
+    bmi(g,R,m){const br=g.br;if(!br||!fin(m.i)||![m.x,m.y,m.z].every(fin)||br.minas.some(x=>x.i===m.i))return;BR.ponMina(g,m.i,m.x,m.y,m.z,m.q|0,de(g,m.u)||R);},
+    bmx(g,R,m){const x=g.br?.minas.find(q=>q.i===m.i);if(x)BR.estallaMina(g,x,true);},
     btr(g,R,m){const t=g.br?.torres?.[m.i|0];if(t&&!t.usada)BR.activaTorre(g,t,de(g,m.u)||R,true);},
     bf(g,R,m){if(!g.br||net.host)return;BR.fin(g,m.w|0);},
     bpu(g,R,m){const d=g.br&&g.w.puertas?.[m.i|0];if(d&&!!m.a!==d.ab)Puertas.alterna(g,d,null,true);},

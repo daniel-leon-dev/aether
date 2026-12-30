@@ -1,0 +1,142 @@
+// Eventos de la Batalla real: en cada fase de la zona pasa algo (en orden sorteado).
+// - Avión de carga: un avión grande cruza la zona y suelta cinco cajas seguidas, con objetos raros (brraros.js).
+// - El Loco del RPG: un bot con 300 de vida, protección de nivel 3 y un lanzacohetes que dispara a todo lo que ve.
+// - Búnker: una construcción de hormigón fuera de los pueblos que solo se abre durante una fase; dentro, botín de primera.
+// - Tormenta: niebla, lluvia y rayos durante dos minutos y medio; se ve (y los bots ven) mucho menos.
+// El anfitrión decide cuándo y qué y se lo cuenta al otro (mensaje 'bev' en brred.js); el búnker sale igual en los dos.
+import {THREE,clamp,lerp,rand} from './util.js';
+import {sfx,bucle} from './audio.js';
+import {net} from './duelo.js';
+import {dado} from './coop.js';
+import {AGUA} from './isla.js';
+import {avionModelo} from './avion-br.js';
+import {cargaAerea,cajaFuerte,armaNueva,mete} from './botin.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
+export const EVENTO={dura:{tormenta:150},carga:5,loco:{hp:300,cohetes:14},bunker:{ancho:10,fondo:8,alto:3.4,puerta:2.6}};
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),GRIS=new THREE.Color(.34,.37,.41);
+const NOMBRE={carga:'Avión de carga',loco:'El Loco del RPG',bunker:'Búnker abierto',tormenta:'Tormenta'};
+
+// ---------- el búnker: sitio llano fuera de los pueblos y lejos de las carreteras ----------
+export function sitioBunker(w,G,r){const S=G.S,B=EVENTO.bunker;
+  for(let k=0;k<400;k++){const x=(r()-.5)*S*.7,z=(r()-.5)*S*.7,y=w.h(x,z);if(y<AGUA+3)continue;
+    if(G.pueblos.some(p=>Math.hypot(p.x-x,p.z-z)<p.R+70))continue;
+    if((G.carreteras||[]).some(c=>c.P.some(([a,b])=>Math.abs(a-x)<18&&Math.abs(b-z)<18)))continue;
+    const H=[[-6,-5],[6,-5],[-6,5],[6,5],[0,7],[0,9]].map(([a,b])=>w.h(x+a,z+b));if(H.some(h=>Math.abs(h-y)>.9))continue;
+    if(!w.free(x,y+.3,z,7.5,4))continue;
+    return{x,z,y:Math.max(...H.slice(0,4))+.05,giro:r()*4|0,abierto:false,abre:0};}
+  return null;}
+// pasa de coordenadas del búnker (puerta hacia +z) al mundo
+function aMundo(b,lx,lz){const c=[[1,0,0,1],[0,1,-1,0],[-1,0,0,-1],[0,-1,1,0]][b.giro];return[b.x+lx*c[0]+lz*c[1],b.z+lx*c[2]+lz*c[3]];}
+function caja(b,x0,x1,y0,y1,z0,z1,m='piedra'){const[a,c]=aMundo(b,x0,z0),[d,e]=aMundo(b,x1,z1);return{x0:Math.min(a,d),x1:Math.max(a,d),z0:Math.min(c,e),z1:Math.max(c,e),y0:b.y+y0,y1:b.y+y1,m};}
+// paredes, techo y suelo; la puerta va aparte porque se quita al abrir
+export function choquesBunker(b){const W=EVENTO.bunker.ancho/2,D=EVENTO.bunker.fondo/2,H=EVENTO.bunker.alto,P=EVENTO.bunker.puerta/2,t=.5;
+  return[caja(b,-W,W,-2,.15,-D,D),caja(b,-W,W,0,H,-D,-D+t),caja(b,-W,-W+t,0,H,-D,D),caja(b,W-t,W,0,H,-D,D),caja(b,-W,-P,0,H,D-t,D),caja(b,P,W,0,H,D-t,D),caja(b,-P,P,2.75,H,D-t,D),caja(b,-W-.4,W+.4,H,H+.5,-D-.4,D+.4),
+    caja(b,-W+t,-W+t+.5,0,2,-D+t+.3,D-t-1.4,'metal'),caja(b,W-t-.5,W-t,0,2,-D+t+.3,D-t-1.4,'metal'),caja(b,-W-1.9,-W-.1,-1,1.3,-D-.4,D-.6),caja(b,W+.1,W+1.9,-1,1.3,-D-.4,D-.6),caja(b,-W-.4,W+.4,-1,1.3,-D-2.2,-D-.4),caja(b,-1.8,1.8,-2,-.15,D,D+1.2)];}
+export const choquePuerta=b=>{const P=EVENTO.bunker.puerta/2,D=EVENTO.bunker.fondo/2;return caja(b,-P,P,.15,2.75,D-.4,D-.1,'metal');};
+// sitios del botín dentro
+export const sitiosBotin=b=>[[-2.6,-1.8],[2.6,-1.8]].map(([u,v])=>{const[x,z]=aMundo(b,u,v);return{x,y:b.y+.2,z};});
+// delante de la puerta (para sacar a quien se quede dentro al cerrar)
+export const fuera=b=>{const[x,z]=aMundo(b,0,EVENTO.bunker.fondo/2+3);return{x,z};};
+export function dentro(b,p){const c=[[1,0,0,1],[0,-1,1,0],[-1,0,0,-1],[0,1,-1,0]][b.giro],dx=p.x-b.x,dz=p.z-b.z,lx=dx*c[0]+dz*c[1],lz=dx*c[2]+dz*c[3];
+  return Math.abs(lx)<EVENTO.bunker.ancho/2-.4&&Math.abs(lz)<EVENTO.bunker.fondo/2-.2&&p.y>b.y-1&&p.y<b.y+3;}
+
+export function bunkerModelo(b){const g=new THREE.Group(),W=EVENTO.bunker.ancho/2,D=EVENTO.bunker.fondo/2,H=EVENTO.bunker.alto,P=EVENTO.bunker.puerta/2,t=.5,L={};
+  const B=(k,x0,x1,y0,y1,z0,z1)=>{const q=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);q.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);(L[k]||(L[k]=[])).push(q);};
+  // hormigón: paredes gruesas, techo con alero y un zócalo que entra en la tierra
+  B('h',-W,W,-1.2,.15,-D,D);B('h',-1.8,1.8,-1.2,-.15,D,D+1.2);B('h',-W,W,0,H,-D,-D+t);B('h',-W,-W+t,0,H,-D,D);B('h',W-t,W,0,H,-D,D);B('h',-W,-P,0,H,D-t,D);B('h',P,W,0,H,D-t,D);B('h',-P,P,2.75,H,D-t,D);
+  B('h',-W-.4,W+.4,H,H+.5,-D-.4,D+.4);for(const s of[-1,1])B('h',s*(P+.35)-.2,s*(P+.35)+.2,0,2.95,D,D+.35);B('h',-P-.55,P+.55,2.75,3.05,D,D+.35);
+  // tierra amontonada en los lados y detrás (medio enterrado)
+  for(const s of[-1,1])B('t',s*(W+.9)-1,s*(W+.9)+1,-.4,1.3,-D-.4,D-.6);B('t',-W-.4,W+.4,-.4,1.3,-D-2.2,-D-.4);
+  // respiraderos en el techo y franjas de peligro sobre la puerta
+  for(const s of[-1,1]){B('m',s*2.6-.3,s*2.6+.3,H+.5,H+1.1,-1.3,-.7);B('m',s*2.6-.42,s*2.6+.42,H+1.1,H+1.2,-1.42,-.58);}
+  for(let i=0;i<6;i++)B(i%2?'n':'a',-P-.55+i*(P*2+1.1)/6,-P-.55+(i+1)*(P*2+1.1)/6,3.05,3.25,D+.05,D+.3);
+  // estanterías y lámpara de techo dentro
+  B('m',-W+t,-W+t+.5,0,2,-D+t+.3,D-t-1.4);B('m',W-t-.5,W-t,0,2,-D+t+.3,D-t-1.4);
+  const MAT={h:{color:'#8c8e88',roughness:.95},t:{color:'#5e5a40',roughness:1},m:{color:'#3a3e40',roughness:.5,metalness:.6},a:{color:'#e0b321',roughness:.6},n:{color:'#1b1c1e',roughness:.6}};
+  for(const k in L){const me=new THREE.Mesh(mergeGeometries(L[k]),new THREE.MeshStandardMaterial(MAT[k]));me.castShadow=true;me.receiveShadow=true;g.add(me);}
+  const luz=new THREE.Mesh(new THREE.BoxGeometry(1.6,.08,.2),new THREE.MeshBasicMaterial({color:'#ffe8b0',toneMapped:false}));luz.position.set(0,H-.05,-.5);g.add(luz);
+  // la puerta blindada: se desliza dentro de la pared al abrir
+  const pu=new THREE.Group(),pm=new THREE.MeshStandardMaterial({color:'#4a5358',roughness:.4,metalness:.7});const hoja=new THREE.Mesh(new THREE.BoxGeometry(P*2,2.6,.28),pm);hoja.position.y=1.45;pu.add(hoja);
+  for(let i=0;i<3;i++){const r=new THREE.Mesh(new THREE.BoxGeometry(P*2-.2,.12,.06),new THREE.MeshStandardMaterial({color:i===1?'#e0b321':'#2c3236',roughness:.5}));r.position.set(0,.6+i*.85,.16);pu.add(r);}
+  pu.position.set(0,0,D-.25);g.add(pu);
+  // piloto sobre la puerta: rojo cerrado, verde abierto
+  const piloto=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshBasicMaterial({color:'#ff2a1a',toneMapped:false}));piloto.position.set(0,3.45,D+.25);g.add(piloto);
+  g.position.set(b.x,b.y,b.z);g.rotation.y=b.giro*Math.PI/2;g.userData={puerta:pu,piloto};g.traverse(o=>{o.userData.keep=1;});return g;}
+export function pintaBunker(b,dt){const u=b.m.userData;b.abre=clamp(b.abre+(b.abierto?dt/2.5:-dt/1.5),0,1);u.puerta.position.x=b.abre*(EVENTO.bunker.puerta+.1);u.piloto.material.color.set(b.abierto?'#3cff6a':'#ff2a1a');}
+
+// ---------- tormenta: niebla, lluvia y rayos ----------
+const GOTAS=1800;
+function lluviaModelo(){const p=new Float32Array(GOTAS*6),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));
+  for(let i=0;i<GOTAS;i++){const x=rand(-40,40),y=rand(-5,30),z=rand(-40,40);p.set([x,y,z,x+.05,y-.9,z],i*6);}
+  const m=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:'#b8c6d6',transparent:true,opacity:.35,depthWrite:false}));m.frustumCulled=false;m.userData.keep=1;return m;}
+
+export const Eventos={
+  start(g){const br=g.br,w=g.w;
+    // sorteo de lo que pasa en las fases 1 a 4 (y otro avión de carga en la 5): solo lo usa quien manda
+    const L=['carga','loco','bunker','tormenta'];for(let i=L.length;i--;){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]];}
+    br.ev={fase:-1,plan:{1:L[0],2:L[1],3:L[2],4:L[3],5:'carga'},aviones:[],tormenta:null,loco:null,vistaK:1,activo:null};
+    const b=br.bunker=sitioBunker(w,br.G,dado(br.sem+73));
+    if(b){b.m=bunkerModelo(b);w.scene.add(b.m);b.cajas=choquesBunker(b);for(const c of b.cajas)w.pon(c);b.puerta=choquePuerta(b);w.pon(b.puerta);}},
+  manda:g=>!g.net||net.host,
+  paso(g,dt,live){const br=g.br,ev=br.ev,z=br.zona;if(!ev)return;
+    if(live&&z&&z.fase!==ev.fase){const antes=ev.fase;ev.fase=z.fase;
+      // el búnker se cierra al cambiar de fase; quien manda abre lo siguiente
+      if(this.manda(g)&&z.fase>antes&&ev.plan[z.fase])this.lanza(g,ev.plan[z.fase]);}
+    for(let i=ev.aviones.length;i--;){const A=ev.aviones[i];A.d+=dt*120;A.m.position.set(A.x+A.dx*A.d,A.y,A.z+A.dz*A.d);for(const h of A.m.userData.helices||[])h.rotation.z+=dt*40;A.son?.set(.8,.7,A.m.position);
+      if(A.d>1700){A.m.removeFromParent();A.son?.stop();ev.aviones.splice(i,1);}}
+    const b=br.bunker;if(b?.abierto&&z&&z.fase!==b.fase)this.cierra(g);if(b?.m)pintaBunker(b,dt);
+    if(ev.tormenta)this.llueve(g,dt,live);
+    if(ev.loco)this.loco(g,dt);},
+  // quien manda prepara el evento (con lo que lleva dentro) y lo cuenta
+  lanza(g,k){const br=g.br,z=br.zona,m=z.meta();let d={k};
+    if(k==='carga'){const a=Math.random()*6.283,n=EVENTO.carga,P=[],paso=clamp(m.r*.4,40,110);
+      for(let i=0;i<n;i++){const s=(i-(n-1)/2)*paso,o=rand(-18,18);let x=m.x+Math.sin(a)*s+Math.cos(a)*o,zz=m.z+Math.cos(a)*s-Math.sin(a)*o;if(g.w.suelo(x,900,zz)<AGUA+.4)continue;P.push([Math.round(x),Math.round(zz),s]);}
+      if(!P.length)P.push([Math.round(m.x),Math.round(m.z),0]);d={k,a:Math.round(a*1000)/1000,x:Math.round(m.x),z:Math.round(m.z),P,L:P.map(()=>cargaAerea(Math.random)),id:(Math.random()*9e4|0)*8};}
+    else if(k==='loco'){const p=g.p,c=g.ents.filter(e=>e.brb&&e.alive&&!e.fase&&!e.cae&&!e.aj&&!e.veh&&e.team!==p.team&&!g.br.equipos[e.team]?.m.some(x=>x.player||x.rem));if(!c.length)return;
+      c.sort((a,b)=>Math.abs(Math.hypot(a.pos.x-p.pos.x,a.pos.z-p.pos.z)-500)-Math.abs(Math.hypot(b.pos.x-p.pos.x,b.pos.z-p.pos.z)-500));d={k,i:c[0].ni};}
+    else if(k==='bunker'){if(!br.bunker)return;d={k,f:z.fase,L:[cajaFuerte(Math.random),cargaAerea(Math.random)],id:(Math.random()*9e4|0)*8};}
+    this.aplica(g,d);if(g.net&&net.host)net.manda({t:'bev',...d});},
+  // lo hacen los dos igual
+  aplica(g,d){const br=g.br,ev=br.ev,p=g.p;if(!ev)return;ev.activo={k:d.k,t:br.t};
+    if(d.k==='carga'){const z=br.zona,a=+d.a||0,dx=Math.sin(a),dz=Math.cos(a),y=g.w.suelo(d.x,900,d.z)+240,av=avionModelo();av.scale.setScalar(1.7);av.rotation.y=a;g.w.scene.add(av);
+      const A={m:av,x:d.x,z:d.z,y,dx,dz,d:-1500,son:bucle('avion')};ev.aviones.push(A);av.position.set(d.x-dx*1500,y,d.z-dz*1500);ev.ruta={x:d.x,z:d.z,dx,dz,t:br.t};
+      (d.P||[]).slice(0,8).forEach(([x,zz,s],i)=>{if(![x,zz,s].every(Number.isFinite))return;const L=Array.isArray(d.L?.[i])?d.L[i].slice(0,14):cargaAerea(Math.random);z.suministro(x,zz,L,(d.id|0)+i,{retraso:(s+1500)/120,sinAvion:true,noEnvia:true,callado:true});});
+      g.ui.toast(Math.hypot(p.pos.x-d.x,p.pos.z-d.z)<900?'¡Avión de carga encima! Suelta cinco cajas con objetos raros':'Avión de carga en camino · cinco cajas con objetos raros (mira el mapa)');sfx.beep(true);sfx.beep(false);}
+    else if(d.k==='loco'){const e=g.ents.find(x=>x.ni===d.i);if(!e||!e.alive)return;ev.loco=e;e.loco=true;e.name=NOMBRE.loco;e.hp=e.max=EVENTO.loco.hp;
+      if(!e.aj){const inv=e.inv;inv.armas[0]=armaNueva('rpg',1);mete(inv,'cohete',EVENTO.loco.cohetes);inv.casco={lv:3,dur:300};inv.chaleco={lv:3,dur:300};e.manoI=0;e.agr=1;e.skill=Math.min(e.skill,.9);g.brVisteBot?.(e);}
+      g.ui.toast('¡El Loco del RPG anda suelto! Dispara cohetes a todo lo que ve · sale en el mapa');sfx.horn(false);}
+    else if(d.k==='bunker'){const b=br.bunker;if(!b)return;b.abierto=true;b.fase=Number.isFinite(d.f)?d.f:br.zona.fase;v0.set(b.x,b.y+1.5,b.z);sfx.click(120,1,v0);sfx.charge();
+      if(Array.isArray(d.L)&&!b.lleno){b.lleno=1;sitiosBotin(b).forEach((s,i)=>{const L=d.L[i];if(Array.isArray(L))g.brCajaFija?.(s,L.slice(0,14),'Búnker',9e6+((d.id|0)%9e4)*8+i*16,i===0);});}
+      g.w.quita(b.puerta);g.ui.toast('¡El búnker se ha abierto! Botín de primera hasta que cambie la zona · '+Math.round(Math.hypot(p.pos.x-b.x,p.pos.z-b.z))+' m');}
+    else if(d.k==='tormenta'){if(ev.tormenta)return;const s=g.w.scene;let hemi=null;s.traverse(o=>{if(o.isHemisphereLight)hemi=o;});
+      const T=ev.tormenta={t:0,dur:EVENTO.dura.tormenta,k:0,fog:s.fog?{d:s.fog.density,c:s.fog.color.clone()}:null,sol:br.sol?.intensity??0,hemi,hi:hemi?.intensity??0,env:s.environmentIntensity??1,bg:s.backgroundIntensity??1,rayo:rand(4,8),flash:0,lluvia:lluviaModelo(),son:bucle('viento')};s.add(T.lluvia);
+      g.ui.toast('Se acerca una tormenta · apenas se ve y los rivales tampoco te ven de lejos');sfx.trueno?.(.6);}},
+  cierra(g){const b=g.br.bunker,p=g.p;if(!b||!b.abierto)return;b.abierto=false;g.w.pon(b.puerta);
+    // nadie se queda encerrado: los de dentro salen delante de la puerta
+    const f=fuera(b);for(const e of g.ents){if(!e.alive||e.fase||e.rem||e.aj||!dentro(b,e.pos))continue;e.pos.set(f.x+rand(-1.5,1.5),g.w.suelo(f.x,b.y+4,f.z)+.05,f.z+rand(-1,1));e.vel.set(0,0,0);}
+    if(Math.hypot(p.pos.x-b.x,p.pos.z-b.z)<600)g.ui.toast('El búnker se ha cerrado');v0.set(b.x,b.y+1.5,b.z);sfx.click(120,1,v0);},
+  // ---------- el loco: cohetes y un aviso cuando cae ----------
+  loco(g,dt){const e=g.br.ev.loco;if(!e.alive){g.br.ev.loco=null;g.ui.toast('¡Han eliminado al Loco del RPG! Su caja tiene el lanzacohetes');sfx.charge();return;}},
+  // ---------- tormenta ----------
+  llueve(g,dt,live){const T=g.br.ev.tormenta,s=g.w.scene,br=g.br;if(live)T.t+=dt;
+    const k=T.k=clamp(Math.min(T.t/10,(T.dur-T.t)/10),0,1);
+    if(s.fog&&T.fog){s.fog.density=lerp(T.fog.d,Math.max(T.fog.d*6,.0042),k);s.fog.color.copy(T.fog.c).lerp(GRIS,k*.85);}
+    T.flash=Math.max(0,T.flash-dt*3.5);const f=T.flash>.5?1:T.flash*2;
+    if(br.sol)br.sol.intensity=lerp(T.sol,T.sol*.25,k)+f*T.sol*1.5;if(T.hemi)T.hemi.intensity=lerp(T.hi,T.hi*.55,k)+f*T.hi*2.2;s.environmentIntensity=lerp(T.env,T.env*.5,k)+f*.6;s.backgroundIntensity=lerp(T.bg,T.bg*.42,k)+f*.5;
+    br.ev.vistaK=lerp(1,.4,k);
+    // la lluvia va con la camara
+    const c=g.cam.position,P=T.lluvia.geometry.attributes.position,a=P.array,cae=dt*38;
+    for(let i=0;i<GOTAS;i++){const j=i*6;a[j+1]-=cae;a[j+4]-=cae;if(a[j+1]<-6){const x=rand(-40,40),y=rand(20,30),z=rand(-40,40);a[j]=x;a[j+1]=y;a[j+2]=z;a[j+3]=x+.05;a[j+4]=y-.9;a[j+5]=z;}}
+    P.needsUpdate=true;T.lluvia.position.set(c.x,c.y-8,c.z);T.lluvia.material.opacity=.35*k;T.lluvia.visible=k>.01&&!g.p.fase;
+    T.son?.set(.32*k,.5,null);
+    if(live&&k>.5&&(T.rayo-=dt)<=0){T.rayo=rand(5,13);T.flash=1;const lejos=rand(.3,1);setTimeout(()=>sfx.trueno?.(lejos),rand(200,1800));}
+    if(T.t>=T.dur)this.acaba(g);},
+  acaba(g){const T=g.br.ev.tormenta,s=g.w.scene,br=g.br;if(!T)return;if(s.fog&&T.fog){s.fog.density=T.fog.d;s.fog.color.copy(T.fog.c);}if(br.sol)br.sol.intensity=T.sol;if(T.hemi)T.hemi.intensity=T.hi;s.environmentIntensity=T.env;s.backgroundIntensity=T.bg;
+    T.lluvia.removeFromParent();T.lluvia.geometry.dispose();T.son?.stop();br.ev.tormenta=null;br.ev.vistaK=1;if(g.state==='play')g.ui.toast('La tormenta ha pasado');},
+  // lo que llega del anfitrion
+  recibe(g,m){if(!g.br?.ev||net.host||!['carga','loco','bunker','tormenta'].includes(m.k))return;this.aplica(g,m);},
+  // lo que se ve en el mapa
+  nombre:k=>NOMBRE[k]||'',
+  limpia(g){const ev=g.br?.ev;if(!ev)return;if(ev.tormenta)this.acaba(g);for(const A of ev.aviones){A.m.removeFromParent();A.son?.stop();}const b=g.br.bunker;if(b?.m){b.m.removeFromParent();for(const c of b.cajas)g.w.quita(c);g.w.quita(b.puerta);}}
+};

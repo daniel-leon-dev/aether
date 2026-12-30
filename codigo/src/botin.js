@@ -55,6 +55,10 @@ export const OBJ={
   cegadora:{t:'arrojable',n:'Cegadora',p:12,c:'#2a2c30',caja:1},
   molotov:{t:'arrojable',n:'Cóctel incendiario',p:18,c:'#c8662a',caja:1},
   gasolina:{t:'gasolina',n:'Bidón de gasolina',p:20,c:'#c42a20',caja:1},
+  // raros: solo en el avión de carga y el búnker (brraros.js); se usan con Z o desde la mochila
+  muelle:{t:'raro',n:'Granada de impulso',p:10,c:'#58d6ff',caja:1,txt:'Lánzala: todo lo que pille cerca sale volando (tú también, si la tiras a tus pies)'},
+  escudo:{t:'raro',n:'Escudo desplegable',p:15,c:'#7fb2ff',caja:1,txt:'Planta un muro de energía delante durante 25 s; aguanta unos cuantos tiros'},
+  mina:{t:'raro',n:'Mina de proximidad',p:12,c:'#ff6a4a',caja:1,txt:'La dejas a tus pies; estalla cuando pasa un enemigo cerca'},
   casco:{t:'casco',n:'Casco',c:'#5b6650'},
   chaleco:{t:'chaleco',n:'Chaleco',c:'#6b6a50'},
   mochila:{t:'mochila',n:'Mochila',c:'#6a5a40'},
@@ -123,6 +127,9 @@ export function suministro(r=Math.random){const L=[],wid=SUMINISTRO[r()*SUMINIST
   L.push({k:pick(['kit','adrenalina','botiquin']),n:1});if(r()<.5)L.push({k:'x8',n:1});
   if(r()<.4)L.push({k:'mochila',lv:3});return L.map(o=>({n:1,...o}));}
 
+// el avión de carga: lo de un suministro y dos o tres objetos raros
+export const RAROS=['muelle','escudo','mina'];
+export function cargaAerea(r){const L=suministro(r);for(let i=0;i<2+(r()*2|0);i++)L.push({k:RAROS[r()*3|0],n:1});return L;}
 // las cajas fuertes: un arma de las locas, cargada, con su municion, y proteccion de nivel 3.
 // Los bots no saben usarlas (brbots.js no las coge).
 export const PREMIOS={rpg:{n:3,mun:4},ballesta:{n:3,mun:8},ciclon:{n:2,mun:100},eclipse:{n:2,mun:12}};
@@ -243,6 +250,9 @@ function modeloDe(o){const k=o.k==='arma'?'a:'+o.a.id:o.k==='mun'?'m:'+o.m:o.k+(
     for(const x of[-.05,0,.05])pz(g,Bx(.016,.05,.025),rojo,x,.46,-.03);pz(g,Bx(.14,.016,.03),rojo,0,.49,-.03);
     pz(g,Cy(.018,.05,14),rojo,.12,.45,.04,0,0,-.5);pz(g,Cy(.021,.022,14),osc,.135,.475,.04,0,0,-.5);
     pz(g,Bx(.3,.012,.13),osc,0,.006,0);}
+  else if(o.k==='muelle'){escala=1.3;g.add(cil(.045,.11,'#2b3036',14));const b=cil(.047,.03,'#58d6ff',14);b.position.y=.06;b.material=mt('#58d6ff',{emissive:'#1aa8ff',emissiveIntensity:1.2});g.add(b);const t=cil(.012,.04,'#c9ced4',8);t.position.y=.13;g.add(t);}
+  else if(o.k==='escudo'){escala=1.2;const c=caja(.26,.07,.18,'#2d3440');g.add(c);const f=caja(.24,.015,.16,'#7fb2ff',1.2);f.position.y=.075;g.add(f);}
+  else if(o.k==='mina'){escala=1.3;const d=cil(.09,.035,'#3a3f34',18);g.add(d);const l=caja(.025,.02,.025,'#ff3020',2);l.position.y=.045;g.add(l);}
   else if(ACC[o.k]){const op=ACC[o.k]==='optic',m=op?cil(.05,.26,'#1c1e22'):caja(.12,.06,.18,'#24262a');if(op){m.rotation.z=Math.PI/2;m.position.y=.05;}g.add(m);}
   else g.add(caja(.2,.2,.2,'#888'));
   if(escala!==1)for(const m of g.children)m.position.multiplyScalar(escala),m.scale.multiplyScalar(escala);

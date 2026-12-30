@@ -12,7 +12,9 @@ import {AGUA} from './isla.js';
 export const COB={
   cajas:{w:2.3,d:1.1,h:1.15,hp:260,bala:1,m:'madera'},
   tablas:{w:3,d:.4,h:1.25,hp:150,bala:1,m:'madera'},
-  sacos:{w:2.8,d:.8,h:1.05,hp:420,bala:.08,m:'piedra'}
+  sacos:{w:2.8,d:.8,h:1.05,hp:420,bala:.08,m:'piedra'},
+  // el escudo desplegable (brraros.js): no sale en el mapa, lo planta un jugador
+  escudo:{w:3.2,d:.3,h:2.2,hp:600,bala:1,m:'metal'}
 };
 
 // ---------- dónde van: suelo llano y libre en pueblos y bases, fuera de carreteras ----------
@@ -59,6 +61,6 @@ export function coberturaModelo(c){const g=new THREE.Group(),G=geos(c.tipo);
 // ---------- daño: devuelve true si se acaba de romper ----------
 export function golpea(c,q,explosion){if(c.rota)return false;c.hp-=q*(explosion?1:COB[c.tipo].bala);return c.hp<=0;}
 // trozos al romperse
-export function astillas(g,c){const T=COB[c.tipo],cols=c.tipo==='sacos'?['#a39a74','#c2b48a','#7a6f50']:['#9a7346','#5d4128','#c79a62'];
+export function astillas(g,c){const T=COB[c.tipo],cols=c.tipo==='escudo'?['#8fd0ff','#ffffff','#4f9dff']:c.tipo==='sacos'?['#a39a74','#c2b48a','#7a6f50']:['#9a7346','#5d4128','#c79a62'];
   for(let k=0;k<(c.tipo==='sacos'?18:26);k++)g.fx.trozo(1,[c.x+rand(-T.w/2,T.w/2)*(c.giro?.3:1),c.y+rand(.2,T.h),c.z+rand(-T.w/2,T.w/2)*(c.giro?1:.3)],[rand(-3,3),rand(1.5,5),rand(-3,3)],rand(.06,.2),rand(1,1.8),cols[k%3],c.y);
   for(let k=0;k<6;k++)g.fx.smoke.add(c.x+rand(-1,1),c.y+rand(.3,1),c.z+rand(-1,1),rand(-.4,.4),rand(.3,1),rand(-.4,.4),.55,.5,.45,.5,1.4,1.2,0,.6);}

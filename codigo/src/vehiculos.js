@@ -14,11 +14,13 @@ export const TIPOS_V={
   moto:{n:'Moto deportiva',moto:true,asientos:2,vmax:40,acel:13,giro:2.3,hp:600,largo:2.1,ancho:.75,cuerpo:.8,todo:.69,ruedas:.32},
   pickup:{n:'Camioneta',asientos:4,vmax:29,acel:7,giro:1.35,hp:1800,largo:5.2,ancho:2,cuerpo:1.2,todo:.9,ruedas:.42},
   furgo:{n:'Furgoneta',asientos:4,vmax:26,acel:6.2,giro:1.25,hp:2200,largo:4.8,ancho:2,cuerpo:1.6,todo:.75,ruedas:.38},
-  lancha:{n:'Lancha',asientos:4,vmax:23,acel:6,giro:1.1,hp:1200,largo:5,ancho:2.1,cuerpo:.8,todo:1,agua:1}
+  lancha:{n:'Lancha',asientos:4,vmax:23,acel:6,giro:1.1,hp:1200,largo:5,ancho:2.1,cuerpo:.8,todo:1,agua:1},
+  // vuela: Espacio sube, Ctrl o C baja; se oye y se ve desde muy lejos
+  heli:{n:'Helicóptero',aire:1,asientos:4,vmax:42,acel:9,giro:1.3,hp:1700,largo:8.6,ancho:2.2,cuerpo:2.1,todo:1,ruedas:.3}
 };
 // asientos en local: x a la derecha, z hacia delante (el vehiculo mira a +z)
-const ASIENTOS={pickup:[[-.45,.45,.45],[.45,.45,.45],[-.5,.75,-1.5],[.5,.75,-1.5]],furgo:[[-.45,.5,.75],[.45,.5,.75],[-.45,.5,-.5],[.45,.5,-.5]],sedan:[[-.42,.25,.1],[.42,.25,.1],[-.42,.25,-.95],[.42,.25,-.95]],todo:[[-.45,.45,.15],[.45,.45,.15],[-.45,.45,-.95],[.45,.45,-.95]],buggy:[[-.4,.2,-.1],[.4,.2,-.1]],enduro:[[0,.61,-.05],[0,.68,-.6]],moto:[[0,.55,-.05],[0,.62,-.6]],lancha:[[-.45,.1,.3],[.45,.1,.3],[-.45,.1,-.9],[.45,.1,-.9]]};
-const COLORES={pickup:['#b5402e','#e8e6e0','#3a4a5c','#6b6f55','#c8a23a'],furgo:['#f2f0e8','#d9c25a','#4a6f9a','#8a8f94','#b23a30'],sedan:['#e8e6e0','#a8281e','#2d4f8a','#5d6266','#3d5a3a','#c8a23a'],todo:['#5a6142','#7d6f4f','#3d4436','#2a2c2a'],buggy:['#e07a1f','#d0b02a','#3a8a5a'],enduro:['#ff6815','#98ce24','#1dbfa8'],moto:['#245aff','#e82925','#e8e6e0'],lancha:['#e8e6e0','#2d4f8a']};
+const ASIENTOS={heli:[[-.45,.75,1.35],[.45,.75,1.35],[-.45,.75,.1],[.45,.75,.1]],pickup:[[-.45,.45,.45],[.45,.45,.45],[-.5,.75,-1.5],[.5,.75,-1.5]],furgo:[[-.45,.5,.75],[.45,.5,.75],[-.45,.5,-.5],[.45,.5,-.5]],sedan:[[-.42,.25,.1],[.42,.25,.1],[-.42,.25,-.95],[.42,.25,-.95]],todo:[[-.45,.45,.15],[.45,.45,.15],[-.45,.45,-.95],[.45,.45,-.95]],buggy:[[-.4,.2,-.1],[.4,.2,-.1]],enduro:[[0,.61,-.05],[0,.68,-.6]],moto:[[0,.55,-.05],[0,.62,-.6]],lancha:[[-.45,.1,.3],[.45,.1,.3],[-.45,.1,-.9],[.45,.1,-.9]]};
+const COLORES={heli:['#3d4a36','#1f2a33','#b8b2a2'],pickup:['#b5402e','#e8e6e0','#3a4a5c','#6b6f55','#c8a23a'],furgo:['#f2f0e8','#d9c25a','#4a6f9a','#8a8f94','#b23a30'],sedan:['#e8e6e0','#a8281e','#2d4f8a','#5d6266','#3d5a3a','#c8a23a'],todo:['#5a6142','#7d6f4f','#3d4436','#2a2c2a'],buggy:['#e07a1f','#d0b02a','#3a8a5a'],enduro:['#ff6815','#98ce24','#1dbfa8'],moto:['#245aff','#e82925','#e8e6e0'],lancha:['#e8e6e0','#2d4f8a']};
 
 // ---------- modelos ----------
 const mats={};const mt=(c,o={})=>mats[c+JSON.stringify(o)]||(mats[c+JSON.stringify(o)]=new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.35,...o}));
@@ -176,7 +178,7 @@ function detalles(g,t,T,c){
 }
 const caja=(w,h,d,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return o;};
 const tubo=(a,b,r,m)=>{const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length(),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,6),m);o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o;};
-function modelo(t,color){const g=new THREE.Group(),c=mt(color,{roughness:.27,metalness:.48}),T=TIPOS_V[t],ruedas=[];
+function modelo(t,color){if(t==='heli')return heliModelo(color);const g=new THREE.Group(),c=mt(color,{roughness:.27,metalness:.48}),T=TIPOS_V[t],ruedas=[];
   const pon=(x,z,r,w)=>{const q=rueda(r,w);q.position.set(x,r,z);g.add(q);ruedas.push(q);return q;};
   if(t==='sedan'||t==='todo'){const a=T.ancho,L=T.largo/2,alto=t==='todo';
     const base=alto?[[-L,.42],[L,.42],[L+.05,.95],[L-.9,1.15],[-L+.1,1.15],[-L,.9]]:[[-L,.32],[L,.32],[L+.05,.72],[L-1.1,.86],[-L+.2,.9],[-L,.7]];
@@ -229,6 +231,19 @@ function modelo(t,color){const g=new THREE.Group(),c=mt(color,{roughness:.27,met
   detalles(g,t,T,c);
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.keep=1;}});
   g.userData.personaje=1;g.userData.ruedas=ruedas;return g;}
+
+// helicóptero ligero: cabina de cristal, cola, patines y dos rotores que giran (userData.rotor y .cola)
+function heliModelo(color){const g=new THREE.Group(),c=mt(color,{roughness:.4,metalness:.45}),m=mt('#2a2d30',{metalness:.7,roughness:.35}),vid=VIDRIO();
+  const cuerpo=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),c);cuerpo.scale.set(1.05,1,2.1);cuerpo.position.set(0,1.35,.4);g.add(cuerpo);
+  const cab=new THREE.Mesh(new THREE.SphereGeometry(1,20,14,0,Math.PI*2,0,Math.PI*.55),vid);cab.scale.set(1,1,1.3);cab.rotation.x=Math.PI/2.4;cab.position.set(0,1.45,1.55);g.add(cab);
+  g.add(caja(1.3,.5,1.6,c,0,2.3,.1),caja(.5,.5,.5,m,0,2.65,.2));
+  g.add(tubo([0,1.6,-1.2],[0,1.95,-4.4],.22,c),caja(.08,1.1,.7,c,0,2.35,-4.3),caja(1.4,.06,.45,c,0,1.95,-3.9));
+  for(const s of[-1,1]){g.add(tubo([s*.85,.08,1.6],[s*.85,.08,-1.4],.06,m),tubo([s*.85,.08,1.6],[s*.85,.25,1.9],.06,m),tubo([s*.85,.08,.9],[s*.55,.75,.9],.05,m),tubo([s*.85,.08,-.7],[s*.55,.75,-.7],.05,m));}
+  const rotor=new THREE.Group();rotor.position.set(0,2.95,.2);for(const a of[0,Math.PI/2]){const b=caja(9.4,.04,.32,m);b.rotation.y=a;rotor.add(b);}rotor.add(caja(.3,.25,.3,m));g.add(rotor);
+  const cola=new THREE.Group();cola.position.set(.12,2.35,-4.35);for(const a of[0,Math.PI/2]){const b=caja(.04,1.4,.14,m);b.rotation.x=a;cola.add(b);}g.add(cola);
+  const luces=new THREE.Group();luces.add(caja(.12,.12,.12,mt('#ff3020',{emissive:'#ff1705',emissiveIntensity:3}),0,.9,-.9));luces.visible=false;g.add(luces);
+  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.keep=1;}});
+  g.userData={personaje:1,ruedas:[],freno:luces,rotor,cola};return g;}
 
 // ---------- vehiculo ----------
 let IDV=1;
@@ -313,6 +328,7 @@ export class Vehiculo{
   sombra(g,dt){const mueve=!this.roto&&(!!this.conductor||Math.abs(this.v||0)>.4);this.quietoT=mueve?0:(this.quietoT||0)+dt;const usa=mueve||this.quietoT<.8;
     if(usa===this.sombraMov)return;this.sombraMov=usa;this.m.traverse(o=>{if(o.isMesh)o.castShadow=!usa;});if(g.R)g.R.shadowMap.needsUpdate=true;}
   update(g,dt){const T=this.T,W=g.w;
+    if(T.aire){this.vuela(g,dt);return;}
     if(this.roto){return;}
     if(this.ard>0&&(this.ard-=dt)<=0){this.explota(g);return;}
     const I=this.conductor?this.in:{th:0,st:0,turbo:false,freno:true},agua=T.agua,sinGas=this.gas<=0;
@@ -375,6 +391,29 @@ export class Vehiculo{
     this.animaRuedas(dt);
     this.estela(g,dt,haySuelo&&!enAgua&&!pista,agua&&enAgua);
     this.sonido(g);}
+  // ---------- helicóptero: sube y baja con Espacio y Ctrl, avanza con W, gira con A y D ----------
+  // sin piloto (o sin gasolina, o ardiendo) cae; al tocar el suelo rápido se rompe
+  vuela(g,dt){const T=this.T,W=g.w,I=this.conductor&&!this.roto?this.in:{th:0,st:0,alt:0},vivo=!this.roto&&this.gas>0&&!!this.conductor&&!(this.ard>0&&this.ard<2.5);
+    if(this.ard>0&&(this.ard-=dt)<=0){this.explota(g);}
+    const suelo=Math.max(W.suelo(this.pos.x,this.pos.y+1,this.pos.z),AGUA-.3),alto=this.pos.y-suelo;
+    this.rpm=damp(this.rpm||0,this.conductor&&this.gas>0&&!this.roto?1:0,.8,dt);
+    if(vivo){const quiere=(I.alt||0)*11+(this.pos.y>suelo+380?-4:0);this.vy=damp(this.vy,quiere,2.2,dt);
+      this.v=damp(this.v,I.th*T.vmax*(I.turbo&&I.th>0?1.15:1),I.th?.9:.6,dt);this.yaw-=(I.st||0)*T.giro*dt;this.gas=Math.max(0,this.gas-dt*(.12+Math.abs(this.v)/T.vmax*.2));}
+    else{if(alto>.05)this.vy-=(this.rpm>.3?6:16)*dt;this.v=damp(this.v,0,.4,dt);}
+    // en tierra no se mueve de lado ni hacia delante hasta despegar un poco
+    if(alto<.3&&this.vy<=0)this.v=damp(this.v,0,4,dt);
+    const antes=v0.copy(this.pos);this.pos.x+=Math.sin(this.yaw)*this.v*dt;this.pos.z+=Math.cos(this.yaw)*this.v*dt;
+    if(this.choca(g)>0){this.pos.x=antes.x;this.pos.z=antes.z;const q=Math.abs(this.v);if(q>8){this.dano(g,(q-8)*30,null);sfx.impact?.(this.pos,'metal');}this.v*=-.3;}
+    this.pos.y+=this.vy*dt;const s2=Math.max(W.suelo(this.pos.x,antes.y+1,this.pos.z),AGUA-.3);
+    if(this.pos.y<=s2){const f=-this.vy;this.pos.y=s2;this.vy=0;if(f>7){this.dano(g,(f-7)*(f-7)*14,null);sfx.impact?.(this.pos,'metal');}if(s2<AGUA&&!this.roto)this.dano(g,dt*300,null);}
+    else if(this.choca(g)>0){this.pos.y=antes.y;this.vy=0;}
+    this.pos.x=clamp(this.pos.x,-W.half.x+5,W.half.x-5);this.pos.z=clamp(this.pos.z,-W.half.z+5,W.half.z-5);
+    this.pitch=damp(this.pitch,-I.th*.18,2.5,dt);this.roll=damp(this.roll,-(I.st||0)*.22,3,dt);
+    const u=this.m.userData;u.rotor.rotation.y+=dt*this.rpm*38;u.cola.rotation.x+=dt*this.rpm*55;
+    this.coloca();this.lento+=dt;if(this.lento>.06){this.lento=0;this.cajasPon(g);}
+    // polvo bajo el rotor cerca del suelo
+    if(this.rpm>.5&&alto<14&&g.fx?.smoke&&(this.particula=(this.particula||0)-dt)<=0&&g.cam.position.distanceTo(this.pos)<120){this.particula=.08;for(let k=0;k<3;k++){const a=Math.random()*6.28;g.fx.smoke.add(this.pos.x+Math.cos(a)*3,suelo+.3,this.pos.z+Math.sin(a)*3,Math.cos(a)*5,.4,Math.sin(a)*5,.6,.56,.5,.35,1.6,.9,0,.8);}}
+    this.sonido(g);}
   estela(g,dt,tierra,agua){
     if(!g.fx?.smoke||(!agua&&!tierra)||Math.abs(this.v)<5||g.cam.position.distanceTo(this.pos)>100)return;
     this.particula=(this.particula||0)-dt;
@@ -388,6 +427,7 @@ export class Vehiculo{
     }
   }
   animaRuedas(dt){
+    if(this.T.aire){const u=this.m.userData;this.rpm=this.roto?0:1;u.rotor.rotation.y+=dt*38*this.rpm;u.cola.rotation.x+=dt*55*this.rpm;return;}
     for(const rueda of this.m.userData.ruedas){
       rueda.children[0].rotation.x+=this.v*dt/this.T.ruedas;
       if(rueda.position.z>0)rueda.rotation.y=-this.giro*.45/(1+Math.abs(this.v)*.08);
@@ -421,12 +461,16 @@ export class Vehiculo{
   sube(e,i){if(this.roto||e.veh||!Number.isInteger(i)||i<0||i>=this.asientos.length||this.asientos[i])return false;this.asientos[i]=e;e.veh=this;e.asi=i;if(i===0){this.ultimoConductor=e;if(e.player||!e.rem&&!e.aj){this.remoto=0;this.red=null;}}return true;}
   baja(g,e,fuera){const i=this.asientos.indexOf(e);if(i<0)return;this.asientos[i]=null;e.veh=null;e.asi=-1;
     if(fuera!==false){// a un lado, donde haya sitio
+      // del helicóptero en vuelo se sale al aire, a su lado (br.js abre la caída libre)
+      if(this.T.aire&&this.pos.y-g.w.suelo(this.pos.x,this.pos.y,this.pos.z)>4){const d=i%2?1:-1;e.pos.set(this.pos.x+Math.cos(this.yaw)*d*2,this.pos.y-.5,this.pos.z-Math.sin(this.yaw)*d*2);e.vel.set(Math.sin(this.yaw)*this.v*.6,0,Math.cos(this.yaw)*this.v*.6);return;}
       const s=Math.sin(this.yaw),c=Math.cos(this.yaw),side=i%2?1:-1;for(const d of[side,-side]){const x=this.pos.x+c*d*(this.T.ancho/2+.7),z=this.pos.z-s*d*(this.T.ancho/2+.7),y=Math.max(g.w.suelo(x,this.pos.y+2,z),this.T.agua?AGUA-1.25:-99);
         if(g.w.free(x,y+.05,z,.36,1.7)){e.pos.set(x,y+.05,z);break;}e.pos.set(x,y+.6,z);}
       e.vel.set(Math.sin(this.yaw)*this.v*.6,0,Math.cos(this.yaw)*this.v*.6);
       // bajarse en marcha hace daño
       if(Math.abs(this.v)>9)g.damage(e,(Math.abs(this.v)-9)*6,null,false,e.pos.clone(),{name:'Caída'});}}
-  sonido(g){const lejos=g.cam.position.distanceTo(this.pos);if(this.roto||lejos>140||(!this.conductor&&Math.abs(this.v)<.5)){if(this.so){this.so.stop();this.so=null;}return;}
+  sonido(g){if(this.T.aire){const d=g.cam.position.distanceTo(this.pos);if(this.roto||d>700||(this.rpm||0)<.05){if(this.so){this.so.stop();this.so=null;}return;}
+      if(!this.so)this.so=bucle('avion');const dentro=g.p.veh===this;this.so.set(.35+this.rpm*.6,(.7+this.rpm*.6)*(dentro?.9:1),dentro?null:this.pos);return;}
+    const lejos=g.cam.position.distanceTo(this.pos);if(this.roto||lejos>140||(!this.conductor&&Math.abs(this.v)<.5)){if(this.so){this.so.stop();this.so=null;}return;}
     const dentro=g.p.veh===this,vel=Math.abs(this.v)/this.T.vmax;
     const carga=this.gas>0&&this.conductor&&!this.frenando?Math.abs(this.in.th):0;
     // Umbrales separados para evitar cambios continuos en una pendiente.

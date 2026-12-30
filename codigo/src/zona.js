@@ -79,17 +79,20 @@ export class Zona{
       // bajo techo no llega
       if(g.w.ray(e.pos.x,e.pos.y+1.6,e.pos.z,0,1,0,40)<40)continue;g.damage(e,clamp(260*(1-q/8),15,200),null,false,p,{name:'Zona roja'});}}
   // ---------- suministros ----------
-  suministro(x,z,L,id){const g=this.g;
+  // o: {retraso: segundos hasta que cae, sinAvion: lo suelta otro avión (breventos.js), noEnvia, callado}
+  suministro(x,z,L,id,o={}){const g=this.g;
     // nunca al agua: busca la tierra mas cercana (solo quien lo pide; al otro le llega ya corregido)
     if(id==null&&g.w.suelo(x,900,z)<AGUA+.4)busca:for(let r=8;r<=240;r+=8)for(let k=0;k<16;k++){const u=x+Math.cos(k*.3927)*r,w=z+Math.sin(k*.3927)*r;if(g.w.suelo(u,900,w)>AGUA+.6){x=u;z=w;break busca;}}
     const y=g.w.suelo(x,900,z),m=paracaidasCaja();const c={x,z,y,alto:y+190,m,L:L||suministro(Math.random),id:id??(Math.random()*1e9|0),humo:0};this.cajas.push(c);
     // llega un avion de carga (igual en los dos ordenadores: el rumbo sale del id) y la suelta al pasar por encima
-    const a=(c.id%360)*Math.PI/180,dx=Math.sin(a),dz=Math.cos(a),av=avionModelo();av.scale.setScalar(.8);av.rotation.y=a;g.w.scene.add(av);c.av={m:av,dx,dz,d:-1500,son:bucle('avion')};av.position.set(x-dx*1500,y+200,z-dz*1500);
-    if(this.manda&&g.net)this.envia({t:'bzs',x:Math.round(x),z:Math.round(z),L:c.L,id:c.id});const p=g.p;g.ui.toast(Math.hypot(p.pos.x-x,p.pos.z-z)<900?'¡Un suministro cae cerca!':'Suministro aéreo en camino');sfx.beep(true);return c;}
+    if(o.sinAvion)c.espera=Math.max(.01,o.retraso||0);else{const a=(c.id%360)*Math.PI/180,dx=Math.sin(a),dz=Math.cos(a),av=avionModelo();av.scale.setScalar(.8);av.rotation.y=a;g.w.scene.add(av);c.av={m:av,dx,dz,d:-1500,son:bucle('avion')};av.position.set(x-dx*1500,y+200,z-dz*1500);}
+    if(o.callado)return c;
+    if(this.manda&&g.net&&!o.noEnvia)this.envia({t:'bzs',x:Math.round(x),z:Math.round(z),L:c.L,id:c.id});const p=g.p;g.ui.toast(Math.hypot(p.pos.x-x,p.pos.z-z)<900?'¡Un suministro cae cerca!':'Suministro aéreo en camino');sfx.beep(true);return c;}
   cajasPaso(dt){const g=this.g;for(let i=this.cajas.length;i--;){const c=this.cajas[i];
       if(c.av){const A=c.av,antes=A.d;A.d+=dt*110;A.m.position.set(c.x+A.dx*A.d,c.y+200,c.z+A.dz*A.d);for(const h of A.m.userData.helices||[])h.rotation.z+=dt*40;A.son?.set(.55,1,A.m.position);
         if(antes<0&&A.d>=0){c.m.position.set(c.x,c.alto,c.z);g.w.scene.add(c.m);c.cae=true;}
         if(A.d>1600){A.m.removeFromParent();A.son?.stop();c.av=null;}}
+      if(c.espera>0&&(c.espera-=dt)<=0){c.alto=c.y+225;c.m.position.set(c.x,c.alto,c.z);g.w.scene.add(c.m);c.cae=true;}
       if(!c.cae&&!c.suelo){if((c.humo-=dt)<=0){c.humo=.15;if(g.cam.position.distanceTo(v0c.set(c.x,c.y,c.z))<1500)humo(g,{x:c.x,y:c.y,z:c.z},[1,.045,.02]);}continue;}
       if(!c.suelo){c.alto=Math.max(c.y,c.alto-dt*8.5);c.m.position.y=c.alto;c.m.rotation.y+=dt*.2;c.m.rotation.z=Math.sin(c.alto*.15)*.06;if(c.alto<=c.y){c.suelo=true;c.m.traverse(o=>{if(o.name==='tela')o.visible=false;});
           // el contenido va a la caja: lo deja quien manda
