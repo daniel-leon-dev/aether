@@ -7,6 +7,7 @@
 import {THREE,clamp,lerp,rng} from './util.js';
 import {pbr} from './textures.js';
 import {sombraPersonajes} from './sombras.js';
+import {NAT,ARBUSTOS} from './naturaleza-modelos.js';
 
 export const TRIGO=1,ARADO=2,HUERTA=3,RASTROJO=4;
 const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -297,6 +298,7 @@ function cocheDeco(L,x,y,z,a,col,o){const r=o.r,ox=Math.sin(a),oz=Math.cos(a),v=
   put(0,.34,2.25,.5,.11,.02,'liso',[.92,.92,.9]);put(0,.34,-2.25,.5,.11,.02,'liso',[.92,.92,.9]);// matriculas
   if(o.viejo){for(let i=0;i<3;i++)put((r()-.5)*1.2,o.furgo?1.83:1.35,(r()-.5)*1.4,.3+r()*.5,.012,.3+r()*.5,'liso',[.36,.18,.08]);put((r()-.5)*.8,.78,1.4,.5,.012,.5,'liso',[.4,.2,.09]);}}
 const lados=f=>{f(1);f(-1);};
+let ARBK=null;const arbustoK=t=>{if(!NAT.listo)return null;ARBK??=ARBUSTOS.map(n=>{const g=NAT.m[n][0].g.toNonIndexed();g.computeBoundingBox();g.userData.bb=g.boundingBox;return g;});return ARBK[Math.floor(t*ARBK.length)%ARBK.length];};
 function pieza(L,tipo,q,r){
   const[x,y,z]=q;
   if(tipo==='valla'){// a: giro que pone el eje x de la pieza a lo largo de la valla
@@ -312,6 +314,8 @@ function pieza(L,tipo,q,r){
   if(tipo==='ruina'){const[,,,w,h,d,a]=q;const col=rgb('#9a9286',.8+r()*.3);L.caja('piedra',x,y-.3,z,w,h+.3,d,a,col,{tile:2.5});
     if(h>1.2&&r()<.4)L.caja('piedra',x,y+h,z,w*.6,.2,d,a,col.map(c=>c*.9),{tile:2.5});return;}
   if(tipo==='arbusto'){const s=q[3],t=q[4],col=rgb(t<.3?'#4e6a2e':t<.7?'#5d7a34':'#6f7f3a',.8+r()*.3);
+    // arbusto de Kenney (Nature Kit, CC0) si esta cargado; si no, dos bolas como antes
+    const kb=arbustoK(t);if(kb){const bb=kb.userData.bb,k=s*1.6/Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z);L.geo(kb,'liso',x,y-.1-bb.min.y*k,z,k,k*(.9+r()*.3),k,E.set(0,t*6.28,0),col);return;}
     for(let i=0;i<2;i++){const b=i*2.6+t*6,d=s*.4;L.geo(BOLA,'liso',x+Math.cos(b)*d,y+s*.45,z+Math.sin(b)*d,s*(.8+r()*.4),s*(.6+r()*.3),s*(.8+r()*.4),E.set(0,b,0),col.map(c=>c*(.85+i*.1)));}
     return;}
   if(tipo==='silo'){const h=q[3],col=rgb('#b9bdc0',.85+r()*.2);L.cil('metal',x,y+h/2,z,2.3,h,0,col,{tile:1.2});L.geo(CUPULA,'metal',x,y+h,z,2.35,1.4,2.35,E.set(0,0,0),col.map(c=>c*.95));

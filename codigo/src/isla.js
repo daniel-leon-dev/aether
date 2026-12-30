@@ -9,6 +9,7 @@ import {pbr,tileOf} from './textures.js';
 import {sombraPersonajes} from './sombras.js';
 import {montaAmbiente} from './ambiente-br.js';
 import {casaKit,CASAS_KIT,GEO as GEO_KIT} from './casas-kit.js';
+import {NAT,ARBOLES,PINOS,rocaForma,azar} from './naturaleza-modelos.js';
 import {paisaje,chocaPaisaje,montaPaisaje,pintaCampos,mascaraCampos,SURCOS} from './paisaje-br.js';
 
 // lado del mapa en metros segun la opcion elegida (8 km como el original, 4 km para partidas rapidas)
@@ -438,7 +439,8 @@ export class Isla extends World{
     const PZ=paisaje(G);chocaPaisaje(this,PZ);
     // arboles y rocas: solo choque (se dibujan aparte con instancias)
     for(const[x,y,z,h]of G.arboles)this.B(x,y-.5,z,.55,h*.55+.5,.55,'madera',{nv:1});// la caja de la roca cubre casi toda la piedra dibujada (antes 1,5 veces su tamaño y se metia uno por los lados)
-    for(const[x,y,z,s]of G.rocas){this.B(x,y-.4,z,s*1.85,s*1.15,s*1.85,'roca',{nv:1});}
+    // con los modelos de roca, la caja es la de la roca dibujada (un poco mas estrecha para no tropezar con el aire)
+    for(const[x,y,z,s]of G.rocas){const f=rocaForma(x,y,z,s);if(f)this.B(f.cx,f.suelo,f.cz,f.w*.86,f.y+(NAT.bb[f.n].max.y*f.k)-f.suelo-.05,f.d*.86,'roca',{nv:1});else this.B(x,y-.4,z,s*1.85,s*1.15,s*1.85,'roca',{nv:1});}
     // cristales y puertas: se apuntan en esta pasada; las caras se rehacen al acercarse y no las repiten
     this.vidrios=false;preparaVidrios(this);preparaPuertas(this);
     this.index();this.groups={...this.mats};return this;}
@@ -578,7 +580,31 @@ export class Isla extends World{
     for(const t of this.arbolesT||[]){
       const d=Math.hypot(t.x-x,t.z-z);
       t.m.visible=d<2100;t.m.geometry=d<350?t.cerca:t.lejos;
-    }}
+    }
+    for(const t of this.rocasT||[])t.m.visible=Math.hypot(t.x-x,t.z-z)<1900;
+    this.arbolesCerca(x,z);}
+  rocasModelo(){const G=this.gen,M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),c=new THREE.Color(),grupos=new Map();
+    for(const r of G.rocas){const f=rocaForma(...r);const k=f.n+'|'+Math.floor((r[0]+G.half)/1024)+','+Math.floor((r[2]+G.half)/1024);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(f);}
+    this.rocasT=[];for(const[k,L]of grupos){const n=k.split('|')[0];let cx=0,cz=0;
+      for(const{g,mat}of NAT.m[n]){const m=new THREE.InstancedMesh(g,mat,L.length);L.forEach((f,i)=>{const t=.75+azar(f.x,f.z,4)*.4;m.setMatrixAt(i,M4.compose(P.set(f.x,f.y,f.z),Q.setFromAxisAngle(UP,f.yaw),S.set(f.k,f.k,f.k)));m.setColorAt(i,c.setRGB(t,t,t*.97));});
+        m.castShadow=m.receiveShadow=true;m.computeBoundingSphere();this.scene.add(m);L.forEach(f=>{cx+=f.x;cz+=f.z;});this.rocasT.push({m,x:cx/L.length,z:cz/L.length});cx=cz=0;}}}
+  // Arboles de cerca: los que quedan a menos de 120 m se cambian por los modelos de Quaternius (el de lejos se esconde en su malla)
+  arbolesCerca(x,z){if(!NAT.listo||!this.gen.arboles.length)return;const n=performance.now();if(n-(this.acT||0)<250)return;this.acT=n;const G=this.gen,R=120;
+    if(!this.acG){this.acG=new Map();G.arboles.forEach((a,i)=>{const k=Math.floor(a[0]/64)*4096+Math.floor(a[2]/64);if(!this.acG.has(k))this.acG.set(k,[]);this.acG.get(k).push(i);});
+      this.acPool=new Map();this.acYa=new Set();}
+    const ve=new Set(),cx=Math.floor(x/64),cz=Math.floor(z/64),r=Math.ceil(R/64);
+    for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)for(const t of this.acG.get((cx+i)*4096+cz+j)||[]){const a=G.arboles[t];if(a.ref&&Math.hypot(a[0]-x,a[2]-z)<R)ve.add(t);}
+    let igual=ve.size===this.acYa.size;if(igual)for(const t of ve)if(!this.acYa.has(t)){igual=false;break;}if(igual)return;
+    const M4=new THREE.Matrix4(),Z=new THREE.Matrix4().makeScale(0,0,0),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),toca=new Set();
+    for(const t of this.acYa)if(!ve.has(t)){const a=G.arboles[t],[m,i,an,yaw]=a.ref;m.setMatrixAt(i,M4.compose(P.set(a[0],a[1],a[2]),Q.setFromAxisAngle(UP,yaw),S.set(an,a[3]/10,an)));toca.add(m);}
+    const por=new Map();for(const t of ve){const a=G.arboles[t],L=a[4]?PINOS:ARBOLES,nm=L[Math.floor(azar(a[0],a[2],7)*L.length)];if(!por.has(nm))por.set(nm,[]);por.get(nm).push(t);}
+    for(const t of ve)if(!this.acYa.has(t)){const[m,i]=G.arboles[t].ref;m.setMatrixAt(i,Z);toca.add(m);}
+    for(const m of toca)m.instanceMatrix.needsUpdate=true;this.acYa=ve;
+    for(const[nm,pz]of this.acPool)if(!por.has(nm))for(const m of pz)m.count=0;
+    for(const[nm,L]of por){let pz=this.acPool.get(nm);if(!pz||pz[0].instanceMatrix.count<L.length){for(const m of pz||[]){m.removeFromParent();m.dispose();}
+        pz=NAT.m[nm].map(({g,mat})=>{const m=new THREE.InstancedMesh(g,mat,Math.max(64,L.length*2));m.castShadow=m.receiveShadow=true;this.scene.add(m);return m;});this.acPool.set(nm,pz);}
+      const bb=NAT.bb[nm],alto=bb.max.y-bb.min.y;
+      for(const m of pz){L.forEach((t,i)=>{const a=G.arboles[t],[,,an,yaw]=a.ref,k=a[3]/alto;m.setMatrixAt(i,M4.compose(P.set(a[0],a[1]-.15-bb.min.y*k,a[2]),Q.setFromAxisAngle(UP,yaw),S.set(k*an,k,k*an)));});m.count=L.length;m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();}}}
   // monta antes de jugar una zona de cada tipo para que sus materiales se compilen en la pantalla de carga y no en pleno vuelo
   precalienta(cam){if(cam)this.actualiza(cam);const T=this.trozos.filter(t=>!t.det),uno=f=>{const t=T.find(f);if(t&&!t.det)this.monta(t);};
     uno(t=>t.mil);uno(t=>t.puentes?.length);uno(t=>!t.mil&&!t.puentes&&t.lista?.some(e=>e.pueblo<0));
@@ -639,15 +665,16 @@ export class Isla extends World{
       L.forEach(([x,y,z,h],i)=>{
         const ancho=.82+rango()*.36,luz=.79+rango()*.39;
         Q.setFromEuler(E.set(0,x*7.1+z,0));
-        m.setMatrixAt(i,M4.compose(P.set(x,y,z),Q,Sc.set(ancho,h/10,ancho)));
+        m.setMatrixAt(i,M4.compose(P.set(x,y,z),Q,Sc.set(ancho,h/10,ancho)));L[i].ref=[m,i,ancho,x*7.1+z];
         m.setColorAt(i,tono.setRGB(luz*(.84+rango()*.4),luz,luz*(.84+rango()*.18)));
         cx+=x;cz+=z;
       });
       m.castShadow=m.receiveShadow=true;m.computeBoundingSphere();m.boundingSphere.radius+=3;
       this.scene.add(m);this.arbolesT.push({m,cerca,lejos,x:cx/L.length,z:cz/L.length});
     }
-    // rocas
-    if(G.rocas.length){const r=new THREE.IcosahedronGeometry(1,1),p=r.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.8+.2*Math.sin(x*4+z*3)+.12*Math.cos(y*5);p.setXYZ(i,x*k,y*k*.75,z*k);}r.computeVertexNormals();
+    // rocas: modelos de Quaternius y Kenney por cuadros de 1 km (se dejan de dibujar lejos); sin ellos, las de antes
+    if(G.rocas.length&&NAT.listo)this.rocasModelo();
+    else if(G.rocas.length){const r=new THREE.IcosahedronGeometry(1,1),p=r.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.8+.2*Math.sin(x*4+z*3)+.12*Math.cos(y*5);p.setXYZ(i,x*k,y*k*.75,z*k);}r.computeVertexNormals();
       const m=new THREE.InstancedMesh(r,this.mat('roca'),G.rocas.length);const c=new THREE.Color('#b2a898');G.rocas.forEach(([x,y,z,s],i)=>{M4.compose(P.set(x,y+s*.2,z),Q.setFromEuler(E.set(.12*Math.sin(z),x*3,.16*Math.cos(x))),Sc.set(s,s,s*.89));m.setMatrixAt(i,M4);m.setColorAt(i,c.clone().multiplyScalar(.7+rango()*.45));});
       m.castShadow=m.receiveShadow=true;const colores=[];
       for(let i=0;i<p.count;i++){
