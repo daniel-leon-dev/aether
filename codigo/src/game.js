@@ -106,7 +106,7 @@ export class Game{
   // el equipamiento comprado no cuenta en un 1 contra 1 igualado
   gear(k){return!(this.net&&net.justo)&&this.mode!=='uno'&&S.gear.includes(k);}
   est(id){const s=stats(id,this.cf(id),this.val);return this.z?Z.arma(this,s,id):s;}
-  cf(id){if(this.br)return BR.cf(this,id);const c=cfg(id);if(this.net&&net.justo){const{skin,optic,charm}=c;return{skin,optic,charm};}const piel=this.z&&Astral.piel(this.z,id);return piel?{...c,skin:piel,legendaria:['eclipse','mandibula','ciclon'].includes(id)}:c;}
+  cf(id){if(this.br)return BR.cf(this,id);const c=cfg(id);if(this.net&&net.justo){const{skin,optic,charm,forma}=c;return{skin,optic,charm,forma};}const piel=this.z&&Astral.piel(this.z,id);return piel?{...c,skin:piel,legendaria:['eclipse','mandibula','ciclon'].includes(id)}:c;}
   blob(){const g=new THREE.PlaneGeometry(1.15,1.15).rotateX(-PI/2),m=new THREE.MeshBasicMaterial({map:glowTex(),color:'#000',transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});this.bl=new THREE.InstancedMesh(g,m,Math.max(this.ents.length,this.z?64:0));this.bl.frustumCulled=false;this.w.scene.add(this.bl);}
   enviaRonda(){net.manda({t:'ronda',n:this.uno.n+1,sc:this.scores});}
   enemies(a,b){return a!==b&&(a.team<0||a.team!==b.team);}
@@ -434,7 +434,7 @@ export class Game{
     }
     p.melee=1;this.rapido=p.slot!==3;p.trk=null;sfx.whiz(null,.54);}
   // Y: con el cuchillo en la mano hace un truco (girarlo en la anilla, mirarlo, lanzarlo y cogerlo); con otra arma, la inspeccion de siempre
-  inspecciona(){const p=this.p;if(!p.alive)return;if(p.slot===2){if(!p.cu&&!(p.melee>0)&&!p.trk){this.nTruco=((this.nTruco??-1)+1)%3;p.trk={k:this.nTruco,t:0,fin:[1.7,2.2,1.55][this.nTruco]};}return;}this.tacto.inspecciona();}
+  inspecciona(){const p=this.p;if(!p.alive)return;if(p.slot===2){if(!p.cu&&!(p.melee>0)&&!p.trk){this.nTruco=((this.nTruco??-1)+1)%3;const mar=this.nTruco===0&&this.cf('cuchillo').forma==='mariposa';p.trk={k:mar?3:this.nTruco,t:0,fin:mar?2.6:[1.7,2.2,1.55][this.nTruco]};}return;}this.tacto.inspecciona();}
   cuchillo(dt,K,live){const p=this.p,c=p.cu;if(p.trk){p.trk.t+=dt;if(p.trk.t>=p.trk.fin)p.trk=null;}if(c){const a=c.t;c.t+=dt;if(a<c.da&&c.t>=c.da&&live)this.corta();if(c.t>=c.fin)p.cu=null;}
     if(live&&!p.cu&&p.draw<=.15&&!(p.melee>0)&&(K.M1||K.M2)){const f=!K.M1;p.lado=!p.lado;p.trk=null;p.cu=f?{f,t:0,da:.26,fin:.95}:{f,t:0,da:.12,fin:.5,l:p.lado?1:-1};sfx.whiz(null);p.ch.kick=1;}}
   corta(){const p=this.p;const escudo=p.slot===3;let b=null,bd=escudo?1.95:2.4;FW.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw));const o=V(this.view.x,this.view.y,this.view.z);for(const e of this.ents){if(!e.alive||!this.enemies(p,e))continue;v0.set(e.pos.x-p.pos.x,0,e.pos.z-p.pos.z);const d=v0.length();if(d<bd&&Math.abs(e.pos.y-p.pos.y)<1.6&&(d<.5||v0.normalize().dot(FW)>.6)&&this.w.los(o,v1.set(e.pos.x,e.pos.y+e.h*.65,e.pos.z))){b=e;bd=d;}}
@@ -508,7 +508,7 @@ export class Game{
       H.position.set(.03*(1-ad)+sw2,-.455+.225*ad-.29*dr-.07*sp+.007*b*Math.sin(p.bob)+.09*golpe,-.49-.16*golpe+.035*impacto);
       H.rotation.set(-.1*(1-ad)-.32*dr+.05*impacto,.32*sp-.09*golpe,-.05*(1-ad)-ix*.015,'YXZ');
     }
-    this.manoK=null;if(p.slot===2&&p.trk)this.truco(H,u,p.trk);this.cuchilloRapido(p,show);
+    this.manoK=null;if(p.slot===2)this.mariposa(this.gun?.userData,0,0);if(p.slot===2&&p.trk)this.truco(H,u,p.trk);this.cuchilloRapido(p,show);
     if(p.slot>=4)animaEspecial(this,H,u);
     H.updateMatrixWorld(true);
     // manos
@@ -525,7 +525,9 @@ export class Game{
   }
   // gira el grupo H un angulo alrededor del eje x del arma, por un punto suyo (la anilla, el centro de la hoja...)
   giraEn(H,piv,ang){KP.copy(piv).applyQuaternion(H.quaternion);H.position.add(KP);H.quaternion.multiply(KQ.setFromAxisAngle(EJX,ang));KP.copy(piv).applyQuaternion(H.quaternion);H.position.sub(KP);}
-  // trucos del cuchillo: 0 girarlo en el dedo por la anilla, 1 acercarlo y mirarlo por las dos caras, 2 lanzarlo dando una vuelta y cogerlo
+  // la mariposa: la hoja (con el mango B) gira b en el pasador de arriba y el mango B gira ademas m. El mango A no se mueve
+  mariposa(u,b,m){const G=u?.grps;if(!G?.mangoB)return;const y=.046,pon=(o,a)=>{o.quaternion.setFromAxisAngle(EJX,a);o.position.set(0,y-y*Math.cos(a),-y*Math.sin(a));};pon(G.body,b);pon(G.mangoB,b+m);}
+  // trucos del cuchillo: 3 (solo la mariposa, en lugar del 0) abrirla y cerrarla dos veces, 0 girarlo en el dedo por la anilla, 1 acercarlo y mirarlo por las dos caras, 2 lanzarlo dando una vuelta y cogerlo
   truco(H,u,c){const k=clamp(c.t/c.fin,0,1);if(c.t<0)return;const e=smooth(k/.14)*smooth((1-k)/.16);
     H.position.x-=e*.07;H.position.y+=e*.06;H.position.z+=e*.02;H.rotation.x+=e*.3;H.rotation.z-=e*.2;
     const mano={p:u.grip.clone().applyQuaternion(H.quaternion).add(H.position),q:H.quaternion.clone()};
@@ -534,12 +536,17 @@ export class Game{
     if(c.k===0){const a=smooth((k-.14)/.72),w=smooth((k-.08)/.08)*(1-smooth((k-.86)/.08)),anilla=KA.set(0,-.097,0);
       const pa=anilla.clone().applyQuaternion(H.quaternion).add(H.position);this.giraEn(H,anilla,-a*PI*2*(c.corto?1:2));
       mano.p.lerp(pa,w);this.manoK=mano;}
+    else if(c.k===3){
+      // suelta el mango B, que sube y tapa la hoja; luego hoja y mango B dan media vuelta y se cierra. Y al reves para abrirla
+      const f=(a,d=.09)=>smooth((k-a)/d),veces=[[.12,.24,.36,.46],[.52,.62,.74,.86]];let b=0,m=0;
+      for(const[a1,a2,a3,a4]of veces){m+=PI*f(a1);b+=PI*f(a2);b-=PI*f(a3);m-=PI*f(a4);}
+      this.mariposa(this.gun?.userData,b,m);H.rotation.y+=e*(.5+Math.sin(k*PI*4)*.25);H.rotation.z+=e*Math.sin(k*PI*8)*.08;H.position.y+=e*.03;this.manoK=mano;}
     else if(c.k===1){const g=smooth((k-.3)/.3),b=smooth((k-.62)/.2);H.rotation.y+=e*(.9-g*2.2+b*.6);H.rotation.z+=e*(-.3+g*.7);H.rotation.x+=e*Math.sin(k*7)*.04;H.position.x+=e*g*.03;}
     else{const s=clamp((k-.22)/.42,0,1),vuela=s>0&&s<1,alto=4*s*(1-s)*.17;
       if(vuela){H.position.y+=alto;H.position.z-=alto*.2;this.giraEn(H,KA.set(0,.06,0),-smooth(s)*PI*2);}
       const baja=Math.sin(clamp((k-.6)/.12,0,1)*PI)*.025;H.position.y-=baja;mano.p.y-=baja-(vuela?.015:0);this.manoK=mano;}}
   // V con un arma: el arma baja, la mano saca el cuchillo, tajo de derecha a izquierda y vuelve. Dura lo mismo que el golpe de antes
-  cuchilloRapido(p,show){const on=p.melee>0&&this.rapido&&p.slot!==2;if(!this.vk){if(!on)return;this.vk=makeWeapon('cuchillo',this.cf('cuchillo'));this.vm.add(this.vk);}
+  cuchilloRapido(p,show){const on=p.melee>0&&this.rapido&&p.slot!==2;const cc=on?this.cf('cuchillo'):null,kk=cc&&cc.forma+'|'+cc.skin;if(cc&&this.vk&&this.vk.userData.kk!==kk){this.vm.remove(this.vk);this.vk=null;}if(!this.vk){if(!on)return;this.vk=makeWeapon('cuchillo',cc);this.vk.userData.kk=kk;this.vm.add(this.vk);}
     const K=this.vk;K.visible=on&&show;if(!on)return;const k=1-clamp(p.melee,0,1),a=1-smooth(k/.2),b=smooth((k-.14)/.36),c=smooth((k-.68)/.32),m=Math.sin(b*PI);
     K.position.set(.22-b*.34,-.095-a*.34-c*.36+m*.06,-.43-m*.12);K.rotation.set(-.75-m*.25+c*.5,.4-b*.9,.7-b*1.5,'YXZ');
     this.manoK={p:K.userData.grip.clone().applyQuaternion(K.quaternion).add(K.position),q:K.quaternion.clone()};}
