@@ -42,6 +42,13 @@ export function maniobra(g,e,visible,arma,alcance=Infinity){
     const dx=e.pos.x-e.last.x,dz=e.pos.z-e.last.z,d=Math.hypot(dx,dz)||1;
     return {x:e.pos.x+dx/d*8,y:e.pos.y,z:e.pos.z+dz/d*8,sp:5.6};
   }
+  // le dispara un francotirador desde mas lejos de lo que llega su arma y no hay donde cubrirse: corre en zigzag apartandose
+  // de su linea de tiro (antes se quedaba quieto o iba derecho hacia el y era un blanco facil)
+  const lejos=distancia(e.pos,e.last);
+  if(!e.refugio&&arma?.n&&lejos>alcance&&g.t-e.lastHit<5){
+    const dx=e.pos.x-e.last.x,dz=e.pos.z-e.last.z,d=lejos||1,lado=Math.floor(g.t/1.1+(e.id|0)*.37)%2?1:-1;
+    return {x:e.pos.x+(dx/d*.45-dz/d*lado)*8,y:e.pos.y,z:e.pos.z+(dz/d*.45+dx/d*lado)*8,sp:5.6};
+  }
   if(!e.refugio)return null;
   if(distancia(e.pos,e.refugio)>.45)return {...e.refugio,sp:5.6};
   if(!visible){e.crouch=true;return {...e.pos,sp:0};}

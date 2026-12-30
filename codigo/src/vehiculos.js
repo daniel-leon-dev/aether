@@ -201,7 +201,7 @@ function modelo(t,color){const g=new THREE.Group(),c=mt(color,{roughness:.27,met
 // ---------- vehiculo ----------
 let IDV=1;
 export class Vehiculo{
-  constructor(g,t,x,z,yaw,id){const T=this.T=TIPOS_V[t];this.t=t;this.id=id??IDV++;this.pos=V(x,0,z);this.yaw=yaw;this.v=0;this.vy=0;this.giro=0;this.marcha=1;this.cabeceo=0;this.deriva=0;this.frenando=false;this.pitch=0;this.roll=0;this.hp=T.hp;this.gas=rand(25,85);this.asientos=Array(T.asientos).fill(null);this.cajas=[];this.ard=0;this.roto=false;this.in={th:0,st:0,turbo:false,freno:false};this.lento=0;
+  constructor(g,t,x,z,yaw,id){const T=this.T=TIPOS_V[t];this.t=t;this.id=id??IDV++;this.pos=V(x,0,z);this.yaw=yaw;this.v=0;this.vy=0;this.giro=0;this.marcha=1;this.cabeceo=0;this.deriva=0;this.frenando=false;this.pitch=0;this.roll=0;this.hp=T.hp;this.gas=rand(65,90);this.asientos=Array(T.asientos).fill(null);this.cajas=[];this.ard=0;this.roto=false;this.in={th:0,st:0,turbo:false,freno:false};this.lento=0;
     const col=COLORES[t];this.m=modelo(t,col[(this.id*7)%col.length]);g.w.scene.add(this.m);
     this.pos.y=T.agua?AGUA:g.w.suelo(x,200,z);this.coloca(g);this.cajasPon(g);}
   get conductor(){return this.asientos[0];}

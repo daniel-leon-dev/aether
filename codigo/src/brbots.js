@@ -29,6 +29,8 @@ const DUELO=.27;
 const HUMANO=.3;
 // BASE: la dificultad elegida; NIV: la de ahora, que sube con la zona (brritmo.js)
 let BASE=1,NIV=1,FASE=null,DMIX=null;const dif=()=>DMIX||DIFF[BASE];
+// un escalon por encima de Leyenda para el final de las partidas en Leyenda: apuntan y reaccionan aun antes y casi no esperan
+const diffBR=()=>DIFFBR||(DIFFBR=[...DIFF,{n:'Leyenda',err:.0075,react:.075,turn:26,dmg:1.3,rof:1.12,espera:.12,fija:4.6,oye:28,guia:.95,ojo:.3,mueve:1,nade:.85}]);let DIFFBR=null;
 // alcance al que se atreve a disparar segun el arma
 const ALCANCE={escopetas:32,pistolas:70,subfusiles:85,asalto:230,ligeras:230,'precisión':420};
 const alcance=a=>{if(!a)return 2;const c=WEAPONS[a.id]?.cls;let r=ALCANCE[c]||80;if(a.cfg?.optic==='x4')r*=1.5;if(a.cfg?.optic==='x8')r*=1.9;return Math.min(r,560);};
@@ -75,7 +77,7 @@ export const Bots={
       for(const e of L){e.salto=t+r()*1.4;e.dest={x:x+(r()-.5)*30,z:z+(r()-.5)*30};}}
     this.paseT=0;},
   // dificultad de ahora segun la fase de la zona; tambien la usa el daño de sus balas (game.js)
-  ajusta(g){const z=g.br.zona,f=!z||z.modo==='antes'?-1:z.fase;if(f===FASE)return;FASE=f;NIV=nivelBots(BASE,f);DMIX=mezcla(DIFF,NIV);g.brD=DMIX;},
+  ajusta(g){const z=g.br.zona,f=!z||z.modo==='antes'?-1:z.fase;if(f===FASE)return;FASE=f;NIV=nivelBots(BASE,f);DMIX=mezcla(diffBR(),NIV);g.brD=DMIX;},
   // los lideres de escuadra que oyen tiros lejanos pueden ir a ver que pasa (llegan los terceros en discordia)
   acuden(g){const br=g.br,L=br.ruidos;if(!L?.length)return;
     for(const e of g.ents){if(!e.brb||!e.alive||e.fase||e.cae||e.veh||e.see||this.lider(g,e)!==e)continue;
@@ -305,7 +307,7 @@ export const Bots={
       if(!known&&!atk&&d>80&&(o.crouch||o.cae)&&Math.random()<.6)continue;
       const ty=o.pos.y+(o.cae?.35:o.h*.66);if(!g.w.los(eye,v0.set(o.pos.x,ty,o.pos.z))&&!g.w.los(eye,v0.setY(o.pos.y+(o.cae?.4:o.h-.12))))continue;
       const s=amenaza(o,e,g.t,d,ang,known)*(o.player||o.rem?HUMANO:1);if(s<bs){bs=s;best=o;}}
-    if(best){if(e.target!==best){e.refugio=null;e.ruta=null;e.seenT=0;e.aimH=Math.random()<[.05,.12,.22,.36][Math.round(NIV)];}e.target=best;e.see=true;e.last=(e.last||V()).copy(best.pos);e.lastT=g.t;this.elige(g,e,D2(best.pos,e.pos));
+    if(best){if(e.target!==best){e.refugio=null;e.ruta=null;e.seenT=0;e.aimH=Math.random()<[.05,.12,.22,.36,.46,.56][Math.round(NIV)];}e.target=best;e.see=true;e.last=(e.last||V()).copy(best.pos);e.lastT=g.t;this.elige(g,e,D2(best.pos,e.pos));
       // avisa a su escuadra
       const q=g.br.equipos[e.team];if(q)for(const x of q.m)if(x!==e&&x.brb&&x.alive&&!x.see&&D2(x.pos,e.pos)<60){x.last=(x.last||V()).copy(best.pos);x.lastT=g.t;}return;}
     e.see=false;

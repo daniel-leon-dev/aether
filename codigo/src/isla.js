@@ -93,7 +93,10 @@ export function isla(seed,km=8){
   aristas.sort((a,b)=>a[0]-b[0]);const grupo=pueblos.map((_,i)=>i),raiz=i=>grupo[i]===i?i:(grupo[i]=raiz(grupo[i]));const usa=[];
   for(const[d,i,j]of aristas){const a=raiz(i),b=raiz(j);if(a!==b){grupo[a]=b;usa.push([i,j]);}else if(R()<.26&&d<S*.28)usa.push([i,j]);}
   const carreteras=usa.map(([i,j])=>{const a=pueblos[i],b=pueblos[j],d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(2,Math.ceil(d/16)),ox=-(b.z-a.z)/d,oz=(b.x-a.x)/d,cu=(R()-.5)*d*.22,P=[];
-    for(let k=0;k<=n;k++){const t=k/n,w=Math.sin(t*Math.PI)*cu+Math.sin(t*Math.PI*3)*d*.02*(R()-.5);P.push([lerp(a.x,b.x,t)+ox*w,lerp(a.z,b.z,t)+oz*w]);}return{P,a:i,b:j};});
+    // una curva amplia y una ondulacion suave por carretera (antes cada punto llevaba su propio azar y salia en zigzag).
+    // Se siguen sacando los mismos numeros al azar para que el resto de la isla no cambie
+    const az=[];for(let k=0;k<=n;k++)az.push(R()-.5);const on=az[0]*d*.03,fa=az[1%az.length]*6;
+    for(let k=0;k<=n;k++){const t=k/n,w=Math.sin(t*Math.PI)*cu+Math.sin(t*Math.PI*3+fa)*Math.sin(t*Math.PI)*on;P.push([lerp(a.x,b.x,t)+ox*w,lerp(a.z,b.z,t)+oz*w]);}return{P,a:i,b:j};});
   // Pasos transversales con aproximaciones rectas y enlace a cada orilla.
   let nuevos=0;
   for(const i of [14,25,19,11,28,16,22,12,26,18,24]){
