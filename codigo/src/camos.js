@@ -36,6 +36,12 @@ export const CAMOS={
  cuervo:{name:'Pluma de cuervo',t:38,a:'#16141e',b:'#5a8aff',c:'#b0c0ff',k:1.2,price:25000,baj:100,only:'susurro',g:'#b0c8ff',m:['#101018',.3,.8],r:.3,mt:.3},
  oeste:{name:'Atardecer del oeste',t:12,a:'#2a0a0a',b:'#c8401a',c:'#ffc860',k:1.3,price:25000,baj:100,only:'llanero',g:'#ffc070',m:['#2a120a',.3,.8],w:1},
  ojohalcon:{name:'Ojo de halcón',t:35,a:'#4a9aff',b:'#0a1a3a',c:'#e0f0ff',k:.8,price:25000,baj:100,only:'mandibula',g:'#bfe0ff',m:['#0c1424',.3,.9],r:.15,mt:.35,w:1},
+ ojotoro:{name:'Ojo de toro',t:35,a:'#c8282a',b:'#2a0606',c:'#ffd0c0',k:0.8,price:25000,baj:100,only:'matador',g:'#ffb0a0',m:['#1a0a0a',.3,.9],r:.15,mt:.35},
+ veneno:{name:'Veneno de avispa',t:20,a:'#ffaa0a',b:'#ffe03a',c:'#fff0a0',k:1.6,price:25000,baj:100,only:'avispa',g:'#ffd070',m:['#1a1206',.3,.8],r:.18,mt:.5},
+ viento:{name:'Viento',t:24,a:'#0a1a2a',b:'#8ad8ff',c:'#ffffff',k:1.5,price:25000,baj:100,only:'brisa',g:'#cff0ff',m:['#0c1824',.3,.8]},
+ infiernoposta:{name:'Infierno',t:16,a:'#1a0602',b:'#ff7a1a',c:'#ffe07a',k:1.6,price:25000,baj:100,only:'posta',g:'#ffb070',m:['#1a0a06',.3,.8]},
+ pulsarcielo:{name:'Púlsar',t:21,a:'#020a1a',b:'#0a3a4a',c:'#8affff',k:1.8,price:25000,baj:100,only:'pulsar',g:'#a0ffff',m:['#0a141a',.3,.8]},
+ humorojo:{name:'Humo rojo',t:24,a:'#14060a',b:'#ff3a4a',c:'#ffd0d8',k:1.6,price:25000,baj:100,only:'bengala',g:'#ffb0b8',m:['#1a0a0c',.3,.8]},
  escamas:{name:'Escamas',t:9,a:'#1c0503',b:'#8e1408',c:'#ffb020',k:1.6,price:25000,baj:100,only:'dragon',g:'#ffc040',m:['#c08a42',.25,1]}};
 export const camoCss=k=>{const c=CAMOS[k];return k==='prisma'?'linear-gradient(90deg,#ff5a5a,#ffd24a,#5aff8a,#4ab8ff,#c06aff,#ff5a5a) 0/200% 100%':`linear-gradient(110deg,${c.a},${c.b} 25%,${c.c} 50%,${c.b} 75%,${c.a}) 0/200% 100%`;};
 const FN=`varying vec2 vC;uniform float uT,uF;uniform vec3 uA,uB,uD;
