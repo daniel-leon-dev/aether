@@ -59,7 +59,7 @@ export const Bots={
       next:rand(.3),see:false,target:null,seenT:0,cool:0,burst:0,reload:0,nz:rand(99),ruta:null,ri:0,meta:null,lejos:true,cura:null,stT:0,std:0,lastT:-99,lastHit:-9,lootT:0,negro:new Set(),visto:new Set()};
     e.ch.root.visible=false;g.w.scene.add(e.ch.root);return e;},
   // reparto de saltos: cada escuadra elige un sitio y salta cuando el avion le pasa cerca
-  start(g){BASE=clamp(g.brDif|0,0,4);FASE=null;this.ajusta(g);const br=g.br,r=br.r,G=br.G,P=G.pueblos,E=g.w.edificios,a=br.avion;
+  start(g){BASE=clamp(g.brDif|0,0,4);FASE=null;this.ajusta(g);for(const e of g.ents)if(e.brb){e.tirador=BASE>=4?e.bi%2===0:e.bi%3===0;e.franco=0;e.suelT=null;}const br=g.br,r=br.r,G=br.G,P=G.pueblos,E=g.w.edificios,a=br.avion;
     // sitios posibles a lo largo de toda la ruta (como mucho a ~700 m de ella, lo que da de si planear): pueblos con
     // plazas segun su tamano y granjas sueltas. Cada escuadra coge uno libre y lejos de los ya cogidos, asi no caen todas juntas
     const sitios=[],lat=(x,z)=>this.distRuta(a,x,z),cuando=(x,z)=>BR.cuandoPasa(g,x,z),cabe=(x,z)=>{const t=cuando(x,z);return lat(x,z)<700&&t>5&&t<a.dur-4;};
@@ -86,6 +86,21 @@ export const Bots={
       if(Math.random()>ganas(NIV,e.agr))continue;
       const m=acercamiento(e,r);if(!br.zona.dentro(m.x,m.z,10))continue;e.acude={...m,hasta:g.t+50};
       if(e.lejos){e.meta={x:m.x,z:m.z};e.metaT=g.t+40;e.corre=true;e.casa=null;e.espera=0;}else{e.ruta=null;e.item=null;e.paseo=null;}}},
+  // destello de la mira: quien apunta con mira de aumento a un bot lejano hace brillar el cristal y el bot puede verlo
+  // (antes un francotirador disparaba desde fuera de lo que ve el bot y este no se enteraba hasta recibir el tiro)
+  destello(g,H){for(const h of H){if(!h.alive||h.fase||h.veh||!(h.ads>.8)||!((h.st?.op?.zoom||1)>=2.5&&h.st?.op?.scope))continue;
+    const fx=-Math.sin(h.yaw),fz=-Math.cos(h.yaw),ojo=V(h.pos.x,h.pos.y+1.55,h.pos.z);
+    for(const e of g.ents){if(!e.brb||!e.alive||e.fase||e.cae||!g.enemies(e,h))continue;const dx=e.pos.x-h.pos.x,dz=e.pos.z-h.pos.z,d=Math.hypot(dx,dz);if(d<70||d>650)continue;
+      // tiene que estar cerca de la linea de la mira (unos 6 m a cada lado)
+      const lado=Math.abs(dx*fz-dz*fx),delante=dx*fx+dz*fz;if(delante<=0||lado>6+d*.01)continue;
+      const mira=Math.abs(angDiff(Math.atan2(dx,dz),e.yaw))<1.7,p=[.1,.18,.28,.4,.55,.7][Math.round(NIV)]*(mira?1:.35);
+      if(Math.random()>p||!g.w.los(ojo,V(e.pos.x,e.pos.y+1.5,e.pos.z)))continue;
+      this.herido(g,e,h);e.lastHit=g.t;}}},
+  // en Leyenda la mitad de los bots son tiradores, y al que a los 60 s de aterrizar aun no ha encontrado un cerrojo le aparece uno
+  francotiradores(g){if(BASE<4)return;const L=Object.keys(SUELO).filter(id=>WEAPONS[id]?.bolt&&CALIBRE[id]);if(!L.length)return;
+    for(const e of g.ents){if(!e.brb||!e.alive||e.fase||e.cae||!e.tirador||e.franco)continue;e.suelT??=g.t;if(g.t-e.suelT<60)continue;e.franco=1;
+      if(!e.inv.armas.some(a=>a&&WEAPONS[a.id]?.bolt)){const id=pick(L),c=CALIBRE[id],pon=o=>g.br.suelo.pon({id:'r'+(++REG),x:e.pos.x,y:e.pos.y,z:e.pos.z,n:1,...o});
+        BR.coge(g,e,pon({k:'arma',a:armaNueva(id,0)}));if(c)BR.coge(g,e,pon({k:'mun',m:c,n:MUN[c].caja*2}));this.arma(g,e);}}},
   // le han dado: siempre se entera de quien y de donde, deja lo que hacia y avisa a los suyos
   // (antes, si ya tenia un blanco de antes, el 60 % de los impactos no le cambiaba nada)
   herido(g,e,by){if(!e.alive||e.fase||e.aj||!by?.pos)return;const t=g.t,d=D2(by.pos,e.pos),err=d>40?Math.min(8,d*.03):0;
@@ -128,6 +143,7 @@ export const Bots={
   // ---------- global: quien esta cerca, peleas lejanas, levantar a los suyos lejos de la vista ----------
   paso(g,dt){if(g.net&&!net.host)return;const br=g.br;this.paseT=(this.paseT||0)-dt;if(this.paseT>0)return;this.paseT=.5;
     const H=g.ents.filter(x=>(x.player||x.rem)&&(x.alive||x===g.p)),P=H.map(x=>x.alive?x.pos:g.cam.position);
+    this.destello(g,H);this.francotiradores(g);
     for(const e of g.ents){if(!e.brb||!e.alive||e.fase)continue;let d=1e9;for(const p of P)d=Math.min(d,D2(e.pos,p));const antes=e.lejos;e.lejos=d>(e.lejos?CERCA:LEJOS)&&!(g.t-(e.atacadoT??-99)<20&&(e.atacante?.player||e.atacante?.rem));
       if(antes&&!e.lejos){this.empuja(g,e);e.ruta=null;e.meta=null;e.vel.set(0,0,0);}}
     // peleas entre bots lejanos: rejilla de 60 m
@@ -174,6 +190,17 @@ export const Bots={
     const lim=best?160:700;for(const b of E){if(Math.abs(b.x-c.x)>lim||Math.abs(b.z-c.z)>lim||e.visto.has(b.id))continue;const d=D2(b,c);if(d<bd){bd=d;best=b;}}return best;},
   encuentra(g,e){const L=Object.entries(SUELO).filter(([id])=>id!=='bengala'&&CALIBRE[id]);let t=L.reduce((a,b)=>a+b[1],0)*Math.random(),id=L[0][0];for(const[k,w]of L){t-=w;if(t<=0){id=k;break;}}
     const c=CALIBRE[id],pon=o=>g.br.suelo.pon({id:'r'+(++REG),x:e.pos.x,y:e.pos.y,z:e.pos.z,n:1,...o});BR.coge(g,e,pon({k:'arma',a:armaNueva(id,0)}));if(c)BR.coge(g,e,pon({k:'mun',m:c,n:MUN[c].caja*2}));this.arma(g,e);},
+  flanquea(g,e,q){const A=e.atacante;if(!A||!(A.player||A.rem)||!A.alive||g.t-(e.atacadoT??-99)>15)return null;const d=D2(e.pos,e.last);
+    // el que lleva cerrojo pelea desde lejos; los demas siguen rodeando hasta estar a tiro de verdad
+    if(d<35||e.see&&(WEAPONS[this.mano(e)?.id]?.cls==='precisión'&&d<alcance(this.mano(e))*.9||d<110)){e.flanco=null;return null;}
+    const vivos=q.m.filter(x=>x.brb&&x.alive&&!x.cae&&!x.fase),i=vivos.indexOf(e);if(vivos.length<2||i<0)return null;
+    // el primero cubre: se queda donde esta, agachado y mirando al tirador
+    if(i===0){if(d>alcance(this.mano(e))*1.1)return null;e.crouch=true;return {...e.pos,sp:0};}
+    if(!e.flanco||g.t>e.flanco.hasta||e.flanco.de!==A){const ux=(e.pos.x-e.last.x)/d,uz=(e.pos.z-e.last.z)/d,a=(i%2?1:-1)*1.15,c=Math.cos(a),s=Math.sin(a),r=clamp(d*.45,30,70);
+      const x=e.last.x+(ux*c-uz*s)*r,z=e.last.z+(ux*s+uz*c)*r;if(!g.br.zona.dentro(x,z,0)||g.w.h(x,z)<AGUA+.5){e.flanco=null;return null;}
+      e.flanco={x,y:e.pos.y,z,hasta:g.t+40,de:A};}
+    if(D2(e.pos,e.flanco)<10){e.flanco.hasta=0;return null;}
+    return this.ve(g,e,e.flanco,5.6);},
   // falta: cuanto le falta para ir equipado
   falta(e){const inv=e.inv;return(inv.armas[0]?0:3)+(inv.armas[1]?0:1)+(inv.chaleco?0:2)+(inv.casco?0:1)+(hay(inv,'venda')+hay(inv,'botiquin')*2>4?0:1)+(inv.mochila?0:1);},
   lider(g,e){const q=g.br.equipos[e.team];if(!q)return null;return q.m.find(x=>x.alive&&!x.cae&&!x.fase)||null;},
@@ -210,7 +237,7 @@ export const Bots={
       if(!e.escapando){e.ruta=null;e.refugio=null;}
       if(!see)this.cogeCoche(g,e,salida);
       plan=this.ve(g,e,salida,5.6);
-    }else plan=see&&!a?null:maniobra(g,e,see,a,alcance(a));
+    }else plan=see&&!a?null:(e.hp>=40&&this.flanquea(g,e,br.equipos[e.team]))||maniobra(g,e,see,a,alcance(a));
     e.escapando=!!salida;
     if(plan||see){e.reviveT=0;e.rescateId=null;}
     if(see){e.seenT+=dt;e.ultimaVez=g.t;const dx=T.pos.x-e.pos.x,dz=T.pos.z-e.pos.z,d=Math.max(.01,Math.hypot(dx,dz));e.nz+=dt;
@@ -255,6 +282,7 @@ export const Bots={
     const z=this.zonaDe(g,e);if(z){this.cogeCoche(g,e,z);return this.ve(g,e,z,5.6);}
     // le estan disparando (a el o a los suyos): va hacia el tirador con el arma lista
     const tiroteo=g.t-(e.atacadoT??-99)<15||g.t-(e.avisoT??-99)<10;
+    // si les dispara una persona desde lejos, el primero de la escuadra se queda cubriendo y los demas van por los lados
     if(tiroteo&&e.last&&e.hp>=40&&this.mejor(e,D2(e.pos,e.last))&&D2(e.pos,e.last)>6)return this.ve(g,e,e.last,4.8);
     // seguir al lider
     const L=this.lider(g,e);if(L&&L!==e&&D2(L.pos,e.pos)>30)return this.ve(g,e,L.pos,5.6);
