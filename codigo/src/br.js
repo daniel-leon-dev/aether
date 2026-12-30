@@ -32,6 +32,7 @@ import {generaCoberturas,cajaChoque as choqueCob,coberturaModelo,golpea,astillas
 import {RARO,lanzaMuelle,vuelaMuelle,estallaMuelle,escudoModelo,pintaEscudo,minaModelo,pintaMina,pisaMina,generaSaltos,saltoModelo,cajaSalto,encima,bota,pintaSalto} from './brraros.js';
 import {Eventos,juntoPuerta} from './breventos.js';
 import {Locuras,LOCO} from './brlocuras.js';
+import {Tanques,TANQUE} from './brtanque.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V(0,1,0),CERO=V();
 export const TOTAL=100;
 // tiempos de curas, reanimar y aguantar en el suelo
@@ -70,8 +71,10 @@ export const BR={
       suelo:new Suelo(w.scene),veh:[],equipos:[],avion:null,flota:[],aviso:[],r};
     // la camara ve lejos y la niebla deja ver el horizonte
     g.cam.far=6000;g.cam.updateProjectionMatrix();
-    for(const o of siembra(w.botinSitios,G.seed))br.suelo.pon(o);br.semilla=new Set(br.suelo.todos.keys());// lo del principio: para contar a quien vuelve que falta y que sobra
-    G.vehiculos.forEach((v,i)=>br.veh.push(new Vehiculo(g,v.t,v.x,v.z,v.yaw,i+1)));this.helis(g);
+    // modo Todos con RPG: cada arma del suelo es un lanzacohetes y cada caja de balas, cohetes
+    br.rpg=(g.net?net.op.rpg:S.set.brRpg)?1:0;const aRpg=o=>!br.rpg?o:o.k==='arma'?{...o,a:armaNueva('rpg',1)}:o.k==='mun'?{...o,m:'cohete',n:2}:o;
+    for(const o of siembra(w.botinSitios,G.seed))br.suelo.pon(aRpg(o));br.semilla=new Set(br.suelo.todos.keys());// lo del principio: para contar a quien vuelve que falta y que sobra
+    G.vehiculos.forEach((v,i)=>br.veh.push(new Vehiculo(g,v.t,v.x,v.z,v.yaw,i+1)));this.helis(g);Tanques.pon(g,Vehiculo);
     // jugadores: tu, tu hermano (si jugais por wifi) y bots hasta 100, por escuadras
     const nEq=Math.ceil(TOTAL/tam),N=nombres(TOTAL,r),p=g.p;g.ents=[p];
     p.ni=!g.net||net.host?1:2;if(g.riv){g.riv.ni=3-p.ni;g.ents.push(g.riv);}
@@ -86,6 +89,8 @@ export const BR={
     for(const e of g.ents){Object.assign(e,{k:0,d:0,s:0,hs:0,as:0,ob:0,kg:0,kh:0,gold:0,streak:0,multi:0,lastK:-9,dmg:0,inv:e.inv||invNuevo(),cae:0,caeN:0,fase:'avion',fuera:false,veh:null,asi:-1,resp:Infinity,alive:true,hp:100,max:100,lastHit:-9,dmgBy:new Map(),prot:0,qm:0});}
     g.val=false;g.brDif=g.net?net.op.diff|0:S.set.brDif??1;p.inv=invNuevo();g.spawn(p,true);p.fase='avion';p.slot=2;p.hp=p.max=100;p.caido=0;p.brVel=1;p.principal=0;p.secundaria=1;p.especial=p.especial2=null;p.nades=0;p.tac={humo:0,ciega:0};p.cohetes=0;p.rol='libre';p.paraca=null;p.alive=true;p.pos.set(0,500,0);p.vel.set(0,0,0);p.dt=0;
     if(g.riv)Object.assign(g.riv,{inv:invNuevo(),fase:'avion'});
+    // y todos saltan con uno y cuatro cohetes
+    if(br.rpg)for(const e of g.ents){if(e.rem)continue;e.inv.armas[0]=armaNueva('rpg',1);mete(e.inv,'cohete',4);if(e.brb)e.rpg=true;}
     this.avion(g);
     // muestras ocultas de lo que aparece mas tarde (paracaidas, cajas de botin y de suministro) para que sus shaders
     // se preparen en la carga y no congelen la imagen la primera vez que salen
@@ -141,7 +146,7 @@ export const BR={
     // los vehiculos lejanos no se dibujan (eran miles de piezas por toda la isla); el que lleva alguien se ve siempre
     {const c=g.cam.position;for(const v of br.veh){if(!v.m)continue;const dx=v.pos.x-c.x,dz=v.pos.z-c.z,dy=v.pos.y-c.y;if(v.T.aire)v.vistaPiloto(p.veh===v&&p.asi===0&&p.alive&&!br.exterior);v.m.visible=!!v.conductor||dx*dx+dz*dz+dy*dy<320*320;}}
     for(const v of br.veh){v.aviso(g,dt);v.sombra(g,dt);if(v.remoto>g.t||v.red&&(v.conductor?.rem||v.conductor?.aj)){v.avanzaRemoto(g,dt);v.animaRuedas(dt);continue;}if(v.conductor||v.frenando||Math.abs(v.v)>.05||v.vy||v.ard>0||v.T.aire&&v.rpm>.01)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
-    if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);this.pasoFuertes(g,dt,live);this.pasoCob(g,dt);this.raros(g,dt,live);Eventos.paso(g,dt,live);Locuras.paso(g,dt,live);
+    if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);this.pasoFuertes(g,dt,live);this.pasoCob(g,dt);this.raros(g,dt,live);Eventos.paso(g,dt,live);Locuras.paso(g,dt,live);Tanques.paso(g,dt);
     // Antes del desangrado para proteger incluso el último instante de vida.
     const objetivo=live&&p.alive&&!p.cae&&!p.veh&&!p.fase&&!br.libre&&g.keys.KeyF?this.compaCaido(g,p):null;
     iniciarAyuda(br,p,objetivo,dt);
@@ -339,6 +344,7 @@ export const BR={
     const apunta=p.asi===1&&live&&K.M2&&!p.reload;
     p.salida=p.asi===1?clamp((p.salida||0)+(apunta?1:-1)*dt/.42,0,1):0;
     p.asoma=p.salida*p.salida*(3-2*p.salida);
+    if(p.asi===0&&v.T.tanque)Tanques.apunta(g,v,p,dt,live);// la torreta sigue a la cámara
     v.colocaOcupante(p);g.br.dist.veh+=Math.abs(v.v)*dt;
     p.ch.root.visible=true;
     const velocidad=clamp(Math.abs(v.v)/v.T.vmax,0,1);
@@ -380,7 +386,7 @@ export const BR={
     g.aimInfo();
   },
   vehiculoCerca(g,e,r=3.6){let b=null,bd=r;for(const v of g.br.veh){if(v.roto)continue;const d=Math.hypot(v.pos.x-e.pos.x,v.pos.z-e.pos.z);if(d<bd+v.T.largo*.3&&Math.abs(v.pos.y-e.pos.y)<2.5&&v.libre()>=0){bd=d;b=v;}}return b;},
-  monta(g,e,v,i){if(i==null){i=v.libre();if(i<0)return false;}if(!v.sube(e,i))return false;e.vel.set(0,0,0);if(e.player){e.asoma=e.salida=0;e.cura=null;if(i===0){e.yaw=v.yaw+Math.PI;e.pitch=-.13;v.camYaw=v.yaw;}g.ui.toast(i===0?(v.T.aire?'Helicóptero · Espacio subir, C bajar, W/S avanzar, A/D girar, Mayús turbo, F saltar (en paracaídas)':`${v.T.n} · W/S acelerar, A/D girar, Mayús turbo, Espacio freno, F bajar`):i===1?'Copiloto · Clic disparar · R recargar · F bajar':'De pasajero · F bajar · 1-4 cambiar de asiento');}if(g.net)Red.coche(g,e,v,i);return true;},
+  monta(g,e,v,i){if(i==null){i=v.libre();if(i<0)return false;}if(!v.sube(e,i))return false;e.vel.set(0,0,0);if(e.player){e.asoma=e.salida=0;e.cura=null;if(i===0){e.yaw=v.yaw+Math.PI;e.pitch=-.13;v.camYaw=v.yaw;}g.ui.toast(i===0?(v.T.tanque?'Tanque · W/S avanzar, A/D girar, la torreta sigue a la cámara, clic dispara el cañón, F bajar':v.T.aire?'Helicóptero · Espacio subir, C bajar, W/S avanzar, A/D girar, Mayús turbo, F saltar (en paracaídas)':`${v.T.n} · W/S acelerar, A/D girar, Mayús turbo, Espacio freno, F bajar`):i===1?'Copiloto · Clic disparar · R recargar · F bajar':'De pasajero · F bajar · 1-4 cambiar de asiento');}if(g.net)Red.coche(g,e,v,i);return true;},
   desmonta(g,e){const v=e.veh;if(!v)return;v.baja(g,e);if(v.asientos[0]==null)v.in={th:0,st:0,turbo:false,freno:true,alt:0};
     // saltar del helicóptero en vuelo: caída libre y paracaídas, como desde el avión
     if(v.T.aire&&!e.rem&&!e.aj&&e.alive&&!e.cae&&e.pos.y-g.w.suelo(e.pos.x,e.pos.y,e.pos.z)>12){e.fase='caida';e.caidaT=2;e.dir=e.dir||{x:0,z:0};e.vel.set(Math.sin(v.yaw)*v.v*.6,-4,Math.cos(v.yaw)*v.v*.6);if(e.ch){e.ch.root.visible=true;e.ch.root.rotation.order='YXZ';}if(e.player){sfx.whiz(null);g.ui.toast('Pulsa F para abrir el paracaídas');}}if(e.player){g.equip();}if(g.net)Red.coche(g,e,v,-1);},
@@ -644,7 +650,7 @@ export const BR={
   explosion(g,p,s){ruido(g.br.ruidos,p.x,p.z,g.t,OIDO.explosion,-1);
     for(const c of g.br.cobs||[]){if(c.rota)continue;const d=Math.hypot(c.x-p.x,c.y+.6-p.y,c.z-p.z),R=(s.rad||6.2)+1.2;if(d<R&&golpea(c,(s.dmg||150)*(1-d/R)*3,true))this.rompeCob(g,c);}for(const v of g.br.veh){const d=v.pos.distanceTo(p);const R=s.rad||6.2;if(d<R)v.dano(g,(s.dmg||150)*(1-d/R)*2.2,null);}},
   // disparos a un coche: cada uno cuenta los suyos y se lo dice al otro
-  tiroCoche(g,v,s,by,p){if(!by||by.rem||by.aj)return;const q=(s.dmg||20)*(s.pel?s.pel*.6:1);v.dano(g,q,by);g.fx.spark.add(p.x,p.y,p.z,0,1.5,0,3,1.6,.5,1,.12,.2);sfx.impact?.(p,'metal');if(g.net)Red.danoCoche(g,v,q);},
+  tiroCoche(g,v,s,by,p){if(!by||by.rem||by.aj)return;const q=(s.dmg||20)*(s.pel?s.pel*.6:1)*(v.T.tanque?TANQUE.blindaje:1);v.dano(g,q,by);g.fx.spark.add(p.x,p.y,p.z,0,1.5,0,3,1.6,.5,1,.12,.2);sfx.impact?.(p,'metal');if(g.net)Red.danoCoche(g,v,q);},
   // al salir de la partida: sonidos, modelos y pantalla
   limpia(g){const br=g.br;if(!br)return;br.avion?.son?.stop();br.avion?.m?.removeFromParent();br.viento?.stop();for(const v of br.veh){v.so?.stop();v.so=null;}br.zona?.quita();br.suelo.limpia();for(const c of br.cajas)c.m.removeFromParent();for(const t of br.torres||[]){t.m.removeFromParent();for(const b of t.cajas)g.w.quita(b);}for(const f of br.fuertes||[]){f.m.removeFromParent();g.w.quita(f.caja);}br.tiroM?.removeFromParent();for(const b of br.tiroC||[])g.w.quita(b);for(const c of br.cobs||[]){c.m.removeFromParent();if(!c.rota)g.w.quita(c.caja);}if(g.p.tiro){this.para(g.p.tiro);g.p.tiro=null;}for(const R of br.rayos||[])for(const m of[R.nucleo,R.halo,R.chispas])m.removeFromParent();
     for(const e of g.ents){if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.veh=null;e.cae=0;e.fase=null;e.caido=0;if(e.ch)e.ch.root.rotation.x=0;}

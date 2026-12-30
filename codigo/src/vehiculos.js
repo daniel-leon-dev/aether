@@ -4,6 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {THREE,clamp,lerp,damp,angDiff,rand} from './util.js';
 import {sfx,bucle} from './audio.js';
 import {AGUA} from './isla.js';
+import {tanqueModelo} from './tanquemodelo.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V();
 // vmax en m/s; todo: cuanto pierde fuera de carretera (1 nada); cuerpo: altura de la caja de choque
 export const TIPOS_V={
@@ -16,11 +17,13 @@ export const TIPOS_V={
   furgo:{n:'Furgoneta',asientos:4,vmax:26,acel:6.2,giro:1.25,hp:2750,largo:4.8,ancho:2,cuerpo:1.6,todo:.75,ruedas:.38},
   lancha:{n:'Lancha',asientos:4,vmax:23,acel:6,giro:1.1,hp:1500,largo:5,ancho:2.1,cuerpo:.8,todo:1,agua:1},
   // vuela: Espacio sube, Ctrl o C baja; se oye y se ve desde muy lejos
+  // tanque: lento y blindado; cañón en la torreta (brtanque.js)
+  tanque:{n:'Tanque',tanque:1,asientos:2,vmax:12,acel:3.4,giro:.8,hp:6000,largo:7,ancho:3.4,cuerpo:2.2,todo:1,ruedas:.36},
   heli:{n:'Helicóptero',aire:1,asientos:4,vmax:42,acel:9,giro:1.3,hp:2125,largo:8.6,ancho:2.2,cuerpo:2.1,todo:1,ruedas:.3}
 };
 // asientos en local: x a la derecha, z hacia delante (el vehiculo mira a +z)
-const ASIENTOS={heli:[[-.45,.75,1.35],[.45,.75,1.35],[-.45,.75,.1],[.45,.75,.1]],pickup:[[-.45,.45,.45],[.45,.45,.45],[-.5,.75,-1.5],[.5,.75,-1.5]],furgo:[[-.45,.5,.75],[.45,.5,.75],[-.45,.5,-.5],[.45,.5,-.5]],sedan:[[-.42,.25,.1],[.42,.25,.1],[-.42,.25,-.95],[.42,.25,-.95]],todo:[[-.45,.45,.15],[.45,.45,.15],[-.45,.45,-.95],[.45,.45,-.95]],buggy:[[-.4,.2,-.1],[.4,.2,-.1]],enduro:[[0,.61,-.05],[0,.68,-.6]],moto:[[0,.55,-.05],[0,.62,-.6]],lancha:[[-.45,.1,.3],[.45,.1,.3],[-.45,.1,-.9],[.45,.1,-.9]]};
-const COLORES={heli:['#3d4a36','#1f2a33','#b8b2a2'],pickup:['#b5402e','#e8e6e0','#3a4a5c','#6b6f55','#c8a23a'],furgo:['#f2f0e8','#d9c25a','#4a6f9a','#8a8f94','#b23a30'],sedan:['#e8e6e0','#a8281e','#2d4f8a','#5d6266','#3d5a3a','#c8a23a'],todo:['#5a6142','#7d6f4f','#3d4436','#2a2c2a'],buggy:['#e07a1f','#d0b02a','#3a8a5a'],enduro:['#ff6815','#98ce24','#1dbfa8'],moto:['#245aff','#e82925','#e8e6e0'],lancha:['#e8e6e0','#2d4f8a']};
+const ASIENTOS={tanque:[[0,.75,2.1],[.45,1.95,-.9]],heli:[[-.45,.75,1.35],[.45,.75,1.35],[-.45,.75,.1],[.45,.75,.1]],pickup:[[-.45,.45,.45],[.45,.45,.45],[-.5,.75,-1.5],[.5,.75,-1.5]],furgo:[[-.45,.5,.75],[.45,.5,.75],[-.45,.5,-.5],[.45,.5,-.5]],sedan:[[-.42,.25,.1],[.42,.25,.1],[-.42,.25,-.95],[.42,.25,-.95]],todo:[[-.45,.45,.15],[.45,.45,.15],[-.45,.45,-.95],[.45,.45,-.95]],buggy:[[-.4,.2,-.1],[.4,.2,-.1]],enduro:[[0,.61,-.05],[0,.68,-.6]],moto:[[0,.55,-.05],[0,.62,-.6]],lancha:[[-.45,.1,.3],[.45,.1,.3],[-.45,.1,-.9],[.45,.1,-.9]]};
+const COLORES={tanque:['#5a6142','#6b6a50','#7d7356'],heli:['#3d4a36','#1f2a33','#b8b2a2'],pickup:['#b5402e','#e8e6e0','#3a4a5c','#6b6f55','#c8a23a'],furgo:['#f2f0e8','#d9c25a','#4a6f9a','#8a8f94','#b23a30'],sedan:['#e8e6e0','#a8281e','#2d4f8a','#5d6266','#3d5a3a','#c8a23a'],todo:['#5a6142','#7d6f4f','#3d4436','#2a2c2a'],buggy:['#e07a1f','#d0b02a','#3a8a5a'],enduro:['#ff6815','#98ce24','#1dbfa8'],moto:['#245aff','#e82925','#e8e6e0'],lancha:['#e8e6e0','#2d4f8a']};
 
 // ---------- modelos ----------
 const mats={};const mt=(c,o={})=>mats[c+JSON.stringify(o)]||(mats[c+JSON.stringify(o)]=new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.35,...o}));
@@ -178,7 +181,7 @@ function detalles(g,t,T,c){
 }
 const caja=(w,h,d,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return o;};
 const tubo=(a,b,r,m)=>{const d=V(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length(),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,6),m);o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o;};
-function modelo(t,color){if(t==='heli')return heliModelo(color);const g=new THREE.Group(),c=mt(color,{roughness:.27,metalness:.48}),T=TIPOS_V[t],ruedas=[];
+function modelo(t,color){if(t==='heli')return heliModelo(color);if(t==='tanque')return tanqueModelo(color);const g=new THREE.Group(),c=mt(color,{roughness:.27,metalness:.48}),T=TIPOS_V[t],ruedas=[];
   const pon=(x,z,r,w)=>{const q=rueda(r,w);q.position.set(x,r,z);g.add(q);ruedas.push(q);return q;};
   if(t==='sedan'||t==='todo'){const a=T.ancho,L=T.largo/2,alto=t==='todo';
     const base=alto?[[-L,.42],[L,.42],[L+.05,.95],[L-.9,1.15],[-L+.1,1.15],[-L,.9]]:[[-L,.32],[L,.32],[L+.05,.72],[L-1.1,.86],[-L+.2,.9],[-L,.7]];
