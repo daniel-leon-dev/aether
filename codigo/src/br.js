@@ -35,6 +35,7 @@ import {prepara,caos,pulsa,junto as juntoBoton} from './brcaos.js';
 import {Locuras,LOCO} from './brlocuras.js';
 import {Tanques,TANQUE} from './brtanque.js';
 import {Tren} from './brtren.js';
+import {destinos,pasoDestinos,usaDestino,quitaDestinos,abreBanco} from './brdestinos.js';
 import {reparto} from './brespeciales.js';
 import {Zombis} from './brzombis.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V(0,1,0),CERO=V();
@@ -102,7 +103,7 @@ export const BR={
     g.brCaja=(c,L)=>this.dejaCaja(g,c,L,'Suministro','#b8432e',3e6+(c.id%1e5)*32);
     // cajas de los eventos (el búnker): el mismo id en los dos ordenadores, sin avisar
     g.brCajaFija=(pos,L,n,base,fuerte)=>{const c=this.dejaCaja(g,pos,L,n,'#4b5a3a',base);if(fuerte)c.fuerte=1;return c;};g.brVisteBot=e=>Bots.viste(e);
-    Bots.start(g);
+    g.reanimaHospital=e=>this.levanta(g,e,g.p);destinos(g);Bots.start(g);
     // lo que la partida normal pone en marcha, sin rachas ni objetivos
     Ra.start(g);Ta.start(g);O.start(g);F.start(g);
     g.blob();for(const e of g.ents)if(e.brb&&e.ch)e.ch.enemigo(g.enemies(p,e));
@@ -124,7 +125,7 @@ export const BR={
   // ---------- cada fotograma ----------
   update(g,dt){const br=g.br;if(!br)return;const p=g.p,live=g.state==='play';
     if(live){
-      br.t+=dt;caos(g);reparto(g);
+      br.t+=dt;pasoDestinos(g,dt);caos(g);reparto(g);
       br.entrada=juntoPuerta(br.bunker,p);br.mando=Eventos.mandoCerca(g,p);br.acceso=null;
       if(p.alive&&!p.cae&&!p.veh&&!p.fase&&!p.tiro&&!br.libre&&br.redTunel.length>1){
         const i=br.redTunel.findIndex(({boca:[x,y,z]})=>Math.hypot(p.pos.x-x,p.pos.y-y,p.pos.z-z)<2);
@@ -334,6 +335,7 @@ export const BR={
         const k=p.fase==='caida'?clamp((-p.vel.y-40)/26,0,1):0;br.fovC=damp(br.fovC||0,k*14,2,dt);if(br.fovC>.05){const c=g.cam;c.fov+=br.fovC;if(k>.3){const tt=performance.now()/1000;c.rotation.z+=Math.sin(tt*31)*.004*k;}c.updateProjectionMatrix();}}else{br.viento?.stop();br.viento=null;p.yaw=Math.atan2(-p.vel.x||-Math.sin(p.yaw),-p.vel.z||-Math.cos(p.yaw));p.pitch=0;g.equip();}
       return !!p.fase;}
     if(br.viento){br.viento.stop();br.viento=null;}
+    if(br.montado){p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.yaw,pitch:0,vel:CERO,ground:true,crouch:true});this.orbita(g,v0.copy(p.pos).setY(p.pos.y+1.4),6,dt,.85);return true;}
     if(p.globo){this.orbita(g,v0.copy(p.pos).setY(p.pos.y+1.4),8,dt,1.5);return true;}// subiendo en globo (brlocuras.js)
     if(p.veh){this.enCoche(g,dt,live);return true;}
     if(p.tiro)this.cuelga(g,dt,live);
@@ -420,7 +422,7 @@ export const BR={
     const c=p.cura;if(c){c.t+=dt;p.draw=Math.max(p.draw,.9);p.cool=Math.max(p.cool,.1);if(K.M1&&p.slot!==2){p.cura=null;g.ui.toast('Cura cancelada');}else if(c.t>=c.dur){p.cura=null;this.aplica(g,p,c.k);}}
     // en el agua se nada: despacio, sin correr ni saltar y con el arma bajada (antes se andaba por el fondo a la velocidad de tierra)
     if(p.nada&&!p.veh){p.draw=Math.max(p.draw,.9);p.cool=Math.max(p.cool,.1);p.sprint=false;}
-    p.brVel=p.nada&&!p.veh?.5:c?.45:p.cae?1:(p.inv.imp>=60?1.06:1)*(br.regla==='rapido'?5:1);
+    p.brVel=p.nada&&!p.veh?.5:c?.45:p.cae?1:(p.inv.imp>=60?1.06:1)*(br.regla==='rapido'?5:br.mutacion>br.t?2:1);
     // municion de reserva del arma en la mano
     const am=p.am[p.slot],a=this.armaEn(g,p.slot);if(am&&a){const cal=CALIBRE[a.id];am.r=cal?hay(p.inv,cal):0;if(p.st?.rocket)p.cohetes=(am.n|0)+am.r;}
     if(p.cae&&am)am.r=0;
@@ -582,6 +584,7 @@ export const BR={
     if(!p.alive){if(code==='Space'||code==='KeyF'){BRH.siguiente(g);return true;}if(code==='KeyT'){br.tercera=!br.tercera;g.ui.toast(br.tercera?'Viendo en tercera persona':'Viendo en primera persona');}return true;}
     if(g.state!=='play')return true;
     // colgado: Espacio suelta; F, curas y cocteles no (las armas si se cambian)
+    if(br.montado){if(code==='Space'||code==='KeyF')usaDestino(g);return true;}
     if(p.globo){if(code==='Space'||code==='KeyF')Locuras.saltaGlobo(g);return true;}
     if(p.tiro){if(code==='Space'){this.sueltaTiro(g);return true;}if(code==='KeyF'||/^Digit[5-90]$/.test(code))return true;}
     if(code==='marcar'){
@@ -600,6 +603,7 @@ export const BR={
       if(p.veh){this.desmonta(g,p);return true;}
       if(p.cae)return true;
       if(juntoPuerta(br.bunker,p)){Eventos.abreBunker(g,p);return true;}
+      if(usaDestino(g))return true;
       if(juntoBoton(g,p)){pulsa(g,p);return true;}
       if(br.mando){Eventos.libera(g,p);return true;}
       if(br.acceso)return true;
@@ -657,14 +661,17 @@ export const BR={
       if((f.tick-=dt)<=0){f.tick=.5;for(const e of g.ents)if(e.alive&&!e.fase&&Math.hypot(e.pos.x-f.p.x,e.pos.z-f.p.z)<3.2&&Math.abs(e.pos.y-f.p.y)<2)g.damage(e,6,f.by,false,f.p.clone(),{name:'Fuego'});}
       if(f.t<=0)br.fuegos.splice(i,1);}},
   // explosiones que tocan vehiculos
-  explosion(g,p,s){ruido(g.br.ruidos,p.x,p.z,g.t,OIDO.explosion,-1);
+  explosion(g,p,s){
+    const banco=g.br.G.destinos?.find(d=>d.id===2);
+    if(banco?.puerta&&Math.hypot(p.x-banco.x,p.y-banco.y-1,p.z-banco.z+4)<5)abreBanco(g);
+    ruido(g.br.ruidos,p.x,p.z,g.t,OIDO.explosion,-1);
     for(const c of g.br.cobs||[]){if(c.rota)continue;const d=Math.hypot(c.x-p.x,c.y+.6-p.y,c.z-p.z),R=(s.rad||6.2)+1.2;if(d<R&&golpea(c,(s.dmg||150)*(1-d/R)*3,true))this.rompeCob(g,c);}for(const v of g.br.veh){const d=v.pos.distanceTo(p);const R=s.rad||6.2;if(d<R)v.dano(g,(s.dmg||150)*(1-d/R)*2.2,null);}},
   // disparos a un coche: cada uno cuenta los suyos y se lo dice al otro
   tiroCoche(g,v,s,by,p){if(!by||by.rem||by.aj)return;const q=(s.dmg||20)*(s.pel?s.pel*.6:1)*(v.T.tanque?TANQUE.blindaje:1);const parte=v.impacto(p);v.dano(g,q,by);g.fx.spark.add(p.x,p.y,p.z,0,1.5,0,3,1.6,.5,1,.12,.2);sfx.impact?.(p,'metal');if(g.net)Red.danoCoche(g,v,q,parte);},
   // al salir de la partida: sonidos, modelos y pantalla
   limpia(g){const br=g.br;if(!br)return;br.avion?.son?.stop();br.avion?.m?.removeFromParent();br.viento?.stop();for(const v of br.veh){v.so?.stop();v.so=null;}br.zona?.quita();br.suelo.limpia();for(const c of br.cajas)c.m.removeFromParent();for(const t of br.torres||[]){t.m.removeFromParent();for(const b of t.cajas)g.w.quita(b);}for(const f of br.fuertes||[]){f.m.removeFromParent();g.w.quita(f.caja);}br.tiroM?.removeFromParent();for(const b of br.tiroC||[])g.w.quita(b);for(const c of br.cobs||[]){c.m.removeFromParent();if(!c.rota)g.w.quita(c.caja);}if(g.p.tiro){this.para(g.p.tiro);g.p.tiro=null;}for(const R of br.rayos||[])for(const m of[R.nucleo,R.halo,R.chispas])m.removeFromParent();
     for(const e of g.ents){if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.veh=null;e.cae=0;e.fase=null;e.caido=0;if(e.ch)e.ch.root.rotation.x=0;}
-    for(const f of br.fuegosV||[])f.m.removeFromParent();for(const s of br.saltos||[]){s.m.removeFromParent();g.w.quita(s.caja);}for(const n of br.muelles||[])n.m.removeFromParent();for(const m of br.minas||[])m.m.removeFromParent();br.marcasSuelo?.removeFromParent();if(br.boton){br.boton.m.removeFromParent();g.w.quita(br.boton.caja);}g.p.ch.root.scale.setScalar(1);g.w.lunar=false;Locuras.limpia(g);Tren.limpia(g);Eventos.limpia(g);BRH.limpia();Puertas.limpia();g.p.brVel=1;g.p.inv=null;g.brCaja=null;g.br=null;},
+    for(const f of br.fuegosV||[])f.m.removeFromParent();for(const s of br.saltos||[]){s.m.removeFromParent();g.w.quita(s.caja);}for(const n of br.muelles||[])n.m.removeFromParent();for(const m of br.minas||[])m.m.removeFromParent();quitaDestinos(g);br.marcasSuelo?.removeFromParent();if(br.boton){br.boton.m.removeFromParent();g.w.quita(br.boton.caja);}g.p.ch.root.scale.setScalar(1);g.w.lunar=false;Locuras.limpia(g);Tren.limpia(g);Eventos.limpia(g);BRH.limpia();Puertas.limpia();g.p.brVel=1;g.p.inv=null;g.brCaja=null;g.br=null;},
   // ---------- espectador ----------
   espectador(g,dt){const p=g.p,br=g.br;p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:p.df||1});const L=g.ents.filter(e=>e.alive&&e.team===p.team&&e!==p);let t=L.find(e=>e===br.mira)||L[0];
     if(!t&&g.riv?.alive)t=g.riv;if(!t&&p.killer?.alive)t=p.killer;if(!t){p.dt=(p.dt||0)+dt;g.deathCam(dt);return true;}br.mira=t;

@@ -152,6 +152,10 @@ export const BRH={
     if(br.entrada)return '<kbd>F</kbd>Abrir el búnker';
     if(br.bunker?.abierto&&br.bunker.puerta&&Math.hypot(p.pos.x-br.bunker.x,p.pos.z-br.bunker.z)<9)return 'Abriendo el búnker…';
     if(juntoBoton(g,p))return br.boton.fin>br.t?'Recargando · '+Math.ceil(br.boton.fin-br.t)+' s':'<kbd>F</kbd>Pulsar el botón rojo';
+    if(br.montado)return '<kbd>F</kbd>Bajar · '+br.montado.n;
+    if(br.atraccion)return '<kbd>F</kbd>Subir · '+br.atraccion.n;
+    if(br.consola)return br.consola.id===5?'<kbd>F</kbd>Activar mutación':'<kbd>F</kbd>Desfibrilador · reanimar o curarte';
+    if(br.grua)return '<kbd>F</kbd>Elevar la carga';
     if(br.mando)return '<kbd>F</kbd>Abrir todas las celdas';
     if(br.acceso)return '<kbd>F</kbd>Mantén para cruzar el túnel · '+esc(br.acceso);
     if(p.cae)return'Última oportunidad · pistola sin recarga';
