@@ -17,7 +17,7 @@ import {FASES} from './zona.js';
 import {oye,ganas,acercamiento,nivelBots,mezcla} from './brritmo.js';
 import {BR,REANIMA} from './br.js';
 import {Puertas} from './aberturas.js';
-import {invNuevo,OBJ,MUN,CALIBRE,ACC,admite,caben,saca,hay,esPistola,SUELO,armaNueva,PROT} from './botin.js';
+import {invNuevo,OBJ,MUN,CALIBRE,ACC,admite,caben,saca,hay,esPistola,SUELO,armaNueva,PROT,esPremio} from './botin.js';
 let REG=0;
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V(),CERO=V();
 // a cuantos metros de alguien de verdad un bot pasa a moverse con todo detalle
@@ -42,7 +42,7 @@ const ALCANCE={escopetas:32,pistolas:70,subfusiles:85,asalto:230,ligeras:230,'pr
 const alcance=a=>{if(!a)return 2;const c=WEAPONS[a.id]?.cls;let r=ALCANCE[c]||80;if(a.cfg?.optic==='x4')r*=1.5;if(a.cfg?.optic==='x8')r*=1.9;return Math.min(r,560);};
 // lo que le vale a un bot un objeto (0: no lo quiere)
 function valor(e,o){const inv=e.inv;
-  if(o.k==='arma'){const a=o.a,w=WEAPONS[a.id];if(!w||a.id==='bengala')return 0;const cal=CALIBRE[a.id];const sc=notaDe(e,a.id);
+  if(o.k==='arma'){const a=o.a,w=WEAPONS[a.id];if(!w||a.id==='bengala'||esPremio(a.id))return 0;// las de las cajas fuertes no las saben usarconst cal=CALIBRE[a.id];const sc=notaDe(e,a.id);
     if(esPistola(a.id))return inv.pistola||inv.armas[0]?0:3+sc;const peor=Math.min(...inv.armas.map(x=>x?notaDe(e,x.id):-1));return sc>peor+.5?6+sc+(cal&&hay(inv,cal)?2:0):0;}
   if(o.k==='mun'){const usa=[...inv.armas,inv.pistola].some(a=>a&&CALIBRE[a.id]===o.m);return usa&&hay(inv,o.m)<MUN[o.m].caja*4&&caben(inv,o.m,1)?5:0;}
   if(o.k==='casco'||o.k==='chaleco'){const t=inv[o.k];return!t||t.lv<o.lv?7+o.lv:0;}

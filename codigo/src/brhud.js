@@ -12,6 +12,7 @@ import {sfx} from './audio.js';
 import {plano} from './isla.js';
 import {BR,REANIMA} from './br.js';
 import {TORRE,activa} from './brtorres.js';
+import {FUERTE} from './brfuertes.js';
 import {OBJ,MUN,CALIBRE,ACC,PROT,admite,hay,peso,capacidad,nombreArma,tipoMunicion,nombreObjeto,textoObjeto,accNombre} from './botin.js';
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0');};
@@ -123,16 +124,19 @@ export const BRH={
     if(p.fase==='avion')return BR.sobreMapa(g,br.avion.pos)?'<kbd>F</kbd>Saltar':'';
     if(p.fase==='caida')return p.caidaT>1.5?'<kbd>F</kbd>Abrir el paracaídas':'';if(p.fase)return'';
     if(p.veh)return '<kbd>F</kbd>Bajar';
+    if(p.tiro)return '<kbd>Espacio</kbd>Soltarte';
     if(p.cae)return'Derribado · arrástrate hacia tu escuadra';
     const c=BR.compaCaido(g,p);if(c)return`Mantén <kbd>F</kbd> para levantar a ${esc(c.name)}`;
     const t=BR.torreCerca(g,p);if(t)return activa(t,br.zona)?(br.torreQ?'':'Mantén <kbd>F</kbd> para activar la torre de radio'):t.usada?'Torre de radio ya usada':'Las torres de radio están apagadas';
+    const fu=BR.fuerteCerca(g,p);if(fu&&!fu.abierta)return br.fuerteQ?'':'Mantén <kbd>F</kbd> para forzar la caja fuerte · suena una alarma';
+    const ti=BR.tiroCerca(g,p);if(ti)return`<kbd>F</kbd>${ti.T.tipo==='cuerda'?(ti.dir>0?'Subir por la cuerda':'Bajar por la cuerda'):'Engancharte a la tirolina'}`;
     const caja=BR.cajaCerca(g);
     if(caja)return `<kbd>F</kbd>Mejorar equipo · <kbd>Tab</kbd> Revisar`;
     const o=BR.mirado(g),v=BR.vehiculoCerca(g,p),pu=Puertas.mirada(g);
     if(pu&&!v&&(!o||pu.dm<Math.hypot(o.x-p.pos.x,o.z-p.pos.z)))return`<kbd>F</kbd>${pu.ab?'Cerrar':'Abrir'} la puerta`;
     if(v&&(!o||Math.hypot(o.x-p.pos.x,o.z-p.pos.z)>1.4))return`<kbd>F</kbd>Subir · ${v.T.n}`;
     if(o)return`<kbd>F</kbd>${esc(textoObjeto(o))}`;if(v)return`<kbd>F</kbd>Subir · ${v.T.n}`;return'';},
-  progreso(g){const p=g.p,br=g.br;if(br.torreQ)return[`Activando la torre de radio · ${Math.max(0,TORRE.activar-br.torreT).toFixed(1).replace('.',',')} s`,clamp(br.torreT/TORRE.activar,0,1)];if(p.cura){const o=OBJ[p.cura.k];return[`${o.n} · ${Math.max(0,p.cura.dur-p.cura.t).toFixed(1).replace('.',',')} s`,clamp(p.cura.t/p.cura.dur,0,1)];}
+  progreso(g){const p=g.p,br=g.br;if(br.fuerteQ)return[`Forzando la caja fuerte · ${Math.max(0,FUERTE.abrir-br.fuerteT).toFixed(1).replace('.',',')} s`,clamp(br.fuerteT/FUERTE.abrir,0,1)];if(br.torreQ)return[`Activando la torre de radio · ${Math.max(0,TORRE.activar-br.torreT).toFixed(1).replace('.',',')} s`,clamp(br.torreT/TORRE.activar,0,1)];if(p.cura){const o=OBJ[p.cura.k];return[`${o.n} · ${Math.max(0,p.cura.dur-p.cura.t).toFixed(1).replace('.',',')} s`,clamp(p.cura.t/p.cura.dur,0,1)];}
     if(br.reanima>0)return['Levantando',br.reanima/REANIMA];if(p.cae)return[p.salva?'Te están reanimando':'Te desangras',clamp(p.hp/100,0,1)];return null;},
   etiquetas(g){const p=g.p,br=g.br,W=innerWidth,H=innerHeight;let T=this.tg;if(!T){T=this.tg=new Map();}
     for(const e of br.equipos[p.team]?.m||[]){if(e===p)continue;let b=T.get(e);if(!b){b=document.createElement('b');b.className='brtag';b.textContent=e.name;$('#br').append(b);T.set(e,b);}
@@ -162,6 +166,10 @@ export const BRH={
     // torres de radio: azules si aun sirven
     for(const t of br.torres||[]){const[a,b]=P(t.x,t.z),on=activa(t,z),r=lw>1.5?9:6;x.save();x.translate(a,b);x.strokeStyle=on?'#67dfff':'#7d8794';x.fillStyle=on?'#0b2a3add':'#1b2028cc';x.lineWidth=1.5;
       x.beginPath();x.arc(0,0,r,0,7);x.fill();x.stroke();x.beginPath();x.moveTo(-r*.42,r*.55);x.lineTo(0,-r*.55);x.lineTo(r*.42,r*.55);x.moveTo(-r*.24,r*.05);x.lineTo(r*.24,r*.05);x.stroke();x.restore();}
+    // tirolinas: líneas amarillas; cajas fuertes: doradas si siguen cerradas
+    x.save();x.strokeStyle='#f2b21bcc';x.lineWidth=lw>1.5?2:1.4;for(const T of br.tiros||[]){if(T.tipo!=='tiro')continue;const[a,b]=P(T.A.x,T.A.z),[c,d]=P(T.B.x,T.B.z);x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();}x.restore();
+    for(const f of br.fuertes||[]){const[a,b]=P(f.x,f.z),r=lw>1.5?6:4;x.save();x.translate(a,b);x.fillStyle=f.abierta?'#4a4f57':'#e9b949';x.strokeStyle=f.abierta?'#7d8794':'#1d1a12';x.lineWidth=1.2;x.fillRect(-r,-r,r*2,r*2);x.strokeRect(-r,-r,r*2,r*2);
+      x.beginPath();x.arc(0,0,r*.45,0,7);x.stroke();x.restore();}
     if(z&&z.modo!=='antes'){const[a,b]=P(z.c.x,z.c.z);x.strokeStyle='#4f8dff';x.lineWidth=lw*1.6;x.beginPath();x.arc(a,b,z.c.r*s,0,7);x.stroke();
       // fuera de la zona, en azul (el moveTo separa el circulo del rectangulo: sin el, se unian con una linea desde la esquina
       // y quedaba una cuna sin pintar fuera y el interior del circulo teñido)
