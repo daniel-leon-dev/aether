@@ -28,7 +28,7 @@ export function oye(e,lista,t){
 }
 
 // probabilidad de acudir: más en dificultades altas y en los bots agresivos
-export function ganas(nivel,agr){return [.3,.45,.6,.75][Math.round(Math.max(0,Math.min(3,nivel)))]*(.5+agr);}
+export function ganas(nivel,agr){return [.3,.45,.6,.75,.85,.95][Math.round(Math.max(0,Math.min(5,nivel)))]*(.5+agr);}
 
 // no va derecho al tirador: se queda a 35-55 m, por su lado y algo ladeado
 export function acercamiento(e,r,azar=Math.random){
@@ -40,7 +40,8 @@ export function acercamiento(e,r,azar=Math.random){
 // los bots suben de nivel con la zona: uno menos que el elegido al principio y casi uno más al final
 export function rampa(fase){return Math.max(-1,Math.min(.8,-1+(fase+1)*.3));}
 // Elite se queda en Elite como mucho; solo Leyenda llega a Leyenda
-export function nivelBots(base,fase){return Math.max(0,Math.min(Math.max(3,base),base+rampa(fase)));}
+// Leyenda empieza ya en Leyenda y con la zona sube hasta un escalon mas (5: solo existe en la Batalla real)
+export function nivelBots(base,fase){if(base>=4)return Math.min(5,4+Math.max(0,(fase+1)*.14));return Math.max(0,Math.min(Math.max(3,base),base+rampa(fase)));}
 
 // mezcla dos niveles de dificultad seguidos; lo que solo tiene el de arriba entra a partir de la mitad
 export function mezcla(D,n){

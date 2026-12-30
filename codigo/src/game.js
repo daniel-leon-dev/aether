@@ -170,7 +170,7 @@ export class Game{
     const sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),l=Math.hypot(ix,iz)||1;let tx=(ix*cy-iz*sy)/l*base,tz=(-ix*sy-iz*cy)/l*base;
     if(p.slide>0){dirige(p.sv,ix,dt);const f=.35+p.slide*.9;tx=p.sv.x*Math.min(1,f);tz=p.sv.z*Math.min(1,f);}
     const ac=p.ground?(ix||iz?13:15):p.inercia>this.t?.65:2.2;p.vel.x=damp(p.vel.x,tx,ac,dt);p.vel.z=damp(p.vel.z,tz,ac,dt);
-    p.jumped=salto(p,this.w,this.t,!!K.Space,libre,iz,ix,sy,cy);
+    p.jumped=salto(p,this.w,this.t,!!K.Space&&!(p.nada&&this.br),libre,iz,ix,sy,cy);
     if(p.jumped)sfx.step(null,.4,this.def.snow);
     p.snap=!p.jumped;
     if(p.impulso>this.t&&!fz&&!(p.paralisis>this.t)){
@@ -179,7 +179,7 @@ export class Game{
     const wasG=p.ground;if(this.z?.director?.atrapado)p.vel.x=p.vel.z=0;this.w.move(p,dt);p.gy=p.pos.y;if(!p.ground){const d=this.w.ray(p.pos.x,p.pos.y+.1,p.pos.z,0,-1,0,12);p.gy=p.pos.y+.1-(d===Infinity?50:d);}
     p.stepUp=damp(p.stepUp||0,0,14,dt);if(p.land&&!wasG){p.dip=Math.min(.16,p.land*.013);if(p.land>4)sfx.step(null,.7,this.def.snow);}p.land=0;p.dip=damp(p.dip||0,0,8,dt);
     const hs=Math.hypot(p.vel.x,p.vel.z);if(p.ground&&hs>1&&!(p.slide>0)){p.stepD+=hs*dt;p.bob+=hs*dt*(p.sprint?1.25:1.5);if(p.stepD>(p.sprint?2.5:2)){p.stepD=0;if(!sig)sfx.step(null,p.crouch?.1:p.sprint?.42:.26,this.def.snow);}}p.bobA=damp(p.bobA||0,p.ground&&!(p.slide>0)?clamp(hs/5,0,1.4):0,9,dt);
-    p.eye=damp(p.eye,p.caido?.55:p.crouch?1.02:1.62,p.caido?6:12,dt);
+    p.eye=damp(p.eye,p.caido?.55:p.nada&&this.br?1.42:p.crouch?1.02:1.62,p.caido?6:p.nada?3:12,dt);
     // vida
     if(!this.br&&this.t-p.lastHit>4&&p.hp<p.max&&(!this.val||this.gear('botiquin'))){p.hp=Math.min(p.max,p.hp+dt*(this.gear('botiquin')&&!this.val?52:26));if(p.hp>=p.max)p.dmgBy.clear();}
     this.controlArma(dt,live,K);

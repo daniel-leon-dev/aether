@@ -278,7 +278,9 @@ export const BR={
     if(!p.veh&&p.ground&&!p.fase){const s=Math.hypot(p.vel.x,p.vel.z);br.dist.pie+=s*dt;}
     // curarse lleva tiempo; disparar o subir a un coche lo corta
     const c=p.cura;if(c){c.t+=dt;p.draw=Math.max(p.draw,.9);p.cool=Math.max(p.cool,.1);if(K.M1&&p.slot!==2){p.cura=null;g.ui.toast('Cura cancelada');}else if(c.t>=c.dur){p.cura=null;this.aplica(g,p,c.k);}}
-    p.brVel=c?.45:p.cae?1:(p.inv.imp>=60?1.06:1);
+    // en el agua se nada: despacio, sin correr ni saltar y con el arma bajada (antes se andaba por el fondo a la velocidad de tierra)
+    if(p.nada&&!p.veh){p.draw=Math.max(p.draw,.9);p.cool=Math.max(p.cool,.1);p.sprint=false;}
+    p.brVel=p.nada&&!p.veh?.5:c?.45:p.cae?1:(p.inv.imp>=60?1.06:1);
     // municion de reserva del arma en la mano
     const am=p.am[p.slot],a=this.armaEn(g,p.slot);if(am&&a){const cal=CALIBRE[a.id];am.r=cal?hay(p.inv,cal):0;}
     // derribado: sin armas

@@ -230,6 +230,10 @@ function loop(now){requestAnimationFrame(loop);const ms=now-last;last=now;if(!re
 function tick(dt){const d=dt*(game.slow||1);game.slow=game.state==='end'&&!game.killcam.clip?Math.max(.12,game.slow-dt*.05):1;game.update(d);world.wx.material.uniforms.T.value=game.t;world.wx.material.uniforms.cam.value.copy(game.cam.position);ui.frame(dt);}
 (async()=>{setLoad('Mezclando texturas',.1);loading(true);await precargaImportados();await Promise.all(['600 20px "Saira Condensed"','700 20px "Saira Condensed"','400 20px Saira','600 20px Saira'].map(f=>document.fonts.load(f))).catch(()=>{});await wait();initNoise();vol.v=S.set.vol;setLoad('Forjando la Aether',.4);await wait();fx=new FX();studio=makeStudio();ui=new UI(app);game=new Game(R,fx,ui);app.game=game;size();await wait();setLoad('Montando la armería',.7);thumbs();menuGun();await wait();net.app=app;ui.menu();drawStudio(.016);ready=true;setLoad('Listo',1);await wait();loading(false);if(FUERA){if(sessionStorage.getItem('entra')){sessionStorage.removeItem('entra');net.abre();}ui.duelo();}else net.conecta();})().catch(e=>{setLoad('No ha podido arrancar: '+e.message,0);console.error(e);});
 setInterval(()=>{if(app.running&&!paused&&!document.hidden)vigila();},500);
+// en una partida en red la pestana escondida no puede pararse: el navegador deja de dar fotogramas, asi que aqui se sigue
+// simulando a trozos de 50 ms (sin dibujar) para ir a la par que el otro jugador
+let fondo=0;setInterval(()=>{if(!document.hidden||!ready||!app.running||!game?.net||net.reconectando||app.test){fondo=0;return;}const n=performance.now();if(!fondo){fondo=n;return;}
+  let t=Math.min(5,(n-fondo)/1000);fondo=n;while(t>1e-3){const d=Math.min(.05,t);tick(d);t-=d;}},250);
 // suena en los menus y se apaga al cargar o jugar una partida; con la ventana escondida, tambien
 setInterval(()=>musica(ready&&!app.running&&!document.hidden&&$('#load').classList.contains('off'),ui?.tono),200);
 requestAnimationFrame(loop);
