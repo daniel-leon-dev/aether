@@ -42,6 +42,9 @@ export const CAMOS={
  infiernoposta:{name:'Infierno',t:16,a:'#1a0602',b:'#ff7a1a',c:'#ffe07a',k:1.6,price:25000,baj:100,only:'posta',g:'#ffb070',m:['#1a0a06',.3,.8]},
  pulsarcielo:{name:'Púlsar',t:21,a:'#020a1a',b:'#0a3a4a',c:'#8affff',k:1.8,price:25000,baj:100,only:'pulsar',g:'#a0ffff',m:['#0a141a',.3,.8]},
  humorojo:{name:'Humo rojo',t:24,a:'#14060a',b:'#ff3a4a',c:'#ffd0d8',k:1.6,price:25000,baj:100,only:'bengala',g:'#ffb0b8',m:['#1a0a0c',.3,.8]},
+ dopplerzafiro:{name:'Doppler zafiro',t:42,a:'#0a1a60',b:'#4aa0ff',c:'#bfe8ff',k:1.2,price:25000,baj:100,only:'filo',g:'#a0d0ff',m:['#0a1024',.2,1],r:.18,mt:.55,w:1},
+ dopplerrubi:{name:'Doppler rubí',t:42,a:'#3a0610',b:'#ff2a4a',c:'#ffd0d8',k:1.2,price:25000,baj:100,only:'m250',g:'#ffa0b0',m:['#14141a',.2,1],r:.18,mt:.55,w:1},
+ jadesangre:{name:'Jade de sangre',t:47,a:'#1a0c0e',b:'#ffc84a',c:'#ff2a3a',k:1.3,price:25000,baj:100,only:'rpg',g:'#ffe08a',m:['#c8a24a',.25,1],r:.18,mt:.3,w:1},
  escamas:{name:'Escamas',t:9,a:'#1c0503',b:'#8e1408',c:'#ffb020',k:1.6,price:25000,baj:100,only:'dragon',g:'#ffc040',m:['#c08a42',.25,1]}};
 export const camoCss=k=>{const c=CAMOS[k];return k==='prisma'?'linear-gradient(90deg,#ff5a5a,#ffd24a,#5aff8a,#4ab8ff,#c06aff,#ff5a5a) 0/200% 100%':`linear-gradient(110deg,${c.a},${c.b} 25%,${c.c} 50%,${c.b} 75%,${c.a}) 0/200% 100%`;};
 const FN=`varying vec2 vC;uniform float uT,uF;uniform vec3 uA,uB,uD;
@@ -126,6 +129,12 @@ void camo(vec2 p,out vec3 b,out vec3 e){float t=uT;b=uA;e=vec3(0.);
  vec2 g=p*vec2(10.,6.);g.x+=.5*mod(floor(g.y),2.);vec2 c=fract(g)-vec2(.5,.0);float d=length(c*vec2(1.6,.9));float fe=smoothstep(.56,.46,d);float ra=1.-smoothstep(.0,.03,abs(c.x));float ba=.5+.5*sin(c.y*40.+abs(c.x)*70.);
  vec3 ir=.5+.5*cos(6.2832*(c.y*1.2+p.x*.8+t*.04+vec3(0.,.33,.67)));vec3 cl=uA*(.35+.45*ba)*(1.-.4*smoothstep(.0,.56,d));cl=mix(cl,ir*uB,.3*fe);float sh=pow(.5+.5*sin(t*1.3-p.x*6.+p.y*2.),5.);
  b=mix(uA*.3,cl,fe)+uD*ra*fe*.25;e=ir*uB*fe*(.08+.35*sh);
+#elif CAMO==42
+ float n=cf(p*3.+cf(p*2.+t*.03)*2.5);vec3 cl=mix(uA*.25,uB,smoothstep(.3,.85,n));cl=mix(cl,uD,smoothstep(.75,.95,n)*.5);vec2 g=p*55.;float sp=step(.982,ch(floor(g)))*smoothstep(.4,.0,length(fract(g)-.5))*(.5+.5*sin(t*4.+ch(floor(g))*40.));b=cl+vec3(1.)*sp*.6;e=uB*smoothstep(.6,.9,n)*.3+vec3(1.)*sp*1.2;
+#elif CAMO==47
+ float n=cf(p*4.)*.6+cf(p*9.)*.4;vec3 cl=mix(uA*.5,uA*1.3,n);float v=1.-smoothstep(.0,.035,abs(cf(p*vec2(3.,5.)+2.)-.5));cl=mix(cl,uD,v*.6);
+ vec2 g=p*vec2(7.,9.);g.x+=.5*mod(floor(g.y),2.);vec2 c=fract(g)-vec2(.5,.0);float d=length(c*vec2(1.,.9));float an=1.-smoothstep(.0,.05,abs(d-.52));float rel=smoothstep(.5,.2,d)*.15;
+ cl=mix(cl*(1.+rel),uB,an*.9);float sh=pow(.5+.5*sin(t*1.4-p.x*7.+p.y*3.),8.);b=cl;e=uB*an*(.2+.9*sh)+uD*v*.25;
 #else
  vec2 g=p*vec2(13.,15.);g.x+=.5*mod(floor(g.y),2.);vec2 c=fract(g)-vec2(.5,.0);float d=length(c*vec2(1.,.9));b=mix(uB,uA,smoothstep(.2,.62,d));float w=.5+.5*sin(t*1.6-p.x*7.+ch(floor(g))*1.6);e=uD*smoothstep(.42,.56,d)*smoothstep(.72,.58,d)*pow(w,2.)*1.1;
 #endif
