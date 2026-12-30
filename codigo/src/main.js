@@ -211,7 +211,7 @@ addEventListener('mousedown',e=>{if(!app.running||paused||!document.pointerLockE
   return;
 }if(e.button===0)game.keys.M1=true;if(e.button===2)game.keys.M2=true;});addEventListener('mouseup',e=>{if(!game)return;if(e.button===0)game.keys.M1=false;if(e.button===2)game.keys.M2=false;});addEventListener('contextmenu',e=>e.preventDefault());
 // un gesto en el panel tactil manda decenas de avisos seguidos: cuenta como un solo cambio de arma
-let rueda=-1e9;addEventListener('wheel',e=>{const seguido=e.timeStamp-rueda<150;rueda=e.timeStamp;if(!seguido&&e.deltaY&&app.running&&!paused)game.swap(game.p.slot===2?game.p.ant||0:game.p.slot===1||game.p.slot===5?0:1);},{passive:true});
+let rueda=-1e9;addEventListener('wheel',e=>{const seguido=e.timeStamp-rueda<150;rueda=e.timeStamp;if(!seguido&&e.deltaY&&app.running&&!paused&&!game.br?.libre)game.swap(game.p.slot===2?game.p.ant||0:game.p.slot===1||game.p.slot===5?0:1);},{passive:true});
 // Ctrl + W puede cerrar la pestaña al avanzar agachado en el navegador.
 if(FUERA)addEventListener('beforeunload',e=>{
   if(net.on){e.preventDefault();e.returnValue=true;}

@@ -98,6 +98,8 @@ export const Bots={
   distRuta(a,x,z){const dx=x-a.A.x,dz=z-a.A.z,t=dx*a.dir.x+dz*a.dir.z;return Math.abs(dx*a.dir.z-dz*a.dir.x)+(t<0?-t:0);},
   // ---------- cada fotograma, por bot (solo en el ordenador que los lleva) ----------
   update(g,e,dt,live){const br=g.br;
+    // la proteccion de recien levantado se gasta tambien lejos (antes solo bajaba cerca del jugador y lejos quedaba inmortal)
+    if(e.prot>0&&e.lejos)e.prot-=dt;
     e.ayudando=0;e.ayudaLejana=false;
     if(!e.alive){this.cuerpo(g,e,dt);return;}
     if(e.fase==='avion'){e.pos.copy(br.avion.pos);if(live&&br.avion.t>=e.salto&&BR.sobreMapa(g,br.avion.pos))BR.salta(g,e);return;}
@@ -133,7 +135,11 @@ export const Bots={
       for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const L=M.get((cx+i+200)*1000+cz+j+200);if(L)for(const o of L){if(o===e||!o.alive||!g.enemies(e,o))continue;const d=D2(e.pos,o.pos);if(d<bd&&(!o.cae||d<20)){bd=d;b=o;}}}
       if(!b||Math.random()<.39)continue;
       if(!g.w.los(e.eyeV.copy(e.pos).setY(e.pos.y+1.4),v0.copy(b.pos).setY(b.pos.y+(b.cae?.35:1.2))))continue;
-      const a=this.mejor(e,bd),st=a?stats(a.id,a.cfg,false):null;if(!a||!st||a.n<=0&&!this.recarga(e,a,true)){if(bd<2.5&&Math.random()<.3){e.pelea=g.t;g.damage(b,15,e,false,e.pos.clone(),{name:'Cuchillo'});}continue;}
+      const a=this.mejor(e,bd),st=a?stats(a.id,a.cfg,false):null;
+      // lejos y sin balas: da por hecho que rebusca y encuentra una caja de su calibre de vez en cuando (si no, al final se quedaban
+      // todos sin balas, sin poder pelear y la partida no acababa)
+      if(a&&st&&a.n<=0&&!hay(e.inv,CALIBRE[a.id])&&CALIBRE[a.id]&&g.t-(e.rebusca??-99)>20){e.rebusca=g.t;const c=CALIBRE[a.id];e.inv.b[c]=(e.inv.b[c]||0)+MUN[c].caja;}
+      if(!a||!st||a.n<=0&&!this.recarga(e,a,true)){if(bd<2.5&&Math.random()<.3){e.pelea=g.t;g.damage(b,15,e,false,e.pos.clone(),{name:'Cuchillo'});}continue;}
       e.pelea=g.t;b.pelea=g.t;e.loud=g.t;e.meta={x:b.pos.x,z:b.pos.z};
       const balas=Math.min(a.n,Math.ceil(st.rof/60*1*(st.auto?.5:.8)));a.n-=balas;const acierto=clamp(.2-bd/(alcance(a)*3),.025,.22)/e.skill*(b.cae?1.6:1)*(st.pel?st.pel*.4:1);
       const q=danoClasico(st,bd)*balas*acierto*rand(.6,1.3)*DUELO;if(q>.5)g.damage(b,q,e,Math.random()<.12,e.pos.clone(),{name:WEAPONS[a.id].name,id:a.id,snd:WEAPONS[a.id].snd});}},
