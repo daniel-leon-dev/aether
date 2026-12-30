@@ -432,7 +432,8 @@ function tendido(L,p,r){const[x,y,z,a,ant]=p,ca=Math.cos(a),sa=Math.sin(a),col=r
       const dx=c[0]-q0[0],dy=c[1]-q0[1],dz=c[2]-q0[2],l=Math.hypot(dx,dy,dz);L.geo(CAJA,'liso',(c[0]+q0[0])/2,(c[1]+q0[1])/2,(c[2]+q0[2])/2,.035,.035,l,E.set(-Math.asin(dy/l),Math.atan2(dx,dz),0,'YXZ'),[.08,.08,.08]);q0=c;}}}
 
 export function montaPaisaje(w){
-  const G=w.gen,P=paisaje(G),T=512,trozos=new Map(),R=rng(G.seed+9002);
+  // trozos de 256 m: los que quedan fuera de la vista no se dibujan (con 512 m casi siempre tocaba alguno grande a tu lado)
+  const G=w.gen,P=paisaje(G),T=256,trozos=new Map(),R=rng(G.seed+9002);
   const de=(x,z)=>{const k=Math.floor((x+G.half)/T)*64+Math.floor((z+G.half)/T);if(!trozos.has(k))trozos.set(k,{x:Math.floor((x+G.half)/T)*T+T/2-G.half,z:Math.floor((z+G.half)/T)*T+T/2-G.half,L:new Lote(),lejos:new Lote()});return trozos.get(k);};
   for(const q of P.vallas)pieza(de(q[0],q[2]).L,'valla',q,R);
   for(const q of P.balas)pieza(de(q[0],q[2]).L,'bala',q,R);
@@ -463,7 +464,7 @@ export function montaPaisaje(w){
   for(const[t,x,y,z,a]of P.hitos){if(t==='molino'){const g=new THREE.Group();g.position.set(x+Math.sin(a)*2.8,y+61.6,z+Math.cos(a)*2.8);g.rotation.y=a;const m=new THREE.Mesh(rotor,liso);m.castShadow=true;g.add(m);w.scene.add(g);vivos.push({m,x,z,v:.55+R()*.25,f:R()*6});}
     if(t==='repetidor'){const m=new THREE.Mesh(new THREE.SphereGeometry(.55,8,6),new THREE.MeshBasicMaterial({color:new THREE.Color(4,.25,.2),toneMapped:false}));m.position.set(x,y+50.6,z);w.scene.add(m);vivos.push({luz:m,x,z});}}
   // segun la distancia al jugador: lo pequeño hasta 900 m, silos y depositos hasta 3 km
-  return cam=>{const t=performance.now()/1000;for(const v of vivos){const d=Math.hypot(v.x-cam.x,v.z-cam.z);if(v.luz){v.luz.visible=d<4000&&t%1.6<.8;continue;}v.m.visible=d<3200;if(v.m.visible)v.m.rotation.z=-(t*v.v+v.f);}for(const t of lista){const d=Math.hypot(t.x-cam.x,t.z-cam.z)-T*.7;t.cerca.visible=d<900;t.alto.visible=d<3000;}};
+  return cam=>{const t=performance.now()/1000;for(const v of vivos){const d=Math.hypot(v.x-cam.x,v.z-cam.z);if(v.luz){v.luz.visible=d<4000&&t%1.6<.8;continue;}v.m.visible=d<3200;if(v.m.visible)v.m.rotation.z=-(t*v.v+v.f);}for(const t of lista){const d=Math.hypot(t.x-cam.x,t.z-cam.z)-358;/* 358: las mismas distancias que con los trozos de 512 m */t.cerca.visible=d<900;t.alto.visible=d<3000;}};
 }
 
 // ---------- campos en el terreno ----------

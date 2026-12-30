@@ -565,7 +565,7 @@ export class Isla extends World{
       if(t){t.m.geometry.dispose();t.m.removeFromParent();}T.set(k,{m,p});}
     for(const[k,t]of T)if(!ve.has(k)){t.m.geometry.dispose();t.m.removeFromParent();T.delete(k);}}
   // la zona de detalle se recoloca cuando el jugador se aleja de su centro
-  actualiza(cam){const G=this.gen,x=cam.x,z=cam.z,L=Math.floor(Math.min(G.N,Math.round(2400/G.res))/32)*32,paso=Math.round(600/G.res)*G.res;
+  actualiza(cam,camara){const G=this.gen,x=cam.x,z=cam.z,L=Math.floor(Math.min(G.N,Math.round(2400/G.res))/32)*32,paso=Math.round(600/G.res)*G.res;
     const cx=Math.round(x/paso)*paso,cz=Math.round(z/paso)*paso;
     if(!this.cercaC||this.cercaC[0]!==cx||this.cercaC[1]!==cz){this.cercaC=[cx,cz];const i0=clamp(Math.round((cx+G.half)/G.res)-L/2,0,G.N-L),j0=clamp(Math.round((cz+G.half)/G.res)-L/2,0,G.N-L);
       this.cercaR=[i0,j0,L];const h=L*G.res/2-G.res*4;this.cerca.u.value.set(-G.half+(i0+L/2)*G.res,-G.half+(j0+L/2)*G.res,h,0);}
@@ -581,10 +581,13 @@ export class Isla extends World{
       const d=Math.hypot(t.x-x,t.z-z);
       t.m.visible=d<2100;t.m.geometry=d<350?t.cerca:t.lejos;
     }
-    for(const t of this.rocasT||[])t.m.visible=Math.hypot(t.x-x,t.z-z)<1900;
-    this.arbolesCerca(x,z);}
+    for(const t of this.rocasT||[])t.m.visible=Math.hypot(t.x-x,t.z-z)<1500;
+    this.arbolesCerca(x,z);this.arbolesVista(camara);}
+  // los arboles de cerca se miran uno a uno cada fotograma: solo se dibujan los que caen dentro de la vista (como en el video)
+  arbolesVista(c){if(!c||!this.acLista)return;const F=this.acF||(this.acF=new THREE.Frustum()),M=this.acM||(this.acM=new THREE.Matrix4());c.updateMatrixWorld();M.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);F.setFromProjectionMatrix(M);
+    for(const[pz,L]of this.acLista){let n=0;for(const q of L)if(F.intersectsSphere(q.s)){for(const m of pz)m.setMatrixAt(n,q.M);n++;}for(const m of pz){m.count=n;m.instanceMatrix.needsUpdate=true;}}}
   rocasModelo(){const G=this.gen,M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),c=new THREE.Color(),grupos=new Map();
-    for(const r of G.rocas){const f=rocaForma(...r);const k=f.n+'|'+Math.floor((r[0]+G.half)/1024)+','+Math.floor((r[2]+G.half)/1024);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(f);}
+    for(const r of G.rocas){const f=rocaForma(...r);const k=f.n+'|'+Math.floor((r[0]+G.half)/256)+','+Math.floor((r[2]+G.half)/256);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(f);}
     this.rocasT=[];for(const[k,L]of grupos){const n=k.split('|')[0];let cx=0,cz=0;
       for(const{g,mat}of NAT.m[n]){const m=new THREE.InstancedMesh(g,mat,L.length);L.forEach((f,i)=>{const t=.75+azar(f.x,f.z,4)*.4;m.setMatrixAt(i,M4.compose(P.set(f.x,f.y,f.z),Q.setFromAxisAngle(UP,f.yaw),S.set(f.k,f.k,f.k)));m.setColorAt(i,c.setRGB(t,t,t*.97));});
         m.castShadow=m.receiveShadow=true;m.computeBoundingSphere();this.scene.add(m);L.forEach(f=>{cx+=f.x;cz+=f.z;});this.rocasT.push({m,x:cx/L.length,z:cz/L.length});cx=cz=0;}}}
@@ -600,11 +603,13 @@ export class Isla extends World{
     const por=new Map();for(const t of ve){const a=G.arboles[t],L=a[4]?PINOS:ARBOLES,nm=L[Math.floor(azar(a[0],a[2],7)*L.length)];if(!por.has(nm))por.set(nm,[]);por.get(nm).push(t);}
     for(const t of ve)if(!this.acYa.has(t)){const[m,i]=G.arboles[t].ref;m.setMatrixAt(i,Z);toca.add(m);}
     for(const m of toca)m.instanceMatrix.needsUpdate=true;this.acYa=ve;
-    for(const[nm,pz]of this.acPool)if(!por.has(nm))for(const m of pz)m.count=0;
+    for(const[nm,pz]of this.acPool)if(!por.has(nm))for(const m of pz)m.count=0;this.acLista=[];
     for(const[nm,L]of por){let pz=this.acPool.get(nm);if(!pz||pz[0].instanceMatrix.count<L.length){for(const m of pz||[]){m.removeFromParent();m.dispose();}
         pz=NAT.m[nm].map(({g,mat})=>{const m=new THREE.InstancedMesh(g,mat,Math.max(64,L.length*2));m.castShadow=m.receiveShadow=true;this.scene.add(m);return m;});this.acPool.set(nm,pz);}
       const bb=NAT.bb[nm],alto=bb.max.y-bb.min.y;
-      for(const m of pz){L.forEach((t,i)=>{const a=G.arboles[t],[,,an,yaw]=a.ref,k=a[3]/alto;m.setMatrixAt(i,M4.compose(P.set(a[0],a[1]-.15-bb.min.y*k,a[2]),Q.setFromAxisAngle(UP,yaw),S.set(k*an,k,k*an)));});m.count=L.length;m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();}}}
+      // cada arbol con su matriz y su esfera; arbolesVista elige cada fotograma los que se ven
+      const lista=L.map(t=>{const a=G.arboles[t],[,,an,yaw]=a.ref,k=a[3]/alto;return{M:new THREE.Matrix4().compose(P.set(a[0],a[1]-.15-bb.min.y*k,a[2]),Q.setFromAxisAngle(UP,yaw),S.set(k*an,k,k*an)),s:new THREE.Sphere(new THREE.Vector3(a[0],a[1]+a[3]/2,a[2]),a[3]*.75+8)};});// +8 m: que no desaparezca la sombra de los que tienes justo al lado
+      this.acLista.push([pz,lista]);for(const m of pz){lista.forEach((q,i)=>m.setMatrixAt(i,q.M));m.count=lista.length;m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;}}}
   // monta antes de jugar una zona de cada tipo para que sus materiales se compilen en la pantalla de carga y no en pleno vuelo
   precalienta(cam){if(cam)this.actualiza(cam);const T=this.trozos.filter(t=>!t.det),uno=f=>{const t=T.find(f);if(t&&!t.det)this.monta(t);};
     uno(t=>t.mil);uno(t=>t.puentes?.length);uno(t=>!t.mil&&!t.puentes&&t.lista?.some(e=>e.pueblo<0));
@@ -653,7 +658,8 @@ export class Isla extends World{
     const G=this.gen,grupos=new Map(),formas=[false,true].map(tipo=>[arbol(tipo,false),arbol(tipo,true)]);
     const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94});
     for(const a of G.arboles){
-      const k=Math.floor((a[0]+G.half)/256)*128+Math.floor((a[2]+G.half)/256)+a[4]*100000;
+      // grupos de 128 m: cuanto mas pequeños, mas se quedan sin dibujar los que no se ven
+      const k=Math.floor((a[0]+G.half)/128)*128+Math.floor((a[2]+G.half)/128)+a[4]*100000;
       if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(a);
     }
     this.arbolesT=[];this.prado=pradera(this);
