@@ -437,7 +437,8 @@ export class Isla extends World{
     // campos, vallas, tendido, coches, ruinas, silos... (quita los arboles que caen en los campos) y su choque
     const PZ=paisaje(G);chocaPaisaje(this,PZ);
     // arboles y rocas: solo choque (se dibujan aparte con instancias)
-    for(const[x,y,z,h]of G.arboles)this.B(x,y-.5,z,.55,h*.55+.5,.55,'madera',{nv:1});for(const[x,y,z,s]of G.rocas){this.B(x,y-.4,z,s*1.5,s*1.1,s*1.5,'roca',{nv:1});}
+    for(const[x,y,z,h]of G.arboles)this.B(x,y-.5,z,.55,h*.55+.5,.55,'madera',{nv:1});// la caja de la roca cubre casi toda la piedra dibujada (antes 1,5 veces su tamaño y se metia uno por los lados)
+    for(const[x,y,z,s]of G.rocas){this.B(x,y-.4,z,s*1.85,s*1.15,s*1.85,'roca',{nv:1});}
     // cristales y puertas: se apuntan en esta pasada; las caras se rehacen al acercarse y no las repiten
     this.vidrios=false;preparaVidrios(this);preparaPuertas(this);
     this.index();this.groups={...this.mats};return this;}
@@ -495,7 +496,7 @@ export class Isla extends World{
     while(left>1e-5){const d=Math.min(left,.02);left-=d;
       for(const ax of['x','z']){const dl=v[ax]*d;if(!dl)continue;const antes=p[ax];p[ax]+=dl;let up=0,block=false,lim=0;
         for(const b of this.near(p.x,p.z,r,TMP)){if(!(b.x1>p.x-r&&b.x0<p.x+r&&b.z1>p.z-r&&b.z0<p.z+r&&b.y1>p.y+.001&&b.y0<p.y+h))continue;if(b.veh&&b.veh===e.veh)continue;
-          if(b.y1-p.y<=STEP&&(e.ground||v.y<=0))up=Math.max(up,b.y1-p.y);else{const e0=dl>0?b[ax+'0']-r-.001:b[ax+'1']+r+.001;lim=block?(dl>0?Math.min(lim,e0):Math.max(lim,e0)):e0;block=true;}}
+          if(b.y1-p.y<=(b.esc?STEP*1.6:STEP)&&(e.ground||v.y<=0))up=Math.max(up,b.y1-p.y);else{const e0=dl>0?b[ax+'0']-r-.001:b[ax+'1']+r+.001;lim=block?(dl>0?Math.min(lim,e0):Math.max(lim,e0)):e0;block=true;}}
         // Recoger las piernas solo si cabe el cuerpo entero agachado.
         if(block&&e.player&&!e.ground&&h>1.25&&this.free(p.x,p.y,p.z,r,1.25)){
           h=e.h=1.25;e.crouch=true;block=false;
@@ -551,12 +552,22 @@ export class Isla extends World{
       `+SURCOS);
     };M.customProgramCacheKey=()=>'tcerca';
     this.scene.add(this.tFar);this.tMat=M;this.tCerca=null;this.cercaC=null;}
-  // la malla de detalle se rehace cuando el jugador se aleja de su centro
-  actualiza(cam){const G=this.gen,x=cam.x,z=cam.z,L=Math.min(G.N,Math.round(2400/G.res)),paso=Math.round(600/G.res)*G.res;
+  // El suelo cercano va en cuadrados de unos 300 m: los que quedan fuera de la vista no se dibujan, y cuanto mas lejos menos
+  // detalle (todo el detalle hasta 300 m, la mitad hasta 800 y una cuarta parte mas alla). Antes era una sola malla de 2,4 km
+  // con todo el detalle que se dibujaba entera aunque miraras al cielo. Un faldon en cada borde tapa las rendijas entre niveles.
+  trozosSuelo(x,z){const G=this.gen,[i0,j0,L]=this.cercaR,l=L/8,T=this.tSuelo||(this.tSuelo=new Map()),ve=new Set();let cambios=0;
+    for(let ti=i0;ti<i0+L;ti+=l)for(let tj=j0;tj<j0+L;tj+=l){const w=l,hh=l,x0=-G.half+ti*G.res,z0=-G.half+tj*G.res;
+      const d=Math.hypot(Math.max(0,x0-x,x-(x0+w*G.res)),Math.max(0,z0-z,z-(z0+hh*G.res)));let p=d<300?1:d<800?2:4;
+      const k=ti+','+tj+','+w+','+hh;ve.add(k);const t=T.get(k);if(t&&(t.p===p||cambios>=2))continue;if(t)cambios++;
+      const m=new THREE.Mesh(mallaTerreno(G,ti,tj,w,p,false),this.tMat);m.receiveShadow=true;m.matrixAutoUpdate=false;this.scene.add(m);
+      if(t){t.m.geometry.dispose();t.m.removeFromParent();}T.set(k,{m,p});}
+    for(const[k,t]of T)if(!ve.has(k)){t.m.geometry.dispose();t.m.removeFromParent();T.delete(k);}}
+  // la zona de detalle se recoloca cuando el jugador se aleja de su centro
+  actualiza(cam){const G=this.gen,x=cam.x,z=cam.z,L=Math.floor(Math.min(G.N,Math.round(2400/G.res))/32)*32,paso=Math.round(600/G.res)*G.res;
     const cx=Math.round(x/paso)*paso,cz=Math.round(z/paso)*paso;
     if(!this.cercaC||this.cercaC[0]!==cx||this.cercaC[1]!==cz){this.cercaC=[cx,cz];const i0=clamp(Math.round((cx+G.half)/G.res)-L/2,0,G.N-L),j0=clamp(Math.round((cz+G.half)/G.res)-L/2,0,G.N-L);
-      if(this.tCerca){this.tCerca.geometry.dispose();this.scene.remove(this.tCerca);}const g=mallaTerreno(G,i0,j0,L,1,false);this.tCerca=new THREE.Mesh(g,this.tMat);this.tCerca.receiveShadow=true;this.tCerca.matrixAutoUpdate=false;this.scene.add(this.tCerca);
-      const h=L*G.res/2-G.res*4;this.cerca.u.value.set(-G.half+(i0+L/2)*G.res,-G.half+(j0+L/2)*G.res,h,0);}
+      this.cercaR=[i0,j0,L];const h=L*G.res/2-G.res*4;this.cerca.u.value.set(-G.half+(i0+L/2)*G.res,-G.half+(j0+L/2)*G.res,h,0);}
+    this.trozosSuelo(x,z);
     // edificios: detalle cerca (se monta al acercarse, de uno en uno) y silueta lejos
     let hecho=false;for(const t of this.trozos){const d=Math.hypot(t.x-x,t.z-z)-t.r;
       if(d<700&&!t.det&&!hecho&&!this.lento){this.monta(t);hecho=true;}
@@ -711,7 +722,7 @@ function mallaTerreno(G,i0,j0,L,paso,sinFaldon){const n=Math.floor(L/paso),V=(n+
   for(let b=0;b<n;b++)for(let a=0;a<n;a++){const q=b*(n+1)+a;I.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2);}
   if(!sinFaldon){// faldon hacia abajo en los bordes para que no se vean rendijas con la malla lejana
     const borde=[];for(let a=0;a<=n;a++)borde.push([a,0]);for(let b=1;b<=n;b++)borde.push([n,b]);for(let a=n-1;a>=0;a--)borde.push([a,n]);for(let b=n-1;b>0;b--)borde.push([0,b]);
-    const base=k;for(const[a,b]of borde){const i=i0+a,j=j0+b;put(i,j,H[j*NN+i]-25);}const m=borde.length;for(let s=0;s<m;s++){const[a,b]=borde[s],[a2,b2]=borde[(s+1)%m],p=b*(n+1)+a,q=b2*(n+1)+a2;I.push(p,base+s,q,q,base+s,base+(s+1)%m);}}
+    const base=k;for(const[a,b]of borde){const i=i0+a*paso,j=j0+b*paso;put(i,j,H[j*NN+i]-25);}const m=borde.length;for(let s=0;s<m;s++){const[a,b]=borde[s],[a2,b2]=borde[(s+1)%m],p=b*(n+1)+a,q=b2*(n+1)+a2;I.push(p,base+s,q,q,base+s,base+(s+1)%m);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P.subarray(0,k*3),3));g.setAttribute('normal',new THREE.BufferAttribute(Nn.subarray(0,k*3),3));g.setAttribute('color',new THREE.BufferAttribute(Cl.subarray(0,k*3),3));g.setAttribute('uv',new THREE.BufferAttribute(U.subarray(0,k*2),2));g.setIndex(k>65535?new THREE.Uint32BufferAttribute(I,1):new THREE.Uint16BufferAttribute(I,1));g.computeBoundingSphere();return g;}
 let DET;
 function detalle(){return DET??=sueloNatural();}
