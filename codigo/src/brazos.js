@@ -47,11 +47,17 @@ function mano(R,mec){const H=new Pieza(),D=[],pm=mec?'cueroN':'cuero',fm=mec?'ac
     D.push({J:[P[1],P[2].clone().lerp(P[3],.5),P[4],P[5]],rs:[r*1.08,r*1.0,r*.93,r*.8]});
     if(mec){const k=P[0].clone().lerp(P[1],.12);H.bola(k.x+.0035,k.y,k.z,.0082,.0088,.0094,'au');}
     else H.bola(R+.0262,y,-.0085,.0066,.0088,.0125,'goma');}
-  const T=[V(R+.002,.03,.036),V(R-.009,.0385,.024),V(R-.024,.0425,.008),V(R-.038,.0425,-.007),V(R-.05,.041,-.018)];H.dedo(T.slice(0,2),[.0135,.0131],tm);
+  const T=[V(R+.002,.03,.036),V(R-.009,.0385,.024),V(R-.024,.0425,.008),V(R-.038,.0425,-.007),V(R-.05,.041,-.018)];const BP=new Pieza(),BK=new Pieza();BP.dedo(T.slice(0,2),[.0135,.0131],tm);
   D.push({J:[T[1],T[2],T[3],T[4]],rs:[.013,.0118,.0108,.0092],pulgar:1});
+  // pulgar para el cuchillo: el mango sigue hacia arriba, asi que en vez de cruzarlo por encima lo rodea por fuera
+  // (pasa por detras del mango y apoya en la cara de los dedos)
+  const K=[T[0],V(R-.009,.035,.038),V(R-.029,.036,.04),V(R-.047,.035,.03),V(R-.052,.033,.014)];BK.dedo(K.slice(0,2),[.0135,.0131],tm);
+  H.pulgarK={J:K.slice(1),rs:[.013,.0118,.0108,.0092],pulgar:1};H.bases=[BP,BK];
   if(mec){H.caja(R+.0285,0,.02,.0055,.066,.042,'acero',-.12);H.caja(R+.0312,0,.02,.0035,.05,.028,'au',-.12);H.bola(R+.0335,0,.02,.0025,.0095,.0095,'glow');H.bola(R-.0265,.0445,.004,.0095,.0085,.011,'acero');}
   else{H.caja(R+.0285,.0,.028,.0032,.052,.03,'goma',-.1);for(let i=0;i<3;i++)H.caja(R+.0305,0,.019+i*.0085,.0022,.042,.0034,'goma',-.1);}
   H.dedos=D;return H;}
+// con el cuchillo en la mano se ve el pulgar que rodea el mango; con las demas armas, el de siempre
+export function pulgarCuchillo(hand,si){const u=hand?.userData;if(!u?.pulgarK||u.pk===!!si)return;u.pk=!!si;u.pulgarK.j[0].parent.visible=!!si;u.dedos[4].j[0].parent.visible=!si;if(u.bases){u.bases[0].visible=!si;u.bases[1].visible=!!si;}}
 // dedo con tres falanges que se doblan: cada una es un grupo que gira sobre su eje Y local (el eje de doblar el dedo).
 // Se construye a partir de la postura cerrada de siempre, asi con curl 1 se ve igual que antes; con 0 queda estirado
 const EY=V(0,1,0);
@@ -69,10 +75,12 @@ function cadena(padre,{J,rs,pulgar},m,mec){
   return{j,r,c:1};}
 // dobla los dedos: c[i] de 0 (estirado) a 1 (cerrado como siempre) para indice, corazon, anular, menique y pulgar.
 // Un numero solo vale para los cinco. Si un dedo lleva tres valores, son sus tres articulaciones
-export function doblaDedos(hand,c){const D=hand?.userData?.dedos;if(!D)return;for(let i=0;i<D.length;i++){const v=Array.isArray(c)?c[i]??1:c,k=Array.isArray(v)?v:[v,v,v];for(let n=0;n<3;n++)D[i].j[n].rotation.y=D[i].r[n]*k[n];}}
+export function doblaDedos(hand,c){const u=hand?.userData,D=u?.dedos;if(!D)return;for(let i=0;i<=D.length;i++){const d=i<D.length?D[i]:u.pulgarK,v=Array.isArray(c)?c[Math.min(i,4)]??1:c,k=Array.isArray(v)?v:[v,v,v];if(d)for(let n=0;n<3;n++)d.j[n].rotation.y=d.r[n]*k[n];
+    // el pulgar del cuchillo, al abrirse, se separa hacia fuera (si se estirase sin mas cruzaria el mango)
+    if(d&&i===D.length)d.j[0].rotation.y+=(1-k[0])*1.1;}}
 // op: brazos del operador (guante tactico y manga en los dos); si no, el derecho lleva el guantelete del Nomada
 export function fpArm(der,op=false){
-  const mec=der&&!op,H=new THREE.Group(),A=new THREE.Group(),M=mano(der?.021:.0225,mec);M.malla(H);H.userData.dedos=M.dedos.map(f=>cadena(H,f,mec?'cueroN':'guante',mec));doblaDedos(H,1);if(!der)H.scale.x=-1;
+  const mec=der&&!op,H=new THREE.Group(),A=new THREE.Group(),M=mano(der?.021:.0225,mec);M.malla(H);H.userData.dedos=M.dedos.map(f=>cadena(H,f,mec?'cueroN':'guante',mec));H.userData.pulgarK=cadena(H,M.pulgarK,mec?'cueroN':'guante',mec);H.userData.bases=M.bases.map(b=>{const g=new THREE.Group();b.malla(g);H.add(g);return g;});doblaDedos(H,1);pulgarCuchillo(H,false);if(!der)H.scale.x=-1;
   // antebrazo: de la muñeca (origen) hacia +Z. Manga con arrugas de tela
   const G=new Pieza(),manga=(z0,z1,r0,r1,m,am=.0032,n=26)=>{const F=[];for(let i=0;i<=n;i++){const t=i/n,z=z0+(z1-z0)*t,r=r0+(r1-r0)*t;F.push(a=>{const w=am*(Math.sin(z*92+Math.sin(a*2+z*24)*1.7)*.75+Math.sin(z*171+a*3+1)*.4+Math.sin(a*5+z*38)*.3),q=r+w;return[Math.cos(a)*q,Math.sin(a)*q*.94,z];});}G.piel(F,m,34);};
   if(mec){
