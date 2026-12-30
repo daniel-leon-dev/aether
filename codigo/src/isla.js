@@ -579,14 +579,14 @@ export class Isla extends World{
       // muy por encima del terreno se puede dar un salto mas largo
       if(y>40&&dy>=-.2)t+=Math.min(60,y*.5);}}
   // mueve un cuerpo: cajas como en los mapas pequeños y, ademas, el terreno y el agua
-  move(e,dt){const p=e.pos,v=e.vel,r=e.r;let h=e.h,left=dt;
+  move(e,dt){const p=e.pos,v=e.vel,k=e.escalaBR||1,r=e.r*k;let h=e.h*k,left=dt;
     while(left>1e-5){const d=Math.min(left,.02);left-=d;
       for(const ax of['x','z']){const dl=v[ax]*d;if(!dl)continue;const antes=p[ax];p[ax]+=dl;let up=0,block=false,lim=0;
         for(const b of this.near(p.x,p.z,r,TMP)){if(!(b.x1>p.x-r&&b.x0<p.x+r&&b.z1>p.z-r&&b.z0<p.z+r&&b.y1>p.y+.001&&b.y0<p.y+h))continue;if(b.veh&&b.veh===e.veh)continue;
           if(b.y1-p.y<=(b.esc?STEP*1.6:STEP)&&(e.ground||v.y<=0))up=Math.max(up,b.y1-p.y);else{const e0=dl>0?b[ax+'0']-r-.001:b[ax+'1']+r+.001;lim=block?(dl>0?Math.min(lim,e0):Math.max(lim,e0)):e0;block=true;}}
         // Recoger las piernas solo si cabe el cuerpo entero agachado.
         if(block&&e.player&&!e.ground&&h>1.25&&this.free(p.x,p.y,p.z,r,1.25)){
-          h=e.h=1.25;e.crouch=true;block=false;
+          e.h=1.25;h=e.h*k;e.crouch=true;block=false;
           // Al superar el alféizar, recuperar el impulso perdido contra la pared.
           if(v.y>=-1)v[ax]=Math.sign(dl)*Math.max(4.5,Math.abs(v[ax]));
         }
