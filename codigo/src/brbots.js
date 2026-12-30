@@ -385,10 +385,10 @@ export const Bots={
     else if(!v.conductor&&Math.abs(v.v)<1){BR.desmonta(g,e);}
     if(e.veh){v.colocaOcupante(e);if(e.ch.root.visible)e.ch.update(dt,{pos:e.pos,yaw:v.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});}},
   // ---------- pintar ----------
-  pinta(g,e,dt,see){const c=g.cam.position,d=c.distanceTo(e.pos),vis=d<VISTA&&!e.fase;const ch=e.ch;ch.root.visible=vis;if(!vis)return;
+  pinta(g,e,dt,see){const c=g.cam.position,d=c.distanceTo(e.pos),vis=d<VISTA&&!e.fase;const ch=e.ch;ch.root.visible=vis&&!(e.ojos&&!g.p.alive);if(!vis)return;// ojos: lo estas viendo en primera persona
     e.lod=(e.lod||0)+dt;e.fr=(e.fr||0)+1;const cada=d<40?1:d<120?2:d<260?4:8;if(e.fr%cada&&!e.cae)return;
     const hs=Math.hypot(e.vel.x,e.vel.z);ch.update(e.lod,{pos:v1.copy(e.pos).setY(e.pos.y-(e.stepUp||0)),yaw:e.yaw,pitch:e.pitch,vel:e.vel,ground:e.ground!==false,crouch:e.crouch,reload:e.reload?1-e.reload:0,sprint:!see&&hs>5.2,rastra:!!e.cae});e.lod=0;},
-  cuerpo(g,e,dt){const vis=g.cam.position.distanceTo(e.pos)<VISTA;e.ch.root.visible=vis&&!e.fuera2;if(!vis||e.quieto2>2)return;e.quieto2=(e.quieto2||0)+dt;e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});}
+  cuerpo(g,e,dt){const vis=g.cam.position.distanceTo(e.pos)<VISTA;e.ch.root.visible=vis&&!e.fuera2&&!(e.ojos&&!g.p.alive);if(!vis||e.quieto2>2)return;e.quieto2=(e.quieto2||0)+dt;e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});}
 };
 const FASE_T=z=>z.T||60;
 function r01(i){const x=Math.sin(i*12.9898)*43758.5453;return x-Math.floor(x);}
