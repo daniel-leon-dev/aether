@@ -107,7 +107,9 @@ async function loadMap(i){
 let avisoCtrl=false;
 const completa=()=>{document.documentElement.requestFullscreen?.().catch(()=>{});};
 const TECLAS=['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyR','KeyF','KeyT','KeyN','KeyC','KeyV','KeyB','KeyM','KeyG','KeyZ','KeyX','Tab','Space','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7'];
-document.addEventListener('fullscreenchange',()=>{try{if(document.fullscreenElement)navigator.keyboard?.lock?.(TECLAS).catch(()=>{});else navigator.keyboard?.unlock?.();}catch{}});
+// al entrar o salir de pantalla completa el navegador suelta el raton: se vuelve a capturar si se esta jugando
+let fsT=-1e9;document.addEventListener('fullscreenchange',()=>{fsT=performance.now();try{if(document.fullscreenElement)navigator.keyboard?.lock?.(TECLAS).catch(()=>{});else navigator.keyboard?.unlock?.();}catch{}
+  setTimeout(()=>{if(app.running&&!paused&&!document.pointerLockElement&&!game?.br?.libre)lock();},60);});
 app.completa=completa;app.duelo=async i=>{initAudio();app.net=net;completa();await begin(i,false,true);};
 app.despausa=()=>{paused=false;};
 // el rival se ha ido a mitad de partida, o el anfitrion vuelve a la sala
@@ -200,10 +202,8 @@ app.quit=()=>{if(game.br)BR.limpia(game);if(net.sala)net.sal();if(game.z)Z.cobra
 app.openArmory=()=>{app.from=!app.running?(ui.cur==='duelo'?'duelo':'menu'):game.state==='end'?'end':'game';if(app.running){paused=true;game.keys={};document.exitPointerLock?.();}ui.pr=ui.clase=null;ui.tab='armas';ui.sel=app.running?game.eq()[game.p.slot]||game.eq()[0]:EQ()[0];if(ui.sel==='cuchillo')ui.sel=game.eq()[0];app.profile();ui.armory();};
 app.closeArmory=()=>{if(app.dirty&&app.running){game.equip(false);}app.dirty=false;if(app.from==='menu'){menuGun();studio.yaw=.35;ui.menu();}else if(app.from==='duelo'){menuGun();studio.yaw=.35;ui.duelo();}else if(app.from==='uno'){menuGun();studio.yaw=.35;ui.duelobot();}else if(app.from==='end'){ui.show('end');}else app.resume();};
 app.applySettings=()=>{setVol(S.set.vol);size();};
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&app.running&&!paused&&game.state!=='end'&&!app.test&&!game.br?.libre){if(reciente())return pideClic();paused=true;game.keys={};ui.pause();}});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&app.running&&!paused&&game.state!=='end'&&!app.test&&!game.br?.libre){if(performance.now()-fsT<1500){lock();return;}if(reciente())return pideClic();paused=true;game.keys={};ui.pause();}});
 addEventListener('pointerdown',e=>{if(app.running&&!paused&&game?.br&&!game.br.libre&&!document.pointerLockElement&&!e.target.closest?.('button,#pau,#brfin'))lock();});
-// al volver a la partida con un clic se vuelve a pantalla completa: solo en ella el juego se queda Ctrl+W y no cierra la pestaña
-addEventListener('pointerdown',()=>{if(app.running&&!paused&&!document.fullscreenElement)completa();});
 addEventListener('blur',()=>{if(game)game.keys={};});
 addEventListener('mousemove',e=>{if(document.pointerLockElement&&app.running&&!paused&&Math.abs(e.movementX)<400&&Math.abs(e.movementY)<400)game.look(e.movementX,e.movementY);});
 function marcar(){
