@@ -35,7 +35,8 @@ const grupos=[
     [torre('#67dfff'),'Torre de radio activa'],
     [torre('#7d8794'),'Torre de radio inactiva'],
     [circulo('#e9b949','#4a2a6a')+trazo('#e9b949','M3 11H19M11 3V19M5 5L17 17M5 17L17 5',1),'Ruleta'],
-    [circulo('#78eaff')+letra('#78eaff','T'),'Túnel numerado · prisión, supermercado y estaciones']
+    [circulo('#78eaff')+letra('#78eaff','T'),'Túnel numerado · prisión, supermercado y estaciones'],
+    [forma('#f2efe6','M8 20L9 7H13L14 20Z')+forma('#ffe066','M11 2L21 0V8Z'),'Faro · francotirador y arma única']
   ]],
   ['Vehículos y movilidad',[
     [letra('#559aff','P'),'Patrulla cercana'],
@@ -46,7 +47,8 @@ const grupos=[
     [circulo('#9fd8ff','#1b2433')+letra('#9fd8ff','H'),'Helicóptero'],
     [vagon('#5a6142')+trazo('#e8e6c0','M11 0V12',3),'Tanque'],
     ['<circle cx="11" cy="8" r="7" fill="#d8412d" stroke="white"/>'+forma('#8a6136','M8 16H14V20H8Z'),'Globo'],
-    [trazo('#f2b21b','M1 17L21 5'),'Tirolina']
+    [trazo('#f2b21b','M1 17L21 5'),'Tirolina'],
+    [circulo('#ffe066','#c8322a')+trazo('#ffe066','M11 11V2',3),'Cañón humano']
   ]],
   ['Tren',[
     [trazo('#3a3226','M0 11H22',6)+trazo('#c9c2b0','M0 11H5M9 11H14M18 11H22'),'Vía del tren'],
@@ -59,7 +61,8 @@ const grupos=[
     [circulo('#ffbb27','#ff1616'),'Botón rojo · regla aleatoria'],
     [circulo('white','#ff3b2f'),'El Loco del RPG'],
     [circulo('#ff7a2a','#ff7a2a33','stroke-dasharray="4 3"'),'Lluvia de meteoritos'],
-    [forma('#b48bff','M11 2L17 11L11 20L5 11Z'),'Cristal curativo']
+    [forma('#b48bff','M11 2L17 11L11 20L5 11Z'),'Cristal curativo'],
+    [circulo('#6bdc5a','#6bdc5a26','stroke-dasharray="4 3"'),'La noche de los muertos · zombis']
   ]],
   ['Terreno',[
     [trazo('#d9d2c0','M0 15L22 7',3),'Carretera'],
