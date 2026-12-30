@@ -45,6 +45,10 @@ export const CAMOS={
  dopplerzafiro:{name:'Doppler zafiro',t:42,a:'#0a1a60',b:'#4aa0ff',c:'#bfe8ff',k:1.2,price:25000,baj:100,only:'filo',g:'#a0d0ff',m:['#0a1024',.2,1],r:.18,mt:.55,w:1},
  dopplerrubi:{name:'Doppler rubí',t:42,a:'#3a0610',b:'#ff2a4a',c:'#ffd0d8',k:1.2,price:25000,baj:100,only:'m250',g:'#ffa0b0',m:['#14141a',.2,1],r:.18,mt:.55,w:1},
  jadesangre:{name:'Jade de sangre',t:47,a:'#1a0c0e',b:'#ffc84a',c:'#ff2a3a',k:1.3,price:25000,baj:100,only:'rpg',g:'#ffe08a',m:['#c8a24a',.25,1],r:.18,mt:.3,w:1},
+ cudoppler:{name:'Doppler rubí',t:42,a:'#3a0610',b:'#ff2a4a',c:'#ffd0d8',k:1.2,price:25000,baj:100,only:'cuchillo',g:'#ffa0b0',m:['#14141a',.2,1],r:.18,mt:.55,w:1},
+ cukintsugi:{name:'Kintsugi',t:27,a:'#14161c',b:'#ffc04a',c:'#ffffff',k:1.4,price:25000,baj:100,only:'cuchillo',g:'#ffd88a',m:['#c8a24a',.25,1],r:.25,mt:.3,w:1},
+ culla:{name:'Llama azul',t:16,a:'#02081a',b:'#2a8aff',c:'#d8f0ff',k:1.6,price:25000,baj:100,only:'cuchillo',g:'#a0d0ff',m:['#0a1020',.3,.8],w:1},
+ cuconst:{name:'Constelación',t:21,a:'#060a24',b:'#2a1660',c:'#cfe4ff',k:1.8,price:25000,baj:100,only:'cuchillo',g:'#cfe4ff',m:['#1a1c2a',.3,.8],w:1},
  escamas:{name:'Escamas',t:9,a:'#1c0503',b:'#8e1408',c:'#ffb020',k:1.6,price:25000,baj:100,only:'dragon',g:'#ffc040',m:['#c08a42',.25,1]}};
 export const camoCss=k=>{const c=CAMOS[k];return k==='prisma'?'linear-gradient(90deg,#ff5a5a,#ffd24a,#5aff8a,#4ab8ff,#c06aff,#ff5a5a) 0/200% 100%':`linear-gradient(110deg,${c.a},${c.b} 25%,${c.c} 50%,${c.b} 75%,${c.a}) 0/200% 100%`;};
 const FN=`varying vec2 vC;uniform float uT,uF;uniform vec3 uA,uB,uD;

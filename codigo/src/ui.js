@@ -210,13 +210,16 @@ export class UI{
     }
     if(n){sfx.ui(0);n.focus();}
   }
-  armory(){const vuelve=foco('#arm');this.show('arm');const el=$('#arm'),id=this.sel,w=WEAPONS[id],own=S.w.includes(id),eqs=equipadas(EQ()),c=cfg(id),pr=this.pr,ve=pr&&pr.k?{...c,[pr.k]:pr.v}:c,val=net.sala?net.val:S.set.tiro,s=stats(id,ve,val),keep=[...el.querySelectorAll('.li,.cu')].map(x=>x.scrollTop);
-    const head=`<header><h2>Armería</h2><button class="tb ${this.tab==='armas'?'on':''}" data-a="tab" data-v="armas">Armas</button><button class="tb ${this.tab==='especial'?'on':''}" data-a="tab" data-v="especial">Especiales</button><button class="tb ${this.tab==='roles'?'on':''}" data-a="tab" data-v="roles">Clases</button><button class="tb ${this.tab==='gear'?'on':''}" data-a="tab" data-v="gear">Equipamiento</button><button class="tb ${this.tab==='efectos'?'on':''}" data-a="tab" data-v="efectos">Efectos de baja</button><span class="gold">${$$(S.gold)}</span><button class="x" data-a="close" title="Cerrar (B o Esc)" aria-label="Cerrar armería">Esc ×</button></header>`;
+  armory(){
+    // el cuchillo no esta en la lista de armas: tiene su pestana, solo con el aspecto
+    if(this.tab==='cuchillo')this.sel='cuchillo';else if(this.sel==='cuchillo')this.sel=EQ()[0];
+    const vuelve=foco('#arm');this.show('arm');const el=$('#arm'),id=this.sel,w=WEAPONS[id],own=S.w.includes(id)||id==='cuchillo',eqs=equipadas(EQ()),c=cfg(id),pr=this.pr,ve=pr&&pr.k?{...c,[pr.k]:pr.v}:c,val=net.sala?net.val:S.set.tiro,s=stats(id,ve,val),keep=[...el.querySelectorAll('.li,.cu')].map(x=>x.scrollTop);
+    const head=`<header><h2>Armería</h2><button class="tb ${this.tab==='armas'?'on':''}" data-a="tab" data-v="armas">Armas</button><button class="tb ${this.tab==='especial'?'on':''}" data-a="tab" data-v="especial">Especiales</button><button class="tb ${this.tab==='cuchillo'?'on':''}" data-a="tab" data-v="cuchillo">Cuchillo</button><button class="tb ${this.tab==='roles'?'on':''}" data-a="tab" data-v="roles">Clases</button><button class="tb ${this.tab==='gear'?'on':''}" data-a="tab" data-v="gear">Equipamiento</button><button class="tb ${this.tab==='efectos'?'on':''}" data-a="tab" data-v="efectos">Efectos de baja</button><span class="gold">${$$(S.gold)}</span><button class="x" data-a="close" title="Cerrar (B o Esc)" aria-label="Cerrar armería">Esc ×</button></header>`;
     // solo se ven las armas de un hueco y de una clase: la del arma elegida, o la que se pulse arriba
-    const hueco=w.slot-1,clases=Object.entries(CLASES).filter(([,q])=>q.slot===w.slot),clase=this.clase||clases.find(([,q])=>q.cls.includes(w.cls))[0];
-    const armas=catalogo(clase);
+    const hueco=w.slot-1,clases=Object.entries(CLASES).filter(([,q])=>q.slot===w.slot),clase=this.clase||clases.find(([,q])=>q.cls.includes(w.cls))?.[0];
+    const armas=clase?catalogo(clase):[];
     const foto=i=>`<img src="${this.app.thumbs[i]||''}" alt="">`;
-    const list=this.tab!=='armas'?'':`<div class="li">
+    const list=this.tab==='cuchillo'?`<div class="li"><h3 class="sub">Cuchillo</h3><p class="note">Lo llevas siempre, en todas las partidas. Sácalo con el 3 o da un tajo rápido con la V.</p><p class="note">Sus camuflajes se desbloquean con bajas a cuchillo. Llevas ${nf(mio('cuchillo').k)}.</p></div>`:this.tab!=='armas'?'':`<div class="li">
       <div class="eqp">${['Principal','Secundaria'].map((n,i)=>`<button data-a="hueco" data-v="${i}" class="${i===hueco?'on':''}" aria-pressed="${i===hueco}"><small>${n}</small>${foto(eqs[i])}<b>${WEAPONS[eqs[i]].name}</b></button>`).join('')}</div>
       ${clases.length>1?`<nav class="cls" aria-label="Clase de arma">${clases.map(([k,q])=>`<button data-a="clase" data-v="${k}" class="${k===clase?'on':''}" aria-pressed="${k===clase}">${q.n}</button>`).join('')}</nav>`:''}
       ${armas.map(([i,x])=>{
@@ -249,8 +252,8 @@ export class UI{
         {k:'optic',n:'Mira',pon:OPTICS[mira]?.name,L:Object.entries(OPTICS).filter(([k,o])=>(!o.only||o.only.includes(w.cls))&&(k!=='x4'||w.slot===1)).map(([k,x])=>it('optic',k,px(x),mira===k,!x.price||M.p.includes(k)||w.optic===k))},
         // en una sala con armas igualadas solo cuenta la mira
         ...(net.justo?[]:[parte('boca','Cañón'),parte('bajo','Empuñadura'),parte('carg','Cargador')])
-      ].filter(q=>canAttach(id,q.k));
-      if(!net.justo)partes.push({k:'esp',n:'Pieza especial',pon:ESP[id][c.esp]?.name,
+      ].filter(q=>id!=='cuchillo'&&canAttach(id,q.k));
+      if(!net.justo&&ESP[id])partes.push({k:'esp',n:'Pieza especial',pon:ESP[id][c.esp]?.name,
         nota:'Elige una pieza. Las dos de dominio se ganan gratis con las bajas de esta arma.',
         L:Object.entries(ESP[id]).map(([k,x])=>it('esp',k,px(x),c.esp===k,
           x.baj?M.k>=x.baj:M.p.includes(k),null,x.baj?nf(M.k)+' / '+x.baj+' bajas · Gratis':''))
@@ -261,13 +264,13 @@ export class UI{
         {k:'charm',n:'Amuleto',pon:CHARMS[c.charm]?.name,L:Object.entries(CHARMS).map(([k,x])=>it('charm',k,x,c.charm===k,!x.price||M.c.includes(k)))}
       ];
       const lado=this.lado==='aspecto'||!partes.length?'aspecto':'partes',H=lado==='aspecto'?aspecto:partes,ab=this.abre===''?'':H.some(q=>q.k===this.abre)?this.abre:H[0].k;
-      const ref=pr||alternativas[eqs[hueco]]?id:eqs[hueco],base=rendimiento(stats(ref,cfg(ref),val));
+      const ref=id==='cuchillo'||pr||alternativas[eqs[hueco]]?id:eqs[hueco],base=rendimiento(stats(ref,cfg(ref),val));
       const bars=rendimiento(s).map(({n,v,max,u},i)=>{
         const delta=+(v-base[i].v).toFixed(2),mejor=n==='Recarga'?delta<0:delta>0;
         return `<div><span>${n}</span><b>${coma(v)}${u}</b>${delta?`<small class="${mejor?'ok':'peor'}">${delta>0?'+':'−'}${coma(Math.abs(delta))}</small>`:''}
           <div class="bar"><i style="transform:scaleX(${clamp(v/max,0,1)})"></i></div></div>`;
       }).join('');
-      const boton=pr?this.compra():eqs.includes(id)?`<button class="big" disabled>Equipada como ${hueco?'secundaria':'principal'}</button>`:tengo(id)?`<button class="big" data-a="equip" data-v="${id}">Equipar y cerrar</button>`:`<button class="big buy" data-a="buy" ${S.gold<w.price?'disabled':''}>${S.gold<w.price?`Te faltan ${$$(w.price-S.gold)}`:`Comprar y equipar · ${$$(w.price)}`}</button>`;
+      const boton=pr?this.compra():id==='cuchillo'?'<p class="note">Siempre lo llevas: sácalo con el 3 o da un tajo rápido con la V.</p>':eqs.includes(id)?`<button class="big" disabled>Equipada como ${hueco?'secundaria':'principal'}</button>`:tengo(id)?`<button class="big" data-a="equip" data-v="${id}">Equipar y cerrar</button>`:`<button class="big buy" data-a="buy" ${S.gold<w.price?'disabled':''}>${S.gold<w.price?`Te faltan ${$$(w.price-S.gold)}`:`Comprar y equipar · ${$$(w.price)}`}</button>`;
       el.innerHTML=head+list+`<div class="ce">
         <h1>${w.name}</h1><p>${w.type}${!own&&tengo(id)?' · Prestada':''}</p>
         ${own?`<button class="dominio" data-a="progreso">${nf(M.k)} bajas${sig?' · '+sig.name+' '+nf(M.k)+'/'+nf(sig.baj):''} ›</button>`:''}
@@ -308,10 +311,10 @@ export class UI{
     }
     if(a==='optic')return q('optic',M.p,OPTICS[v],OPTICS[v].price?precio(id,OPTICS[v]):0,(WEAPONS[id].optic||'hierro')===v);if(a.startsWith('part-')){const k=a.slice(5);return q(k,M.p,PARTS[k][v],precio(id,PARTS[k][v]));}return null;}
   // lo que estas viendo sin haberlo comprado, con su boton
-  compra(){const q=this.pieza(this.pr.a,this.pr.v),own=!q.k||S.w.includes(this.sel),no=!own?'Antes compra el arma':q.has?'':q.faltan?`Te faltan ${nf(q.faltan)} bajas`:S.gold<q.p?`Te faltan ${$$(q.p-S.gold)}`:'';
+  compra(){const q=this.pieza(this.pr.a,this.pr.v),own=!q.k||S.w.includes(this.sel)||this.sel==='cuchillo',no=!own?'Antes compra el arma':q.has?'':q.faltan?`Te faltan ${nf(q.faltan)} bajas`:S.gold<q.p?`Te faltan ${$$(q.p-S.gold)}`:'';
     return`<div class="cmp"><small>${q.k?'Lo estás viendo, aún no es tuyo':'Aún no es tuyo'}</small><b>${q.x.name}</b><div><button class="big buy" data-a="prok" ${no?'disabled':''}>${no||`Comprar · ${$$(q.p)}`}</button><button class="nop" data-a="prno">Dejarlo</button></div></div>`;}
   buyThen(L,k,price){if(L.includes(k)||!price)return true;if(S.gold<price){sfx.ui(2);return false;}S.gold-=price;L.push(k);sfx.buy();save();return true;}
-  click(e){const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v,A=this.app;sfx.ui(1);const c=cfg(this.sel),own=S.w.includes(this.sel);
+  click(e){const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v,A=this.app;sfx.ui(1);const c=cfg(this.sel),own=S.w.includes(this.sel)||this.sel==='cuchillo';
     if(a==='duelo'&&!net.sala&&net.host)net.op.diff=S.set.diff;if(a==='duelo')net.abre(),this.duelo();if(a==='dentra'){net.motivo='';net.abre();this.duelo();}if(a==='dsal'){net.sal();net.motivo='';this.menu();}if(a==='dgo')net.empieza();if(a==='dcopia')this.copiaDir(b);if(a==='dop'&&net.host){const q=b.dataset.k;net.op[q]=q==='modo'?v:+v;if(q==='diff'){S.set.diff=+v;save();}if(q==='modo'){net.op.map=mapasDe(v)[0][0];net.op.lim=0;}net.opciones();this.duelo();}
     if(a==='dmas')net.empieza(+v);if(a==='dsala'){net.manda({t:'sala'});A.aSala();}if(a==='listo'){A.lock();$('#pau').innerHTML=`<div class="box aviso"><h2>Listo</h2><p class="note">Esperando a ${esc(net.rival?.nom||'tu rival')}…</p></div>`;net.yoListo();}
     if(a==='uno'){if(A.running)A.quit();this.duelobot();}if(a==='ugo')A.uno();if(a==='umenu')this.raiz();if(a==='entrar')this.entrar();if(a==='uarm'){A.openArmory();A.from='uno';}if(a==='uop'){const k=b.dataset.k;if(k==='diff')S.set.diff=+v;else uno()[k]=k==='arma'?v:+v;save();this.duelobot();}if(a==='modo'){this.modo=S.modo=v;this.vista='reglas';save();this.menu();}if(a==='aj'){this.aj=v;this.settings(this.back);}
