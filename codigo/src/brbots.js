@@ -17,7 +17,7 @@ import {FASES} from './zona.js';
 import {oye,ganas,acercamiento,nivelBots,mezcla} from './brritmo.js';
 import {BR,REANIMA} from './br.js';
 import {Puertas} from './aberturas.js';
-import {invNuevo,OBJ,MUN,CALIBRE,ACC,admite,caben,saca,hay,esPistola,SUELO,armaNueva} from './botin.js';
+import {invNuevo,OBJ,MUN,CALIBRE,ACC,admite,caben,saca,hay,esPistola,SUELO,armaNueva,PROT} from './botin.js';
 let REG=0;
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V(),CERO=V();
 // a cuantos metros de alguien de verdad un bot pasa a moverse con todo detalle
@@ -30,7 +30,13 @@ const HUMANO=.3;
 // BASE: la dificultad elegida; NIV: la de ahora, que sube con la zona (brritmo.js)
 let BASE=1,NIV=1,FASE=null,DMIX=null;const dif=()=>DMIX||DIFF[BASE];
 // un escalon por encima de Leyenda para el final de las partidas en Leyenda: apuntan y reaccionan aun antes y casi no esperan
-const diffBR=()=>DIFFBR||(DIFFBR=[...DIFF,{n:'Leyenda',err:.0075,react:.075,turn:26,dmg:1.3,rof:1.12,espera:.12,fija:4.6,oye:28,guia:.95,ojo:.3,mueve:1,nade:.85}]);let DIFFBR=null;
+// Leyenda en la Batalla real: casi imposible (pedido despues de ganar mas de 20 partidas seguidas en Leyenda).
+// lejos: cuanto empeora la punteria pasados 60 m (los demas 1.3); mov: cuanto les cuesta seguir a quien corre de lado (1 = como los demas);
+// vista: angulo en el que te ven sin buscarte (los demas 1.15 rad); sexto: probabilidad por segundo de notar a una persona a la vista
+// a menos de 260 m aunque no mire hacia alli; casco/chaleco: nivel con el que aterrizan
+const diffBR=()=>DIFFBR||(DIFFBR=[...DIFF.slice(0,4),
+  {...DIFF[4],err:.0055,react:.08,turn:28,dmg:1.45,rof:1.12,espera:.15,fija:5.5,oye:32,guia:1,ojo:.3,nade:.85,lejos:1,mov:.4,vista:1.7,sexto:.3,equipo:2},
+  {n:'Leyenda',err:.0038,react:.06,turn:34,dmg:1.7,rof:1.18,espera:.08,fija:7,oye:40,guia:1,ojo:.25,mueve:1,nade:.95,lejos:.9,mov:.28,vista:2.1,sexto:.5,equipo:3}]);let DIFFBR=null;
 // alcance al que se atreve a disparar segun el arma
 const ALCANCE={escopetas:32,pistolas:70,subfusiles:85,asalto:230,ligeras:230,'precisión':420};
 const alcance=a=>{if(!a)return 2;const c=WEAPONS[a.id]?.cls;let r=ALCANCE[c]||80;if(a.cfg?.optic==='x4')r*=1.5;if(a.cfg?.optic==='x8')r*=1.9;return Math.min(r,560);};
@@ -59,7 +65,7 @@ export const Bots={
       next:rand(.3),see:false,target:null,seenT:0,cool:0,burst:0,reload:0,nz:rand(99),ruta:null,ri:0,meta:null,lejos:true,cura:null,stT:0,std:0,lastT:-99,lastHit:-9,lootT:0,negro:new Set(),visto:new Set()};
     e.ch.root.visible=false;g.w.scene.add(e.ch.root);return e;},
   // reparto de saltos: cada escuadra elige un sitio y salta cuando el avion le pasa cerca
-  start(g){BASE=clamp(g.brDif|0,0,4);FASE=null;this.ajusta(g);for(const e of g.ents)if(e.brb){e.tirador=BASE>=4?e.bi%2===0:e.bi%3===0;e.franco=0;e.suelT=null;}const br=g.br,r=br.r,G=br.G,P=G.pueblos,E=g.w.edificios,a=br.avion;
+  start(g){BASE=clamp(g.brDif|0,0,4);FASE=null;this.ajusta(g);for(const e of g.ents)if(e.brb){e.tirador=BASE>=4?e.bi%2===0:e.bi%3===0;e.franco=0;e.suelT=null;e.blindado=0;e.municionT=null;}const br=g.br,r=br.r,G=br.G,P=G.pueblos,E=g.w.edificios,a=br.avion;
     // sitios posibles a lo largo de toda la ruta (como mucho a ~700 m de ella, lo que da de si planear): pueblos con
     // plazas segun su tamano y granjas sueltas. Cada escuadra coge uno libre y lejos de los ya cogidos, asi no caen todas juntas
     const sitios=[],lat=(x,z)=>this.distRuta(a,x,z),cuando=(x,z)=>BR.cuandoPasa(g,x,z),cabe=(x,z)=>{const t=cuando(x,z);return lat(x,z)<700&&t>5&&t<a.dur-4;};
@@ -96,6 +102,16 @@ export const Bots={
       const mira=Math.abs(angDiff(Math.atan2(dx,dz),e.yaw))<1.7,p=[.1,.18,.28,.4,.55,.7][Math.round(NIV)]*(mira?1:.35);
       if(Math.random()>p||!g.w.los(ojo,V(e.pos.x,e.pos.y+1.5,e.pos.z)))continue;
       this.herido(g,e,h);e.lastHit=g.t;}}},
+  // Leyenda: notan a las personas que tienen a la vista aunque no miren hacia alli, y aterrizan con casco y chaleco
+  sexto(g,H){const D=dif();if(!D.sexto)return;const p=D.sexto*.5;
+    for(const e of g.ents){if(!e.brb||!e.alive||e.fase||e.cae||e.aj)continue;
+      if(D.equipo&&!e.blindado){e.blindado=1;const lv=Math.round(D.equipo),pon=o=>g.br.suelo.pon({id:'r'+(++REG),x:e.pos.x,y:e.pos.y,z:e.pos.z,n:1,...o});
+        if(!e.inv.casco||e.inv.casco.lv<lv)BR.coge(g,e,pon({k:'casco',lv,dur:PROT.casco[lv-1][1]}));if(!e.inv.chaleco||e.inv.chaleco.lv<lv)BR.coge(g,e,pon({k:'chaleco',lv,dur:PROT.chaleco[lv-1][1]}));if(!e.inv.armas[0])this.encuentra(g,e);}
+      // y no se quedan sin balas: cada 20 s, si les queda menos de una caja del calibre de un arma que llevan, encuentran otra
+      if(D.equipo&&g.t-(e.municionT??-99)>20){e.municionT=g.t;for(const a of[...e.inv.armas,e.inv.pistola]){const c=a&&CALIBRE[a.id];if(c&&hay(e.inv,c)<MUN[c].caja)e.inv.b[c]=(e.inv.b[c]||0)+MUN[c].caja;}}
+      if(e.see||e.lejos)continue;
+      for(const h of H){if(!h.alive||h.fase||!g.enemies(e,h))continue;const d=D2(e.pos,h.pos);if(d>260||Math.random()>p)continue;
+        if(!g.w.los(V(e.pos.x,e.pos.y+1.6,e.pos.z),V(h.pos.x,h.pos.y+1.3,h.pos.z)))continue;this.herido(g,e,h);break;}}},
   // en Leyenda la mitad de los bots son tiradores, y al que a los 60 s de aterrizar aun no ha encontrado un cerrojo le aparece uno
   francotiradores(g){if(BASE<4)return;const L=Object.keys(SUELO).filter(id=>WEAPONS[id]?.bolt&&CALIBRE[id]);if(!L.length)return;
     for(const e of g.ents){if(!e.brb||!e.alive||e.fase||e.cae||!e.tirador||e.franco)continue;e.suelT??=g.t;if(g.t-e.suelT<60)continue;e.franco=1;
@@ -143,7 +159,7 @@ export const Bots={
   // ---------- global: quien esta cerca, peleas lejanas, levantar a los suyos lejos de la vista ----------
   paso(g,dt){if(g.net&&!net.host)return;const br=g.br;this.paseT=(this.paseT||0)-dt;if(this.paseT>0)return;this.paseT=.5;
     const H=g.ents.filter(x=>(x.player||x.rem)&&(x.alive||x===g.p)),P=H.map(x=>x.alive?x.pos:g.cam.position);
-    this.destello(g,H);this.francotiradores(g);
+    this.destello(g,H);this.francotiradores(g);this.sexto(g,H);
     for(const e of g.ents){if(!e.brb||!e.alive||e.fase)continue;let d=1e9;for(const p of P)d=Math.min(d,D2(e.pos,p));const antes=e.lejos;e.lejos=d>(e.lejos?CERCA:LEJOS)&&!(g.t-(e.atacadoT??-99)<20&&(e.atacante?.player||e.atacante?.rem));
       if(antes&&!e.lejos){this.empuja(g,e);e.ruta=null;e.meta=null;e.vel.set(0,0,0);}}
     // peleas entre bots lejanos: rejilla de 60 m
@@ -241,7 +257,7 @@ export const Bots={
     e.escapando=!!salida;
     if(plan||see){e.reviveT=0;e.rescateId=null;}
     if(see){e.seenT+=dt;e.ultimaVez=g.t;const dx=T.pos.x-e.pos.x,dz=T.pos.z-e.pos.z,d=Math.max(.01,Math.hypot(dx,dz));e.nz+=dt;
-      const er=D.err*.89*e.skill*(1+2.2*Math.exp(-e.seenT*(D.fija||1.6))+(T.vel?Math.hypot(T.vel.x,T.vel.z)*.07:0))*(d>60?1.3:1);const ty=T.pos.y+(T.cae?.35:T.h*(e.aimH?.9:.62));const nx=Math.sin(e.nz*2.3)+Math.sin(e.nz*5.1+2)*.6,ny=Math.sin(e.nz*2.9+1)+Math.sin(e.nz*4.3)*.5;
+      const er=D.err*.89*e.skill*(1+2.2*Math.exp(-e.seenT*(D.fija||1.6))+(T.vel?Math.hypot(T.vel.x,T.vel.z)*.07*(D.mov??1):0))*(d>60?(D.lejos??1.3):1);const ty=T.pos.y+(T.cae?.35:T.h*(e.aimH?.9:.62));const nx=Math.sin(e.nz*2.3)+Math.sin(e.nz*5.1+2)*.6,ny=Math.sin(e.nz*2.9+1)+Math.sin(e.nz*4.3)*.5;
       wantY=Math.atan2(-dx,-dz)+nx*er*.75;wantP=Math.atan2(ty-eye.y,d)+ny*er*.55;
       if(g.t>e.stT){e.stT=g.t+rand(.45,1.3);const lado=d>12&&d<95&&e.hp>55&&!e.reload?flanco(e,br.equipos[e.team].m):0;
         e.std=lateral(g.w,e,dx/d,dz/d,lado||pick([-1,1]));e.cr=!lado&&Math.random()<.22&&d>14;
@@ -330,7 +346,7 @@ export const Bots={
   // ve a alguien?
   mira(g,e,eye){const a=this.mano(e),R=Math.max(60,alcance(a)*1.15);let best=null,bs=1e9;
     for(const o of g.ents){if(!o.alive||o.fase||!g.enemies(e,o)||o.prot>.2)continue;const dx=o.pos.x-e.pos.x,dz=o.pos.z-e.pos.z,d=Math.hypot(dx,dz),atk=o===e.atacante&&g.t-(e.atacadoT??-99)<8;if(d>(atk?Math.max(R,VISTA):R))continue;const ang=Math.abs(angDiff(Math.atan2(-dx,-dz),e.yaw)),known=e.target===o&&e.see;
-      if(ang>(known?2.6:1.15)&&d>4&&!(atk&&g.t-e.atacadoT<2.5||e.alert&&g.t-e.alert<1.5&&e.target===o))continue;
+      if(ang>(known?2.6:(dif().vista||1.15))&&d>4&&!(atk&&g.t-e.atacadoT<2.5||e.alert&&g.t-e.alert<1.5&&e.target===o))continue;
       // de lejos se ve peor a quien va agachado o tumbado entre la hierba
       if(!known&&!atk&&d>80&&(o.crouch||o.cae)&&Math.random()<.6)continue;
       const ty=o.pos.y+(o.cae?.35:o.h*.66);if(!g.w.los(eye,v0.set(o.pos.x,ty,o.pos.z))&&!g.w.los(eye,v0.setY(o.pos.y+(o.cae?.4:o.h-.12))))continue;
