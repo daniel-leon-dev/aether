@@ -25,6 +25,12 @@ export const CAMOS={
  koi:{name:'Koi',t:17,a:'#1a6a78',b:'#ff6a1a',c:'#f6f2ea',k:.6,price:25000,baj:100,only:'vectra',g:'#9affd8',m:['#0e1014',.25,1],r:0.25,mt:0.1},
  relampago:{name:'Relámpago',t:18,a:'#05061a',b:'#2a2a6a',c:'#c8d8ff',k:2.6,price:25000,baj:100,only:'awp',g:'#b8c8ff',m:['#121428',.3,.9],r:.35,mt:.4},
  lavaobs:{name:'Lava y obsidiana',t:20,a:'#ff5a0a',b:'#ffb020',c:'#ffe08a',k:1.6,price:25000,baj:100,only:'gemelas',g:'#ffb070',m:['#2a2a30',.3,1],r:.18,mt:.5},
+ constelacion:{name:'Constelación',t:21,a:'#060a24',b:'#2a1660',c:'#cfe4ff',k:1.6,price:25000,baj:100,only:'orion',g:'#cfe4ff',m:['#1a1c2a',.3,.8]},
+ espectro:{name:'Espectro',t:24,a:'#0a1418',b:'#3affd8',c:'#d8fff6',k:1.6,price:25000,baj:100,only:'niebla',g:'#9affe8',m:['#101a1c',.3,.8]},
+ jade:{name:'Jade imperial',t:25,a:'#1a9a6a',b:'#ffc84a',c:'#ffffff',k:1.2,price:25000,baj:100,only:'vibora',g:'#ffe08a',m:['#c8a24a',.25,1],r:.18,mt:.3},
+ kintsugi:{name:'Kintsugi',t:27,a:'#14161c',b:'#ffc04a',c:'#ffffff',k:1.4,price:25000,baj:100,only:'m4a1',g:'#ffd88a',m:['#c8a24a',.25,1],r:.25,mt:.3},
+ escamasdragon:{name:'Escamas de dragón',t:31,a:'#9a0e14',b:'#ffb43a',c:'#0a0406',k:1.5,price:25000,baj:100,only:'scar',g:'#ffc070',m:['#2a0c0c',.3,.9],r:.25,mt:.5},
+ llamaverde:{name:'Llama espectral',t:16,a:'#03140c',b:'#2aff8a',c:'#d8ffe8',k:1.6,price:25000,baj:100,only:'px90',g:'#9affc0',m:['#0c1a12',.3,.8]},
  escamas:{name:'Escamas',t:9,a:'#1c0503',b:'#8e1408',c:'#ffb020',k:1.6,price:25000,baj:100,only:'dragon',g:'#ffc040',m:['#c08a42',.25,1]}};
 export const camoCss=k=>{const c=CAMOS[k];return k==='prisma'?'linear-gradient(90deg,#ff5a5a,#ffd24a,#5aff8a,#4ab8ff,#c06aff,#ff5a5a) 0/200% 100%':`linear-gradient(110deg,${c.a},${c.b} 25%,${c.c} 50%,${c.b} 75%,${c.a}) 0/200% 100%`;};
 const FN=`varying vec2 vC;uniform float uT,uF;uniform vec3 uA,uB,uD;
@@ -82,6 +88,27 @@ void camo(vec2 p,out vec3 b,out vec3 e){float t=uT;b=uA;e=vec3(0.);
  float s=smoothstep(-.18,.18,sin(p.x*4.+cf(p*5.+t*.2)*5.+t*.35));vec2 w=p*6.;vec2 i=floor(w),f=fract(w);float m1=8.,m2=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y),rr=o+vec2(ch(i+o),ch(i+o+2.3))-f;float d=dot(rr,rr);if(d<m1){m2=m1;m1=d;}else if(d<m2)m2=d;}
  float cr=1.-smoothstep(.0,.07,sqrt(m2)-sqrt(m1));float pu=.7+.3*sin(t*2.+p.x*6.);vec3 Ob=vec3(.03,.025,.04)*(.8+.4*cf(p*8.))+uA*cr*pu;float n=cf(p*6.+vec2(0.,-t*.4));vec3 La=mix(uA*.6,uB,smoothstep(.3,.8,n));
  b=mix(Ob,La,s);e=mix(uA*cr*pu*1.6,uB*smoothstep(.4,.9,n)*1.3+uA*.3,s);
+#elif CAMO==21
+ float neb=cf(p*3.+vec2(t*.02,0.));vec3 bg=mix(uA,uB,smoothstep(.3,.8,neb))*(.7+.3*cf(p*7.));vec2 g=p*vec2(11.,6.);vec2 i=floor(g);float st=0.,ln=0.;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=i+vec2(x,y);vec2 s1=c+.2+.6*vec2(ch(c),ch(c+5.3));float on=step(.4,ch(c+1.7));st+=on*smoothstep(.1,.0,length(g-s1))*(.6+.4*sin(t*3.+ch(c)*40.));
+  for(int j=0;j<2;j++){vec2 c2=c+(j==0?vec2(1.,0.):vec2(0.,1.));vec2 s2=c2+.2+.6*vec2(ch(c2),ch(c2+5.3));float on2=step(.4,ch(c2+1.7));if(on*on2*step(.45,ch(c+9.1+float(j)*2.))>.5){vec2 pa=g-s1,ba=s2-s1;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);ln=max(ln,1.-smoothstep(.0,.03,length(pa-ba*h)));}}}
+ vec2 g2=p*70.;float pol=step(.985,ch(floor(g2)))*smoothstep(.4,.0,length(fract(g2)-.5));b=bg*1.4+uD*ln*.8+uD*st*1.4+vec3(.8)*pol*.5;e=uD*(st*2.4+ln*.9)+vec3(.6)*pol*.4;
+#elif CAMO==24
+ float w=cf(p*vec2(3.,5.)+vec2(t*.15,0.)+cf(p*4.-vec2(t*.1,0.))*2.5);float gh=smoothstep(.5,.7,w)*(1.-smoothstep(.75,.95,w))*2.;float co=smoothstep(.72,.85,w);
+ vec2 g=p*vec2(30.,40.)+vec2(0.,t*.4);float mo=step(.975,ch(floor(g)))*smoothstep(.35,.0,length(fract(g)-.5))*(.5+.5*sin(t*3.+ch(floor(g))*30.));
+ b=uA*(.8+.3*cf(p*6.))+uB*gh*.5+uD*co*.4+uD*mo;e=uB*gh*1.1+uD*co*.8+uD*mo*1.6;
+#elif CAMO==25
+ float n=cf(p*4.)*.6+cf(p*9.)*.4;vec3 cl=mix(uA*.55,uA*1.25,n);float v=1.-smoothstep(.0,.05,abs(cf(p*vec2(3.,5.)+2.)-.5));cl=mix(cl,vec3(.85,.97,.9),v*.35);
+ vec2 g=p*vec2(14.,18.);g.x+=.5*mod(floor(g.y),2.);vec2 c=fract(g)-vec2(.5,.0);float d=length(c*vec2(1.,.9));float an=1.-smoothstep(.0,.035,abs(d-.52));
+ cl=mix(cl,uB,an*.85);float sh=pow(.5+.5*sin(t*1.4-p.x*7.+p.y*3.),8.);b=cl;e=uB*an*(.15+.8*sh)+uA*v*.08;
+#elif CAMO==27
+ vec2 q=p*vec2(4.,3.);vec2 i=floor(q),f=fract(q);float m1=8.,m2=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y),r=o+vec2(ch(i+o),ch(i+o+2.9))-f;float d=dot(r,r);if(d<m1){m2=m1;m1=d;}else if(d<m2)m2=d;}
+ float k=sqrt(m2)-sqrt(m1);float cr=1.-smoothstep(.0,.025+.02*cf(p*20.),k);vec2 q2=p*vec2(10.,7.)+3.;vec2 i2=floor(q2),f2=fract(q2);float n1=8.,n2=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y),r=o+vec2(ch(i2+o),ch(i2+o+2.9))-f2;float d=dot(r,r);if(d<n1){n2=n1;n1=d;}else if(d<n2)n2=d;}
+ float cr2=(1.-smoothstep(.0,.03,sqrt(n2)-sqrt(n1)))*step(.55,cf(p*3.+7.));cr=max(cr,cr2*.8);float sh=pow(.5+.5*sin(t*1.3-p.x*6.+p.y*2.),8.);
+ b=mix(uA*(.75+.35*cf(p*5.))*(.9+.1*cn(p*80.)),uB,cr);e=uB*cr*(.25+.9*sh);
+#elif CAMO==31
+ vec2 g=p*vec2(8.,9.);g.x+=.5*mod(floor(g.y),2.);vec2 c=fract(g)-vec2(.5,0.);float d=length(c*vec2(1.,.85));float sc=smoothstep(.62,.2,d);float ed=smoothstep(.5,.6,d)*smoothstep(.74,.6,d);float fl=pow(.5+.5*sin(t*2.-p.x*8.+p.y*5.),4.);
+ b=mix(uD,uA,sc)*(.75+.35*cf(p*5.))+uB*ed*.45;e=uB*ed*(.2+1.1*fl)+uA*sc*.1;
 #else
  vec2 g=p*vec2(13.,15.);g.x+=.5*mod(floor(g.y),2.);vec2 c=fract(g)-vec2(.5,.0);float d=length(c*vec2(1.,.9));b=mix(uB,uA,smoothstep(.2,.62,d));float w=.5+.5*sin(t*1.6-p.x*7.+ch(floor(g))*1.6);e=uD*smoothstep(.42,.56,d)*smoothstep(.72,.58,d)*pow(w,2.)*1.1;
 #endif
