@@ -142,7 +142,8 @@ export class Killcam {
   updateFinal(g, dt) {
     const clip = this.clip;
     const left = clip.end-clip.time;
-    const slow = smooth((LENTO-left)/(LENTO*.5));
+    const ventana = g.br ? .6 : LENTO;
+    const slow = smooth((ventana-left)/(ventana*.5));
     const step = dt*lerp(1,left>0 ? .2 : CAMARA,slow);
     clip.time += step;
     clip.real += dt;

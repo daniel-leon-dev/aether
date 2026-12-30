@@ -271,7 +271,7 @@ export const Bots={
     if(e.inv.imp<40){const k=['bebida','analgesico'].find(x=>hay(e.inv,x));if(k&&BR.cura(g,e,k))return true;}return false;},
   revivirLejos(g,e,dt){const q=g.br.equipos[e.team];const s=q?.m.find(x=>x!==e&&x.alive&&!x.cae&&!x.fase&&D2(x.pos,e.pos)<60);if(!s||g.t-(s.pelea||-99)<4){e.reviveT=0;return;}e.reviveT=(e.reviveT||0)+dt;e.ayudaLejana=e.reviveT>D2(s.pos,e.pos)/5;if(e.reviveT>REANIMA+D2(s.pos,e.pos)/5){e.reviveT=0;s.pos.set(e.pos.x+1,e.pos.y,e.pos.z);BR.levanta(g,e,s);}},
   // ---------- cerca de alguien de verdad: como un jugador ----------
-  cerca(g,e,dt){const W=g.w,D=dif(),br=g.br;if(e.prot>0)e.prot-=dt;const eye=e.eyeV.set(e.pos.x,e.pos.y+(e.cae?.5:e.h-.18),e.pos.z);
+  cerca(g,e,dt){const W=g.w,D=dif(),br=g.br;if(e.prot>0)e.prot-=dt;const eye=e.eyeV.set(e.pos.x,e.pos.y+(e.cae?.5:e.h-.18)*(e.escalaBR||1),e.pos.z);
     if(e.veh){this.enCoche(g,e,dt);return;}
     if(g.t>=e.next){e.next=g.t+rand(.18,.32)*(D.ojo||1);this.mira(g,e,eye);}
     const T=e.target;let see=T&&T.alive&&e.see,mx=0,mz=0,spd=0,wantY=e.yaw,wantP=0;e.crouch=false;
@@ -294,7 +294,7 @@ export const Bots={
     e.escapando=!!salida;
     if(plan||see){e.reviveT=0;e.rescateId=null;}
     if(see){e.seenT+=dt;e.ultimaVez=g.t;const dx=T.pos.x-e.pos.x,dz=T.pos.z-e.pos.z,d=Math.max(.01,Math.hypot(dx,dz));e.nz+=dt;
-      const er=D.err*.89*e.skill*(1+2.2*Math.exp(-e.seenT*(D.fija||1.6))+(T.vel?Math.hypot(T.vel.x,T.vel.z)*.07*(D.mov??1):0))*(d>60?(D.lejos??1.3):1);const ty=T.pos.y+(T.cae?.35:T.h*(e.aimH?.9:.62));const nx=Math.sin(e.nz*2.3)+Math.sin(e.nz*5.1+2)*.6,ny=Math.sin(e.nz*2.9+1)+Math.sin(e.nz*4.3)*.5;
+      const er=D.err*.89*e.skill*(1+2.2*Math.exp(-e.seenT*(D.fija||1.6))+(T.vel?Math.hypot(T.vel.x,T.vel.z)*.07*(D.mov??1):0))*(d>60?(D.lejos??1.3):1);const ty=T.pos.y+(T.cae?.35:T.h*(e.aimH?.9:.62))*(T.escalaBR||1);const nx=Math.sin(e.nz*2.3)+Math.sin(e.nz*5.1+2)*.6,ny=Math.sin(e.nz*2.9+1)+Math.sin(e.nz*4.3)*.5;
       wantY=Math.atan2(-dx,-dz)+nx*er*.75;wantP=Math.atan2(ty-eye.y,d)+ny*er*.55;
       if(g.t>e.stT){e.stT=g.t+rand(.45,1.3);const lado=d>12&&d<95&&e.hp>55&&!e.reload?flanco(e,br.equipos[e.team].m):0;
         e.std=lateral(g.w,e,dx/d,dz/d,lado||pick([-1,1]));e.cr=!lado&&Math.random()<.22&&d>14;

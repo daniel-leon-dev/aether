@@ -180,7 +180,7 @@ export class Game{
     const wasG=p.ground;if(this.z?.director?.atrapado)p.vel.x=p.vel.z=0;this.w.move(p,dt);p.gy=p.pos.y;if(!p.ground){const d=this.w.ray(p.pos.x,p.pos.y+.1,p.pos.z,0,-1,0,12);p.gy=p.pos.y+.1-(d===Infinity?50:d);}
     p.stepUp=damp(p.stepUp||0,0,14,dt);if(p.land&&!wasG){p.dip=Math.min(.16,p.land*.013);if(p.land>4)sfx.step(null,.7,this.def.snow);}p.land=0;p.dip=damp(p.dip||0,0,8,dt);
     const hs=Math.hypot(p.vel.x,p.vel.z);if(p.ground&&hs>1&&!(p.slide>0)){p.stepD+=hs*dt;p.bob+=hs*dt*(p.sprint?1.25:1.5);if(p.stepD>(p.sprint?2.5:2)){p.stepD=0;if(!sig)sfx.step(null,p.crouch?.1:p.sprint?.42:.26,this.def.snow);}}p.bobA=damp(p.bobA||0,p.ground&&!(p.slide>0)?clamp(hs/5,0,1.4):0,9,dt);
-    p.eye=damp(p.eye,p.caido?.55:p.nada&&this.br?1.42:p.crouch?1.02:1.62,p.caido?6:p.nada?3:12,dt);
+    p.eye=damp(p.eye,(p.caido?.55:p.nada&&this.br?1.42:p.crouch?1.02:1.62)*(p.escalaBR||1),p.caido?6:p.nada?3:12,dt);
     // vida
     if(!this.br&&this.t-p.lastHit>4&&p.hp<p.max&&(!this.val||this.gear('botiquin'))){p.hp=Math.min(p.max,p.hp+dt*(this.gear('botiquin')&&!this.val?52:26));if(p.hp>=p.max)p.dmgBy.clear();}
     this.controlArma(dt,live,K);
@@ -267,7 +267,7 @@ export class Game{
   muzW(e){const g=e.ch.gun,o=V();if(!g)return o.copy(e.pos).setY(e.pos.y+1.4);g.updateWorldMatrix(true,false);return o.copy(g.userData.muzzle).applyMatrix4(g.matrixWorld);}
   muzV(){const g=this.gun,o=g.userData.muzzle.clone();g.updateWorldMatrix(true,false);o.applyMatrix4(g.matrixWorld);const k=Math.tan(this.cam.fov*PI/360)/Math.tan(this.vmCam.fov*PI/360);o.x*=k;o.y*=k;if(this.scoped)o.set(.03,-.06,-1);return o.applyMatrix4(this.cam.matrixWorld);}
   // ---------- DISPAROS ----------
-  trace(o,d,by,max,sal){let t=this.w.ray(o.x,o.y,o.z,d.x,d.y,d.z,max,by?.veh),e=null,part='',m=0;const wall=t,box=this.w.hitBox;for(const q of this.ents){if(q===by||q===sal||!q.alive||(by&&!this.enemies(by,q)))continue;const dx=q.pos.x-o.x,H=q.hh||q.h,K=q.tam||1,dy=q.pos.y+H/2-o.y,dz=q.pos.z-o.z,b=dx*d.x+dy*d.y+dz*d.z;if(q.sube>.7||b<-1||dx*dx+dy*dy+dz*dz-b*b>1.3*K*K)continue;
+  trace(o,d,by,max,sal){let t=this.w.ray(o.x,o.y,o.z,d.x,d.y,d.z,max,by?.veh),e=null,part='',m=0;const wall=t,box=this.w.hitBox;for(const q of this.ents){if(q===by||q===sal||!q.alive||(by&&!this.enemies(by,q)))continue;const dx=q.pos.x-o.x,H=(q.hh||q.h)*(q.escalaBR||1),K=q.escalaBR||q.tam||1,dy=q.pos.y+H/2-o.y,dz=q.pos.z-o.z,b=dx*d.x+dy*d.y+dz*d.z;if(q.sube>.7||b<-1||dx*dx+dy*dy+dz*dz-b*b>1.3*K*K)continue;
       const fx=-Math.sin(q.yaw)*.05,fz=-Math.cos(q.yaw)*.05;let h;if(by&&by.player&&q.ch){q.ch.bones.head.getWorldPosition(HP);h=sph(o,d,HP.x-Math.sin(q.yaw)*.01,HP.y+.1*K,HP.z-Math.cos(q.yaw)*.01,.165*K);}else h=sph(o,d,q.pos.x+fx,q.pos.y+H-.15,q.pos.z+fz,.155);if(h>0&&h<t){t=h;e=q;part='head';m=0;}if(by&&by.player&&q.ch&&(!q.z||q.rastra)){const r=zonas(o,d,q,e===q?0:t);if(r){t=r.t;e=q;part=r.p;m=q.z?miembro(o,d,q)?.m||0:0;}continue;}h=caps(o,d,q.pos.x,q.pos.z,q.pos.y+H*.5,q.pos.y+H-.42*K,.25*K);if(h>0&&h<t){t=h;e=q;part='body';m=0;}h=caps(o,d,q.pos.x,q.pos.z,q.pos.y+.16,q.pos.y+H*.46,.2*K);if(h>0&&h<t){t=h;e=q;part='leg';m=0;}
       // de un zombi cuenta ademas que brazo o pierna se le ha tocado: asoman por fuera del cuerpo o quedan justo detras
       if(q.z&&!q.jefe&&by&&by.player&&q.ch&&!(e===q&&part==='head')){const r=miembro(o,d,q);if(r&&r.t<t){t=r.t;e=q;part=r.m<4?'body':'leg';}if(r&&e===q&&r.t<t+.35)m=r.m;}}
@@ -296,7 +296,9 @@ export class Game{
     else if(t.hit&&s.llama){if(Math.random()<.4)this.fx.spark.add(e.x,e.y,e.z,rand(-.5,.5),rand(.5,1.6),rand(-.5,.5),2.2,.8,.14,.7,.25,.35);}else if(t.hit){this.fx.hitWall(e,n.slice(),s.arc,this.def.snow);if(this.z&&by.player)Noche.impacto(this,e);if(t.box?.puerta&&this.br)Puertas.tiro(this,t.box.puerta,e,d,s,this.mando(by));if(t.box?.cob&&this.br)BR.tiroCob(this,t.box.cob,s,by,e);if(!s.pel||Math.random()<2/s.pel)sfx.impact(e,t.box?.m);this.cala(by,o,d,s,t.d,fx,over,nv,sal);}
     if(!by.player&&this.p.alive&&this.enemies(by,this.p)&&t.e!==this.p){v0.set(this.view.x,this.view.y,this.view.z).sub(o);const b=v0.dot(d);if(b>2&&b<t.d&&v0.addScaledVector(d,-b).length()<1.3)sfx.whiz(v0.add(this.cam.position));}}
   // la bala ha dado en una pared: si el arma puede con ese material, sigue por el otro lado con menos daño
-  cala(by,o,d,s,t,fx,over,nv,sal){const f=s.fuerza??potencia(s);if(!f)return;const c=this.w.cruza(o,d,t,f);if(!c)return;const p=V().copy(o).addScaledVector(d,c.t);
+  cala(by,o,d,s,t,fx,over,nv,sal){
+    const base=potencia(s);
+    const f=s.fuerza??(this.br&&this.w.hitBox?.m==='madera'&&base>0?Math.max(.34,base):base);if(!f)return;const c=this.w.cruza(o,d,t,f);if(!c)return;const p=V().copy(o).addScaledVector(d,c.t);
     this.fx.hitWall(p,c.n,s.arc,this.def.snow);this.shoot(by,p,d,{...s,fuerza:f-c.gasto,queda:(s.queda||1)*conserva(c.gasto,f),lleva:(s.lleva||0)+c.t,desde:s.desde||o.clone(),muro:1},p,fx,over,nv,sal);}
   damage(e,q,by,head,from,s,red){const miem=this.miem|0;this.miem=0;if(!e.alive||e.prot>0||this.state!=='play'||this.campo&&e.player||this.o?.fin>0)return;if(this.campo)C.da(this);
     // 1 contra 1: al rival se le avisa del golpe y es su juego el que le quita la vida; lo que dispara el solo cuenta si llega avisado
@@ -728,7 +730,7 @@ function sph(o,d,x,y,z,r){const a=x-o.x,b=y-o.y,c=z-o.z,t=a*d.x+b*d.y+c*d.z,q=a*
 // zonas del muñeco para lo que dispara el jugador: siguen a los huesos, asi que lo que se ve es lo que cuenta (brazos y piernas en movimiento incluidos).
 // Devuelve el primer golpe antes de max; los brazos cuentan como cuerpo
 const ZN=[['hips','chest',.2,'body'],['chest','neck',.17,'body'],['uaR','uaL',.09,'body'],['uaR','faR',.075,'body'],['faR','haR',.065,'body'],['uaL','faL',.075,'body'],['faL','haL',.065,'body'],['thR','shR',.1,'leg'],['shR','ftR',.08,'leg'],['thL','shL',.1,'leg'],['shL','ftL',.08,'leg'],['ftR','ftR',.1,'leg'],['ftL','ftL',.1,'leg']],ZA=V(),ZB=V();
-function zonas(o,d,q,max){let t=max,p='';const B=q.ch.bones;for(const[a,b,r,n]of ZN){ZA.setFromMatrixPosition(B[a].matrixWorld);ZB.setFromMatrixPosition(B[b].matrixWorld);const h=segm(o,d,ZA,ZB,r);if(h>0&&h<t){t=h;p=n;}}return p?{t,p}:null;}
+function zonas(o,d,q,max){let t=max,p='';const B=q.ch.bones;for(const[a,b,r,n]of ZN){ZA.setFromMatrixPosition(B[a].matrixWorld);ZB.setFromMatrixPosition(B[b].matrixWorld);const h=segm(o,d,ZA,ZB,r*(q.escalaBR||1));if(h>0&&h<t){t=h;p=n;}}return p?{t,p}:null;}
 // brazo o pierna de un zombi que toca el rayo (bit de mutila.js)
 const ZM=[['uaR','faR',.07,1],['faR','haR',.07,1],['uaL','faL',.07,2],['faL','haL',.07,2],['thR','shR',.1,4],['shR','ftR',.085,4],['thL','shL',.1,8],['shL','ftL',.085,8]];
 function miembro(o,d,q){let t=1e9,m=0;const B=q.ch.bones,K=q.tam||1,f=q.falta|0;for(const[a,b,r,n]of ZM){if(f&n&&(a[0]==='f'||a[0]==='s'))continue;ZA.setFromMatrixPosition(B[a].matrixWorld);ZB.setFromMatrixPosition(B[b].matrixWorld);const h=segm(o,d,ZA,ZB,r*K);if(h>0&&h<t){t=h;m=n;}}return m?{t,m}:null;}

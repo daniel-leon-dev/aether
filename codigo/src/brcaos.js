@@ -51,8 +51,9 @@ function inicia(g,k){
   br.regla=k;br.proxima=br.t+3;
   g.ui.toast('Caos absoluto · '+reglas[k]);
   if(k==='rpg')for(const e of g.ents){
-    if(!e.alive||e.aj||e.rem||!e.inv||e.cae)continue;
-    const a=e.inv.armas;if(a[0])g.brCajaFija?.(e.pos,[{k:'arma',a:a[0]}],'Arma anterior',6000000+br.turno*1000+e.ni);
+    if(!e.alive||e.aj||e.rem||!e.inv||e.cae||e.especialBR||e.zombiBR)continue;
+    const a=e.inv.armas;
+    if(a[0]&&a[0].id!=='rpg')BR.dejaCaja(g,e.pos,[{k:'arma',a:a[0]}],'Arma anterior','#594f36',null);
     a[0]=armaNueva('rpg',1);mete(e.inv,'cohete',8);
     if(e.player){e.slot=0;g.equip(true);}else{e.rpg=true;e.manoI=0;g.brVisteBot(e);}
   }
@@ -67,7 +68,7 @@ function inicia(g,k){
     });
   }
   if(k==='muertos')for(const e of g.ents){
-    if(!e.brb||e.alive||e.aj)continue;
+    if(!e.brb||e.alive||e.aj||e.especialBR)continue;
     const q=br.zona.meta(),a=e.ni*2.4,x=q.x+Math.sin(a)*q.r*.5,z=q.z+Math.cos(a)*q.r*.5;
     BR.regresa(g,e,x,z);e.zombiBR=true;e.name='Retornado';e.hp=e.max=65;
   }
@@ -83,6 +84,7 @@ export function caos(g){
   const br=g.br,b=br.boton;
   if(b)b.tapa.position.y=b.fin>br.t?.87:1.1;
   if(!br.caos&&!br.extra)return;
+  if(br.caos&&br.t<40&&!br.extra)return;
   const turno=Math.floor(Math.max(0,br.t-40)/60);
   if(br.caos&&br.t>=40&&br.turno!==turno){br.turno=turno;br.extra=null;inicia(g,br.orden[turno%br.orden.length]);}
   if(br.extra&&br.regla!==br.extra)inicia(g,br.extra);
@@ -90,7 +92,11 @@ export function caos(g){
   const k=br.regla;
   g.w.lunar=k==='luna';
   if(k==='mini'||br.mini){
-    br.mini=k==='mini';for(const e of g.ents)e.ch?.root.scale.setScalar(br.mini?.55:1);
+    br.mini=k==='mini';
+    for(const e of g.ents){
+      if(e.z)continue;
+      e.escalaBR=br.mini?.55:1;e.ch?.root.scale.setScalar(e.escalaBR);
+    }
   }
   if(k==='lluvia'&&br.t>=br.proxima&&(!g.net||net.host)){
     br.proxima=br.t+4;
