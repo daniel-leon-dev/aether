@@ -32,6 +32,14 @@ export function paisaje(G){
   const llano=(x,z,r)=>{let lo=1e9,hi=-1e9;for(const[a,b]of[[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,-r*.7],[r*.7,-r*.7],[-r*.7,r*.7]]){const h=alto(x+a,z+b);lo=Math.min(lo,h);hi=Math.max(hi,h);}return[hi-lo,lo];};
   const libre=(x,z,r)=>{const y=alto(x,z);return y>3&&aVia(x,z)>r+6&&aVia(x,z,'rio')>rioAncho+r&&!enPueblo(x,z)&&!casaCerca(x,z,r+8);};
 
+  // true si algun tramo de carretera o calle entra en el rectangulo girado (centro x,z; medio largo A y medio ancho B)
+  const tramos=[...G.carreteras.map(c=>c.P),...G.calles];
+  const cruzaVia=(x,z,ca,sa,A,B)=>{const r=Math.hypot(A,B);for(const L of tramos)for(let i=0;i<L.length-1;i++){const[x0,z0]=L[i],[x1,z1]=L[i+1];
+      if(Math.min(x0,x1)>x+r||Math.max(x0,x1)<x-r||Math.min(z0,z1)>z+r||Math.max(z0,z1)<z-r)continue;
+      // el tramo en los ejes del campo, recortado contra el rectangulo (Liang-Barsky)
+      const ux=(x0-x)*ca+(z0-z)*sa,uz=-(x0-x)*sa+(z0-z)*ca,dx=(x1-x0)*ca+(z1-z0)*sa,dz=-(x1-x0)*sa+(z1-z0)*ca;let t0=0,t1=1,ok=true;
+      for(const[p,q]of[[-dx,ux+A],[dx,A-ux],[-dz,uz+B],[dz,B-uz]]){if(p===0){if(q<0){ok=false;break;}continue;}const t=q/p;if(p<0){if(t>t1){ok=false;break;}if(t>t0)t0=t;}else{if(t<t0){ok=false;break;}if(t<t1)t1=t;}}
+      if(ok)return true;}return false;};
   // ---------- campos: rectangulos girados alrededor de las granjas y en lo llano entre pueblos ----------
   const campos=[],granjas=G.edificios.filter(e=>e.pueblo<0);
   const solapa=(c)=>campos.some(o=>Math.hypot(o.x-c.x,o.z-c.z)<(Math.hypot(o.a,o.b)+Math.hypot(c.a,c.b))*.5+6);
@@ -40,6 +48,8 @@ export function paisaje(G){
     // las esquinas y el centro, fuera de carreteras, rio, pueblos y casas
     const ca=Math.cos(ang),sa=Math.sin(ang);for(const[u,v]of[[0,0],[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]]){const px=x+(u*a/2)*ca-(v*b/2)*sa,pz=z+(u*a/2)*sa+(v*b/2)*ca;if(!libre(px,pz,4))return null;}
     if(G.edificios.some(e=>{const dx=e.x-x,dz=e.z-z,u=dx*ca+dz*sa,v=-dx*sa+dz*ca;return Math.abs(u)<a/2+12&&Math.abs(v)<b/2+12;}))return null;
+    // y ninguna carretera ni calle lo cruza por en medio (con solo 9 puntos se colaban las que pasaban entre ellos)
+    if(cruzaVia(x,z,ca,sa,a/2+10,b/2+10))return null;
     campos.push(c);return c;};
   for(const e of granjas){const n=1+(R()*3|0);for(let k=0;k<n*3&&k<9;k++){const d=lerp(70,150,R()),t=R()*6.28,ang=(e.r||0)*Math.PI/2+(R()<.5?0:Math.PI/2)+(R()-.5)*.2;prueba(e.x+Math.cos(t)*d,e.z+Math.sin(t)*d,ang);}}
   for(let t=0;t<(ocho?5000:1600)&&campos.length<(ocho?300:110);t++){const x=(R()-.5)*S*.86,z=(R()-.5)*S*.86;if(alto(x,z)<5)continue;
