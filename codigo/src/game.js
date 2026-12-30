@@ -314,11 +314,11 @@ export class Game{
     if(by===this.p&&by!==e)acredita(this);
     // la baja que decide el duelo se repite al final, a cámara lenta
     const finalDuel=!this.net&&this.uno&&!this.uno.fin&&this.scores[e.player?1:0]+1<this.uno.meta;
-    const finalZombie=!this.net&&e.z&&!this.z.por&&this.p.alive&&!this.ents.some(o=>o!==e&&o.z&&o.alive);
     const explosive=s.rocket||s.name==='Barril'||s.name==='Granada'||s.name==='Explosión'||s.name==='Mortero';
     const firearm=s.snd&&!s.virote&&!s.hoja&&!s.llama;
     const effect=explosive?'boom':firearm?'shot':'';
-    if(finalDuel||finalZombie)this.killcam.start(this,e,by,s.name,effect);
+    // en Zombis no se repite la ultima baja de la ronda: solo al final de un duelo
+    if(finalDuel)this.killcam.start(this,e,by,s.name,effect);
     if(this.state==='play'&&!this.z&&!this.campo&&(!this.br||BR.repite(this,e,by,s))&&(this.uno?!this.uno.fin:by&&by!==e))this.killcam.remember(this,e,by,s.name,effect,from,s,head);
     if(this.val&&by&&by.player&&by!==e&&by.alive)by.hp=by.max;apunta(this,e);e.alive=false;e.hp=0;e.d++;e.qm=0;if(this.net&&!e.rem&&!e.aj)D.muerto(this,e,by,head,from,s,ayudan);e.resp=e.player?(this.net?3:4):rand(3,4.6);const dx=e.pos.x-from.x,dz=e.pos.z-from.z,fr=-Math.sin(e.yaw)*dx-Math.cos(e.yaw)*dz;e.df=fr>0?-1:1;e.caidaLateral=ladoGolpe(e,from);e.dy=e.yaw;e.vel.set(0,0,0);if(this.w){const d=this.w.ray(e.pos.x,e.pos.y+.3,e.pos.z,0,-1,0,20);if(d<20)e.pos.y+=.3-d;}e.gy=e.pos.y;Sangre.muerte(this,e,by,head,from,s);if(by&&by.player&&e!==by){if(s.id&&!this.campo){
       const bajas=++mio(s.id).k;
