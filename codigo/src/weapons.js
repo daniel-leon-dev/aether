@@ -184,12 +184,13 @@ function skinPinta(k){return (()=>{const t=(d,o)=>std({map:rep(canvasTex(256,256
 
 // cada skin pinta el arma entera: cuerpo, piezas oscuras (tono 2), adornos y brillo
 const TH={oliva:{d:['#3f4827',.7,.2],o:'#98a65e',a:['#20251a',.5,.5],g:'#b8ff5e'},artico:{d:['#8fa3b4',.5,.2,1],o:'#dfeaf2',a:['#3d5a72',.35,.6],g:'#8fe8ff'},cobalto:{d:['#0a2a78',.3,.55],a:['#d5deea',.22,.95],g:'#7fd4ff'},carmesi:{d:['#6a6a6a',.35,.4,1],o:'#e9d3d3',a:['#17090c',.3,.7],g:'#ff3b33'},desierto:{d:['#9a9a9a',.6,.1,1],o:'#dcc596',a:['#3a2d1b',.55,.3],g:'#ffc868'},tigre:{d:['#8c8c8c',.4,.25,1],o:'#f58a22',a:['#17100c',.35,.5],g:'#ff8a1f'},oro:{d:['#5a3b10',.3,.8],a:['#fff0b8',.12,1],g:'#fff2b4'},astral:{d:['#a8a8c8',.3,.5,1],a:['#8f6bff',.22,.9],g:'#c79bff'}};
-for(const k in CAMOS)TH[k]={an:1,a:CAMOS[k].m,g:CAMOS[k].g};
+// w: la skin tambien pinta la madera (armas que son casi todo culata y guardamanos)
+for(const k in CAMOS)TH[k]={an:1,a:CAMOS[k].m,g:CAMOS[k].g,w:CAMOS[k].w};
 // brillo propio de fabrica de algunas armas
 for(const[k,g]of[['eclipse','#b06aff'],['ballesta','#5affb0'],['dragon','#ff7a2a']])TH['f_'+k]={g,solo:1};
 for(const k in TINTE)TH['f_'+k]={g:'#2f7bff',...TINTE[k],solo:1};
 export const skinGlow=k=>TH[k]?.g;
-function part(skin,m){if(m==='base')return skinMat(skin);const t=TH[skin];if(t?.solo&&m==='gold'&&t.o)return M('o_'+skin,()=>PO(std({color:t.o,roughness:.45,metalness:.45})));if(m==='alu'&&t&&!t.solo)return skinMat(skin);if(m==='poly'&&t&&!t.solo)m='dark';if((m==='verdeg'||m==='lona')&&t&&!t.solo)return skinMat(skin);if(!t||(t.solo&&m!=='glow')||!['dark','gold','metal','wood','green','glow','lens'].includes(m))return mat(m);
+function part(skin,m){if(m==='base')return skinMat(skin);const t=TH[skin];if(m==='wood'&&t?.w)return skinMat(skin);if(t?.solo&&m==='gold'&&t.o)return M('o_'+skin,()=>PO(std({color:t.o,roughness:.45,metalness:.45})));if(m==='alu'&&t&&!t.solo)return skinMat(skin);if(m==='poly'&&t&&!t.solo)m='dark';if((m==='verdeg'||m==='lona')&&t&&!t.solo)return skinMat(skin);if(!t||(t.solo&&m!=='glow')||!['dark','gold','metal','wood','green','glow','lens'].includes(m))return mat(m);
   if(m==='glow')return M('g_'+skin,()=>new THREE.MeshBasicMaterial({color:t.g,toneMapped:false}));if(m==='lens')return M('l_'+skin,()=>std({color:'#0b0f1a',roughness:.05,metalness:.9,emissive:t.g,emissiveIntensity:.35}));
   if(m==='dark')return M('d_'+skin,()=>{if(t.an)return acabar(camoMat(skin,.4),'ceramica',{color:false});const[c,ro,me,pat]=t.d;if(pat){const q=skinMat(skin).clone();q.color.set(c);if(q.emissiveMap)q.emissiveIntensity=.9;return PO(q);}return PO(std({color:c,roughness:ro,metalness:me}));});
   if(m==='gold'&&t.o)return M('o_'+skin,()=>PO(std({color:t.o,roughness:.4,metalness:.3})));
