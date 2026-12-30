@@ -174,3 +174,15 @@ test('Caos rota cada minuto y el botón se agota en la partida clásica',async()
   br.caos=false;sorpresa(g,'luna');caos(g);assert.equal(g.w.lunar,true);
   br.t+=60;caos(g);assert.equal(g.w.lunar,false);assert.equal(br.regla,null);
 });
+
+test('Patrulla y monster tienen ruedas independientes y el cristal se rompe',()=>{
+  for(const t of ['policia','monster']){
+    const {v}=circuito(t);
+    const rueda=v.m.userData.ruedas[0];
+    const p=rueda.position.clone().add(v.pos);
+    assert.equal(v.impacto(p),0);v.rompe(0);
+    assert.equal(v.pinchazos,1);
+    v.rompe(8);assert.ok(v.sinCristal);
+    assert.equal(v.m.userData.ruedas.length,4);
+  }
+});

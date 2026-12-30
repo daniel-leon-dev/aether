@@ -38,6 +38,8 @@ const grupos=[
     [circulo('#78eaff')+letra('#78eaff','T'),'Túnel numerado · prisión, supermercado y estaciones']
   ]],
   ['Vehículos y movilidad',[
+    [letra('#559aff','P'),'Patrulla cercana'],
+    [letra('#ff842f','M'),'Monster truck cercano'],
     [forma('#c9d2e6','M4 7H18V15H4Z'),'Coche o lancha a menos de 350 m'],
     [punto('#ffad52'),'Moto de enduro cercana'],
     [punto('#59dfff'),'Moto deportiva cercana'],

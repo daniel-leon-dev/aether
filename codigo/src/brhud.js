@@ -144,6 +144,7 @@ export const BRH={
     if(p.fase==='avion')return BR.sobreMapa(g,br.avion.pos)?'<kbd>F</kbd>Saltar':'';
     if(p.fase==='caida')return p.caidaT>1.5?'<kbd>F</kbd>Abrir el paracaídas':'';if(p.fase)return'';
     if(p.veh?.T.aire&&p.asi===0)return '<kbd>T</kbd>'+(br.exterior?'Cabina':'Vista exterior')+' · '+Math.max(0,Math.round(p.veh.pos.y-g.w.h(p.pos.x,p.pos.z)))+' m de altura · <kbd>F</kbd>Saltar';
+    if(p.veh&&p.asi===0&&!p.veh.T.tanque)return '<kbd>H</kbd>'+(p.veh.t==='policia'?'Sirena':'Claxon')+' · <kbd>F</kbd>Bajar'+(p.veh.pinchazos?' · Pinchazos '+p.veh.pinchazos:'');
     if(p.veh)return Tanques.aviso(g,p)||'<kbd>F</kbd>Bajar';
     {const l=Locuras.aviso(g,p);if(l!=null)return l;}
     {const t=Tren.aviso(g,p)??Tren.avisoSubir(g,p);if(t!=null)return t;}// el tren (brtren.js)// globos y ruletas (brlocuras.js)
@@ -241,7 +242,7 @@ export const BRH={
     // lugares sueltos (castillo, repetidor, parques eolicos): mas pequeños y en cursiva
     for(const t of G.lugares||[]){const[a,b]=P(t.x,t.z);if(a<0||b<0||a>L||b>L)continue;x.font=`italic 600 ${clamp(10+Z*2,10,17)}px "Saira Condensed",sans-serif`;x.lineWidth=3;x.strokeStyle='#0b101ecc';x.strokeText(t.n,a,b-6);x.fillStyle='#d9e6c8';x.fillText(t.n,a,b-6);x.fillRect(a-1.5,b-1.5,3,3);}
    this.zonas(g,x,P,s,2);
-    for(const v of br.veh)if(!v.roto&&!v.T.aire&&!v.T.tanque&&Math.hypot(v.pos.x-p.pos.x,v.pos.z-p.pos.z)<350){const[a,b]=P(v.pos.x,v.pos.z);if(v.T.moto){x.fillStyle=v.t==='enduro'?'#ffad52':'#59dfff';x.beginPath();x.arc(a,b,3,0,Math.PI*2);x.fill();}else{x.fillStyle='#c9d2e6';x.fillRect(a-3,b-2,6,4);}}
+    for(const v of br.veh)if(!v.roto&&!v.T.aire&&!v.T.tanque&&Math.hypot(v.pos.x-p.pos.x,v.pos.z-p.pos.z)<350){const[a,b]=P(v.pos.x,v.pos.z);if(v.t==='policia'||v.t==='monster'){x.fillStyle=v.t==='policia'?'#559aff':'#ff842f';x.font='bold 15px sans-serif';x.textAlign='center';x.fillText(v.t==='policia'?'P':'M',a,b);}else if(v.T.moto){x.fillStyle=v.t==='enduro'?'#ffad52':'#59dfff';x.beginPath();x.arc(a,b,3,0,Math.PI*2);x.fill();}else{x.fillStyle='#c9d2e6';x.fillRect(a-3,b-2,6,4);}}
     marcaAliada(br,x,P,7);
     if(br.marca){const[a,b]=P(br.marca.x,br.marca.z);x.fillStyle='#f0b45a';x.beginPath();x.moveTo(a,b);x.lineTo(a-7,b-15);x.lineTo(a+7,b-15);x.fill();}
     x.font='700 16px Saira,sans-serif';x.lineWidth=4;x.strokeStyle='#09121e';
