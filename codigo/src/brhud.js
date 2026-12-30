@@ -132,7 +132,7 @@ export const BRH={
     if(br.reanima>0)return['Levantando',br.reanima/REANIMA];if(p.cae)return[p.salva?'Te están reanimando':'Te desangras',clamp(p.hp/100,0,1)];return null;},
   etiquetas(g){const p=g.p,br=g.br,W=innerWidth,H=innerHeight;let T=this.tg;if(!T){T=this.tg=new Map();}
     for(const e of br.equipos[p.team]?.m||[]){if(e===p)continue;let b=T.get(e);if(!b){b=document.createElement('b');b.className='brtag';b.textContent=e.name;$('#br').append(b);T.set(e,b);}
-      V1.set(e.pos.x,e.pos.y+(e.cae?.9:2.1),e.pos.z).project(g.cam);const on=e.alive&&!e.fase&&V1.z<1&&Math.abs(V1.x)<1&&Math.abs(V1.y)<1;b.style.display=on?'':'none';if(on){b.classList.toggle('cae',!!e.cae);b.style.transform=`translate(${(V1.x+1)/2*W|0}px,${(1-V1.y)/2*H|0}px) translate(-50%,-100%)`;}}},
+      V1.set(e.pos.x,e.pos.y+(e.cae?.9:2.1),e.pos.z).project(g.cam);const on=!br.libre&&e.alive&&!e.fase&&V1.z<1&&Math.abs(V1.x)<1&&Math.abs(V1.y)<1;b.style.display=on?'':'none';if(on){b.classList.toggle('cae',!!e.cae);b.style.transform=`translate(${(V1.x+1)/2*W|0}px,${(1-V1.y)/2*H|0}px) translate(-50%,-100%)`;}}},
   // ---------- minimapa: norte arriba, 440 m de lado ----------
   mini(g){const br=g.br,p=g.p,c=$('#mini canvas'),x=c.getContext('2d'),R=220,k=br.imgK,s=190/(R*2),G=br.G,o=p.alive?p.pos:g.cam.position;
     x.setTransform(1,0,0,1,0,0);x.fillStyle='#1a3a4a';x.fillRect(0,0,190,190);x.imageSmoothingEnabled=true;
@@ -176,7 +176,7 @@ export const BRH={
   // ---------- mapa grande ----------
   mapa(g){const m=$('#brmapa'),abre=m.hidden;this.cierra(g);if(!abre)return;// se abre con el mapa entero (antes se acercaba a tu escuadra); con la rueda se acerca
     g.br.zoom=1;g.br.centro=null;m.hidden=false;g.br.libre='mapa';g.keys={};document.exitPointerLock?.();this.pintaMapa(g);},
-  cierra(g){const br=g.br,ab=br.libre;$('#brmapa').hidden=true;$('#brinv').hidden=true;br.libre=null;if(ab&&g.state==='play')g.ui.app.lock();},
+  cierra(g){const br=g.br,ab=br.libre;$('#brmapa').hidden=true;$('#brinv').hidden=true;br.libre=null;if(ab){br.cerrado=performance.now();if(g.state==='play')g.ui.app.lock();}},
   pintaMapa(g){const br=g.br,p=g.p,c=$('#brmapa canvas'),x=c.getContext('2d'),L=c.width,G=br.G,Z=br.zoom||1,cen=Z>1?br.centro||{x:p.pos.x,z:p.pos.z}:{x:0,z:0},vis=G.S/Z,s=L/vis;
     const ox=clamp(cen.x-vis/2,-G.half,G.half-vis),oz=clamp(cen.z-vis/2,-G.half,G.half-vis);br.vista={ox,oz,s,lado:vis};
     x.setTransform(1,0,0,1,0,0);x.drawImage(br.img,(ox+G.half)*br.imgK,(oz+G.half)*br.imgK,vis*br.imgK,vis*br.imgK,0,0,L,L);
