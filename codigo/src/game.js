@@ -534,14 +534,15 @@ export class Game{
     H.position.x-=e*.07;H.position.y+=e*.06;H.position.z+=e*.02;H.rotation.x+=e*.3;H.rotation.z-=e*.2;
     const mano={p:u.grip.clone().applyQuaternion(H.quaternion).add(H.position),q:H.quaternion.clone()};
     // al girarlo en la anilla la hoja da la vuelta entera: se sube y se aleja un poco para que se vea toda
-    // 14: lo mismo con la daga, que es mas larga: va mas lejos para que la hoja no tape la vista
-    if(c.k===0||c.k===14){H.position.y+=e*(c.k===14?.07:.13);H.position.x-=e*.02;H.position.z-=e*(c.k===14?.2:.05);}
-    if(c.k===0||c.k===14){const a=smooth((k-.14)/.72),w=smooth((k-.08)/.08)*(1-smooth((k-.86)/.08)),anilla=KA.set(0,-.097,0);
+    if(c.k===0){H.position.y+=e*.13;H.position.x-=e*.02;H.position.z-=e*.05;}
+    if(c.k===0){const a=smooth((k-.14)/.72),w=smooth((k-.08)/.08)*(1-smooth((k-.86)/.08)),anilla=KA.set(0,-.097,0);
       const pa=anilla.clone().applyQuaternion(H.quaternion).add(H.position);this.giraEn(H,anilla,-a*PI*2*(c.corto?1:2));
       mano.p.lerp(pa,w);this.manoK=mano;}
     else if(c.k>=3){
       // trucos de cada forma. sg: va de 0 a 1 entre a y b; bu: sube y baja entre a y b. Al final la mano sigue al mango
       const sg=(a,b)=>smooth((k-a)/(b-a)),bu=(a,b)=>Math.sin(clamp((k-a)/(b-a),0,1)*PI),U=this.gun?.userData;
+      // qm: la mano se queda con este giro aunque el cuchillo de vueltas entre los dedos (si no, se le doblaria la muneca)
+      let qm=null;const dedos=(a)=>{qm=H.quaternion.clone();this.giraEje(H,KA.set(0,.06,0),EJY,a);};
       if(c.k===3){
         // mariposa: suelta el mango B, que sube y tapa la hoja; hoja y mango dan media vuelta y se cierra; y al reves. Dos veces
         const f=(a,d=.08)=>smooth((k-a)/d),V=[[.12,.22,.34,.44],[.52,.6,.72,.82]];let b=0,m=0;
@@ -552,36 +553,38 @@ export class Game{
         const b=PI*(1-sg(.12,.48)),m=PI*(1-sg(.5,.84));this.mariposa(U,b,m);H.rotation.z+=bu(.12,.48)*.3-bu(.5,.84)*.22;H.rotation.y+=bu(.1,.9)*.3;}
       else if(c.k===8){
         // mariposa, molino: el mango B da dos vueltas enteras alrededor de la hoja mientras la mueca la gira
-        const m=PI*4*sg(.12,.8);this.mariposa(U,0,m);H.rotation.y+=e*.55;this.giraEje(H,KA.set(0,.06,0),EJY,sg(.2,.72)*PI*2);H.position.y+=e*.03;}
+        const m=PI*4*sg(.12,.8);this.mariposa(U,0,m);H.rotation.y+=e*.55;H.position.y+=e*.03;dedos(sg(.2,.72)*PI*2);}
       else if(c.k===4){
         // bayoneta: la tumba para verle la cara, la hace girar entre los dedos (dos vueltas) y apunta al frente
-        H.rotation.z-=e*.6;H.rotation.y+=e*.35;const a=sg(.15,.62);H.position.y+=bu(.15,.62)*.04;this.giraEje(H,KA.set(0,.06,0),EJY,a*PI*4);
-        const pu=bu(.66,.94);H.rotation.x-=pu*.7;H.position.z-=pu*.07;H.position.y+=pu*.02;}
+        const pu=bu(.66,.94);H.rotation.z-=e*.45;H.rotation.y+=e*.3;H.rotation.x-=pu*.6;H.position.z-=pu*.07;H.position.y+=bu(.15,.62)*.03+pu*.02;dedos(sg(.15,.62)*PI*4);}
       else if(c.k===9){
         // bayoneta al sacarla: una vuelta entre los dedos
-        this.giraEje(H,KA.set(0,.06,0),EJY,sg(.04,.75)*PI*2);H.rotation.z+=bu(0,.75)*.3;}
+        H.rotation.z+=bu(0,.75)*.2;dedos(sg(.04,.75)*PI*2);}
       else if(c.k===10){
         // bayoneta: la pone de lado y pasa la sierra del lomo adelante y atras
         const w=sg(.12,.26)-sg(.8,.94);H.rotation.y+=w*1.1;H.rotation.z+=w*.55;H.position.z-=w*.1;H.position.x-=w*.02;
         const sa=k>.3&&k<.78?Math.sin((k-.3)/.48*PI*6)*.028*bu(.3,.78):0;KP.set(0,1,0).applyQuaternion(H.quaternion).multiplyScalar(sa);H.position.add(KP);}
       else if(c.k===5){
-        // machete: pesa. Lo gira despacio para ver las dos caras y da dos tajos, cogiendo impulso antes de cada uno
+        // machete: pesa. Lo gira despacio para ver las dos caras y da dos tajos de lado (derecha a izquierda y vuelta), cogiendo impulso
         const g=sg(.1,.34)-sg(.38,.5);H.rotation.y+=e*g*PI*.95;H.rotation.z+=e*g*.22;H.position.y+=e*.02;
-        for(const[a,l]of[[.54,1],[.74,-1]]){const an=bu(a,a+.07),ch=bu(a+.07,a+.16);H.rotation.x+=an*.45-ch*1.2;H.position.y+=an*.03-ch*.07;H.position.z-=ch*.08;H.position.x+=ch*.04*l;}}
+        for(const[a,l]of[[.54,1],[.74,-1]]){const an=bu(a,a+.07),ch=bu(a+.07,a+.17);H.rotation.z+=l*(ch*1-an*.35);H.position.x-=l*(ch*.07-an*.02);H.position.z-=ch*.05;H.rotation.y-=l*ch*.25;}}
       else if(c.k===11){
-        // machete al sacarlo: viene desde atras por encima y cae a su sitio con su peso
-        const v=1-sg(0,.45);H.rotation.x+=v*1-bu(.4,.75)*.3;H.position.y-=v*.06;}
+        // machete al sacarlo: entra por la derecha tumbado y se pone recto con su peso
+        const v=1-sg(0,.5);H.rotation.z-=v*1.1-bu(.45,.8)*.15;H.position.x+=v*.08;H.position.y-=v*.04;}
       else if(c.k===12){
-        // machete: se lo apoya en el hombro, da dos golpecitos y vuelve
-        const up=sg(.1,.32)-sg(.72,.92),tp=bu(.4,.5)+bu(.55,.65);H.position.x+=up*.12;H.position.y+=up*.03-tp*.015;H.position.z-=up*.04;H.rotation.x+=up*1.05-tp*.12;H.rotation.z-=up*.85;}
+        // machete: lo tumba delante y lo sopesa en la mano, tres botes, y vuelve
+        const w=sg(.1,.28)-sg(.78,.94),b=Math.abs(Math.sin(clamp((k-.32)/.42,0,1)*PI*3))*bu(.3,.76);H.rotation.z+=w*1.25;H.position.x-=w*.03;H.position.z-=w*.04;H.position.y+=b*.025;H.rotation.z+=b*.08;}
       else if(c.k===6){
-        // daga: la voltea punta abajo, da dos punaladas rapidas y la vuelve a voltear
-        const v=sg(.1,.24)-sg(.78,.9),st=bu(.32,.46)+bu(.5,.64);this.giraEn(H,KA.set(0,-.01,0),v*PI);H.rotation.z+=v*.25;H.position.y+=v*.03;
-        H.position.z-=st*.16;H.position.y-=st*.03;H.rotation.x-=st*.15;}
+        // daga: la voltea hacia delante (punta abajo), da dos punaladas hacia delante y abajo y la vuelve a voltear
+        const v=sg(.1,.24)-sg(.78,.9),st=bu(.32,.46)+bu(.5,.64);this.giraEn(H,KA.set(0,-.01,0),-v*PI);H.rotation.z+=v*.2;H.position.y+=v*.03;
+        H.position.z-=st*.13;H.position.y-=st*.05;H.rotation.x+=st*.25;}
       else if(c.k===13){
-        // daga al sacarla: sale punta abajo y la voltea a su sitio
-        this.giraEn(H,KA.set(0,-.01,0),(1-sg(.25,.65))*PI);H.rotation.z+=bu(.25,.65)*.3;}
-      this.manoK={p:u.grip.clone().applyQuaternion(H.quaternion).add(H.position),q:H.quaternion.clone()};}
+        // daga al sacarla: sale punta abajo y la voltea hacia delante a su sitio
+        this.giraEn(H,KA.set(0,-.01,0),-(1-sg(.25,.65))*PI);H.rotation.z+=bu(.25,.65)*.25;}
+      else if(c.k===14){
+        // daga: la hace girar entre los dedos tres vueltas, la suelta un poco hacia arriba y la coge
+        H.rotation.z-=e*.35;H.rotation.y+=e*.25;const sa=bu(.68,.86);H.position.y+=sa*.05;dedos(sg(.12,.62)*PI*6+sg(.68,.86)*PI*2);}
+      this.manoK={p:u.grip.clone().applyQuaternion(H.quaternion).add(H.position),q:qm||H.quaternion.clone()};}
     else if(c.k===1){const g=smooth((k-.3)/.3),b=smooth((k-.62)/.2);H.rotation.y+=e*(.9-g*2.2+b*.6);H.rotation.z+=e*(-.3+g*.7);H.rotation.x+=e*Math.sin(k*7)*.04;H.position.x+=e*g*.03;}
     else{const s=clamp((k-.22)/.42,0,1),vuela=s>0&&s<1,alto=4*s*(1-s)*.17;
       if(vuela){H.position.y+=alto;H.position.z-=alto*.2;this.giraEn(H,KA.set(0,.06,0),-smooth(s)*PI*2);}
