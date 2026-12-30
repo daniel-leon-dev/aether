@@ -35,6 +35,7 @@ import {prepara,caos,pulsa,junto as juntoBoton} from './brcaos.js';
 import {Locuras,LOCO} from './brlocuras.js';
 import {Tanques,TANQUE} from './brtanque.js';
 import {Tren} from './brtren.js';
+import {Zombis} from './brzombis.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V(0,1,0),CERO=V();
 export const TOTAL=100;
 // tiempos de curas, reanimar y aguantar en el suelo
@@ -108,7 +109,7 @@ export const BR={
     // la luz del sol: su sombra sigue al jugador
     w.scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)br.sol=o;});if(br.sol){const c=br.sol.shadow.camera;c.left=c.bottom=-95;c.right=c.top=95;c.near=1;c.far=600;c.updateProjectionMatrix();}
     br.redTunel=G.edificios.filter(e=>e.boca);
-    br.zona=new Zona(g);sfx.beep(true);br.ruidos=[];this.torres(g);this.extras(g);Eventos.start(g);Locuras.start(g);Tren.start(g);prepara(g,g.net?net.op.caos:S.set.brCaos);
+    br.zona=new Zona(g);sfx.beep(true);br.ruidos=[];this.torres(g);this.extras(g);Eventos.start(g);Zombis.registra(g);Locuras.start(g);Tren.start(g);prepara(g,g.net?net.op.caos:S.set.brCaos);
     Puertas.limpia();if(g.net){Puertas.avisa=d=>Red.puerta(g,d);Puertas.avisaRotura=d=>Red.puertaRota(g,d);}
   },
   // ruta del avion: una linea que cruza la isla
@@ -441,7 +442,7 @@ export const BR={
   aplica(g,e,k){const inv=e.inv,o=OBJ[k];if(!saca(inv,k,1))return;if(o.t==='cura'){e.hp=Math.min(e.max,o.pone?Math.max(e.hp,o.pone):Math.min(o.hasta,e.hp+o.suma));if(e.hp>=e.max)e.dmgBy.clear();}if(o.t==='impulso')inv.imp=Math.min(100,inv.imp+o.imp);if(e.player){sfx.coin();this.sincroniza(g);}if(g.net&&e.player)Red.vida(g);},
   // ---------- protecciones ----------
   // daño recibido con casco y chaleco
-  dano(g,e,q,by,head,s){const inv=e.inv;if(!inv||e.fase==='avion')return 0;if(e.veh&&s?.name==='Atropello')return 0;
+  dano(g,e,q,by,head,s){if(e.zbr)return Zombis.dano(g,e,q,by);const inv=e.inv;if(!inv||e.fase==='avion')return 0;if(e.veh&&s?.name==='Atropello')return 0;
     const parte=g.parte;let pr=null;if(head&&inv.casco)pr=inv.casco;else if(!head&&parte!=='leg'&&inv.chaleco)pr=inv.chaleco;
     if(pr&&s?.name!=='Zona'&&s?.name!=='Caída'&&s?.name!=='Desangrado'){const k=pr===inv.casco?'casco':'chaleco',red=PROT[k][pr.lv-1][0];pr.dur-=q*(1-red*.5);q*=1-red;if(pr.dur<=0){inv[k]=null;if(e.player){g.ui.toast((k==='casco'?'Casco':'Chaleco')+' roto');sfx.click(500,.8);}}}
     if(by?.player&&e!==by)g.br.dano+=Math.min(q,e.hp);
@@ -450,7 +451,7 @@ export const BR={
   // ---------- derribos ----------
   // true si en vez de morir se queda en el suelo
   derribaYo(){},
-  derriba(g,e,by,head,from,s){if(e.cae||g.br.tam<2||e.fase)return false;const eq=g.br.equipos[e.team];if(!eq||!eq.m.some(x=>x!==e&&x.alive&&!x.cae))return false;
+  derriba(g,e,by,head,from,s){if(e.zbr){Zombis.muere(g,e,by);return true;}if(e.cae||g.br.tam<2||e.fase)return false;const eq=g.br.equipos[e.team];if(!eq||!eq.m.some(x=>x!==e&&x.alive&&!x.cae))return false;
     if(e.rem||e.aj)return true;
     e.cae=1;e.caeN=(e.caeN||0)+1;e.hp=100;e.max=100;e.derriba=by;e.cura=null;e.salva=null;e.ayudaLejana=false;e.reviveT=0;e.prot=0;e.reload=0;e.vel.set(0,0,0);
     if(e.veh)this.desmonta(g,e);
