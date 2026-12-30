@@ -19,6 +19,8 @@ import {Locuras} from './brlocuras.js';
 import {Tanques} from './brtanque.js';
 import {Tren} from './brtren.js';
 import {Zombis} from './brzombis.js';
+import {Canones} from './brcanon.js';
+import {Faro} from './brfaro.js';
 import {OBJ,MUN,CALIBRE,ACC,PROT,admite,hay,peso,capacidad,nombreArma,tipoMunicion,nombreObjeto,textoObjeto,accNombre} from './botin.js';
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0');};
@@ -148,7 +150,7 @@ export const BRH={
     if(p.veh&&p.asi===0&&!p.veh.T.tanque)return '<kbd>H</kbd>'+(p.veh.t==='policia'?'Sirena':'Claxon')+' · <kbd>F</kbd>Bajar'+(p.veh.pinchazos?' · Pinchazos '+p.veh.pinchazos:'');
     if(p.veh)return Tanques.aviso(g,p)||'<kbd>F</kbd>Bajar';
     {const l=Locuras.aviso(g,p);if(l!=null)return l;}
-    {const t=Tren.aviso(g,p)??Tren.avisoSubir(g,p);if(t!=null)return t;}// el tren (brtren.js)// globos y ruletas (brlocuras.js)
+    {const t=Canones.aviso(g,p)??Faro.aviso(g,p)??Tren.aviso(g,p)??Tren.avisoSubir(g,p);if(t!=null)return t;}// el tren (brtren.js)// globos y ruletas (brlocuras.js)
     if(p.tiro)return '<kbd>Espacio</kbd>Soltarte';
     if(br.entrada)return '<kbd>F</kbd>Abrir el búnker';
     if(br.bunker?.abierto&&br.bunker.puerta&&Math.hypot(p.pos.x-br.bunker.x,p.pos.z-br.bunker.z)<9)return 'Abriendo el búnker…';
@@ -170,7 +172,7 @@ export const BRH={
     if(pu&&!v&&(!o||pu.dm<Math.hypot(o.x-p.pos.x,o.z-p.pos.z)))return`<kbd>F</kbd>${pu.ab?'Cerrar':'Abrir'} la puerta`;
     if(v&&(!o||Math.hypot(o.x-p.pos.x,o.z-p.pos.z)>1.4))return`<kbd>F</kbd>Subir · ${v.T.n}`;
     if(o)return`<kbd>F</kbd>${esc(textoObjeto(o))}`;if(v)return`<kbd>F</kbd>Subir · ${v.T.n}`;return'';},
-  progreso(g){const p=g.p,br=g.br;{const t=Tren.progreso(g);if(t)return t;}if(br.viaje)return['Túnel · '+br.acceso,br.viaje/4];if(br.fuerteQ)return[`Forzando la caja fuerte · ${Math.max(0,FUERTE.abrir-br.fuerteT).toFixed(1).replace('.',',')} s`,clamp(br.fuerteT/FUERTE.abrir,0,1)];if(br.torreQ)return[`Activando la torre de radio · ${Math.max(0,TORRE.activar-br.torreT).toFixed(1).replace('.',',')} s`,clamp(br.torreT/TORRE.activar,0,1)];if(p.cura){const o=OBJ[p.cura.k];return[`${o.n} · ${Math.max(0,p.cura.dur-p.cura.t).toFixed(1).replace('.',',')} s`,clamp(p.cura.t/p.cura.dur,0,1)];}
+  progreso(g){const p=g.p,br=g.br;{const t=Tren.progreso(g)||Faro.progreso(g);if(t)return t;}if(br.viaje)return['Túnel · '+br.acceso,br.viaje/4];if(br.fuerteQ)return[`Forzando la caja fuerte · ${Math.max(0,FUERTE.abrir-br.fuerteT).toFixed(1).replace('.',',')} s`,clamp(br.fuerteT/FUERTE.abrir,0,1)];if(br.torreQ)return[`Activando la torre de radio · ${Math.max(0,TORRE.activar-br.torreT).toFixed(1).replace('.',',')} s`,clamp(br.torreT/TORRE.activar,0,1)];if(p.cura){const o=OBJ[p.cura.k];return[`${o.n} · ${Math.max(0,p.cura.dur-p.cura.t).toFixed(1).replace('.',',')} s`,clamp(p.cura.t/p.cura.dur,0,1)];}
     if(br.reanima>0)return['Levantando',br.reanima/REANIMA];if(p.cae)return[p.salva?'Te están reanimando':'Te desangras',clamp(p.hp/100,0,1)];return null;},
   etiquetas(g){const p=g.p,br=g.br,W=innerWidth,H=innerHeight;let T=this.tg;if(!T){T=this.tg=new Map();}
     for(const e of br.equipos[p.team]?.m||[]){if(e===p)continue;let b=T.get(e);if(!b){b=document.createElement('b');b.className='brtag';b.textContent=e.name;$('#br').append(b);T.set(e,b);}
@@ -208,7 +210,7 @@ export const BRH={
     for(const puente of br.G.puentes||[])if(puente.roto){
       const [a,b]=P(puente.x,puente.z);x.save();x.fillStyle='#ff5343';x.font='bold 20px sans-serif';x.textAlign='center';x.fillText('×',a,b+6);x.restore();
     }
-    Tren.mapa(g,x,P,lw);Zombis.mapa(g,x,P,lw);Locuras.mapa(g,x,P,lw);
+    Tren.mapa(g,x,P,lw);Zombis.mapa(g,x,P,lw);Canones.mapa(g,x,P,lw);Faro.mapa(g,x,P,lw);Locuras.mapa(g,x,P,lw);
     // búnker (verde si está abierto), helicópteros libres, el Loco del RPG y la ruta del avión de carga
     const bk=br.bunker;if(bk){const[a,b]=P(bk.x,bk.z),r=lw>1.5?8:5;x.save();x.translate(a,b);x.fillStyle=bk.abierto?'#3cff6a':'#5a6068';x.strokeStyle='#11161c';x.lineWidth=1.5;x.beginPath();x.moveTo(-r,r*.6);x.lineTo(-r,0);x.arc(0,0,r,Math.PI,0);x.lineTo(r,r*.6);x.closePath();x.fill();x.stroke();x.fillStyle='#11161c';x.fillRect(-r*.3,-r*.1,r*.6,r*.7);x.restore();}
     for(const v of br.veh){if(!v.T.aire||v.roto)continue;const[a,b]=P(v.pos.x,v.pos.z),r=lw>1.5?8:5.5;x.save();x.fillStyle='#1b2433dd';x.strokeStyle='#9fd8ff';x.lineWidth=1.4;x.beginPath();x.arc(a,b,r,0,7);x.fill();x.stroke();x.fillStyle='#9fd8ff';x.font=`bold ${lw>1.5?11:8}px sans-serif`;x.textAlign='center';x.fillText('H',a,b+(lw>1.5?4:3));x.restore();}
