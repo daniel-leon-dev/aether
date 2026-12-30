@@ -119,7 +119,7 @@ export class Game{
   en(i){if(this.br)return BR.en(this,i);if(i===4&&!this.z)return this.p.especial||'arco';if(i===5&&!this.z)return this.p.especial2||'duales';return i===3&&!this.z?'bastion':i===2?'cuchillo':this.eq()[i];}
   ammo(){if(this.br)return BR.ammo(this);const p=this.p;p.am=this.eq().map(id=>{const s=this.est(id);return{n:s.mag,r:this.z?reserva(s):0};});if(this.fi?.eq)return F.municion(this);if(this.una){p.principal=0;p.secundaria=1;p.especial=p.especial2=null;p.am.push({n:1},{n:1});return;}if(!this.z){p.am.push({n:1},{n:1});p.cargasEspeciales=new Map();equipaEspecial(this,S.principalExtra||null,1);equipaEspecial(this,S.secundariaExtra||null,2);}}
   // monta el arma equipada en las manos
-  equip(refill){const p=this.p;if(p.slot>=2&&this.z)p.slot=0;const id=this.en(p.slot);p.tension=0;p.seco=false;p.id=id;p.cu=null;p.trk=id==='cuchillo'&&p.slot===2?{k:0,t:-.22,fin:1,corto:1}:null;p.ads=0;p.melee=0;this.rapido=false;p.st=this.est(id);if(refill||!p.am[p.slot])this.ammo();p.am.forEach((a,i)=>{const m=this.est(this.en(i)).mag;if(a.n>m){if(this.z)a.r+=a.n-m;a.n=m;}});
+  equip(refill){const p=this.p;if(p.slot>=2&&this.z)p.slot=0;const id=this.en(p.slot);p.tension=0;p.seco=false;p.id=id;p.cu=null;p.trk=id==='cuchillo'&&p.slot===2?{k:trucosDe(this.cf(id).forma).saca[0],t:-.22,fin:trucosDe(this.cf(id).forma).saca[1],corto:1}:null;p.ads=0;p.melee=0;this.rapido=false;p.st=this.est(id);if(refill||!p.am[p.slot])this.ammo();p.am.forEach((a,i)=>{const m=this.est(this.en(i)).mag;if(a.n>m){if(this.z)a.r+=a.n-m;a.n=m;}});
     if(this.gun)this.hold.remove(this.gun);this.gun=makeWeapon(id,this.cf(id));this.hold.add(this.gun);p.ch.setGun(makeWeapon(id,this.cf(id),true));p.reload=0;p.draw=1;this.tacto.limpia();p.cool=Math.max(p.cool,.05);p.gir=0;this.charmV=V();this.charmA=V();sfx.mecanismo(0,p.st.snd);this.ui.weapon(p);if(this.net)net.arma();}
   swap(i){if(this.killcam.clip||this.p.caido)return;const p=this.p;if(i>2&&!(this.br&&i===6))return;
     if(this.fi&&!F.cambia(this,i))return;
@@ -434,7 +434,7 @@ export class Game{
     }
     p.melee=1;this.rapido=p.slot!==3;p.trk=null;sfx.whiz(null,.54);}
   // Y: con el cuchillo en la mano hace un truco (girarlo en la anilla, mirarlo, lanzarlo y cogerlo); con otra arma, la inspeccion de siempre
-  inspecciona(){const p=this.p;if(!p.alive)return;if(p.slot===2){if(!p.cu&&!(p.melee>0)&&!p.trk){this.nTruco=((this.nTruco??-1)+1)%3;const pr=this.nTruco===0&&TRUCO_PROPIO[this.cf('cuchillo').forma];p.trk=pr?{k:pr[0],t:0,fin:pr[1]}:{k:this.nTruco,t:0,fin:[1.7,2.2,1.55][this.nTruco]};}return;}this.tacto.inspecciona();}
+  inspecciona(){const p=this.p;if(!p.alive)return;if(p.slot===2){if(!p.cu&&!(p.melee>0)&&!p.trk){this.nTruco=((this.nTruco??-1)+1)%3;const[kk,fin]=trucosDe(this.cf('cuchillo').forma).y[this.nTruco];p.trk={k:kk,t:0,fin};}return;}this.tacto.inspecciona();}
   cuchillo(dt,K,live){const p=this.p,c=p.cu;if(p.trk){p.trk.t+=dt;if(p.trk.t>=p.trk.fin)p.trk=null;}if(c){const a=c.t;c.t+=dt;if(a<c.da&&c.t>=c.da&&live)this.corta();if(c.t>=c.fin)p.cu=null;}
     if(live&&!p.cu&&p.draw<=.15&&!(p.melee>0)&&(K.M1||K.M2)){const f=!K.M1;p.lado=!p.lado;p.trk=null;p.cu=f?{f,t:0,da:.26,fin:.95}:{f,t:0,da:.12,fin:.5,l:p.lado?1:-1};sfx.whiz(null);p.ch.kick=1;}}
   corta(){const p=this.p;const escudo=p.slot===3;let b=null,bd=escudo?1.95:2.4;FW.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw));const o=V(this.view.x,this.view.y,this.view.z);for(const e of this.ents){if(!e.alive||!this.enemies(p,e))continue;v0.set(e.pos.x-p.pos.x,0,e.pos.z-p.pos.z);const d=v0.length();if(d<bd&&Math.abs(e.pos.y-p.pos.y)<1.6&&(d<.5||v0.normalize().dot(FW)>.6)&&this.w.los(o,v1.set(e.pos.x,e.pos.y+e.h*.65,e.pos.z))){b=e;bd=d;}}
@@ -529,33 +529,59 @@ export class Game{
   giraEn(H,piv,ang){KP.copy(piv).applyQuaternion(H.quaternion);H.position.add(KP);H.quaternion.multiply(KQ.setFromAxisAngle(EJX,ang));KP.copy(piv).applyQuaternion(H.quaternion);H.position.sub(KP);}
   // la mariposa: la hoja (con el mango B) gira b en el pasador de arriba y el mango B gira ademas m. El mango A no se mueve
   mariposa(u,b,m){const G=u?.grps;if(!G?.mangoB)return;const y=.046,pon=(o,a)=>{o.quaternion.setFromAxisAngle(EJX,a);o.position.set(0,y-y*Math.cos(a),-y*Math.sin(a));};pon(G.body,b);pon(G.mangoB,b+m);}
-  // trucos del cuchillo: 3 (solo la mariposa, en lugar del 0) abrirla y cerrarla dos veces, 0 girarlo en el dedo por la anilla, 1 acercarlo y mirarlo por las dos caras, 2 lanzarlo dando una vuelta y cogerlo
+  // trucos del cuchillo (cual toca a cada forma: TRUCOS, abajo): 0 girarlo en el dedo por la anilla, 1 acercarlo y mirarlo por las dos caras, 2 lanzarlo dando una vuelta y cogerlo
   truco(H,u,c){const k=clamp(c.t/c.fin,0,1);if(c.t<0)return;const e=smooth(k/.14)*smooth((1-k)/.16);
     H.position.x-=e*.07;H.position.y+=e*.06;H.position.z+=e*.02;H.rotation.x+=e*.3;H.rotation.z-=e*.2;
     const mano={p:u.grip.clone().applyQuaternion(H.quaternion).add(H.position),q:H.quaternion.clone()};
     // al girarlo en la anilla la hoja da la vuelta entera: se sube y se aleja un poco para que se vea toda
-    if(c.k===0){H.position.y+=e*.13;H.position.x-=e*.02;H.position.z-=e*.05;}
-    if(c.k===0){const a=smooth((k-.14)/.72),w=smooth((k-.08)/.08)*(1-smooth((k-.86)/.08)),anilla=KA.set(0,-.097,0);
+    // 14: lo mismo con la daga, que es mas larga: va mas lejos para que la hoja no tape la vista
+    if(c.k===0||c.k===14){H.position.y+=e*(c.k===14?.07:.13);H.position.x-=e*.02;H.position.z-=e*(c.k===14?.2:.05);}
+    if(c.k===0||c.k===14){const a=smooth((k-.14)/.72),w=smooth((k-.08)/.08)*(1-smooth((k-.86)/.08)),anilla=KA.set(0,-.097,0);
       const pa=anilla.clone().applyQuaternion(H.quaternion).add(H.position);this.giraEn(H,anilla,-a*PI*2*(c.corto?1:2));
       mano.p.lerp(pa,w);this.manoK=mano;}
-    else if(c.k===3){
-      // suelta el mango B, que sube y tapa la hoja; luego hoja y mango B dan media vuelta y se cierra. Y al reves para abrirla
-      const f=(a,d=.09)=>smooth((k-a)/d),veces=[[.12,.24,.36,.46],[.52,.62,.74,.86]];let b=0,m=0;
-      for(const[a1,a2,a3,a4]of veces){m+=PI*f(a1);b+=PI*f(a2);b-=PI*f(a3);m-=PI*f(a4);}
-      this.mariposa(this.gun?.userData,b,m);H.rotation.y+=e*(.5+Math.sin(k*PI*4)*.25);H.rotation.z+=e*Math.sin(k*PI*8)*.08;H.position.y+=e*.03;this.manoK=mano;}
-    else if(c.k===4){
-      // bayoneta: la sube, la hace girar entre los dedos sobre su largo (dos vueltas) y acaba apuntando al frente
-      const a=smooth((k-.16)/.5),pu=Math.sin(clamp((k-.7)/.22,0,1)*PI);H.position.y+=e*.04;
-      this.giraEje(H,KA.set(0,.06,0),EJY,a*PI*4);H.rotation.x-=pu*.55;H.position.z-=pu*.05;this.manoK=mano;}
-    else if(c.k===5){
-      // machete: pesa. Lo gira despacio para ver las dos caras y luego da dos tajos al aire
-      const g=smooth((k-.14)/.3),v=smooth((k-.44)/.14),t1=Math.sin(clamp((k-.6)/.13,0,1)*PI),t2=Math.sin(clamp((k-.76)/.13,0,1)*PI);
-      H.rotation.y+=e*(g*PI*.9-v*PI*.9);H.rotation.z+=e*g*(1-v)*.25;H.position.y+=e*.02;
-      const tj=t1+t2;H.rotation.x-=tj*.9;H.position.y-=tj*.05;H.position.z-=tj*.06;H.position.x+=(t1-t2)*.03;this.manoK=mano;}
-    else if(c.k===6){
-      // daga: la voltea en la mano (punta abajo), da una punalada y la vuelve a voltear
-      const v=smooth((k-.14)/.16)-smooth((k-.72)/.16),st=Math.sin(clamp((k-.42)/.18,0,1)*PI);
-      this.giraEn(H,KA.set(0,-.01,0),v*PI);H.rotation.z+=v*.25;H.position.y+=v*.03;H.position.z-=st*.12;H.position.y-=st*.04;this.manoK=mano;}
+    else if(c.k>=3){
+      // trucos de cada forma. sg: va de 0 a 1 entre a y b; bu: sube y baja entre a y b. Al final la mano sigue al mango
+      const sg=(a,b)=>smooth((k-a)/(b-a)),bu=(a,b)=>Math.sin(clamp((k-a)/(b-a),0,1)*PI),U=this.gun?.userData;
+      if(c.k===3){
+        // mariposa: suelta el mango B, que sube y tapa la hoja; hoja y mango dan media vuelta y se cierra; y al reves. Dos veces
+        const f=(a,d=.08)=>smooth((k-a)/d),V=[[.12,.22,.34,.44],[.52,.6,.72,.82]];let b=0,m=0;
+        for(const[a1,a2,a3,a4]of V){m+=PI*f(a1);b+=PI*f(a2);b-=PI*f(a3);m-=PI*f(a4);}
+        this.mariposa(U,b,m);H.rotation.y+=e*.6;H.rotation.z+=e*(.16*Math.sin(m)+.1*Math.sin(b));H.position.y+=e*.03+.012*Math.abs(Math.sin(m));}
+      else if(c.k===7){
+        // mariposa al sacarla: sale cerrada y se abre de un golpe de muneca
+        const b=PI*(1-sg(.12,.48)),m=PI*(1-sg(.5,.84));this.mariposa(U,b,m);H.rotation.z+=bu(.12,.48)*.3-bu(.5,.84)*.22;H.rotation.y+=bu(.1,.9)*.3;}
+      else if(c.k===8){
+        // mariposa, molino: el mango B da dos vueltas enteras alrededor de la hoja mientras la mueca la gira
+        const m=PI*4*sg(.12,.8);this.mariposa(U,0,m);H.rotation.y+=e*.55;this.giraEje(H,KA.set(0,.06,0),EJY,sg(.2,.72)*PI*2);H.position.y+=e*.03;}
+      else if(c.k===4){
+        // bayoneta: la tumba para verle la cara, la hace girar entre los dedos (dos vueltas) y apunta al frente
+        H.rotation.z-=e*.6;H.rotation.y+=e*.35;const a=sg(.15,.62);H.position.y+=bu(.15,.62)*.04;this.giraEje(H,KA.set(0,.06,0),EJY,a*PI*4);
+        const pu=bu(.66,.94);H.rotation.x-=pu*.7;H.position.z-=pu*.07;H.position.y+=pu*.02;}
+      else if(c.k===9){
+        // bayoneta al sacarla: una vuelta entre los dedos
+        this.giraEje(H,KA.set(0,.06,0),EJY,sg(.04,.75)*PI*2);H.rotation.z+=bu(0,.75)*.3;}
+      else if(c.k===10){
+        // bayoneta: la pone de lado y pasa la sierra del lomo adelante y atras
+        const w=sg(.12,.26)-sg(.8,.94);H.rotation.y+=w*1.1;H.rotation.z+=w*.55;H.position.z-=w*.1;H.position.x-=w*.02;
+        const sa=k>.3&&k<.78?Math.sin((k-.3)/.48*PI*6)*.028*bu(.3,.78):0;KP.set(0,1,0).applyQuaternion(H.quaternion).multiplyScalar(sa);H.position.add(KP);}
+      else if(c.k===5){
+        // machete: pesa. Lo gira despacio para ver las dos caras y da dos tajos, cogiendo impulso antes de cada uno
+        const g=sg(.1,.34)-sg(.38,.5);H.rotation.y+=e*g*PI*.95;H.rotation.z+=e*g*.22;H.position.y+=e*.02;
+        for(const[a,l]of[[.54,1],[.74,-1]]){const an=bu(a,a+.07),ch=bu(a+.07,a+.16);H.rotation.x+=an*.45-ch*1.2;H.position.y+=an*.03-ch*.07;H.position.z-=ch*.08;H.position.x+=ch*.04*l;}}
+      else if(c.k===11){
+        // machete al sacarlo: viene desde atras por encima y cae a su sitio con su peso
+        const v=1-sg(0,.45);H.rotation.x+=v*1-bu(.4,.75)*.3;H.position.y-=v*.06;}
+      else if(c.k===12){
+        // machete: se lo apoya en el hombro, da dos golpecitos y vuelve
+        const up=sg(.1,.32)-sg(.72,.92),tp=bu(.4,.5)+bu(.55,.65);H.position.x+=up*.12;H.position.y+=up*.03-tp*.015;H.position.z-=up*.04;H.rotation.x+=up*1.05-tp*.12;H.rotation.z-=up*.85;}
+      else if(c.k===6){
+        // daga: la voltea punta abajo, da dos punaladas rapidas y la vuelve a voltear
+        const v=sg(.1,.24)-sg(.78,.9),st=bu(.32,.46)+bu(.5,.64);this.giraEn(H,KA.set(0,-.01,0),v*PI);H.rotation.z+=v*.25;H.position.y+=v*.03;
+        H.position.z-=st*.16;H.position.y-=st*.03;H.rotation.x-=st*.15;}
+      else if(c.k===13){
+        // daga al sacarla: sale punta abajo y la voltea a su sitio
+        this.giraEn(H,KA.set(0,-.01,0),(1-sg(.25,.65))*PI);H.rotation.z+=bu(.25,.65)*.3;}
+      this.manoK={p:u.grip.clone().applyQuaternion(H.quaternion).add(H.position),q:H.quaternion.clone()};}
     else if(c.k===1){const g=smooth((k-.3)/.3),b=smooth((k-.62)/.2);H.rotation.y+=e*(.9-g*2.2+b*.6);H.rotation.z+=e*(-.3+g*.7);H.rotation.x+=e*Math.sin(k*7)*.04;H.position.x+=e*g*.03;}
     else{const s=clamp((k-.22)/.42,0,1),vuela=s>0&&s<1,alto=4*s*(1-s)*.17;
       if(vuela){H.position.y+=alto;H.position.z-=alto*.2;this.giraEn(H,KA.set(0,.06,0),-smooth(s)*PI*2);}
@@ -642,7 +668,10 @@ export class Game{
 // 103 grados a lo ancho en 16:9, el campo de vision fijo de Valorant
 const FOVV=2*Math.atan(Math.tan(51.5*PI/180)*9/16)*180/PI;
 // el primer truco de la Y, propio de cada forma de cuchillo: [numero de truco, segundos]. El karambit usa el 0 (girarlo en la anilla)
-const TRUCO_PROPIO={mariposa:[3,2.6],bayoneta:[4,2.1],machete:[5,2.5],daga:[6,2.2]};
+// trucos de cada forma de cuchillo: saca, al sacarlo; y, los tres de la Y en orden. [numero de truco, segundos]
+// 0 girar en la anilla, 1 mirarlo por las dos caras (comun), 2 lanzarlo y cogerlo; del 3 en adelante, propios
+const TRUCOS={karambit:{saca:[0,1],y:[[0,1.7],[1,2.2],[2,1.55]]},mariposa:{saca:[7,1.1],y:[[3,2.6],[1,2.2],[8,2.2]]},bayoneta:{saca:[9,.95],y:[[4,2.2],[1,2.2],[10,2.4]]},machete:{saca:[11,1.1],y:[[5,2.7],[1,2.2],[12,2.6]]},daga:{saca:[13,1],y:[[6,2.3],[1,2.2],[14,1.7]]}};
+const trucosDe=f=>TRUCOS[f]||TRUCOS.karambit;
 const EJY=new THREE.Vector3(0,1,0),EJZ=new THREE.Vector3(0,0,1);
 const KP=V(),KA=V(),KQ=new THREE.Quaternion(),EJX=V(1,0,0),HP=V(),M4=new THREE.Matrix4(),ZERO=V(),Q1=new THREE.Quaternion(),QG=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.28,0,0)),QV=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.2,0,0)),QH=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0,1,0),V(0,0,-1),V(-1,0,0)));
 function sph(o,d,x,y,z,r){const a=x-o.x,b=y-o.y,c=z-o.z,t=a*d.x+b*d.y+c*d.z,q=a*a+b*b+c*c-t*t;return q>r*r||t<0?-1:t-Math.sqrt(r*r-q);}
