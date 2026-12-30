@@ -76,7 +76,7 @@ function cerrojo(o,t,p,g){
 // k: 'motor', 'viento' o 'avion'. set(tono 0-1, volumen 0-1, posicion o null)
 // Frecuencia de encendido al ralentí y a plena carga, y brillo del escape.
 const motores={sedan:[29,192,1],todo:[36,157,.72],buggy:[26,231,1.35],
-  moto:[44,395,1.6],enduro:[22,144,1.42],lancha:[33,205,.84]};
+  moto:[44,395,1.6],enduro:[22,144,1.42],lancha:[33,205,.84],pickup:[31,165,.8],furgo:[27,150,.65]};
 export function bucle(k,tipo='sedan'){
   if(!ac||ac.state!=='running')return{set(){},stop(){}};
   const g=ac.createGain();g.gain.value=0;const p=ac.createStereoPanner(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
@@ -106,7 +106,7 @@ export function bucle(k,tipo='sedan'){
       if(k==='viento'){g.b.frequency.setTargetAtTime(300+t*1400,T,.1);f.frequency.setTargetAtTime(800+t*2600,T,.1);}
       else if(k==='avion'){g.o.frequency.setTargetAtTime(48+t*8,T,.2);g.o2.frequency.setTargetAtTime(97+t*12,T,.2);f.frequency.setTargetAtTime(420,T,.2);}
       else{
-        const [min,max,brillo]=motores[tipo],agua=tipo==='lancha';
+        const [min,max,brillo]=motores[tipo]||motores.sedan,agua=tipo==='lancha';
         const hz=min+(max-min)*t+Math.sin(T*21)*1.1;
         g.o.frequency.setTargetAtTime(hz,T,.065);
         g.o2.frequency.setTargetAtTime(hz*.501,T,.07);
