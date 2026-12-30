@@ -318,6 +318,14 @@ export class Character{
     B.spine.rotation.set(-cr*.12+m*.02*dir-this.ac*.1*dir,-this.hy*.55-Math.sin(ph)*.04*m,0);B.chest.rotation.set(pi*.45+br-.05,-this.hy*.45-.22-Math.sin(ph)*.05*m,-Math.sin(ph)*.03*m);B.neck.rotation.set(pi*.25,.12,0);B.head.rotation.set(pi*.2+.06,.1,-.06);
     const cl=.12+m*.62*(fw>0?1:.2)+Math.sin(this.t*2.3+this.ph)*.05;B.c0.rotation.set(-cl*.5-cr*.5,0,0);B.c1.rotation.set(-cl*.45+Math.sin(ph*2)*.09*m,0,Math.sin(this.t*2)*.05);B.c2.rotation.set(-cl*.4+Math.sin(ph*2-1)*.16*m,0,Math.sin(this.t*2-1)*.07);
     // en el menu descansa el peso en una pierna, con la otra adelantada
+    if(s.asoma){
+      // La cintura queda hacia el asiento mientras salen los hombros y el arma.
+      const k=s.asoma*s.lado;
+      B.hips.position.x+=.32*k;
+      for(const pierna of [B.thR,B.thL])pierna.rotation.z+=.78*k;
+      B.spine.rotation.z+=.39*k;B.chest.rotation.z-=.12*k;
+      B.neck.rotation.z-=.23*k;
+    }
     if(s.menu){B.hips.position.y=.957;B.hips.rotation.set(0,.2,.05);B.spine.rotation.set(-.02,-.12,-.07);B.chest.rotation.set(br-.03,-.18,-.01);B.neck.rotation.set(.02,.06,.03);B.head.rotation.set(.02,.06,-.03);
       B.thR.rotation.set(-.03,0,-.03);B.shR.rotation.x=-.02;B.ftR.rotation.set(.05,0,-.02);B.thL.rotation.set(.2,0,-.17);B.shL.rotation.x=-.3;B.ftL.rotation.set(.1,.1,.12);}
     this.kick=Math.max(0,this.kick-dt*9);this.tiro=Math.max(0,this.tiro-dt*2);R.updateMatrixWorld(true);

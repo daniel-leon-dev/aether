@@ -35,7 +35,7 @@ export const Red={
   foto(g){const br=g.br,q=[],L=[];for(const id of br.semilla||[])if(!br.suelo.todos.has(id))q.push(id);
     for(const[id,o]of br.suelo.todos)if(!br.semilla?.has(id)&&fin(id)){const{mesh,...r}=o;L.push(r);}
     const v=br.veh.filter(x=>!x.roto).map(x=>[x.id,r2(x.pos.x),r2(x.pos.y),r2(x.pos.z),r2(x.yaw),0,r2(x.pitch||0),r2(x.roll||0),Math.round(x.hp),Math.round(x.gas),0,0,0]);
-    net.manda({t:'bfoto',bt:r2(br.t),av:br.avion?r2(br.avion.t):0,q,L:L.slice(0,4000),v,roto:br.veh.filter(x=>x.roto).map(x=>x.id),cf:(br.fuertes||[]).filter(f=>f.abierta).map(f=>f.i),cb:(br.cobs||[]).filter(c=>c.rota&&typeof c.i==='number').map(c=>c.i)});br.zona?.envia();},
+    net.manda({t:'bfoto',bunker:!!br.bunker?.abierto,bt:r2(br.t),av:br.avion?r2(br.avion.t):0,q,L:L.slice(0,4000),v,roto:br.veh.filter(x=>x.roto).map(x=>x.id),cf:(br.fuertes||[]).filter(f=>f.abierta).map(f=>f.i),cb:(br.cobs||[]).filter(c=>c.rota&&typeof c.i==='number').map(c=>c.i)});br.zona?.envia();},
   guarda(g){const p=g.p;try{localStorage.setItem('aether.brvuelta',JSON.stringify({sm:net.sm,vivo:p.alive&&!p.fuera,fase:p.fase,pos:[r2(p.pos.x),r2(p.pos.y),r2(p.pos.z)],yaw:r2(p.yaw),hp:Math.ceil(p.hp),inv:p.inv,slot:p.slot,cae:p.cae?1:0,rg:p.regreso?1:0}));}catch{}},
   // ids de lo que se tira durante la partida: cada uno en su tramo para no pisarse
   id(g){return(net.host||!g.net?1e6:2e6)+SIG++;},
@@ -43,7 +43,7 @@ export const Red={
     if(!net.host&&(br.guardaT-=dt)<=0){br.guardaT=2;if(!p.fase||p.fase==='para')this.guarda(g);}
     // mi estado propio de este modo
     if((br.envT-=dt)<=0||br.ultimaAyuda!==br.ayudando){br.ultimaAyuda=br.ayudando;br.envT=.1;const marca=br.marca&&g.riv?.team===p.team?[r2(br.marca.x),r2(br.marca.y),r2(br.marca.z)]:null;
-      net.manda({t:'bp',asoma:r2(p.asoma||0),marca,rg:p.regreso?1:0,ayuda:br.ayudando||0,f:faseN(p.fase),c:p.cae?1:0,v:p.veh?p.veh.id:0,a:p.asi??-1,h:Math.ceil(p.hp)});}
+      net.manda({t:'bp',asoma:r2(p.asoma||0),rumbo:r2(p.yaw),inclinacion:r2(p.pitch),marca,rg:p.regreso?1:0,ayuda:br.ayudando||0,f:faseN(p.fase),c:p.cae?1:0,v:p.veh?p.veh.id:0,a:p.asi??-1,h:Math.ceil(p.hp)});}
     // el anfitrion cuenta como van los bots
     if(net.host&&(br.botT-=dt)<=0){br.botT=.25;const l=[];for(const e of g.ents)if(e.brb&&e.alive)l.push([e.ni,faseN(e.fase),e.cae?1:0,e.veh?e.veh.id:0,e.asi??-1,ARMAS.indexOf(e.wid),e.ayudando||0]);net.manda({t:'bb',l});}
     // los coches que muevo yo
@@ -79,7 +79,7 @@ export const Red={
     // en tierra hay que volver a enseñarlo: si no se vio el momento en que empezaba a caer (al volver a entrar, por ejemplo) se quedaba invisible
     if(e.alive)e.ch.root.visible=!(e.ojos&&!g.p.alive);
     if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.ch.root.rotation.x=0;
-    if(e.veh){e.veh.colocaOcupante(e);e.ch.root.visible=e.alive&&!(e.ojos&&!g.p.alive);e.ch.update(dt,{pos:e.pos,yaw:e.asi===1&&e.asoma>.1?e.yaw:e.veh.yaw+Math.PI,pitch:e.asi===1?e.pitch*(e.asoma||0):0,vel:CERO,ground:true,crouch:true});return;}
+    if(e.veh){e.asoma=lerp(e.asoma||0,e.asomaMeta||0,1-Math.exp(-22*dt));e.veh.colocaOcupante(e);e.ch.root.visible=e.alive&&!(e.ojos&&!g.p.alive);e.veh.postura(e,dt);return;}
     D.mueve(g,e,dt);if(e.cae&&e.alive)e.ch.update(dt,{pos:e.pos,yaw:e.yaw,pitch:0,vel:e.vel,ground:true,rastra:true});},
   mueveBot(g,e,dt){this.bot(g,e,dt);if(e.ojos&&!g.p.alive&&e.alive)e.ch.root.visible=false;},// ojos: lo estoy viendo en primera persona desde el
   bot(g,e,dt){if(!e.alive){e.ch.root.visible=g.cam.position.distanceTo(e.pos)<520;if(e.ch.root.visible&&!(e.q2>2)){e.q2=(e.q2||0)+dt;e.ch.update(dt,{pos:e.pos,yaw:e.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:e.df||1});}return;}
@@ -98,6 +98,7 @@ export const Red={
   // ---------- recibir ----------
   rx:{
     bfoto(g,R,m){const br=g.br;if(!br||net.host||!Array.isArray(m.q)||!Array.isArray(m.L))return;
+      if(m.bunker&&br.bunker){br.bunker.abierto=true;br.bunker.abre=1;}
       if(fin(m.bt))br.t=m.bt;if(br.avion&&fin(m.av))br.avion.t=Math.max(br.avion.t,m.av);
       for(const id of m.q.slice(0,60000))if(fin(id))br.suelo.quita(id);
       let sig=SIG;for(const x of m.L.slice(0,4000)){const o=limpio(x);if(!o)continue;br.suelo.pon(o);if(o.id>2e6&&o.id<3e6)sig=Math.max(sig,o.id-2e6+1);}SIG=sig;
@@ -122,7 +123,8 @@ export const Red={
       const antes=g.br.marcaAliada;
       const marca=g.br.marcaAliada=marcaRecibida(m.marca,R.team===g.p.team,g.br.G.half);
       if(marca&&(!antes||antes.x!==marca.x||antes.y!==marca.y||antes.z!==marca.z))sfx.ui(1);
-      const f=FASE[m.f|0]??null;if(R.fase!==f){if(f==='para'&&!R.paraca){R.fase='caida';BR.abre(g,R);}R.fase=f;}R.cae=m.c?1:0;R.caido=R.cae;R.asoma=Math.min(1,Math.max(0,+m.asoma||0));
+      const f=FASE[m.f|0]??null;if(R.fase!==f){if(f==='para'&&!R.paraca){R.fase='caida';BR.abre(g,R);}R.fase=f;}R.cae=m.c?1:0;R.caido=R.cae;R.asomaMeta=clamp(+m.asoma||0,0,1);
+      if(m.v&&Number.isFinite(m.rumbo)&&Number.isFinite(m.inclinacion)){R.yaw=m.rumbo;R.pitch=clamp(m.inclinacion,-1.5,1.5);}
       const v=m.v?g.br.veh.find(x=>x.id===m.v):null;if(v!==R.veh||v&&R.asi!==m.a){if(R.veh)R.veh.baja(g,R,false);if(v&&m.a>=0&&!v.asientos[m.a])v.sube(R,m.a|0);}},
     bb(g,R,m){if(!g.br||net.host||!Array.isArray(m.l))return;
       // el anfitrion manda todos los bots vivos: si uno falta dos veces seguidas es que ha muerto alla (lejos, entre bots)
@@ -146,6 +148,7 @@ export const Red={
     bx(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&!v.roto)v.explota(g);},
     bcf(g,R,m){const f=g.br?.fuertes?.[m.i|0];if(f&&!f.abierta)BR.abreFuerte(g,f,de(g,m.u)||R,true);},
     bcb(g,R,m){const c=typeof m.i==='string'?g.br?.cobs?.find(x=>x.i===m.i):g.br?.cobs?.[m.i|0];if(c&&!c.rota)BR.rompeCob(g,c,true);},
+    babrir(g,R){if(g.br&&net.host)Eventos.abreBunker(g,R);},
     bpresos(g,R){if(g.br&&net.host)Eventos.libera(g,R);},
     bev(g,R,m){if(g.br)Eventos.recibe(g,m);},
     bmu(g,R,m){if(g.br&&[m.x,m.y,m.z].every(fin))estallaMuelle(g,V(m.x,m.y,m.z));},

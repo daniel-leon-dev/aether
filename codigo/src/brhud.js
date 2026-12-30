@@ -134,9 +134,12 @@ export const BRH={
   aviso(g){const p=g.p,br=g.br;if(!p.alive||g.state!=='play')return'';
     if(p.fase==='avion')return BR.sobreMapa(g,br.avion.pos)?'<kbd>F</kbd>Saltar':'';
     if(p.fase==='caida')return p.caidaT>1.5?'<kbd>F</kbd>Abrir el paracaídas':'';if(p.fase)return'';
+    if(p.veh?.T.aire&&p.asi===0)return '<kbd>T</kbd>'+(br.exterior?'Cabina':'Vista exterior')+' · '+Math.max(0,Math.round(p.veh.pos.y-g.w.h(p.pos.x,p.pos.z)))+' m de altura · <kbd>F</kbd>Saltar';
     if(p.veh)return '<kbd>F</kbd>Bajar';
     {const l=Locuras.aviso(g,p);if(l!=null)return l;}// globos y ruletas (brlocuras.js)
     if(p.tiro)return '<kbd>Espacio</kbd>Soltarte';
+    if(br.entrada)return '<kbd>F</kbd>Abrir el búnker';
+    if(br.bunker?.abierto&&br.bunker.puerta&&Math.hypot(p.pos.x-br.bunker.x,p.pos.z-br.bunker.z)<9)return 'Abriendo el búnker…';
     if(br.mando)return '<kbd>F</kbd>Abrir todas las celdas';
     if(br.acceso)return '<kbd>F</kbd>Mantén para cruzar el túnel · '+esc(br.acceso);
     if(p.cae)return'Última oportunidad · pistola sin recarga';

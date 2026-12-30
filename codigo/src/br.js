@@ -30,7 +30,7 @@ import {FUERTE,sitiosFuertes,fuerteModelo,cajaChoque as choqueFuerte,pintaFuerte
 import {TIRO,generaTirolinas,cercaDe,punto,velocidad,modelos as modelosTiro} from './brtirolinas.js';
 import {generaCoberturas,cajaChoque as choqueCob,coberturaModelo,golpea,astillas} from './brcoberturas.js';
 import {RARO,lanzaMuelle,vuelaMuelle,estallaMuelle,escudoModelo,pintaEscudo,minaModelo,pintaMina,pisaMina,generaSaltos,saltoModelo,cajaSalto,encima,bota,pintaSalto} from './brraros.js';
-import {Eventos} from './breventos.js';
+import {Eventos,juntoPuerta} from './breventos.js';
 import {Locuras,LOCO} from './brlocuras.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V(0,1,0),CERO=V();
 export const TOTAL=100;
@@ -116,7 +116,7 @@ export const BR={
   update(g,dt){const br=g.br;if(!br)return;const p=g.p,live=g.state==='play';
     if(live){
       br.t+=dt;
-      br.mando=Eventos.mandoCerca(g,p);br.acceso=null;
+      br.entrada=juntoPuerta(br.bunker,p);br.mando=Eventos.mandoCerca(g,p);br.acceso=null;
       if(p.alive&&!p.cae&&!p.veh&&!p.fase&&!p.tiro&&!br.libre&&br.redTunel.length>1){
         const i=br.redTunel.findIndex(({boca:[x,y,z]})=>Math.hypot(p.pos.x-x,p.pos.y-y,p.pos.z-z)<2);
         if(i>=0){
@@ -139,7 +139,7 @@ export const BR={
       if(a.t>=a.dur){for(const e of g.ents)if(e.fase==='avion'&&!e.rem&&!e.aj)this.salta(g,e);if(a.t>a.dur+25){a.m.removeFromParent();a.son?.stop();a.m=null;}}}
     if(live&&br.zona)br.zona.update(dt);
     // los vehiculos lejanos no se dibujan (eran miles de piezas por toda la isla); el que lleva alguien se ve siempre
-    {const c=g.cam.position;for(const v of br.veh){if(!v.m)continue;const dx=v.pos.x-c.x,dz=v.pos.z-c.z,dy=v.pos.y-c.y;v.m.visible=!!v.conductor||dx*dx+dz*dz+dy*dy<320*320;}}
+    {const c=g.cam.position;for(const v of br.veh){if(!v.m)continue;const dx=v.pos.x-c.x,dz=v.pos.z-c.z,dy=v.pos.y-c.y;if(v.T.aire)v.vistaPiloto(p.veh===v&&p.asi===0&&p.alive&&!br.exterior);v.m.visible=!!v.conductor||dx*dx+dz*dz+dy*dy<320*320;}}
     for(const v of br.veh){v.aviso(g,dt);v.sombra(g,dt);if(v.remoto>g.t||v.red&&(v.conductor?.rem||v.conductor?.aj)){v.avanzaRemoto(g,dt);v.animaRuedas(dt);continue;}if(v.conductor||v.frenando||Math.abs(v.v)>.05||v.vy||v.ard>0||v.T.aire&&v.rpm>.01)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
     if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);this.pasoFuertes(g,dt,live);this.pasoCob(g,dt);this.raros(g,dt,live);Eventos.paso(g,dt,live);Locuras.paso(g,dt,live);
     // Antes del desangrado para proteger incluso el último instante de vida.
@@ -331,22 +331,40 @@ export const BR={
     return false;},
   // camara en tercera persona alrededor de un punto
   orbita(g,o0,dist,dt,alto=0){const o=OR.copy(o0),p=g.p,c=g.cam,pit=clamp(p.pitch,-1.35,.6),d=v1.set(Math.sin(p.yaw)*Math.cos(pit),-Math.sin(pit),Math.cos(p.yaw)*Math.cos(pit));
-    const t=v2.copy(o).addScaledVector(d,dist).add(v0.set(0,alto,0));const h=g.w.ray(o.x,o.y,o.z,d.x,d.y,d.z,dist);if(h<dist)t.copy(o).addScaledVector(d,h-.4);const s=g.w.suelo(t.x,t.y+50,t.z);if(t.y<s+.5)t.y=s+.5;
+    const t=v2.copy(o).addScaledVector(d,dist).add(v0.set(0,alto,0));const h=g.w.ray(o.x,o.y,o.z,d.x,d.y,d.z,dist,p.veh);if(h<dist)t.copy(o).addScaledVector(d,h-.4);const s=g.w.suelo(t.x,t.y+50,t.z);if(t.y<s+.5)t.y=s+.5;
     c.position.copy(t);c.lookAt(o.x,o.y+alto*.4,o.z);c.fov=S.set.fov||80;c.updateProjectionMatrix();c.updateMatrixWorld();listener(c.position,p.yaw,g.w);g.view={x:c.position.x,y:c.position.y,z:c.position.z};g.scoped=false;},
   // ---------- vehiculos ----------
   enCoche(g,dt,live){const p=g.p,v=p.veh,K=g.keys;
     if(p.asi===0&&g.state==='play'){v.in.th=(K.KeyW?1:0)-(K.KeyS?1:0);v.in.st=(K.KeyD?1:0)-(K.KeyA?1:0);v.in.turbo=!!(K.ShiftLeft||K.ShiftRight);v.in.freno=!!K.Space;if(v.T.aire){v.in.alt=(K.Space?1:0)-((K.KeyC||K.ControlLeft)?1:0);v.in.freno=false;}if(v.in.th&&v.gas<=0&&!g.br.sinGasT){g.br.sinGasT=1;g.ui.toast('Sin gasolina · usa un bidón desde el inventario');}if(v.gas>0)g.br.sinGasT=0;}
-    p.asoma=damp(p.asoma||0,p.asi===1&&K.M2&&!p.reload?1:0,12,dt);
+    const apunta=p.asi===1&&live&&K.M2&&!p.reload;
+    p.salida=p.asi===1?clamp((p.salida||0)+(apunta?1:-1)*dt/.42,0,1):0;
+    p.asoma=p.salida*p.salida*(3-2*p.salida);
     v.colocaOcupante(p);g.br.dist.veh+=Math.abs(v.v)*dt;
-    p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.asi===1&&p.asoma>.1?p.yaw:v.yaw+Math.PI,pitch:p.asi===1?p.pitch*(p.asoma||0):0,vel:CERO,ground:true,crouch:true});
+    p.ch.root.visible=true;
     const velocidad=clamp(Math.abs(v.v)/v.T.vmax,0,1);
     if(p.asi===0){
       // Mantener el ángulo elegido con el ratón al tomar una curva. Alt libera la cámara.
       if(!K.AltLeft&&v.camYaw!=null)p.yaw+=angDiff(v.yaw,v.camYaw);
       v.camYaw=v.yaw;
-      if(v.T.moto)p.ch.body.rotation.z=-v.roll;
     }else v.camYaw=null;
-    this.orbita(g,v0.copy(v.pos).setY(v.pos.y+1.6),v.T.largo*1.25+3+velocidad*1.25,dt,.85+velocidad*.65);
+    const piloto=v.T.aire&&p.asi===0&&!g.br.exterior;
+    if(v.T.aire)v.vistaPiloto(piloto);
+    if(piloto){
+      p.ch.root.visible=false;p.ads=0;
+      const c=g.cam;
+      c.position.set(-.32,1.88,1.28).applyQuaternion(v.m.quaternion).add(v.pos);
+      c.rotation.set(clamp(p.pitch,-1.25,.65),p.yaw,0,'YXZ');
+      c.fov=S.set.fov||80;c.updateProjectionMatrix();c.updateMatrixWorld();
+      listener(c.position,p.yaw,g.w);g.view={...c.position};g.scoped=false;return;
+    }
+    v.postura(p,dt);
+    if(v.T.moto&&p.asi===0)p.ch.body.rotation.z=-v.roll;
+    const k=p.asoma,dist=v.T.largo*1.25+3+velocidad*1.25;
+    // Cámara sobre el hombro, con el tirador a un lado de la retícula.
+    v0.copy(v.pos);v0.y+=v.T.aire?3.4:1.6;
+    v1.copy(p.pos);v1.y+=1.55;v1.x+=Math.cos(v.yaw)*.55;v1.z-=Math.sin(v.yaw)*.55;
+    v0.lerp(v1,k);
+    this.orbita(g,v0,lerp(dist,1.95,k),dt,lerp(.85+velocidad*.65,.22,k));
     if(p.asi!==1){p.ads=0;return;}
     if(!this.armaEn(g,p.slot)){
       const slot=[0,1,6].find(i=>this.armaEn(g,i));
@@ -362,7 +380,7 @@ export const BR={
     g.aimInfo();
   },
   vehiculoCerca(g,e,r=3.6){let b=null,bd=r;for(const v of g.br.veh){if(v.roto)continue;const d=Math.hypot(v.pos.x-e.pos.x,v.pos.z-e.pos.z);if(d<bd+v.T.largo*.3&&Math.abs(v.pos.y-e.pos.y)<2.5&&v.libre()>=0){bd=d;b=v;}}return b;},
-  monta(g,e,v,i){if(i==null){i=v.libre();if(i<0)return false;}if(!v.sube(e,i))return false;e.vel.set(0,0,0);if(e.player){e.cura=null;if(i===0){e.yaw=v.yaw+Math.PI;e.pitch=-.13;v.camYaw=v.yaw;}g.ui.toast(i===0?(v.T.aire?'Helicóptero · Espacio subir, C bajar, W/S avanzar, A/D girar, Mayús turbo, F saltar (en paracaídas)':`${v.T.n} · W/S acelerar, A/D girar, Mayús turbo, Espacio freno, F bajar`):i===1?'Copiloto · Clic disparar · R recargar · F bajar':'De pasajero · F bajar · 1-4 cambiar de asiento');}if(g.net)Red.coche(g,e,v,i);return true;},
+  monta(g,e,v,i){if(i==null){i=v.libre();if(i<0)return false;}if(!v.sube(e,i))return false;e.vel.set(0,0,0);if(e.player){e.asoma=e.salida=0;e.cura=null;if(i===0){e.yaw=v.yaw+Math.PI;e.pitch=-.13;v.camYaw=v.yaw;}g.ui.toast(i===0?(v.T.aire?'Helicóptero · Espacio subir, C bajar, W/S avanzar, A/D girar, Mayús turbo, F saltar (en paracaídas)':`${v.T.n} · W/S acelerar, A/D girar, Mayús turbo, Espacio freno, F bajar`):i===1?'Copiloto · Clic disparar · R recargar · F bajar':'De pasajero · F bajar · 1-4 cambiar de asiento');}if(g.net)Red.coche(g,e,v,i);return true;},
   desmonta(g,e){const v=e.veh;if(!v)return;v.baja(g,e);if(v.asientos[0]==null)v.in={th:0,st:0,turbo:false,freno:true,alt:0};
     // saltar del helicóptero en vuelo: caída libre y paracaídas, como desde el avión
     if(v.T.aire&&!e.rem&&!e.aj&&e.alive&&!e.cae&&e.pos.y-g.w.suelo(e.pos.x,e.pos.y,e.pos.z)>12){e.fase='caida';e.caidaT=2;e.dir=e.dir||{x:0,z:0};e.vel.set(Math.sin(v.yaw)*v.v*.6,-4,Math.cos(v.yaw)*v.v*.6);if(e.ch){e.ch.root.visible=true;e.ch.root.rotation.order='YXZ';}if(e.player){sfx.whiz(null);g.ui.toast('Pulsa F para abrir el paracaídas');}}if(e.player){g.equip();}if(g.net)Red.coche(g,e,v,-1);},
@@ -571,6 +589,7 @@ export const BR={
       if(p.fase)return true;
       if(p.veh){this.desmonta(g,p);return true;}
       if(p.cae)return true;
+      if(juntoPuerta(br.bunker,p)){Eventos.abreBunker(g,p);return true;}
       if(br.mando){Eventos.libera(g,p);return true;}
       if(br.acceso)return true;
       if(Locuras.tecla(g,p))return true; // globos y ruletas
@@ -587,6 +606,10 @@ export const BR={
       if(v){this.monta(g,p,v);return true;}
       return true;}
     if(p.veh){const i={Digit1:0,Digit2:1,Digit3:2,Digit4:3}[code];if(i!=null&&i<p.veh.asientos.length&&!p.veh.asientos[i]){const v=p.veh;v.asientos[p.asi]=null;v.asientos[i]=p;p.asi=i;if(i===0){v.ultimoConductor=p;p.yaw=v.yaw+Math.PI;v.camYaw=v.yaw;}else if(!v.asientos[0])v.in={th:0,st:0,turbo:false,freno:true};if(g.net)Red.coche(g,p,v,i);}
+      if(code==='KeyT'&&p.veh.T.aire&&p.asi===0){
+        br.exterior=!br.exterior;p.pitch=-.17;p.yaw=p.veh.yaw+Math.PI;
+        g.ui.toast(br.exterior?'Cámara exterior':'Cabina');return true;
+      }
       if(code==='KeyH'){sfx.beep(true);}return true;}
     if(p.fase)return true;
     if(code==='KeyZ'){const k=[p.raro,...RAROS].find(x=>x&&hay(p.inv,x));if(!k)return false;this.usaRaro(g,k);return true;}
