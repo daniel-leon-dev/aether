@@ -13,6 +13,7 @@ import {plano} from './isla.js';
 import {BR,REANIMA} from './br.js';
 import {TORRE,activa} from './brtorres.js';
 import {FUERTE} from './brfuertes.js';
+import {Locuras} from './brlocuras.js';
 import {OBJ,MUN,CALIBRE,ACC,PROT,admite,hay,peso,capacidad,nombreArma,tipoMunicion,nombreObjeto,textoObjeto,accNombre} from './botin.js';
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0');};
@@ -134,6 +135,7 @@ export const BRH={
     if(p.fase==='avion')return BR.sobreMapa(g,br.avion.pos)?'<kbd>F</kbd>Saltar':'';
     if(p.fase==='caida')return p.caidaT>1.5?'<kbd>F</kbd>Abrir el paracaídas':'';if(p.fase)return'';
     if(p.veh)return '<kbd>F</kbd>Bajar';
+    {const l=Locuras.aviso(g,p);if(l!=null)return l;}// globos y ruletas (brlocuras.js)
     if(p.tiro)return '<kbd>Espacio</kbd>Soltarte';
     if(br.mando)return '<kbd>F</kbd>Abrir todas las celdas';
     if(br.acceso)return '<kbd>F</kbd>Mantén para cruzar el túnel · '+esc(br.acceso);
@@ -182,6 +184,7 @@ export const BRH={
     x.save();x.strokeStyle='#f2b21bcc';x.lineWidth=lw>1.5?2:1.4;for(const T of br.tiros||[]){if(T.tipo!=='tiro')continue;const[a,b]=P(T.A.x,T.A.z),[c,d]=P(T.B.x,T.B.z);x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();}x.restore();
     for(const f of br.fuertes||[]){const[a,b]=P(f.x,f.z),r=lw>1.5?6:4;x.save();x.translate(a,b);x.fillStyle=f.abierta?'#4a4f57':'#e9b949';x.strokeStyle=f.abierta?'#7d8794':'#1d1a12';x.lineWidth=1.2;x.fillRect(-r,-r,r*2,r*2);x.strokeRect(-r,-r,r*2,r*2);
       x.beginPath();x.arc(0,0,r*.45,0,7);x.stroke();x.restore();}
+    Locuras.mapa(g,x,P,lw);
     // búnker (verde si está abierto), helicópteros libres, el Loco del RPG y la ruta del avión de carga
     const bk=br.bunker;if(bk){const[a,b]=P(bk.x,bk.z),r=lw>1.5?8:5;x.save();x.translate(a,b);x.fillStyle=bk.abierto?'#3cff6a':'#5a6068';x.strokeStyle='#11161c';x.lineWidth=1.5;x.beginPath();x.moveTo(-r,r*.6);x.lineTo(-r,0);x.arc(0,0,r,Math.PI,0);x.lineTo(r,r*.6);x.closePath();x.fill();x.stroke();x.fillStyle='#11161c';x.fillRect(-r*.3,-r*.1,r*.6,r*.7);x.restore();}
     for(const v of br.veh){if(!v.T.aire||v.roto)continue;const[a,b]=P(v.pos.x,v.pos.z),r=lw>1.5?8:5.5;x.save();x.fillStyle='#1b2433dd';x.strokeStyle='#9fd8ff';x.lineWidth=1.4;x.beginPath();x.arc(a,b,r,0,7);x.fill();x.stroke();x.fillStyle='#9fd8ff';x.font=`bold ${lw>1.5?11:8}px sans-serif`;x.textAlign='center';x.fillText('H',a,b+(lw>1.5?4:3));x.restore();}

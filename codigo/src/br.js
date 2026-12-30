@@ -31,6 +31,7 @@ import {TIRO,generaTirolinas,cercaDe,punto,velocidad,modelos as modelosTiro} fro
 import {generaCoberturas,cajaChoque as choqueCob,coberturaModelo,golpea,astillas} from './brcoberturas.js';
 import {RARO,lanzaMuelle,vuelaMuelle,estallaMuelle,escudoModelo,pintaEscudo,minaModelo,pintaMina,pisaMina,generaSaltos,saltoModelo,cajaSalto,encima,bota,pintaSalto} from './brraros.js';
 import {Eventos} from './breventos.js';
+import {Locuras,LOCO} from './brlocuras.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V(0,1,0),CERO=V();
 export const TOTAL=100;
 // tiempos de curas, reanimar y aguantar en el suelo
@@ -100,7 +101,7 @@ export const BR={
     // la luz del sol: su sombra sigue al jugador
     w.scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)br.sol=o;});if(br.sol){const c=br.sol.shadow.camera;c.left=c.bottom=-95;c.right=c.top=95;c.near=1;c.far=600;c.updateProjectionMatrix();}
     br.redTunel=G.edificios.filter(e=>e.boca);
-    br.zona=new Zona(g);sfx.beep(true);br.ruidos=[];this.torres(g);this.extras(g);Eventos.start(g);
+    br.zona=new Zona(g);sfx.beep(true);br.ruidos=[];this.torres(g);this.extras(g);Eventos.start(g);Locuras.start(g);
     Puertas.limpia();if(g.net){Puertas.avisa=d=>Red.puerta(g,d);Puertas.avisaRotura=d=>Red.puertaRota(g,d);}
   },
   // ruta del avion: una linea que cruza la isla
@@ -140,7 +141,7 @@ export const BR={
     // los vehiculos lejanos no se dibujan (eran miles de piezas por toda la isla); el que lleva alguien se ve siempre
     {const c=g.cam.position;for(const v of br.veh){if(!v.m)continue;const dx=v.pos.x-c.x,dz=v.pos.z-c.z,dy=v.pos.y-c.y;v.m.visible=!!v.conductor||dx*dx+dz*dz+dy*dy<320*320;}}
     for(const v of br.veh){v.aviso(g,dt);v.sombra(g,dt);if(v.remoto>g.t||v.red&&(v.conductor?.rem||v.conductor?.aj)){v.avanzaRemoto(g,dt);v.animaRuedas(dt);continue;}if(v.conductor||v.frenando||Math.abs(v.v)>.05||v.vy||v.ard>0||v.T.aire&&v.rpm>.01)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
-    if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);this.pasoFuertes(g,dt,live);this.pasoCob(g,dt);this.raros(g,dt,live);Eventos.paso(g,dt,live);
+    if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);this.pasoFuertes(g,dt,live);this.pasoCob(g,dt);this.raros(g,dt,live);Eventos.paso(g,dt,live);Locuras.paso(g,dt,live);
     // Antes del desangrado para proteger incluso el último instante de vida.
     const objetivo=live&&p.alive&&!p.cae&&!p.veh&&!p.fase&&!br.libre&&g.keys.KeyF?this.compaCaido(g,p):null;
     iniciarAyuda(br,p,objetivo,dt);
@@ -217,6 +218,7 @@ export const BR={
     if(k==='muelle'){if(p.thr>g.t)return;p.thr=g.t+.7;saca(p.inv,k,1);const n=lanzaMuelle(g,p,g.dirFrom(p.yaw,p.pitch+.12,0,V()));n.mio=true;br.muelles.push(n);p.toss=1;sfx.whiz(null);}
     else if(k==='escudo'){const f=v0.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw)),x=p.pos.x+f.x*2.2,z=p.pos.z+f.z*2.2,y=g.w.suelo(x,p.pos.y+1.5,z);if(Math.abs(y-p.pos.y)>1.5){g.ui.toast('Ahí no cabe el escudo');return;}
       saca(p.inv,k,1);const c=this.ponEscudo(g,'e'+Red.id(g),x,y,z,Math.abs(f.x)>Math.abs(f.z)?1:0);if(g.net)Red.escudo(g,c);g.ui.toast('Escudo desplegado · aguanta 25 s');}
+    else if(k==='arbusto'){saca(p.inv,k,1);Locuras.ponArbusto(g,p,LOCO.arbusto.dura);}
     else if(k==='mina'){saca(p.inv,k,1);const m=this.ponMina(g,Red.id(g),p.pos.x,g.w.suelo(p.pos.x,p.pos.y+.5,p.pos.z),p.pos.z,p.team,p);m.mia=true;if(g.net)Red.mina(g,m);g.ui.toast('Mina puesta · se arma en 1,5 s');sfx.click(600,.8);}
     this.sincroniza(g);},
   ponEscudo(g,i,x,y,z,giro){const br=g.br,c={i,tipo:'escudo',x,y,z,giro,hp:RARO.escudo.hp,rota:false,fin:br.t+RARO.escudo.dura};c.m=escudoModelo(c);g.w.scene.add(c.m);c.caja=choqueCob(c);c.caja.cob=c;g.w.pon(c.caja);br.cobs.push(c);v0.set(x,y+1,z);sfx.click(1400,.8,v0);return c;},
@@ -323,6 +325,7 @@ export const BR={
         const k=p.fase==='caida'?clamp((-p.vel.y-40)/26,0,1):0;br.fovC=damp(br.fovC||0,k*14,2,dt);if(br.fovC>.05){const c=g.cam;c.fov+=br.fovC;if(k>.3){const tt=performance.now()/1000;c.rotation.z+=Math.sin(tt*31)*.004*k;}c.updateProjectionMatrix();}}else{br.viento?.stop();br.viento=null;p.yaw=Math.atan2(-p.vel.x||-Math.sin(p.yaw),-p.vel.z||-Math.cos(p.yaw));p.pitch=0;g.equip();}
       return !!p.fase;}
     if(br.viento){br.viento.stop();br.viento=null;}
+    if(p.globo){this.orbita(g,v0.copy(p.pos).setY(p.pos.y+1.4),8,dt,1.5);return true;}// subiendo en globo (brlocuras.js)
     if(p.veh){this.enCoche(g,dt,live);return true;}
     if(p.tiro)this.cuelga(g,dt,live);
     return false;},
@@ -551,6 +554,7 @@ export const BR={
     if(!p.alive){if(code==='Space'||code==='KeyF'){BRH.siguiente(g);return true;}if(code==='KeyT'){br.tercera=!br.tercera;g.ui.toast(br.tercera?'Viendo en tercera persona':'Viendo en primera persona');}return true;}
     if(g.state!=='play')return true;
     // colgado: Espacio suelta; F, curas y cocteles no (las armas si se cambian)
+    if(p.globo){if(code==='Space'||code==='KeyF')Locuras.saltaGlobo(g);return true;}
     if(p.tiro){if(code==='Space'){this.sueltaTiro(g);return true;}if(code==='KeyF'||/^Digit[5-90]$/.test(code))return true;}
     if(code==='marcar'){
       if(br.libre||p.cae)return true;
@@ -569,6 +573,7 @@ export const BR={
       if(p.cae)return true;
       if(br.mando){Eventos.libera(g,p);return true;}
       if(br.acceso)return true;
+      if(Locuras.tecla(g,p))return true; // globos y ruletas
       if(this.compaCaido(g,p))return true; // se mantiene pulsada
       const torre=this.torreCerca(g,p);if(torre&&activa(torre,br.zona))return true; // tambien
       const fu=this.fuerteCerca(g,p);if(fu&&!fu.abierta)return true; // tambien
@@ -620,7 +625,7 @@ export const BR={
   // al salir de la partida: sonidos, modelos y pantalla
   limpia(g){const br=g.br;if(!br)return;br.avion?.son?.stop();br.avion?.m?.removeFromParent();br.viento?.stop();for(const v of br.veh){v.so?.stop();v.so=null;}br.zona?.quita();br.suelo.limpia();for(const c of br.cajas)c.m.removeFromParent();for(const t of br.torres||[]){t.m.removeFromParent();for(const b of t.cajas)g.w.quita(b);}for(const f of br.fuertes||[]){f.m.removeFromParent();g.w.quita(f.caja);}br.tiroM?.removeFromParent();for(const b of br.tiroC||[])g.w.quita(b);for(const c of br.cobs||[]){c.m.removeFromParent();if(!c.rota)g.w.quita(c.caja);}if(g.p.tiro){this.para(g.p.tiro);g.p.tiro=null;}for(const R of br.rayos||[])for(const m of[R.nucleo,R.halo,R.chispas])m.removeFromParent();
     for(const e of g.ents){if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.veh=null;e.cae=0;e.fase=null;e.caido=0;if(e.ch)e.ch.root.rotation.x=0;}
-    for(const f of br.fuegosV||[])f.m.removeFromParent();for(const s of br.saltos||[]){s.m.removeFromParent();g.w.quita(s.caja);}for(const n of br.muelles||[])n.m.removeFromParent();for(const m of br.minas||[])m.m.removeFromParent();Eventos.limpia(g);BRH.limpia();Puertas.limpia();g.p.brVel=1;g.p.inv=null;g.brCaja=null;g.br=null;},
+    for(const f of br.fuegosV||[])f.m.removeFromParent();for(const s of br.saltos||[]){s.m.removeFromParent();g.w.quita(s.caja);}for(const n of br.muelles||[])n.m.removeFromParent();for(const m of br.minas||[])m.m.removeFromParent();Locuras.limpia(g);Eventos.limpia(g);BRH.limpia();Puertas.limpia();g.p.brVel=1;g.p.inv=null;g.brCaja=null;g.br=null;},
   // ---------- espectador ----------
   espectador(g,dt){const p=g.p,br=g.br;p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.dy||0,pitch:0,vel:CERO,ground:true,dead:true,deadF:p.df||1});const L=g.ents.filter(e=>e.alive&&e.team===p.team&&e!==p);let t=L.find(e=>e===br.mira)||L[0];
     if(!t&&g.riv?.alive)t=g.riv;if(!t&&p.killer?.alive)t=p.killer;if(!t){p.dt=(p.dt||0)+dt;g.deathCam(dt);return true;}br.mira=t;

@@ -373,6 +373,8 @@ export const Bots={
       if(ang>(known?2.6:(dif().vista||1.15))&&d>4&&!(atk&&g.t-e.atacadoT<2.5||e.alert&&g.t-e.alert<1.5&&e.target===o))continue;
       // de lejos se ve peor a quien va agachado o tumbado entre la hierba
       if(!known&&!atk&&d>80&&(o.crouch||o.cae)&&Math.random()<.6)continue;
+      // disfrazado de arbusto y quieto (brlocuras.js): solo se le ve muy de cerca
+      if(o.arbusto&&g.br.t-o.arbusto<.3&&d>4)continue;
       const ty=o.pos.y+(o.cae?.35:o.h*.66);if(!g.w.los(eye,v0.set(o.pos.x,ty,o.pos.z))&&!g.w.los(eye,v0.setY(o.pos.y+(o.cae?.4:o.h-.12))))continue;
       const s=amenaza(o,e,g.t,d,ang,known)*(o.player||o.rem?HUMANO:1);if(s<bs){bs=s;best=o;}}
     if(best){if(e.target!==best){e.refugio=null;e.ruta=null;e.seenT=0;e.aimH=Math.random()<[.05,.12,.22,.36,.46,.56][Math.round(NIV)];}e.target=best;e.see=true;e.last=(e.last||V()).copy(best.pos);e.lastT=g.t;this.elige(g,e,D2(best.pos,e.pos));
