@@ -97,3 +97,21 @@ test('Al subir de marcha bajan las revoluciones y la caja evita cambios repetido
   mueve(.19);assert.equal(v.marcha,2);
   mueve(.1);assert.equal(v.marcha,1);
 });
+
+test('El copiloto asoma por la derecha y vuelve al asiento al dejar de apuntar',()=>{
+  const {v}=circuito('sedan');
+  const e={asi:1,pos:v.pos.clone(),vel:v.pos.clone()};
+  v.colocaOcupante(e);
+  const origen=e.pos.clone();
+  e.asoma=1;v.colocaOcupante(e);
+  assert.ok(e.pos.x>v.pos.x+v.T.ancho/2);
+  assert.ok(e.pos.y>origen.y);
+  e.asoma=0;v.colocaOcupante(e);
+  assert.deepEqual(e.pos,origen);
+});
+test('El daño letal deja ocho segundos para evacuar y otro golpe no reinicia la cuenta',()=>{
+  const {v}=circuito('sedan');
+  v.dano({},1400);assert.equal(v.hp,350);
+  v.dano({},350);assert.equal(v.ard,8);
+  v.ard=3;v.dano({},100);assert.equal(v.ard,3);
+});

@@ -135,6 +135,7 @@ export const Bots={
     if(e.prot>0&&e.lejos)e.prot-=dt;
     e.ayudando=0;e.ayudaLejana=false;
     if(!e.alive){this.cuerpo(g,e,dt);return;}
+    if(e.preso){this.pinta(g,e,dt,false);return;}
     if(e.fase==='avion'){e.pos.copy(br.avion.pos);if(live&&br.avion.t>=e.salto&&BR.sobreMapa(g,br.avion.pos))BR.salta(g,e);return;}
     if(e.fase==='caida'||e.fase==='para'){this.vuela(g,e);return;}
     if(!live){this.pinta(g,e,dt,false);return;}
@@ -142,6 +143,28 @@ export const Bots={
       e.veh.colocaOcupante(e);
       if(e.asi>0&&!e.veh.conductor&&Math.abs(e.veh.v)<1){
         BR.desmonta(g,e);e.cocheT=g.t;e.ruta=null;
+      }
+    }
+    if(e.taxista&&e.veh&&e.asi===0){
+      const v=e.veh;
+      if(v.ard||v.gas<=0||v.roto){BR.desmonta(g,e);e.taxista=false;}
+      else{
+        let presa=null,min=Infinity;
+        for(const q of g.ents){
+          if(!q.alive||q.fase||q.team===e.team||q.veh||q.cae)continue;
+          const d=D2(q.pos,v.pos)*((q.player||q.rem) ? .35 : 1);
+          if(d<min){min=d;presa=q;}
+        }
+        if(presa){
+          const d=D2(presa.pos,v.pos),t=Math.min(1,d/22);
+          const x=presa.pos.x+presa.vel.x*t,z=presa.pos.z+presa.vel.z*t;
+          const k=1+32/Math.max(1,Math.hypot(x-v.pos.x,z-v.pos.z));
+          conduce(g,v,{x:v.pos.x+(x-v.pos.x)*k,z:v.pos.z+(z-v.pos.z)*k},dt);
+          if(d<75&&g.t>(e.pita||0)){sfx.claxon(v.pos);e.pita=g.t+2;}
+          e.ch.root.visible=g.cam.position.distanceTo(e.pos)<VISTA;
+          if(e.ch.root.visible)e.ch.update(dt,{pos:e.pos,yaw:v.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});
+          return;
+        }
       }
     }
     // si a los 40 s en tierra sigue desarmado y ningun jugador lo tiene a menos de 60 m, da por hecho que encontro un arma

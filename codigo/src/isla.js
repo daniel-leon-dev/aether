@@ -219,6 +219,13 @@ export function isla(seed,km=8){
       const loma=nzR.fbm(x/(210*f)+31,z/(210*f)-8,3)*6;// lomas pequeñas que cortan la vista
       const ba=Math.abs(nzC.fbm(x/(950*f),z/(950*f),3)),barranco=-11*ss(.075,0,ba);// barrancos serpenteantes
       H[k]=Math.max(h+m*(cresta+loma+barranco),Math.min(h,2.8));}}
+  // Un acceso por pueblo. Se conservan las huellas y los giros de las naves.
+  const barrios=new Set();
+  for(const e of edif){
+    if(e.tipo!=='nave'||e.pueblo<0||barrios.has(e.pueblo))continue;
+    e.estacion=barrios.size;barrios.add(e.pueblo);
+    e.local=['Prisión','Supermercado','Estación'][Math.min(2,e.estacion)];
+  }
   edif.forEach((e,i)=>{e.y=alto(e.x,e.z);e.id=i;});
 
   // ---------- arboles y rocas ----------
@@ -297,6 +304,37 @@ function nave(W,w,d,h,o){const w2=w/2,d2=d/2,m=o.mat||'chapa',fr={tint:o.tint};
   for(const a of[-1,1])for(const b of[-1,1]){W.B(a*(w2-.05),0,b*(d2-.05),.42,h,.42,'metal',{tint:[.3,.32,.35]});W.B(a*(w2+.12),0,b*(d2+.12),.12,h,.12,'metal',{nc:1,tint:[.38,.4,.42]});}
   for(const b of[-1,1])W.B(0,h-.35,b*(d2+.62),w+1,.18,.22,'metal',{nc:1,tint:[.36,.38,.4]});
   W.B(w*.5-w2,4.5,d2+.9,5.4,.14,1.8,'metal',{nc:1,tint:[.32,.34,.36]});for(const x of[-2.5,2.5])W.B(w*.5-w2+x,4.15,d2+1.7,.08,.4,.08,'metal',{nc:1,tint:[.3,.3,.3]});
+  if(o.local){
+    const prision=o.local==='Prisión',mercado=o.local==='Supermercado';
+    const color=prision?[1,.38,.06]:mercado?[.1,.8,.42]:[.1,.5,1];
+    W.B(0,4.7,d2+.1,10,.68,.14,'blanco',{tint:color,nc:1});
+    // Boca del túnel al fondo, con bandas azules y un dintel.
+    for(const x of [-1.4,1.4])W.B(x,0,-5.3,.24,2.6,.6,'blanco',{tint:[.1,.55,1]});
+    W.B(0,2.6,-5.3,3,.32,.6,'blanco',{tint:[.1,.55,1]});
+    W.B(0,0,-5.8,2.6,2.6,.1,'metal',{tint:[.07,.08,.12],nc:1});
+    const sp=[];
+    for(const lado of [-1,1]){
+      if(prision){
+        for(const z of [-5,-1.7,1.6,4.9])W.B(lado*5.45,0,z,6.6,3,.18,'hormigon');
+        for(const z of [-3.4,0,3.3]){
+          for(let j=0;j<8;j++)W.B(lado*2.2,0,z-1.42+j*.23,.09,3,.09,'metal');
+          W.B(lado*6,.3,z,3,.32,1,'metal');W.B(lado*6,.62,z,3,.16,1,'blanco');
+          sp.push(aMundo(W,lado*3.6,0,z));
+        }
+      }else if(mercado){
+        for(const x of [2.4,5.6]){
+          W.B(lado*x,0,-1,.86,1.5,5,'metal');
+          for(const y of [.45,1,1.55]){
+            W.B(lado*x,y,-1,1.1,.07,5,'blanco');
+            for(let j=0;j<10;j++)W.B(lado*x,y+.07,j*.48-3.2,.96,.32,.34,'blanco',{nc:1,tint:[j%3?.95:.2,j%2?.32:.8,y/2]});
+          }
+          sp.push(aMundo(W,lado*(x+1.15),0,-1));
+        }
+        W.B(lado*4,0,3.7,3,.95,1,'metal');W.B(lado*3,.95,3.7,.6,.42,.55,'metal');
+      }else{W.crate(lado*5,0,1.6);sp.push(aMundo(W,lado*4,0,2));}
+    }
+    return{sp,wp:[[0,0,8],[0,0,3],[0,0,0],[0,0,-4]],puerta:[0,0,8]};
+  }
   const sp=[];for(const[x,z]of[[-w2+2.2,-d2+2],[w2-2.4,-d2+2.4],[-w2+2.6,d2-2.6],[0,-d2+2.2],[w2-2.5,1.2]]){W.crate(x,z,1.2);sp.push(aMundo(W,x+1.3,0,z));}
   W.crate(-w2+2.2,-d2+2,1,1.2);W.B(-w2+4.8,0,0,.5,2.4,d*.5,'metal',{tint:[.4,.42,.45]});sp.push(aMundo(W,-w2+4,0,0),aMundo(W,w2-4,0,-1));
   return{sp,wp:[[0,0,d2+2],[0,0,d2-1.5],[0,0,0],[w2-3,0,-d2+3],[-w2+3,0,-d2+3]],puerta:[0,0,d2+2]};}
@@ -387,7 +425,7 @@ export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
     case'escuela':out=casa(W,24,14,2,{mat:'ladrillo',tint:[1.05,.95,.9],plana:1,deco:deco('ladrillo',r)});break;
     case'central':out=nave(W,26,18,9,{mat:'hormigon'});W.B(9,9,-5,3,14,3,'hormigon',{tint:[.85,.85,.85]});W.B(-9,9,-5,3,10,3,'hormigon',{tint:[.85,.85,.85]});break;
     case'cabana':out=cabana(W,{tint:[.9+r()*.2,.85,.8]});break;
-    case'nave':out=nave(W,18,12,6,{tint:[.6+r()*.5,.7+r()*.3,.7+r()*.3]});break;
+    case'nave':out=nave(W,18,12,6,{local:e.local,tint:[.6+r()*.5,.7+r()*.3,.7+r()*.3]});break;
     case'hangar':out=nave(W,24,16,8,{tint:[.55,.62,.55]});break;
     case'barracon':out=casa(W,16,8,1,{mat:'hormigon',tint:[.82,.88,.8],plana:1,deco:deco('hormigon',r)});break;
     case'torre':out=torre(W);break;
@@ -406,6 +444,7 @@ export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
     }
     ciudadela(W,e,semilla);
   }
+  if(e.local)e.boca=aMundo(W,0,0,-4);
   const wp=out.wp.map(([x,y,z])=>aMundo(W,x,y,z)),pu=aMundo(W,...out.puerta);W.pop();
   return{sp:out.sp,wp,puerta:pu};
 }

@@ -15,7 +15,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const EVENTO={dura:{tormenta:150},carga:5,loco:{hp:300,cohetes:14},bunker:{ancho:10,fondo:8,alto:3.4,puerta:2.6}};
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),GRIS=new THREE.Color(.34,.37,.41);
-const NOMBRE={carga:'Avión de carga',loco:'El Loco del RPG',bunker:'Búnker abierto',tormenta:'Tormenta'};
+const NOMBRE={taxi:'El Taxista Psicópata',carga:'Avión de carga',loco:'El Loco del RPG',bunker:'Búnker abierto',tormenta:'Tormenta'};
 
 // ---------- el búnker: sitio llano fuera de los pueblos y lejos de las carreteras ----------
 export function sitioBunker(w,G,r){const S=G.S,B=EVENTO.bunker;
@@ -76,13 +76,62 @@ export const Eventos={
     // sorteo de lo que pasa en las fases 1 a 4 (y otro avión de carga en la 5): solo lo usa quien manda
     const L=['carga','loco','bunker','tormenta'];for(let i=L.length;i--;){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]];}
     br.ev={fase:-1,plan:{1:L[0],2:L[1],3:L[2],4:L[3],5:'carga'},aviones:[],tormenta:null,loco:null,vistaK:1,activo:null};
+    const sitio=br.redTunel.find(e=>e.local==='Prisión');
+    if(sitio){
+      const b={...sitio,giro:sitio.r},m=new THREE.Group(),cajas=[];
+      m.position.set(b.x,b.y,b.z);m.rotation.y=b.giro*Math.PI/2;
+      const barrotes=new THREE.BoxGeometry(.09,3,.09),acero=new THREE.MeshStandardMaterial({color:0xb34d20});
+      for(const lado of [-1,1])for(const z of [-3.4,0,3.3]){
+        const x=lado*2.2;
+        for(let i=0;i<5;i++){
+          const barra=new THREE.Mesh(barrotes,acero);barra.position.set(x,1.5,z+.42+i*.25);m.add(barra);
+        }
+        const c=caja(b,x-.06,x+.06,0,3,z+.3,z+1.6,'metal');cajas.push(c);w.pon(c);
+      }
+      w.scene.add(m);ev.prision={b,m,cajas};
+      if(this.manda(g)){
+        const presos=g.ents.filter(e=>e.brb&&!br.equipos[e.team]?.m.some(q=>q.player||q.rem)).slice(-2);
+        presos.forEach((e,i)=>{
+          const [x,z]=aMundo(b,i?3.6:-3.6,0);
+          e.pos.set(x,b.y+.05,z);e.fase=null;e.preso=true;e.ground=true;e.vel.set(0,0,0);
+        });
+      }
+    }
     const b=br.bunker=sitioBunker(w,br.G,dado(br.sem+73));
     if(b){b.m=bunkerModelo(b);w.scene.add(b.m);b.cajas=choquesBunker(b);for(const c of b.cajas)w.pon(c);b.puerta=choquePuerta(b);w.pon(b.puerta);}},
+  mandoCerca(g,p){
+    const c=g.br.ev?.prision;
+    return c&&!c.abierta&&p.alive&&!p.fase&&!p.cae&&!p.veh&&Math.hypot(p.pos.x-c.b.x,p.pos.y-c.b.y,p.pos.z-c.b.z)<1.9;
+  },
+  libera(g,p){
+    if(!this.mandoCerca(g,p))return;
+    if(!this.manda(g)){net.manda({t:'bpresos'});return;}
+    this.abreCeldas(g);
+    if(g.net)net.manda({t:'bev',k:'presos'});
+  },
+  abreCeldas(g){
+    const c=g.br.ev.prision;if(!c||c.abierta)return;
+    c.abierta=true;c.m.removeFromParent();for(const q of c.cajas)g.w.quita(q);
+    for(const e of g.ents)if(e.preso){e.preso=false;e.sueloT=g.t;e.ruta=e.meta=null;}
+    g.ui.toast('Prisión · Han abierto las celdas');sfx.beep(true);
+  },
   manda:g=>!g.net||net.host,
   paso(g,dt,live){const br=g.br,ev=br.ev,z=br.zona;if(!ev)return;
     if(live&&z&&z.fase!==ev.fase){const antes=ev.fase;ev.fase=z.fase;
       // el búnker se cierra al cambiar de fase; quien manda abre lo siguiente
-      if(this.manda(g)&&z.fase>antes&&ev.plan[z.fase])this.lanza(g,ev.plan[z.fase]);}
+      if(this.manda(g)&&z.fase>antes)ev.pendiente=ev.plan[z.fase];}
+    if(live&&this.manda(g)){
+      const p=g.p;
+      const pelea=br.ruidos.some(r=>g.t-r.t<2&&Math.hypot(r.x-p.pos.x,r.z-p.pos.z)<180)||g.t-p.lastHit<2;
+      if(pelea)ev.respiro=br.t+14;
+      const libre=br.t>=(ev.respiro||0)&&br.t-(ev.activo?.t??-90)>45;
+      if(libre&&ev.pendiente){
+        this.lanza(g,ev.pendiente);ev.pendiente=null;
+      }else if(libre&&!ev.taxi&&p.alive&&!p.fase&&!p.cae&&br.t>65&&z.fase<5&&br.t>(ev.intento||0)){
+        ev.intento=br.t+10;
+        this.lanza(g,'taxi');
+      }
+    }
     for(let i=ev.aviones.length;i--;){const A=ev.aviones[i];A.d+=dt*120;A.m.position.set(A.x+A.dx*A.d,A.y,A.z+A.dz*A.d);for(const h of A.m.userData.helices||[])h.rotation.z+=dt*40;A.son?.set(.8,.7,A.m.position);
       if(A.d>1700){A.m.removeFromParent();A.son?.stop();ev.aviones.splice(i,1);}}
     const b=br.bunker;if(b?.abierto&&z&&z.fase!==b.fase)this.cierra(g);if(b?.m)pintaBunker(b,dt);
@@ -90,16 +139,33 @@ export const Eventos={
     if(ev.loco)this.loco(g,dt);},
   // quien manda prepara el evento (con lo que lleva dentro) y lo cuenta
   lanza(g,k){const br=g.br,z=br.zona,m=z.meta();let d={k};
-    if(k==='carga'){const a=Math.random()*6.283,n=EVENTO.carga,P=[],paso=clamp(m.r*.4,40,110);
+    if(k==='taxi'){
+      const distancia=v=>v.pos.distanceTo(g.p.pos);
+      const v=br.veh.filter(v=>['sedan','todo'].includes(v.t)&&!v.roto&&!v.ard&&v.gas>10&&!v.asientos.some(Boolean)&&distancia(v)>90&&distancia(v)<850)
+        .sort((a,b)=>distancia(a)-distancia(b))[0];
+      if(!v)return;
+      const e=g.ents.filter(e=>e.brb&&!e.preso&&!e.aj&&e.alive&&!e.veh&&!e.cae&&!e.fase&&!e.loco&&e.team!==g.p.team&&e.pos.distanceTo(g.p.pos)>100&&!br.equipos[e.team]?.m.some(x=>x.rem))
+        .sort((a,b)=>a.pos.distanceTo(v.pos)-b.pos.distanceTo(v.pos))[0];
+      if(!e)return;
+      d={k,i:e.ni,v:v.id};
+    }
+    else if(k==='carga'){const a=Math.random()*6.283,n=EVENTO.carga,P=[],paso=clamp(m.r*.4,40,110);
       for(let i=0;i<n;i++){const s=(i-(n-1)/2)*paso,o=rand(-18,18);let x=m.x+Math.sin(a)*s+Math.cos(a)*o,zz=m.z+Math.cos(a)*s-Math.sin(a)*o;if(g.w.suelo(x,900,zz)<AGUA+.4)continue;P.push([Math.round(x),Math.round(zz),s]);}
       if(!P.length)P.push([Math.round(m.x),Math.round(m.z),0]);d={k,a:Math.round(a*1000)/1000,x:Math.round(m.x),z:Math.round(m.z),P,L:P.map(()=>cargaAerea(Math.random)),id:(Math.random()*9e4|0)*8};}
-    else if(k==='loco'){const p=g.p,c=g.ents.filter(e=>e.brb&&e.alive&&!e.fase&&!e.cae&&!e.aj&&!e.veh&&e.team!==p.team&&!g.br.equipos[e.team]?.m.some(x=>x.player||x.rem));if(!c.length)return;
+    else if(k==='loco'){const p=g.p,c=g.ents.filter(e=>e.brb&&!e.preso&&e.alive&&!e.fase&&!e.cae&&!e.aj&&!e.veh&&e.team!==p.team&&!g.br.equipos[e.team]?.m.some(x=>x.player||x.rem));if(!c.length)return;
       c.sort((a,b)=>Math.abs(Math.hypot(a.pos.x-p.pos.x,a.pos.z-p.pos.z)-500)-Math.abs(Math.hypot(b.pos.x-p.pos.x,b.pos.z-p.pos.z)-500));d={k,i:c[0].ni};}
     else if(k==='bunker'){if(!br.bunker)return;d={k,f:z.fase,L:[cajaFuerte(Math.random),cargaAerea(Math.random)],id:(Math.random()*9e4|0)*8};}
     this.aplica(g,d);if(g.net&&net.host)net.manda({t:'bev',...d});},
   // lo hacen los dos igual
   aplica(g,d){const br=g.br,ev=br.ev,p=g.p;if(!ev)return;ev.activo={k:d.k,t:br.t};
-    if(d.k==='carga'){const z=br.zona,a=+d.a||0,dx=Math.sin(a),dz=Math.cos(a),y=g.w.suelo(d.x,900,d.z)+240,av=avionModelo();av.scale.setScalar(1.7);av.rotation.y=a;g.w.scene.add(av);
+    if(d.k==='taxi'){
+      const e=g.ents.find(x=>x.brb&&x.ni===d.i),v=br.veh.find(x=>x.id===d.v);
+      if(!e||!v||!e.alive)return;
+      if(!e.aj&&!v.sube(e,0))return;
+      ev.taxi=e;e.taxista=true;e.name=NOMBRE.taxi;v.taxi();
+      g.ui.toast('¡El Taxista Psicópata anda suelto! Escucha el claxon');
+    }
+    else if(d.k==='carga'){const z=br.zona,a=+d.a||0,dx=Math.sin(a),dz=Math.cos(a),y=g.w.suelo(d.x,900,d.z)+240,av=avionModelo();av.scale.setScalar(1.7);av.rotation.y=a;g.w.scene.add(av);
       const A={m:av,x:d.x,z:d.z,y,dx,dz,d:-1500,son:bucle('avion')};ev.aviones.push(A);av.position.set(d.x-dx*1500,y,d.z-dz*1500);ev.ruta={x:d.x,z:d.z,dx,dz,t:br.t};
       (d.P||[]).slice(0,8).forEach(([x,zz,s],i)=>{if(![x,zz,s].every(Number.isFinite))return;const L=Array.isArray(d.L?.[i])?d.L[i].slice(0,14):cargaAerea(Math.random);z.suministro(x,zz,L,(d.id|0)+i,{retraso:(s+1500)/120,sinAvion:true,noEnvia:true,callado:true});});
       g.ui.toast(Math.hypot(p.pos.x-d.x,p.pos.z-d.z)<900?'¡Avión de carga encima! Suelta cinco cajas con objetos raros':'Avión de carga en camino · cinco cajas con objetos raros (mira el mapa)');sfx.beep(true);sfx.beep(false);}
@@ -135,8 +201,8 @@ export const Eventos={
   acaba(g){const T=g.br.ev.tormenta,s=g.w.scene,br=g.br;if(!T)return;if(s.fog&&T.fog){s.fog.density=T.fog.d;s.fog.color.copy(T.fog.c);}if(br.sol)br.sol.intensity=T.sol;if(T.hemi)T.hemi.intensity=T.hi;s.environmentIntensity=T.env;s.backgroundIntensity=T.bg;
     T.lluvia.removeFromParent();T.lluvia.geometry.dispose();T.son?.stop();br.ev.tormenta=null;br.ev.vistaK=1;if(g.state==='play')g.ui.toast('La tormenta ha pasado');},
   // lo que llega del anfitrion
-  recibe(g,m){if(!g.br?.ev||net.host||!['carga','loco','bunker','tormenta'].includes(m.k))return;this.aplica(g,m);},
+  recibe(g,m){if(!g.br?.ev||net.host)return;if(m.k==='presos')return this.abreCeldas(g);if(!['taxi','carga','loco','bunker','tormenta'].includes(m.k))return;this.aplica(g,m);},
   // lo que se ve en el mapa
   nombre:k=>NOMBRE[k]||'',
-  limpia(g){const ev=g.br?.ev;if(!ev)return;if(ev.tormenta)this.acaba(g);for(const A of ev.aviones){A.m.removeFromParent();A.son?.stop();}const b=g.br.bunker;if(b?.m){b.m.removeFromParent();for(const c of b.cajas)g.w.quita(c);g.w.quita(b.puerta);}}
+  limpia(g){const ev=g.br?.ev;if(!ev)return;if(ev.prision&&!ev.prision.abierta){ev.prision.m.removeFromParent();for(const c of ev.prision.cajas)g.w.quita(c);}if(ev.tormenta)this.acaba(g);for(const A of ev.aviones){A.m.removeFromParent();A.son?.stop();}const b=g.br.bunker;if(b?.m){b.m.removeFromParent();for(const c of b.cajas)g.w.quita(c);g.w.quita(b.puerta);}}
 };
