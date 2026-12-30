@@ -263,6 +263,10 @@ export class Vehiculo{
     g.fx.smoke.add(x,y,z,0,2,0,.09,.08,.075,.84,1,2.4,0,.8);
     if(fuego)g.fx.fuego.add(x,y,z,0,2.6,0,3,1,.12,1,1.35,.65,0,-.8);
   }
+  // la sombra grande del sol se rehace solo cada 1,2 s (o 22 m): un coche que se mueve dejaria atras una sombra vieja.
+  // Mientras se mueve solo da la sombra de los personajes (se rehace cada fotograma); aparcado vuelve a la grande
+  sombra(g,dt){const mueve=!this.roto&&(!!this.conductor||Math.abs(this.v||0)>.4);this.quietoT=mueve?0:(this.quietoT||0)+dt;const usa=mueve||this.quietoT<.8;
+    if(usa===this.sombraMov)return;this.sombraMov=usa;this.m.traverse(o=>{if(o.isMesh)o.castShadow=!usa;});if(g.R)g.R.shadowMap.needsUpdate=true;}
   update(g,dt){const T=this.T,W=g.w;
     if(this.roto){return;}
     if(this.ard>0&&(this.ard-=dt)<=0){this.explota(g);return;}
