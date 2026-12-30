@@ -401,8 +401,10 @@ export class Vehiculo{
     const pista=agua||this.carretera(g);
     const agarre=pista?1:.48+.4*T.todo;
     // en la orilla la lancha se puede empujar despacio para volver al agua (antes se quedaba clavada en la arena)
+    const vuela=g.br?.regla==='vuelo'&&!agua&&this.conductor&&!sinGas;
+    if(vuela)haySuelo=true;
     const puede=!sinGas&&(!!agua===enAgua||orilla)&&haySuelo;
-    const turbo=puede&&I.turbo&&I.th>0&&!I.freno;
+    const infinito=g.br?.regla==='nitro';const turbo=puede&&(infinito||I.turbo)&&I.th>0&&!I.freno;
     const vmax=orilla?5:T.vmax*(turbo?1.12:1)*(pista?1:T.todo);
     const opuesto=this.v*I.th<0;
     this.frenando=!!this.conductor&&(I.freno||opuesto);
@@ -413,7 +415,7 @@ export class Vehiculo{
     }else if(puede&&I.th){
       const par=1-.28*Math.min(1,(this.v/T.vmax)**2);
       this.v+=par*agarre*I.th*T.acel*(turbo?1.35:1)*dt*(I.th<0?.6:1)*(orilla?.5:1);
-      this.gas=Math.max(0,this.gas-Math.abs(this.v)*dt/(turbo?55:85));
+      if(!infinito)this.gas=Math.max(0,this.gas-Math.abs(this.v)*dt/(turbo?55:85));
     }
     if(!agua&&haySuelo&&!enAgua&&!I.freno&&!opuesto)
       this.v+=9.81*Math.sin(this.pitch)*dt;
@@ -439,7 +441,8 @@ export class Vehiculo{
     if(agua&&!enAgua&&!orilla&&Math.abs(this.v)>1){this.v*=.9;}
     this.pos.x=clamp(this.pos.x,-W.half.x+5,W.half.x-5);this.pos.z=clamp(this.pos.z,-W.half.z+5,W.half.z-5);
     // altura: pegado al suelo o volando
-    if(agua){this.pos.y=damp(this.pos.y,objetivo,5,dt);}
+    if(vuela){this.vy=damp(this.vy,(I.alt||0)*14,5,dt);this.pos.y=clamp(this.pos.y+this.vy*dt,objetivo,Math.max(objetivo,350));}
+    else if(agua){this.pos.y=damp(this.pos.y,objetivo,5,dt);}
     else if(this.pos.y>objetivo+.35||this.vy>0){this.vy-=20*dt;this.pos.y+=this.vy*dt;if(this.pos.y<=objetivo){const f=-this.vy;this.pos.y=objetivo;this.vy=0;if(f>11){this.dano(g,(f-11)*28,null);sfx.impact?.(this.pos,'metal');}}}
     else{const sube=objetivo-this.pos.y;this.pos.y=objetivo;this.vy=Math.max(0,sube/dt*.5*clamp(Math.abs(this.v)/15,0,1));if(this.vy<3)this.vy=0;}
     // hundirse en agua profunda

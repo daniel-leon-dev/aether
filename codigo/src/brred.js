@@ -1,3 +1,4 @@
+import {pulsa,sorpresa,blindado} from './brcaos.js';
 import {sfx} from './audio.js';
 import {marcaRecibida} from './marcas.js';
 import {recibirAyuda} from './reanimacion.js';
@@ -148,6 +149,10 @@ export const Red={
     bx(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&!v.roto)v.explota(g);},
     bcf(g,R,m){const f=g.br?.fuertes?.[m.i|0];if(f&&!f.abierta)BR.abreFuerte(g,f,de(g,m.u)||R,true);},
     bcb(g,R,m){const c=typeof m.i==='string'?g.br?.cobs?.find(x=>x.i===m.i):g.br?.cobs?.[m.i|0];if(c&&!c.rota)BR.rompeCob(g,c,true);},
+    bcaos(g,R){if(net.host&&g.br)pulsa(g,R);},
+    bsorpresa(g,R,m){if(!net.host&&g.br)sorpresa(g,m.k);},
+    bsalto(g,R,m){if(!net.host&&g.br&&Array.isArray(m.pos)&&m.pos.length===3&&m.pos.every(fin)&&!g.p.veh)g.p.pos.fromArray(m.pos);},
+    bblindado(g,R,m){if(!net.host&&g.br&&fin(m.x)&&fin(m.z)&&m.id===g.br.veh.length+1)blindado(g,m.x,m.z);},
     babrir(g,R){if(g.br&&net.host)Eventos.abreBunker(g,R);},
     bpresos(g,R){if(g.br&&net.host)Eventos.libera(g,R);},
     bev(g,R,m){if(g.br)Eventos.recibe(g,m);},

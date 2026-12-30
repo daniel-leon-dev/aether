@@ -162,3 +162,15 @@ test('Búnker en las cuatro orientaciones: abrir una vez y mantener el acceso al
     assert.equal(b.abre,1);assert.equal(cajas,2);assert.equal(quitadas,1);
   }
 });
+
+test('Caos rota cada minuto y el botón se agota en la partida clásica',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {caos,sorpresa}=await import('./src/brcaos.js');
+  const br={t:39,turno:-1,caos:true,orden:['luna','rapido'],boton:{tapa:{position:{}}}};
+  const g={br,w:{},ui:{toast(){}}};
+  caos(g);assert.equal(br.turno,-1);
+  br.t++;caos(g);assert.equal(g.w.lunar,true);
+  br.t=100;caos(g);assert.equal(g.w.lunar,false);assert.equal(br.regla,'rapido');
+  br.caos=false;sorpresa(g,'luna');caos(g);assert.equal(g.w.lunar,true);
+  br.t+=60;caos(g);assert.equal(g.w.lunar,false);assert.equal(br.regla,null);
+});

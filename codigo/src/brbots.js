@@ -145,6 +145,18 @@ export const Bots={
         BR.desmonta(g,e);e.cocheT=g.t;e.ruta=null;
       }
     }
+    if(e.zombiBR&&!e.cae&&!e.veh){
+      let objetivo=null,d=Infinity;
+      for(const q of g.ents)if(q.alive&&!q.fase&&!q.zombiBR&&q.team!==e.team){
+        const r=D2(q.pos,e.pos);if(r<d){objetivo=q;d=r;}
+      }
+      if(objetivo){
+        const x=objetivo.pos.x-e.pos.x,z=objetivo.pos.z-e.pos.z;
+        this.mueve(g,e,dt,x/(d||1),z/(d||1),6,Math.atan2(-x,-z),0,true);
+        if(e.pos.distanceTo(objetivo.pos)<1.8&&g.t>(e.muerde||0)){g.damage(objetivo,18,e,false,e.pos,{name:'Mordisco'});e.muerde=g.t+1;}
+        this.pinta(g,e,dt,true);return;
+      }
+    }
     if(e.taxista&&e.veh&&e.asi===0){
       const v=e.veh;
       if(v.ard||v.gas<=0||v.roto){BR.desmonta(g,e);e.taxista=false;}
@@ -360,6 +372,7 @@ export const Bots={
   // mover con fisica, girar y pintar
   mueve(g,e,dt,mx,mz,spd,wantY,wantP,see){const W=g.w,D=dif();
     for(const o of g.ents)if(o!==e&&o.alive&&!o.lejos&&!o.fase&&!o.veh){const dx=e.pos.x-o.pos.x,dz=e.pos.z-o.pos.z,d=dx*dx+dz*dz;if(d<.6&&d>1e-4&&Math.abs(e.pos.y-o.pos.y)<1.5){const q=Math.sqrt(d);mx+=dx/q*.9;mz+=dz/q*.9;spd=Math.max(spd,2);}}
+    if(g.br.regla==='rapido')spd*=5;
     if(e.nada)spd*=.55;e.vel.x=damp(e.vel.x,mx*spd,see?14:9,dt);e.vel.z=damp(e.vel.z,mz*spd,see?14:9,dt);e.h=e.cae?.6:e.crouch?1.35:1.8;if(!e.aj)Puertas.empuja(g,e);W.move(e,dt);e.stepUp=damp(e.stepUp||0,0,12,dt);e.gy=e.pos.y;
     // atascado: salta, y si no, rodea
     if(spd>1){e.skT=(e.skT||0)+dt;if(e.skT>.8){if(e.skP&&Math.hypot(e.pos.x-e.skP.x,e.pos.z-e.skP.z)<.4){e.sk=(e.sk||0)+1;if(e.ground&&!e.cae){e.vel.y=6.4;e.ground=false;}if(e.sk>1){const a=Math.atan2(mz,mx)+(Math.random()<.5?1.6:-1.6);e.rodeo={x:Math.cos(a),z:Math.sin(a),t:g.t+rand(.8,1.6)};e.sk=0;if(e.ruta)e.ri++;}}else e.sk=0;e.skP=(e.skP||V()).copy(e.pos);e.skT=0;}}

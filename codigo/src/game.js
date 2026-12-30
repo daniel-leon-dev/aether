@@ -287,6 +287,7 @@ export class Game{
       for(let i=0;i<5;i++)this.fx.spark.add(e.x-d.x*.4,e.y-d.y*.4,e.z-d.z*.4,rand(-2,2),rand(0,3),rand(-2,2),3,1.6,.4,1,.1,.17);
       return;
     }
+    if(this.br?.regla==='bala'&&t.hit&&!s.llama&&!s.rocket&&!by.rem&&!by.aj)this.explode(e.clone(),by,{name:'Bala explosiva',rad:2.6,dmg:24});
     if(t.e){const q=danoImpacto(s,L,t.part,by.player&&t.e.z)*(s.queda||1);if(!s.llama&&!(t.e.prot>0))this.fx.hitBody(e,d,s.arc);if(!s.llama&&!(t.e.prot>0))Sangre.impacto(this,t.e,e,d,q,t.part);this.parte=t.part;this.miem=t.m;if(s.fuego&&(!by.rem||t.e.player)&&!(t.e.prot>0)){t.e.qm=2.4;t.e.qb=by;t.e.qs={...s,name:s.name+' · fuego',sil:1};}this.damage(t.e,q,by,t.part==='head'&&!s.llama,de,s);if(t.e.z&&by.player&&s.elemento!==undefined)Astral.impacto(this,t.e,q,s);if((s.perf||0)>nv)this.shoot(by,V().copy(e).addScaledVector(d,.3),d,{...s,dmg:s.dmg*.85,k:s.k&&{...s.k,d:s.k.d*.85},lleva:L+.3,desde:de},e.clone(),fx,over,nv+1,t.e);if(over&&by.player){let c=0;for(const x of this.ents)if(x!==t.e&&x.alive&&this.enemies(by,x)&&x.pos.distanceTo(t.e.pos)<7&&c<2){c++;this.fx.bolt(e,v0.set(x.pos.x,x.pos.y+1.2,x.pos.z));sfx.arc(x.pos);this.damage(x,q*.55,by,false,de,s);}}}
     else if(t.hit&&t.box?.veh&&this.br)BR.tiroCoche(this,t.box.veh,s,by,e);
     else if(t.hit&&t.box?.drum)this.w.ignite(t.box,p=>this.barril(p,by));

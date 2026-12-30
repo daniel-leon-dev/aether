@@ -29,7 +29,7 @@ export const CAMPOS=MAPS.slice(0,ZOM).map((m,i)=>[i,m]).filter(([,m])=>!m.gente)
 // que se puede jugar entre dos, y en que mapas
 export const MODOS={zom:'Zombis',...Object.fromEntries(Object.entries(TIPOS).map(([k,v])=>[k,v.n])),duelo:'1 contra 1',uno:'Duelo por rondas',br:'Batalla real'};
 export const mapasDe=k=>k==='br'?[[BRM,MAPS[BRM]]]:k==='uno'?ARENAS.map((m,i)=>[ARENA+i,m]):k==='duelo'?CAMPOS:k==='zom'?[[ZOM,MAPS[ZOM]]]:mapasPara(k);
-export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta:5,diff:1,map:ZOM,lim:0,min:5,justo:true,val:false,sep:false,tam:4,km:8,rpg:0},ws:null,ms:0,app:null,
+export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta:5,diff:1,map:ZOM,lim:0,min:5,justo:true,val:false,sep:false,tam:4,km:8,caos:0,rpg:0},ws:null,ms:0,app:null,
   get sala(){return this.estado==='sala'||this.estado==='juego';},get on(){return this.estado==='juego';},get justo(){return this.sala&&!!this.op.justo&&this.op.modo!=='zom';},get val(){return!!this.op.val&&this.op.modo!=='zom';},get juntos(){return this.op.modo==='zom'||(porEquipos(this.op.modo)||this.op.modo==='br')&&!this.sep;},
   // en los modos por equipos, cada uno en un bando
   get sep(){return!!this.op.sep&&(porEquipos(this.op.modo)||this.op.modo==='br');},
@@ -149,7 +149,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
     this.pinta();return true;
   },
   opciones(){this.manda({t:'op',op:this.op});},
-  pon(o){if(!o)return;const modo=Object.hasOwn(MODOS,o.modo)?o.modo:'duelo',M=mapasDe(modo);this.op={modo,meta:RONDAS.includes(o.meta)?o.meta:5,diff:clamp(o.diff|0,0,4),map:M.some(([i])=>i===o.map)?o.map:M[0][0],lim:esFiesta(modo)||modo==='uno'?0:clamp(o.lim|0,0,100),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:false,sep:!!o.sep,tam:clamp(o.tam|0,1,4)||4,km:o.km===4?4:8,rpg:o.rpg?1:0};},
+  pon(o){if(!o)return;const modo=Object.hasOwn(MODOS,o.modo)?o.modo:'duelo',M=mapasDe(modo);this.op={modo,meta:RONDAS.includes(o.meta)?o.meta:5,diff:clamp(o.diff|0,0,4),map:M.some(([i])=>i===o.map)?o.map:M[0][0],lim:esFiesta(modo)||modo==='uno'?0:clamp(o.lim|0,0,100),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:false,sep:!!o.sep,tam:clamp(o.tam|0,1,4)||4,km:o.km===4?4:8,caos:o.caos?1:0,rpg:o.rpg?1:0};},
   // ---------- partida ----------
   empieza(map){if(!this.host||!this.rival||this.vieja)return;this.op.map=map??this.op.map;const sm=Math.random()*1e6|0;this.manda({t:'mapa',op:this.op,sm});this.carga(sm);},
   async carga(sm){
