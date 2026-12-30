@@ -243,9 +243,38 @@ function heliModelo(color){const g=new THREE.Group(),c=mt(color,{roughness:.4,me
   const cola=new THREE.Group();cola.position.set(.12,2.35,-4.35);for(const a of[0,Math.PI/2]){const b=caja(.04,1.4,.14,m);b.rotation.x=a;cola.add(b);}g.add(cola);
   const luces=new THREE.Group();luces.add(caja(.12,.12,.12,mt('#ff3020',{emissive:'#ff1705',emissiveIntensity:3}),0,.9,-.9));luces.visible=false;g.add(luces);
   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.keep=1;}});
-  g.userData={personaje:1,ruedas:[],freno:luces,rotor,cola};return g;}
+  // Carenado y cabina independientes para no mirar a través del fuselaje.
+  const exterior=new THREE.Group(),interior=new THREE.Group();
+  exterior.add(...g.children.slice());g.add(exterior,interior);interior.visible=false;
+  const negro=mt('#17222b'),borde=mt('#455461'),led=mt('#86fff1',{emissive:'#30d6bc'});
+  for(const s of [-1,1]){
+    exterior.add(tubo([s*.91,1.08,1.85],[s*.68,2.1,1.43],.052,m),
+      tubo([s*.68,2.1,1.43],[s*.8,2,-.55],.055,m),
+      caja(.08,.095,1.55,mt('#ecae34'),s*1.01,1.25,.25));
+    const luz=mt(s<0?'#ff3050':'#36ffac',{emissive:s<0?'#ff1230':'#12db70'});
+    exterior.add(caja(.12,.12,.19,luz,s*1.05,1.34,.1));
+    for(let i=0;i<5;i++)exterior.add(caja(.04,.23,.055,m,s*.66,2.31,-.45+i*.14));
+    interior.add(tubo([s*1.22,-.6,2.38],[s*1.03,2.56,2.05],.036,negro));
+  }
+  exterior.add(tubo([0,1.26,2.82],[0,2.38,1.75],.035,m));
+  interior.add(caja(2.6,.8,.42,negro,0,.08,2.4));
+  const panel=new THREE.Group(),agujas=[];
+  panel.position.set(-.3,.77,2.52);panel.rotation.x=.64;interior.add(panel);
+  panel.add(caja(1.86,.85,.13,negro,0,-.215,0),caja(1.9,.04,.16,borde,0,.2,0));
+  for(const x of [-.61,-.22,.22,.61]){
+    const reloj=new THREE.Group();reloj.position.set(x,.03,-.076);panel.add(reloj);
+    reloj.add(new THREE.Mesh(new THREE.RingGeometry(.128,.144,32),new THREE.MeshBasicMaterial({color:'#8496a1',side:THREE.DoubleSide})));
+    for(let i=-5;i<=5;i++){
+      const a=i*.46,marca=caja(.009,.025,.01,led,Math.sin(a)*.105,Math.cos(a)*.105,-.008);
+      marca.rotation.z=-a;reloj.add(marca);
+    }
+    const aguja=new THREE.Group();aguja.add(caja(.012,.107,.012,mt('#ff9d38',{emissive:'#ff6810'}),0,.044,-.02));
+    agujas.push(aguja);reloj.add(aguja);
+  }
+  g.userData={personaje:1,ruedas:[],freno:luces,rotor,cola,exterior,interior,agujas};return g;}
 
 // ---------- vehiculo ----------
+const QUIETO=V();
 let IDV=1;
 export class Vehiculo{
   constructor(g,t,x,z,yaw,id){const T=this.T=TIPOS_V[t];this.t=t;this.id=id??IDV++;this.pos=V(x,0,z);this.yaw=yaw;this.v=0;this.vy=0;this.giro=0;this.marcha=1;this.cabeceo=0;this.deriva=0;this.frenando=false;this.pitch=0;this.roll=0;this.hp=T.hp;this.gas=rand(65,90);this.asientos=Array(T.asientos).fill(null);this.cajas=[];this.ard=0;this.roto=false;this.in={th:0,st:0,turbo:false,freno:false};this.lento=0;
@@ -263,12 +292,26 @@ export class Vehiculo{
   get conductor(){return this.asientos[0];}
   // donde esta cada asiento en el mundo
   asiento(i,o=V()){return o.set(...ASIENTOS[this.t][i]).applyQuaternion(this.m.quaternion).add(this.pos);}
+  vistaPiloto(activa){
+    if(!this.T.aire)return;
+    const u=this.m.userData;
+    u.exterior.visible=!activa;u.interior.visible=activa;
+    // De izquierda a derecha desde el asiento: velocidad, rotor, combustible y casco.
+    if(activa)[this.hp/this.T.hp,this.gas/100,this.rpm||0,Math.abs(this.v)/this.T.vmax]
+      .forEach((valor,i)=>u.agujas[i].rotation.z=4.6*clamp(valor,0,1)-2.3);
+  }
+  postura(e,dt){
+    const k=e.asi===1?e.asoma||0:0,base=this.yaw+Math.PI;
+    const giro=angDiff(e.yaw,base);
+    e.ch.update(dt,{pos:e.pos,yaw:base+giro*k,pitch:e.pitch*k,vel:QUIETO,ground:true,
+      crouch:true,asoma:k,lado:Math.cos(giro*k)});
+  }
   colocaOcupante(e){
     this.asiento(e.asi,e.pos);
     e.pos.y-=.35;
     if(e.asi===1&&!this.T.moto){
       const k=e.asoma||0;
-      e.pos.add(V((this.T.ancho/2+.12-ASIENTOS[this.t][1][0])*k,.29*k,0).applyQuaternion(this.m.quaternion));
+      e.pos.add(V((this.T.ancho/2+.19-ASIENTOS[this.t][1][0])*k,.39*k+.1*Math.sin(Math.PI*k),0).applyQuaternion(this.m.quaternion));
     }
     e.vel.set(Math.sin(this.yaw)*this.v,0,Math.cos(this.yaw)*this.v);
   }
@@ -472,7 +515,7 @@ export class Vehiculo{
     this.m.traverse(o=>{if(o.isMesh)o.material=mt('#1c1a18',{roughness:.95,metalness:.1});});this.so?.stop();this.so=null;}
   // subir y bajar
   sube(e,i){if(this.roto||e.veh||!Number.isInteger(i)||i<0||i>=this.asientos.length||this.asientos[i])return false;this.asientos[i]=e;e.veh=this;e.asi=i;if(i===0){this.ultimoConductor=e;if(e.player||!e.rem&&!e.aj){this.remoto=0;this.red=null;}}return true;}
-  baja(g,e,fuera){const i=this.asientos.indexOf(e);if(i<0)return;this.asientos[i]=null;e.veh=null;e.asi=-1;
+  baja(g,e,fuera){const i=this.asientos.indexOf(e);if(i<0)return;if(i===0)this.vistaPiloto(false);this.asientos[i]=null;e.veh=null;e.asi=-1;
     if(fuera!==false){// a un lado, donde haya sitio
       // del helicóptero en vuelo se sale al aire, a su lado (br.js abre la caída libre)
       if(this.T.aire&&this.pos.y-g.w.suelo(this.pos.x,this.pos.y,this.pos.z)>4){const d=i%2?1:-1;e.pos.set(this.pos.x+Math.cos(this.yaw)*d*2,this.pos.y-.5,this.pos.z-Math.sin(this.yaw)*d*2);e.vel.set(Math.sin(this.yaw)*this.v*.6,0,Math.cos(this.yaw)*this.v*.6);return;}

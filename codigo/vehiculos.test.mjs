@@ -115,3 +115,50 @@ test('El daño letal deja ocho segundos para evacuar y otro golpe no reinicia la
   v.dano({},350);assert.equal(v.ard,8);
   v.ard=3;v.dano({},100);assert.equal(v.ard,3);
 });
+
+import {PerspectiveCamera,Vector3} from 'three';
+test('Cabina, cámara exterior y salida progresiva del copiloto',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {BR}=await import('./src/br.js');
+  const {v}=circuito('heli'),poses=[];
+  const p={pos:new Vector3(),vel:new Vector3(),yaw:Math.PI,pitch:-.13,asoma:0,asi:0,veh:v,
+    ch:{root:{},update(dt,s){poses.push(s);}},inv:{armas:[]},slot:2};
+  const g={p,br:{dist:{veh:0}},keys:{},cam:new PerspectiveCamera(),
+    w:{suelo:()=>0,ray(...args){assert.equal(args.at(-1),v);return Infinity;}}};
+  const paso=()=>BR.enCoche(g,1/60,true);
+  paso();
+  assert.equal(v.m.userData.exterior.visible,false);
+  assert.equal(v.m.userData.interior.visible,true);
+  assert.equal(p.ch.root.visible,false);
+  assert.ok(g.cam.getWorldDirection(new Vector3()).z>.98);
+  g.br.exterior=true;paso();
+  assert.equal(v.m.userData.exterior.visible,true);
+  assert.ok(g.cam.position.distanceTo(v.pos)>10);
+  p.asi=1;g.keys.M2=true;
+  for(let i=0;i<13;i++)paso();
+  assert.ok(poses.at(-1).asoma>.45&&poses.at(-1).asoma<.6);
+  for(let i=0;i<14;i++)paso();
+  assert.equal(poses.at(-1).asoma,1);
+  assert.ok(g.cam.position.x>v.T.ancho/2);
+  g.keys.M2=false;
+  for(let i=0;i<27;i++)paso();
+  assert.equal(poses.at(-1).asoma,0);
+});
+test('Búnker en las cuatro orientaciones: abrir una vez y mantener el acceso al cambiar de fase',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {Eventos,juntoPuerta,bunkerModelo,choquePuerta}=await import('./src/breventos.js');
+  for(let giro=0;giro<4;giro++){
+    const b={x:0,y:2,z:0,giro,abierto:false,abre:0};
+    b.m=bunkerModelo(b);b.puerta=choquePuerta(b);
+    const p={alive:true,pos:new Vector3(5*Math.sin(giro*Math.PI/2),2,5*Math.cos(giro*Math.PI/2))};
+    const ev={aviones:[],meteoros:[],cristales:[]};
+    let cajas=0,quitadas=0;
+    const g={p,br:{bunker:b,ev,zona:{fase:0,meta:()=>({})}},ui:{toast(){}},
+      w:{quita(c){assert.equal(c,b.puerta);quitadas++;}},brCajaFija(){cajas++;}};
+    assert.ok(juntoPuerta(b,p));assert.ok(!juntoPuerta(b,{...p,veh:{}}));
+    Eventos.abreBunker(g,p);Eventos.abreBunker(g,p);
+    for(let i=0;i<80;i++)Eventos.paso(g,1/60,false);
+    g.br.zona.fase++;Eventos.paso(g,.1,false);
+    assert.equal(b.abre,1);assert.equal(cajas,2);assert.equal(quitadas,1);
+  }
+});

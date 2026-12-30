@@ -1,7 +1,7 @@
 // Eventos de la Batalla real: en cada fase de la zona pasa algo (en orden sorteado).
 // - Avión de carga: un avión grande cruza la zona y suelta cinco cajas seguidas, con objetos raros (brraros.js).
 // - El Loco del RPG: un bot con 300 de vida, protección de nivel 3 y un lanzacohetes que dispara a todo lo que ve.
-// - Búnker: una construcción de hormigón fuera de los pueblos que solo se abre durante una fase; dentro, botín de primera.
+// - Búnker: una construcción de hormigón fuera de los pueblos que se abre con F o al comenzar el evento; dentro, botín de primera.
 // - Tormenta: niebla, lluvia y rayos durante dos minutos y medio; se ve (y los bots ven) mucho menos.
 // - Lluvia de meteoritos: caen piedras ardiendo en un trozo de la zona; donde caen queda un cristal que cura.
 // El anfitrión decide cuándo y qué y se lo cuenta al otro (mensaje 'bev' en brred.js); el búnker sale igual en los dos.
@@ -25,23 +25,29 @@ export function sitioBunker(w,G,r){const S=G.S,B=EVENTO.bunker;
     if((G.carreteras||[]).some(c=>c.P.some(([a,b])=>Math.abs(a-x)<18&&Math.abs(b-z)<18)))continue;
     const H=[[-6,-5],[6,-5],[-6,5],[6,5],[0,7],[0,9]].map(([a,b])=>w.h(x+a,z+b));if(H.some(h=>Math.abs(h-y)>.9))continue;
     if(!w.free(x,y+.3,z,7.5,4))continue;
-    return{x,z,y:Math.max(...H.slice(0,4))+.05,giro:r()*4|0,abierto:false,abre:0};}
+    const sitio={x,z,y:Math.max(y,...H.slice(0,4))+.05,giro:r()*4|0,abierto:false,abre:0};
+    // Comprobar el escalón en la orientación real de la fachada.
+    const acceso=[-1,0,1].every(lado=>[4,5.2,5.6,6].every(d=>{
+      const [a,b]=aMundo(sitio,lado,d),h=w.h(a,b);
+      return h>=sitio.y-.55&&h<=sitio.y+.25;
+    }));
+    if(acceso)return sitio;}
   return null;}
 // pasa de coordenadas del búnker (puerta hacia +z) al mundo
 function aMundo(b,lx,lz){const c=[[1,0,0,1],[0,1,-1,0],[-1,0,0,-1],[0,-1,1,0]][b.giro];return[b.x+lx*c[0]+lz*c[1],b.z+lx*c[2]+lz*c[3]];}
 function caja(b,x0,x1,y0,y1,z0,z1,m='piedra'){const[a,c]=aMundo(b,x0,z0),[d,e]=aMundo(b,x1,z1);return{x0:Math.min(a,d),x1:Math.max(a,d),z0:Math.min(c,e),z1:Math.max(c,e),y0:b.y+y0,y1:b.y+y1,m};}
 // paredes, techo y suelo; la puerta va aparte porque se quita al abrir
+export function juntoPuerta(b,p){
+  if(!b||b.abierto||!p.alive||p.cae||p.fase||p.veh||p.tiro||p.globo)return false;
+  const [x,z]=aMundo(b,0,5.1);
+  return Math.abs(p.pos.y-b.y)<1.4&&Math.hypot(p.pos.x-x,p.pos.z-z)<=2.1;
+}
 export function choquesBunker(b){const W=EVENTO.bunker.ancho/2,D=EVENTO.bunker.fondo/2,H=EVENTO.bunker.alto,P=EVENTO.bunker.puerta/2,t=.5;
   return[caja(b,-W,W,-2,.15,-D,D),caja(b,-W,W,0,H,-D,-D+t),caja(b,-W,-W+t,0,H,-D,D),caja(b,W-t,W,0,H,-D,D),caja(b,-W,-P,0,H,D-t,D),caja(b,P,W,0,H,D-t,D),caja(b,-P,P,2.75,H,D-t,D),caja(b,-W-.4,W+.4,H,H+.5,-D-.4,D+.4),
     caja(b,-W+t,-W+t+.5,0,2,-D+t+.3,D-t-1.4,'metal'),caja(b,W-t-.5,W-t,0,2,-D+t+.3,D-t-1.4,'metal'),caja(b,-W-1.9,-W-.1,-1,1.3,-D-.4,D-.6),caja(b,W+.1,W+1.9,-1,1.3,-D-.4,D-.6),caja(b,-W-.4,W+.4,-1,1.3,-D-2.2,-D-.4),caja(b,-1.8,1.8,-2,-.15,D,D+1.2)];}
 export const choquePuerta=b=>{const P=EVENTO.bunker.puerta/2,D=EVENTO.bunker.fondo/2;return caja(b,-P,P,.15,2.75,D-.4,D-.1,'metal');};
 // sitios del botín dentro
 export const sitiosBotin=b=>[[-2.6,-1.8],[2.6,-1.8]].map(([u,v])=>{const[x,z]=aMundo(b,u,v);return{x,y:b.y+.2,z};});
-// delante de la puerta (para sacar a quien se quede dentro al cerrar)
-export const fuera=b=>{const[x,z]=aMundo(b,0,EVENTO.bunker.fondo/2+3);return{x,z};};
-export function dentro(b,p){const c=[[1,0,0,1],[0,-1,1,0],[-1,0,0,-1],[0,1,-1,0]][b.giro],dx=p.x-b.x,dz=p.z-b.z,lx=dx*c[0]+dz*c[1],lz=dx*c[2]+dz*c[3];
-  return Math.abs(lx)<EVENTO.bunker.ancho/2-.4&&Math.abs(lz)<EVENTO.bunker.fondo/2-.2&&p.y>b.y-1&&p.y<b.y+3;}
-
 export function bunkerModelo(b){const g=new THREE.Group(),W=EVENTO.bunker.ancho/2,D=EVENTO.bunker.fondo/2,H=EVENTO.bunker.alto,P=EVENTO.bunker.puerta/2,t=.5,L={};
   const B=(k,x0,x1,y0,y1,z0,z1)=>{const q=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);q.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);(L[k]||(L[k]=[])).push(q);};
   // hormigón: paredes gruesas, techo con alero y un zócalo que entra en la tierra
@@ -64,7 +70,7 @@ export function bunkerModelo(b){const g=new THREE.Group(),W=EVENTO.bunker.ancho/
   // piloto sobre la puerta: rojo cerrado, verde abierto
   const piloto=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshBasicMaterial({color:'#ff2a1a',toneMapped:false}));piloto.position.set(0,3.45,D+.25);g.add(piloto);
   g.position.set(b.x,b.y,b.z);g.rotation.y=b.giro*Math.PI/2;g.userData={puerta:pu,piloto};g.traverse(o=>{o.userData.keep=1;});return g;}
-export function pintaBunker(b,dt){const u=b.m.userData;b.abre=clamp(b.abre+(b.abierto?dt/2.5:-dt/1.5),0,1);u.puerta.position.x=b.abre*(EVENTO.bunker.puerta+.1);u.piloto.material.color.set(b.abierto?'#3cff6a':'#ff2a1a');}
+export function pintaBunker(b,dt){const u=b.m.userData;b.abre=clamp(b.abre+(b.abierto?dt/1.2:-dt/1.5),0,1);u.puerta.position.x=b.abre*(EVENTO.bunker.puerta+.1);u.piloto.material.color.set(b.abre>=.98?'#3cff6a':b.abierto?'#ffbf35':'#ff2a1a');}
 
 // ---------- tormenta: niebla, lluvia y rayos ----------
 const GOTAS=1800;
@@ -109,6 +115,11 @@ export const Eventos={
     }
     const b=br.bunker=sitioBunker(w,br.G,dado(br.sem+73));
     if(b){b.m=bunkerModelo(b);w.scene.add(b.m);b.cajas=choquesBunker(b);for(const c of b.cajas)w.pon(c);b.puerta=choquePuerta(b);w.pon(b.puerta);}},
+  abreBunker(g,p){
+    if(!juntoPuerta(g.br.bunker,p))return;
+    if(this.manda(g))this.lanza(g,'bunker');
+    else net.manda({t:'babrir'});
+  },
   mandoCerca(g,p){
     const c=g.br.ev?.prision;
     return c&&!c.abierta&&p.alive&&!p.fase&&!p.cae&&!p.veh&&Math.hypot(p.pos.x-c.b.x,p.pos.y-c.b.y,p.pos.z-c.b.z)<1.9;
@@ -128,7 +139,7 @@ export const Eventos={
   manda:g=>!g.net||net.host,
   paso(g,dt,live){const br=g.br,ev=br.ev,z=br.zona;if(!ev)return;
     if(live&&z&&z.fase!==ev.fase){const antes=ev.fase;ev.fase=z.fase;
-      // el búnker se cierra al cambiar de fase; quien manda abre lo siguiente
+      // el anfitrión elige el próximo evento
       if(this.manda(g)&&z.fase>antes)ev.pendiente=ev.plan[z.fase];}
     if(live&&this.manda(g)){
       const p=g.p;
@@ -144,7 +155,11 @@ export const Eventos={
     }
     for(let i=ev.aviones.length;i--;){const A=ev.aviones[i];A.d+=dt*120;A.m.position.set(A.x+A.dx*A.d,A.y,A.z+A.dz*A.d);for(const h of A.m.userData.helices||[])h.rotation.z+=dt*40;A.son?.set(.8,.7,A.m.position);
       if(A.d>1700){A.m.removeFromParent();A.son?.stop();ev.aviones.splice(i,1);}}
-    const b=br.bunker;if(b?.abierto&&z&&z.fase!==b.fase)this.cierra(g);if(b?.m)pintaBunker(b,dt);
+    const b=br.bunker;
+    if(b?.m){
+      pintaBunker(b,dt);
+      if(b.abierto&&b.abre>=.98&&b.puerta){g.w.quita(b.puerta);b.puerta=null;}
+    }
     if(ev.tormenta)this.llueve(g,dt,live);
     if(ev.loco)this.loco(g,dt);
     if(ev.lluvia||ev.meteoros.length||ev.cristales.length)this.meteoritos(g,dt,live);},
@@ -166,7 +181,7 @@ export const Eventos={
     else if(k==='loco'){const p=g.p,c=g.ents.filter(e=>e.brb&&!e.preso&&e.alive&&!e.fase&&!e.cae&&!e.aj&&!e.veh&&e.team!==p.team&&!g.br.equipos[e.team]?.m.some(x=>x.player||x.rem));if(!c.length)return;
       c.sort((a,b)=>Math.abs(Math.hypot(a.pos.x-p.pos.x,a.pos.z-p.pos.z)-500)-Math.abs(Math.hypot(b.pos.x-p.pos.x,b.pos.z-p.pos.z)-500));d={k,i:c[0].ni};}
     else if(k==='meteoritos'){const t=z.tierra(m.x,m.z,m.r*.6);d={k,x:Math.round(t.x),z:Math.round(t.z),s:Math.random()*1e9|0};}
-    else if(k==='bunker'){if(!br.bunker)return;d={k,f:z.fase,L:[cajaFuerte(Math.random),cargaAerea(Math.random)],id:(Math.random()*9e4|0)*8};}
+    else if(k==='bunker'){if(!br.bunker||br.bunker.abierto)return;d={k,f:z.fase,L:[cajaFuerte(Math.random),cargaAerea(Math.random)],id:(Math.random()*9e4|0)*8};}
     this.aplica(g,d);if(g.net&&net.host)net.manda({t:'bev',...d});},
   // lo hacen los dos igual
   aplica(g,d){const br=g.br,ev=br.ev,p=g.p;if(!ev)return;ev.activo={k:d.k,t:br.t};
@@ -186,16 +201,13 @@ export const Eventos={
       g.ui.toast('¡El Loco del RPG anda suelto! Dispara cohetes a todo lo que ve · sale en el mapa');sfx.horn(false);}
     else if(d.k==='bunker'){const b=br.bunker;if(!b)return;b.abierto=true;b.fase=Number.isFinite(d.f)?d.f:br.zona.fase;v0.set(b.x,b.y+1.5,b.z);sfx.click(120,1,v0);sfx.charge();
       if(Array.isArray(d.L)&&!b.lleno){b.lleno=1;sitiosBotin(b).forEach((s,i)=>{const L=d.L[i];if(Array.isArray(L))g.brCajaFija?.(s,L.slice(0,14),'Búnker',9e6+((d.id|0)%9e4)*8+i*16,i===0);});}
-      g.w.quita(b.puerta);g.ui.toast('¡El búnker se ha abierto! Botín de primera hasta que cambie la zona · '+Math.round(Math.hypot(p.pos.x-b.x,p.pos.z-b.z))+' m');}
+      g.ui.toast('Búnker desbloqueado · Entra con la luz verde · '+Math.round(Math.hypot(p.pos.x-b.x,p.pos.z-b.z))+' m');}
     else if(d.k==='meteoritos'){if(![d.x,d.z,d.s].every(Number.isFinite))return;ev.lluvia={x:d.x,z:d.z,r:dado(d.s|0),n:0,sig:4};
       g.ui.toast(Math.hypot(p.pos.x-d.x,p.pos.z-d.z)<EVENTO.meteoritos.radio+150?'¡Lluvia de meteoritos encima! Busca techo':'Lluvia de meteoritos en el mapa · donde caen queda un cristal que cura');sfx.trueno?.(.5);}
     else if(d.k==='tormenta'){if(ev.tormenta)return;const s=g.w.scene;let hemi=null;s.traverse(o=>{if(o.isHemisphereLight)hemi=o;});
       const T=ev.tormenta={t:0,dur:EVENTO.dura.tormenta,k:0,fog:s.fog?{d:s.fog.density,c:s.fog.color.clone()}:null,sol:br.sol?.intensity??0,hemi,hi:hemi?.intensity??0,env:s.environmentIntensity??1,bg:s.backgroundIntensity??1,rayo:rand(4,8),flash:0,lluvia:lluviaModelo(),son:bucle('viento')};s.add(T.lluvia);
       g.ui.toast('Se acerca una tormenta · apenas se ve y los rivales tampoco te ven de lejos');sfx.trueno?.(.6);}},
-  cierra(g){const b=g.br.bunker,p=g.p;if(!b||!b.abierto)return;b.abierto=false;g.w.pon(b.puerta);
-    // nadie se queda encerrado: los de dentro salen delante de la puerta
-    const f=fuera(b);for(const e of g.ents){if(!e.alive||e.fase||e.rem||e.aj||!dentro(b,e.pos))continue;e.pos.set(f.x+rand(-1.5,1.5),g.w.suelo(f.x,b.y+4,f.z)+.05,f.z+rand(-1,1));e.vel.set(0,0,0);}
-    if(Math.hypot(p.pos.x-b.x,p.pos.z-b.z)<600)g.ui.toast('El búnker se ha cerrado');v0.set(b.x,b.y+1.5,b.z);sfx.click(120,1,v0);},
+
   // ---------- el loco: cohetes y un aviso cuando cae ----------
   loco(g,dt){const e=g.br.ev.loco;if(!e.alive){g.br.ev.loco=null;g.ui.toast('¡Han eliminado al Loco del RPG! Su caja tiene el lanzacohetes');sfx.charge();return;}},
   // ---------- tormenta ----------
@@ -238,5 +250,5 @@ export const Eventos={
   recibe(g,m){if(!g.br?.ev||net.host)return;if(m.k==='presos')return this.abreCeldas(g);if(!['taxi','carga','loco','bunker','tormenta','meteoritos'].includes(m.k))return;this.aplica(g,m);},
   // lo que se ve en el mapa
   nombre:k=>NOMBRE[k]||'',
-  limpia(g){const ev=g.br?.ev;if(!ev)return;if(ev.prision&&!ev.prision.abierta){ev.prision.m.removeFromParent();for(const c of ev.prision.cajas)g.w.quita(c);}if(ev.tormenta)this.acaba(g);for(const A of ev.aviones){A.m.removeFromParent();A.son?.stop();}for(const M of ev.meteoros||[])M.m.removeFromParent();for(const c of ev.cristales||[])c.m.removeFromParent();const b=g.br.bunker;if(b?.m){b.m.removeFromParent();for(const c of b.cajas)g.w.quita(c);g.w.quita(b.puerta);}}
+  limpia(g){const ev=g.br?.ev;if(!ev)return;if(ev.prision&&!ev.prision.abierta){ev.prision.m.removeFromParent();for(const c of ev.prision.cajas)g.w.quita(c);}if(ev.tormenta)this.acaba(g);for(const A of ev.aviones){A.m.removeFromParent();A.son?.stop();}for(const M of ev.meteoros||[])M.m.removeFromParent();for(const c of ev.cristales||[])c.m.removeFromParent();const b=g.br.bunker;if(b?.m){b.m.removeFromParent();for(const c of b.cajas)g.w.quita(c);if(b.puerta)g.w.quita(b.puerta);}}
 };
