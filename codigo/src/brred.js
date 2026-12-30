@@ -1,3 +1,4 @@
+import {destruye} from './brdanos.js';
 import {abreBanco,acciona} from './brdestinos.js';
 import {caracteriza,trampa,humoNinja} from './brespeciales.js';
 import {pulsa,sorpresa,blindado} from './brcaos.js';
@@ -38,7 +39,7 @@ export const Red={
   foto(g){const br=g.br,q=[],L=[];for(const id of br.semilla||[])if(!br.suelo.todos.has(id))q.push(id);
     for(const[id,o]of br.suelo.todos)if(!br.semilla?.has(id)&&fin(id)){const{mesh,...r}=o;L.push(r);}
     const v=br.veh.filter(x=>!x.roto).map(x=>[x.id,r2(x.pos.x),r2(x.pos.y),r2(x.pos.z),r2(x.yaw),0,r2(x.pitch||0),r2(x.roll||0),Math.round(x.hp),Math.round(x.gas),0,0,0]);
-    net.manda({t:'bfoto',bunker:!!br.bunker?.abierto,bt:r2(br.t),av:br.avion?r2(br.avion.t):0,q,L:L.slice(0,4000),v,roto:br.veh.filter(x=>x.roto).map(x=>x.id),cf:(br.fuertes||[]).filter(f=>f.abierta).map(f=>f.i),cb:(br.cobs||[]).filter(c=>c.rota&&typeof c.i==='number').map(c=>c.i)});br.zona?.envia();},
+    net.manda({t:'bfoto',roturas:g.w.boxes.filter(q=>q.destruido).map(q=>q.id),bunker:!!br.bunker?.abierto,bt:r2(br.t),av:br.avion?r2(br.avion.t):0,q,L:L.slice(0,4000),v,roto:br.veh.filter(x=>x.roto).map(x=>x.id),cf:(br.fuertes||[]).filter(f=>f.abierta).map(f=>f.i),cb:(br.cobs||[]).filter(c=>c.rota&&typeof c.i==='number').map(c=>c.i)});br.zona?.envia();},
   guarda(g){const p=g.p;try{localStorage.setItem('aether.brvuelta',JSON.stringify({sm:net.sm,vivo:p.alive&&!p.fuera,fase:p.fase,pos:[r2(p.pos.x),r2(p.pos.y),r2(p.pos.z)],yaw:r2(p.yaw),hp:Math.ceil(p.hp),inv:p.inv,slot:p.slot,cae:p.cae?1:0,rg:p.regreso?1:0}));}catch{}},
   // ids de lo que se tira durante la partida: cada uno en su tramo para no pisarse
   id(g){return(net.host||!g.net?1e6:2e6)+SIG++;},
@@ -101,6 +102,7 @@ export const Red={
   // ---------- recibir ----------
   rx:{
     bfoto(g,R,m){const br=g.br;if(!br||net.host||!Array.isArray(m.q)||!Array.isArray(m.L))return;
+      if(Array.isArray(m.roturas))for(const id of m.roturas.slice(0,4000))if(Number.isInteger(id))destruye(g,g.w.boxes[id],true);
       if(m.bunker&&br.bunker){br.bunker.abierto=true;br.bunker.abre=1;}
       if(fin(m.bt))br.t=m.bt;if(br.avion&&fin(m.av))br.avion.t=Math.max(br.avion.t,m.av);
       for(const id of m.q.slice(0,60000))if(fin(id))br.suelo.quita(id);
@@ -154,6 +156,7 @@ export const Red={
     bcb(g,R,m){const c=typeof m.i==='string'?g.br?.cobs?.find(x=>x.i===m.i):g.br?.cobs?.[m.i|0];if(c&&!c.rota)BR.rompeCob(g,c,true);},
     bespecial(g,R,m){if(!net.host&&g.br)caracteriza(g,m.id,m.k);},
     bniebla(g,R,m){if(!net.host&&g.br)humoNinja(g,m.id);},
+    bderribo(g,R,m){if(g.br&&Number.isInteger(m.id))destruye(g,g.w.boxes[m.id],true);},
     bbanco(g){if(g.br)abreBanco(g,true);},
     bgrua(g){if(g.br)acciona(g,g.br.G.destinos.find(d=>d.id===8),true);},
     bcaos(g,R){if(net.host&&g.br)pulsa(g,R);},

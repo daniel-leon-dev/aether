@@ -204,6 +204,9 @@ export const BRH={
     for(const f of br.fuertes||[]){const[a,b]=P(f.x,f.z),r=lw>1.5?6:4;x.save();x.translate(a,b);x.fillStyle=f.abierta?'#4a4f57':'#e9b949';x.strokeStyle=f.abierta?'#7d8794':'#1d1a12';x.lineWidth=1.2;x.fillRect(-r,-r,r*2,r*2);x.strokeRect(-r,-r,r*2,r*2);
       x.beginPath();x.arc(0,0,r*.45,0,7);x.stroke();x.restore();}
     if(br.boton){const [a,b]=P(br.boton.x,br.boton.z);x.save();x.fillStyle='#ff1616';x.strokeStyle='#ffbb27';x.lineWidth=3;x.beginPath();x.arc(a,b,8,0,7);x.fill();x.stroke();x.restore();}
+    for(const puente of br.G.puentes||[])if(puente.roto){
+      const [a,b]=P(puente.x,puente.z);x.save();x.fillStyle='#ff5343';x.font='bold 20px sans-serif';x.textAlign='center';x.fillText('×',a,b+6);x.restore();
+    }
     Tren.mapa(g,x,P,lw);Zombis.mapa(g,x,P,lw);Locuras.mapa(g,x,P,lw);
     // búnker (verde si está abierto), helicópteros libres, el Loco del RPG y la ruta del avión de carga
     const bk=br.bunker;if(bk){const[a,b]=P(bk.x,bk.z),r=lw>1.5?8:5;x.save();x.translate(a,b);x.fillStyle=bk.abierto?'#3cff6a':'#5a6068';x.strokeStyle='#11161c';x.lineWidth=1.5;x.beginPath();x.moveTo(-r,r*.6);x.lineTo(-r,0);x.arc(0,0,r,Math.PI,0);x.lineTo(r,r*.6);x.closePath();x.fill();x.stroke();x.fillStyle='#11161c';x.fillRect(-r*.3,-r*.1,r*.6,r*.7);x.restore();}

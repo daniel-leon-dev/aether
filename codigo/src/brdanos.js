@@ -1,0 +1,96 @@
+import {THREE as T} from './util.js';
+import {net} from './duelo.js';
+import {modeloObjeto} from './botin.js';
+
+function quita(g,b){
+  if(b.destruido)return;
+  b.destruido=true;g.w.quita(b);
+  if(b.cara){
+    const {indice,desde,hasta}=b.cara;
+    indice.array.fill(0,desde,hasta);indice.needsUpdate=true;
+    b.cara=null;
+  }
+}
+function animacion(g,duracion,paso,fin){
+  const lista=g.br.restos??=[];
+  if(lista.length>=120)lista.shift().fin();
+  lista.push({duracion,paso,fin,t:0});
+}
+export function mueveRestos(g,dt){
+  const lista=g.br.restos;if(!lista)return;
+  for(let i=lista.length;i--;){
+    const q=lista[i];q.t+=dt;
+    if(q.t>=q.duracion){q.fin();lista.splice(i,1);}else q.paso(q.t);
+  }
+}
+export function casco(g,e,lv){
+  const m=modeloObjeto({k:'casco',lv}),o=e.pos.clone(),a=e.yaw+.9;
+  g.w.scene.add(m);
+  animacion(g,3,t=>{
+    m.position.set(o.x+Math.sin(a)*t*2,o.y+Math.max(.15,1.55+4*t-8*t*t),o.z+Math.cos(a)*t*2);
+    m.rotation.set(t*9,t*4,0);
+  },()=>m.removeFromParent());
+}
+export function destruye(g,b,remoto=false){
+  if(!b||b.destruido||!(b.arbol||b.tramo||b.muro))return;
+  if(g.net&&!remoto)net.manda({t:'bderribo',id:b.id});
+  if(b.tramo){
+    b.tramo.roto=true;
+    for(const pieza of g.w.paneles.values())if(pieza.tramo===b.tramo)quita(g,pieza);
+    g.ui.toast('¡Han volado un puente!');
+  }else quita(g,b);
+  if(b.arbol){
+    const a=b.arbol;a.talado=true;g.w.acT=-500;
+    if(!a.ref)return;
+    const [m,i,an,yaw]=a.ref;
+    const matriz=new T.Matrix4(),euler=new T.Euler(0,yaw,0,'YXZ'),q=new T.Quaternion();
+    const centro=new T.Vector3(a[0],a[1],a[2]),escala=new T.Vector3(an,a[3]/10,an);
+    const tumba=t=>{
+      euler.x=Math.min(1.59,t*t*1.6);
+      m.setMatrixAt(i,matriz.compose(centro,q.setFromEuler(euler),escala));m.instanceMatrix.needsUpdate=true;
+    };
+    tumba(0);animacion(g,1.1,tumba,()=>tumba(1.1));
+  }
+  if(g.fx?.smoke)for(let i=0;i<12;i++)g.fx.smoke.add((b.x0+b.x1)/2,b.y0+1,(b.z0+b.z1)/2,Math.sin(i)*3,2,Math.cos(i)*3,.45,.4,.3,.85,.7,1.5,0,.4);
+}
+export function impacto(g,b,s,p,autor){
+  if(!b||!(b.arbol||b.muro)||b.destruido)return;
+  if(s.llama&&b.muro)incendio(g,p,autor);
+  if(!autor||autor.rem||autor.aj)return;
+  b.resistencia=(b.resistencia??(b.arbol?190:b.m==='madera'?135:370))-(s.dmg||15);
+  if(b.resistencia<=0)destruye(g,b);
+}
+function incendio(g,p,by){
+  const lista=g.br.fuegos??=[];
+  if(lista.length>=45||lista.some(f=>f.p.distanceTo(p)<2.5))return;
+  lista.push({p:p.clone(),t:15,tick:0,by:by||g.p,propaga:true});
+}
+export function propaga(g){
+  for(const f of [...(g.br.fuegos||[])]){
+    if(f.t<2||f.extendido||g.t<(f.inicio??=g.t)+2.5)continue;
+    f.extendido=true;
+    const b=g.w.near(f.p.x,f.p.z,5,[]).find(q=>q.muro&&q.y0<f.p.y+2&&q.y1>f.p.y-1);
+    if(!b)continue;
+    const p=f.p.clone();p.y=b.y0+.3;
+    p.x=Math.max(b.x0,Math.min(p.x,b.x1));p.z=Math.max(b.z0,Math.min(p.z,b.z1));
+    for(const s of [-1,1]){
+      const q=p.clone();q[b.x1-b.x0>b.z1-b.z0?'x':'z']+=s*3;
+      if(q.distanceTo(f.p)<6)incendio(g,q,f.by);
+    }
+  }
+}
+export function onda(g,p,s){
+  if(!g.w?.near)return;
+  const r=s.rad||6.2;
+  for(const b of g.w.near(p.x,p.z,r,[])){
+    if(!b.muro&&!b.tramo&&!b.arbol)continue;
+    const d=Math.hypot(Math.max(0,b.x0-p.x,p.x-b.x1),Math.max(0,b.y0-p.y,p.y-b.y1),Math.max(0,b.z0-p.z,p.z-b.z1));
+    if(d>r*.8)continue;
+    if(b.muro&&(s.dmg||0)>90)incendio(g,p,null);
+    if((s.dmg??150)>=(b.tramo?120:75))destruye(g,b);
+  }
+  for(const v of g.br.veh||[]){
+    const d=v.pos.distanceTo(p);if(d>r||v.roto||v.T.tanque||v.T.aire)continue;
+    v.vy=Math.max(v.vy,Math.min(10,(s.dmg||100)*.06)*(1-d/r));
+  }
+}

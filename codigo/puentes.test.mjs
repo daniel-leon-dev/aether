@@ -16,3 +16,20 @@ for(const km of [4,8])test('Cruzar los nuevos puentes en berlina en la isla de '
     assert.ok(!v.hundido);
   }
 });
+
+test('Una detonación abre el centro del puente sin quitar los accesos y derriba un muro y un árbol',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {destruye,onda}=await import('./src/brdanos.js');
+  const w=new Isla({semilla:42,km:4,mode:'br'},0).build();
+  const g={w,ui:{toast(){}},br:{veh:[]}},b=w.gen.puentes[0];
+  const suelo=()=>w.suelo(b.x,b.y+.1,b.z);
+  const x=b.x+(b.eje==='x'?10:0),z=b.z+(b.eje==='z'?10:0);
+  assert.equal(suelo(),b.y);
+  onda(g,{x:b.x,y:b.y,z:b.z},{dmg:160});
+  assert.ok(b.roto&&suelo()<b.y);
+  assert.equal(w.suelo(x,b.y+.1,z),b.y);
+  for(const q of [w.boxes.find(q=>q.muro),w.boxes.find(q=>q.arbol)]){
+    const cerca=()=>w.near(q.x0,q.z0,1,[]).includes(q);
+    assert.ok(cerca());destruye(g,q);destruye(g,q);assert.ok(!cerca());
+  }
+});

@@ -64,6 +64,7 @@ const grupos=[
   ['Terreno',[
     [trazo('#d9d2c0','M0 15L22 7',3),'Carretera'],
     [trazo('#b9b29f','M0 15L22 7',1),'Calle'],
+    [letra('#ff5343','×'),'Puente destruido'],
     [trazo('#ffce79','M1 11H21M2 6V16M20 6V16',3),'Puente'],
     [forma('#3a3632','M4 5H18V17H4Z'),'Edificio'],
     [forma('#36748c','M1 6H21V16H1Z'),'Agua'],
