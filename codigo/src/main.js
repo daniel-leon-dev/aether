@@ -188,7 +188,7 @@ function drawGame(){
   if(game.z)acabado(R,game.t);else if(game.br)acabado(R,game.t,1);
 }
 // ---------- flujo ----------
-const lock=()=>{try{const p=canvas.requestPointerLock({unadjustedMovement:true});p?.catch?.(()=>{try{canvas.requestPointerLock()?.catch?.(()=>needClick());}catch{needClick();}});}catch{needClick();}};
+const lock=()=>{setTimeout(()=>{if(app.running&&!paused&&!document.pointerLockElement&&!game?.br?.libre&&game?.state!=='end'&&!app.test)ui.toast?.('Haz clic para apuntar');},1500);try{const p=canvas.requestPointerLock({unadjustedMovement:true});p?.catch?.(()=>{try{canvas.requestPointerLock()?.catch?.(()=>needClick());}catch{needClick();}});}catch{needClick();}};
 // al cerrar la mochila o el mapa el navegador a veces no deja volver a coger el raton (sobre todo si se cierra con Esc):
 // entonces no se pausa, se pide un clic y con ese clic se vuelve a apuntar
 const reciente=()=>game?.br&&performance.now()-(game.br.cerrado||-1e9)<2500;
@@ -203,7 +203,9 @@ app.openArmory=()=>{app.from=!app.running?(ui.cur==='duelo'?'duelo':'menu'):game
 app.closeArmory=()=>{if(app.dirty&&app.running){game.equip(false);}app.dirty=false;if(app.from==='menu'){menuGun();studio.yaw=.35;ui.menu();}else if(app.from==='duelo'){menuGun();studio.yaw=.35;ui.duelo();}else if(app.from==='uno'){menuGun();studio.yaw=.35;ui.duelobot();}else if(app.from==='end'){ui.show('end');}else app.resume();};
 app.applySettings=()=>{setVol(S.set.vol);size();};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&app.running&&!paused&&game.state!=='end'&&!app.test&&!game.br?.libre){if(performance.now()-fsT<1500){lock();return;}if(reciente())return pideClic();paused=true;game.keys={};ui.pause();}});
-addEventListener('pointerdown',e=>{if(app.running&&!paused&&game?.br&&!game.br.libre&&!document.pointerLockElement&&!e.target.closest?.('button,#pau,#brfin'))lock();});
+// en cualquier modo: si el juego se quedo sin el raton (el navegador no lo dio al empezar, p. ej. al entrar en pantalla completa),
+// un clic en la partida lo vuelve a coger
+addEventListener('pointerdown',e=>{if(app.running&&!paused&&!game.br?.libre&&!document.pointerLockElement&&!e.target.closest?.('button,#pau,#brfin'))lock();});
 addEventListener('blur',()=>{if(game)game.keys={};});
 addEventListener('mousemove',e=>{if(document.pointerLockElement&&app.running&&!paused&&Math.abs(e.movementX)<400&&Math.abs(e.movementY)<400)game.look(e.movementX,e.movementY);});
 function marcar(){
@@ -230,7 +232,10 @@ if(FUERA)addEventListener('beforeunload',e=>{
   if(net.on){e.preventDefault();e.returnValue=true;}
 });
 addEventListener('keydown',e=>{if(['Tab','Space','ArrowUp','ArrowDown'].includes(e.code)&&app.running)e.preventDefault();if(app.running&&e.ctrlKey&&e.code!=='ControlLeft')e.preventDefault();if(app.running&&e.code==='ControlLeft'&&!document.fullscreenElement&&!avisoCtrl){avisoCtrl=true;ui?.toast?.('Agáchate con C: fuera de pantalla completa, Ctrl + W cierra la pestaña');}if(!app.running&&ui&&ui.cur!=='arm')return ui.tecla(e);if(e.repeat)return;
-  if(ui?.cur==='arm'){if(e.code==='KeyB'||e.code==='Escape')app.closeArmory();return;}if(!app.running||paused)return;if(!game.br?.libre)game.keys[e.code]=true;// con la mochila o el mapa abiertos no se anda
+  if(ui?.cur==='arm'){if(e.code==='KeyB'||e.code==='Escape')app.closeArmory();return;}if(!app.running||paused)return;
+  // Esc sin el raton cogido (en pantalla completa el navegador no lo usa para soltarlo): abre la pausa igualmente
+  if(e.code==='Escape'&&!document.pointerLockElement&&!game.br?.libre&&game.state!=='end'){paused=true;game.keys={};ui.pause();return;}
+  if(!game.br?.libre)game.keys[e.code]=true;// con la mochila o el mapa abiertos no se anda
   if(game.br&&BR.tecla(game,e.code))return;
   if(game.z&&/^Digit[4567]$/.test(e.code)){if(!game.p.caido)Astral.tecla(game,+e.code[5]);return;}
   const racha=Object.keys(RACHAS).find(k=>e.code==='Digit'+RACHAS[k].tecla);if(racha)return Ra.usa(game,racha);
