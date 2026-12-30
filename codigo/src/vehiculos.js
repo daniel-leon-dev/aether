@@ -287,14 +287,16 @@ export class Vehiculo{
     const previa=this.v;
     // suelo
     let enAgua=false,haySuelo=true,objetivo;
-    if(agua){const t=W.h(this.pos.x,this.pos.z);enAgua=t<AGUA-.5;objetivo=enAgua?AGUA+Math.sin(g.t*1.7+this.id)*.05:Math.max(t,AGUA);this.pitch=damp(this.pitch,-clamp(this.v/T.vmax,0,1)*.12,3,dt);this.roll=damp(this.roll,-this.giro*.08,4,dt);}
+    let orilla=false;
+    if(agua){const t=W.h(this.pos.x,this.pos.z);enAgua=t<AGUA-.5;orilla=!enAgua&&t<AGUA+2.5;objetivo=enAgua?AGUA+Math.sin(g.t*1.7+this.id)*.05:Math.max(t,AGUA);this.pitch=damp(this.pitch,-clamp(this.v/T.vmax,0,1)*.12,3,dt);this.roll=damp(this.roll,-this.giro*.08,4,dt);}
     else{const h=this.ruedas(g);objetivo=(h[0]+h[1]+h[2]+h[3])/4;haySuelo=this.pos.y<=objetivo+.35;if(haySuelo){this.pitch=damp(this.pitch,-Math.atan2((h[0]+h[1])/2-(h[2]+h[3])/2,T.largo*.8),10,dt);this.roll=damp(this.roll,Math.atan2((h[1]+h[3])/2-(h[0]+h[2])/2,T.ancho*.84)+(T.moto?.51:-.075)*this.giro*clamp(Math.abs(this.v)/15,0,1),10,dt);}
       enAgua=objetivo<AGUA-1.1;}
     const pista=agua||this.carretera(g);
     const agarre=pista?1:.48+.4*T.todo;
-    const puede=!sinGas&&!!agua===enAgua&&haySuelo;
+    // en la orilla la lancha se puede empujar despacio para volver al agua (antes se quedaba clavada en la arena)
+    const puede=!sinGas&&(!!agua===enAgua||orilla)&&haySuelo;
     const turbo=puede&&I.turbo&&I.th>0&&!I.freno;
-    const vmax=T.vmax*(turbo?1.12:1)*(pista?1:T.todo);
+    const vmax=orilla?5:T.vmax*(turbo?1.12:1)*(pista?1:T.todo);
     const opuesto=this.v*I.th<0;
     this.frenando=!!this.conductor&&(I.freno||opuesto);
     // Frenar hasta cero antes de invertir la marcha, incluso sin combustible.
@@ -303,13 +305,13 @@ export class Vehiculo{
       this.v=Math.sign(this.v)*Math.max(0,Math.abs(this.v)-fuerza*dt);
     }else if(puede&&I.th){
       const par=1-.28*Math.min(1,(this.v/T.vmax)**2);
-      this.v+=par*agarre*I.th*T.acel*(turbo?1.35:1)*dt*(I.th<0?.6:1);
+      this.v+=par*agarre*I.th*T.acel*(turbo?1.35:1)*dt*(I.th<0?.6:1)*(orilla?.5:1);
       this.gas=Math.max(0,this.gas-Math.abs(this.v)*dt/(turbo?55:85));
     }
     if(!agua&&haySuelo&&!enAgua&&!I.freno&&!opuesto)
       this.v+=9.81*Math.sin(this.pitch)*dt;
     const resistencia=agua?.22:(pista?.045:.11)+.058*Math.abs(this.v)/T.vmax;
-    this.v=damp(this.v,0,!!agua!==enAgua?3:!haySuelo?.02:resistencia+(I.th?0:.09),dt);
+    this.v=damp(this.v,0,!!agua!==enAgua?(orilla?.8:3):!haySuelo?.02:resistencia+(I.th?0:.09),dt);
     // Al salir del asfalto o soltar el turbo, perder velocidad progresivamente.
     this.v=clamp(this.v,Math.min(-vmax*.4,previa+12*dt),Math.max(vmax,previa-12*dt));
     const aceleracion=(this.v-previa)/Math.max(dt,.001);
@@ -322,10 +324,12 @@ export class Vehiculo{
       this.yaw-=giro*dt;
       this.deriva=damp(this.deriva,giro*rapidez*(derrape?.54:agua?.24:T.moto?.035:pista?.08:.16),derrape?5:9,dt);
     }
-    const rumbo=this.yaw+this.deriva;
+    const rumbo=this.yaw+this.deriva,dentro=this.choca(g)>0;// ya metido en algo (aparecio encima): se deja salir
     const dx=Math.sin(rumbo)*this.v*dt,dz=Math.cos(rumbo)*this.v*dt;const antes=v0.copy(this.pos);this.pos.x+=dx;this.pos.z+=dz;
-    const golpe=this.choca(g);if(golpe>0){this.pos.copy(antes);const q=Math.abs(this.v);if(q>6){this.dano(g,(q-6)*(q-6)*2.2,null);for(const e of this.asientos)if(e)g.damage(e,Math.max(0,(q-11)*2.5),null,false,this.pos.clone(),{name:'Choque'});sfx.impact?.(this.pos,'metal');}this.v*=-.25;this.deriva=0;}
-    if(agua&&!enAgua&&Math.abs(this.v)>1){this.v*=.9;}
+    // en la orilla solo puede ir hacia abajo, hacia el agua: monte arriba no sube
+    if(orilla){const h0=W.h(antes.x,antes.z),h1=W.h(this.pos.x,this.pos.z);if(h1>h0+.005&&h1>AGUA+.3){this.pos.copy(antes);this.v=0;}}
+    const golpe=dentro?0:this.choca(g);if(golpe>0){this.pos.copy(antes);const q=Math.abs(this.v);if(q>6){this.dano(g,(q-6)*(q-6)*2.2,null);for(const e of this.asientos)if(e)g.damage(e,Math.max(0,(q-11)*2.5),null,false,this.pos.clone(),{name:'Choque'});sfx.impact?.(this.pos,'metal');}this.v*=-.25;this.deriva=0;}
+    if(agua&&!enAgua&&!orilla&&Math.abs(this.v)>1){this.v*=.9;}
     this.pos.x=clamp(this.pos.x,-W.half.x+5,W.half.x-5);this.pos.z=clamp(this.pos.z,-W.half.z+5,W.half.z-5);
     // altura: pegado al suelo o volando
     if(agua){this.pos.y=damp(this.pos.y,objetivo,5,dt);}
