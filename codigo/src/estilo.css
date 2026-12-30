@@ -763,10 +763,12 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #brinv .vacio {opacity:.28;border-style:dashed}
 #brinv .pieza {position:relative}
 #brinv .pieza>button {width:100%;height:100%;min-height:116px}
-#brinv .pieza div {position:absolute;bottom:3px;left:0;right:0;background:#101b2c;opacity:0;pointer-events:none}
-#brinv .pieza:is(:hover,:focus-within) div {opacity:1;pointer-events:auto}
-#brinv .pieza:is(:hover,:focus-within)>button {padding-bottom:34px}
-@media (hover:none){#brinv .pieza div {opacity:1;pointer-events:auto}#brinv .pieza>button {padding-bottom:34px}}
+/* los botones de soltar siempre estan (mas tenues) y el hueco siempre reservado: antes aparecian al pasar el raton
+   y el objeto subia, asi que todo se movia y costaba atinar */
+#brinv .pieza div {position:absolute;bottom:3px;left:0;right:0;background:#101b2c;opacity:.55}
+#brinv .pieza:is(:hover,:focus-within) div {opacity:1}
+#brinv .pieza>button {padding-bottom:34px}
+@media (hover:none){#brinv .pieza div {opacity:1}}
 #brfin {position:absolute;left:50%;bottom:12%;transform:translateX(-50%);padding:12px 26px;text-align:center;background:#0b101ee6;border-radius:var(--r);pointer-events:none}
 #brfin p {font-weight:600}
 #brfin p.note {margin-top:4px;font-weight:400}

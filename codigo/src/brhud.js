@@ -49,13 +49,17 @@ export const BRH={
       zoomMapa(br,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,e.deltaY*unidad);
       this.pintaMapa(g);
     },{passive:false});
-    $('#brinv').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;
+    // se actua al pulsar (no al soltar): si la mochila se redibujaba entre pulsar y soltar, el clic se perdia
+    const M=$('#brinv');M.addEventListener('pointerdown',e=>{this.pulsa=true;if(e.button===2){const b=e.target.closest('[data-t]');if(b){BR.accion(g,'tira',b.dataset.t);sfx.ui(1);this.inv(g,true);}return;}if(e.button!==0)return;const b=e.target.closest('[data-q]');if(b){this.pulsado=performance.now();actua(b);}});
+    addEventListener('pointerup',()=>{this.pulsa=false;});
+    M.addEventListener('click',e=>{if(performance.now()-(this.pulsado||0)<1500&&e.detail>0)return;const b=e.target.closest('[data-q]');if(b)actua(b);});// con teclado (Enter) llega solo el click
+    const actua=b=>{
       if(b.dataset.q==='cerrar'){this.cierra(g);return;}
       if(b.dataset.q==='mejorar'){
         const caja=BR.cajaCerca(g);
         if(caja&&!g.p.cae&&!g.p.veh&&!g.p.fase)BR.saquea(g,caja);
-      }else BR.accion(g,b.dataset.q,b.dataset.v);sfx.ui(1);this.inv(g,true);});
-    $('#brinv').addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('[data-t]');if(!b)return;BR.accion(g,'tira',b.dataset.t);sfx.ui(1);this.inv(g,true);});
+      }else BR.accion(g,b.dataset.q,b.dataset.v);sfx.ui(1);this.inv(g,true);};
+    M.addEventListener('contextmenu',e=>e.preventDefault());
     $('#brfin').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;if(b.dataset.f==='mira'){$('#brfin').hidden=true;br.mirando=true;}});
     this.c={};},
   limpia(){$('#br')?.remove();$('#hud').classList.remove('br');},
@@ -208,6 +212,8 @@ export const BRH={
   inventario(g){const m=$('#brinv'),abre=m.hidden;this.cierra(g);if(!abre||!g.p.alive||g.p.fase==='avion')return;m.hidden=false;g.br.libre='inv';g.keys={};document.exitPointerLock?.();this.inv(g,true);},
   inv(g,ya){const m=$('#brinv');if(!m||m.hidden&&!ya)return;if(m.hidden)return;const p=g.p,inv=p.inv,caja=BR.cajaCerca(g);
     const cerca=BR.objetos(g);
+    // con el boton pulsado no se redibuja solo (se perderia lo que estas pulsando)
+    if(this.pulsa&&!ya)return;
     const firma=JSON.stringify([inv,caja?.ids,p.slot,cerca.map(o=>o.id+':'+o.n)]);if(firma===this.firma&&!ya)return;this.firma=firma;
     const label=n=>`title="${esc(n)}" aria-label="${esc(n)}"`;
     const boton=(q,v,n,contenido=icono(q))=>`<button data-q="${q}" data-v="${v}" ${label(n)}>${contenido}</button>`;
@@ -244,11 +250,13 @@ export const BRH={
     const atajo=caja&&!p.cae&&!p.veh&&!p.fase?boton('mejorar','','Recoger mejoras','↑ Mejorar'):'';
     // al redibujar, cada columna se queda donde estaba (antes volvia arriba y la rueda parecia no hacer nada)
     const scroll=[...m.querySelectorAll('section')].map(x=>x.scrollTop);
-    m.innerHTML=`<section class="botin"><header ${label(caja?.n||'Cerca')}>${icono('cerca')}Botín${atajo}</header>
+    const html=`<section class="botin"><header ${label(caja?.n||'Cerca')}>${icono('cerca')}Botín${atajo}</header>
       <div class="rejilla">${suelo||'<div class="vacio">'+icono('cerca')+'</div>'}</div></section>
       <section class="bolsa"><header ${label('Mochila')}>${icono('mochila')}Mochila<meter value="${peso(inv)}" max="${capacidad(inv)}"></meter><small>${Math.ceil(peso(inv))} / ${capacidad(inv)}</small>${boton('cerrar','','Cerrar',icono('quita'))}</header>
       <div class="blindaje">${proteccion}</div><div class="armas">${equipo}</div>
-      <div class="rejilla">${objetos||'<div class="vacio">'+icono('mochila')+'</div>'}</div></section>`;m.querySelectorAll('section').forEach((x,k)=>{if(scroll[k])x.scrollTop=scroll[k];});},
+      <div class="rejilla">${objetos||'<div class="vacio">'+icono('mochila')+'</div>'}</div></section>`;
+    // si sale igual que lo que ya hay no se toca (cambiarlo borra el raton encima y hace parpadear los botones)
+    if(html===this.html&&m.firstChild)return;this.html=html;m.innerHTML=html;m.querySelectorAll('section').forEach((x,k)=>{if(scroll[k])x.scrollTop=scroll[k];});},
   // ---------- municion (sustituye a ui.ammo) ----------
   ammo(ui,p){const g=ui.app.game,a=p.am[p.slot];if(!a||!p.st)return;const id=p.id,cal=CALIBRE[id],inv=p.inv;
     $('#wn').textContent=tipoMunicion(id)?nombreArma(id):p.st.name;
