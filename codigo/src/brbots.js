@@ -38,11 +38,11 @@ const diffBR=()=>DIFFBR||(DIFFBR=[...DIFF.slice(0,4),
   {...DIFF[4],err:.0055,react:.08,turn:28,dmg:1.45,rof:1.12,espera:.15,fija:5.5,oye:32,guia:1,ojo:.3,nade:.85,lejos:1,mov:.4,vista:1.7,sexto:.3,equipo:2},
   {n:'Leyenda',err:.0038,react:.06,turn:34,dmg:1.7,rof:1.18,espera:.08,fija:7,oye:40,guia:1,ojo:.25,mueve:1,nade:.95,lejos:.9,mov:.28,vista:2.1,sexto:.5,equipo:3}]);let DIFFBR=null;
 // alcance al que se atreve a disparar segun el arma
-const ALCANCE={escopetas:32,pistolas:70,subfusiles:85,asalto:230,ligeras:230,'precisión':420};
+const ALCANCE={lanzadores:140,escopetas:32,pistolas:70,subfusiles:85,asalto:230,ligeras:230,'precisión':420};
 const alcance=a=>{if(!a)return 2;const c=WEAPONS[a.id]?.cls;let r=ALCANCE[c]||80;if(a.cfg?.optic==='x4')r*=1.5;if(a.cfg?.optic==='x8')r*=1.9;return Math.min(r,560);};
 // lo que le vale a un bot un objeto (0: no lo quiere)
 function valor(e,o){const inv=e.inv;
-  if(o.k==='arma'){const a=o.a,w=WEAPONS[a.id];if(!w||a.id==='bengala'||esPremio(a.id))return 0;// las de las cajas fuertes no las saben usarconst cal=CALIBRE[a.id];const sc=notaDe(e,a.id);
+  if(o.k==='arma'){const a=o.a,w=WEAPONS[a.id];if(!w||a.id==='bengala'||esPremio(a.id))return 0;const cal=CALIBRE[a.id];const sc=notaDe(e,a.id);// las de las cajas fuertes no las saben usar
     if(esPistola(a.id))return inv.pistola||inv.armas[0]?0:3+sc;const peor=Math.min(...inv.armas.map(x=>x?notaDe(e,x.id):-1));return sc>peor+.5?6+sc+(cal&&hay(inv,cal)?2:0):0;}
   if(o.k==='mun'){const usa=[...inv.armas,inv.pistola].some(a=>a&&CALIBRE[a.id]===o.m);return usa&&hay(inv,o.m)<MUN[o.m].caja*4&&caben(inv,o.m,1)?5:0;}
   if(o.k==='casco'||o.k==='chaleco'){const t=inv[o.k];return!t||t.lv<o.lv?7+o.lv:0;}
@@ -57,7 +57,7 @@ const RADIO={nave:17,hangar:19,terminal:21,central:21,escuela:19,radar:13,bloque
 const NOTA={'precisión':4,asalto:5,ligeras:5,subfusiles:4,escopetas:3.5,pistolas:1};
 const nota=id=>(NOTA[WEAPONS[id]?.cls]||1)+(['m4a1','ak47','scar','orion','m250','awp','interv','kar98','m24'].includes(id)?1:0);
 // uno de cada tres bots es tirador: quiere un cerrojo y lo guarda aunque encuentre un fusil de asalto
-const notaDe=(e,id)=>nota(id)+(e.tirador&&WEAPONS[id]?.bolt?2.5:0);
+const notaDe=(e,id)=>nota(id)+(e.tirador&&WEAPONS[id]?.bolt?2.5:0)+(e.loco&&WEAPONS[id]?.rocket?30:0);// el Loco del RPG (breventos.js) siempre con el lanzacohetes
 const D2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const Bots={
   crea(g,bi,name,team){const e={brb:true,name,bi,team,ni:bi+3,aj:!!(g.net&&!net.host),pos:V(0,-500,0),vel:V(),yaw:0,pitch:0,r:.34,h:1.8,max:100,hp:100,skill:rand(.8,1.25),agr:Math.random(),tirador:bi%3===0,
@@ -269,8 +269,8 @@ export const Bots={
       if(!a){if(d<1.8&&e.cool<=0&&Math.abs(T.pos.y-e.pos.y)<1.6){e.cool=.8;e.ch.kick=1;sfx.patada(e.pos);g.damage(T,35,e,false,e.pos.clone(),{name:'Cuchillo'});}}
       else if(!e.reload&&e.seenT>D.react*(agresor(e,T,g.t)?.53:.88)*e.skill&&Math.abs(dy)<.12&&e.cool<=0&&a.n>0&&!(T.prot>0)&&d<alcance(a)*(agresor(e,T,g.t)?1.25:1)){const st=e.st;if(e.burst<=0)e.burst=st.auto?(d<10?12:d<30?rand(4,8):d<80?rand(2,4):1)|0:1;
         e.prot=0;e.burst--;a.n--;e.cool=60/(st.rof*(st.auto?1:D.rof))+(e.burst<=0?(st.auto?rand(.2,.5)+(d>80?.4:0):rand(.15,.4)):0)+(WEAPONS[a.id].cls==='precisión'?rand(.4,1):0);
-        const m=g.muzW(e),ds=[],sp=st.pel?.055:(.004+.005*e.skill)*(WEAPONS[a.id].cls==='precisión'?.5:1);for(let i=0;i<(st.pel||1);i++){const q=g.dirFrom(e.yaw,e.pitch,sp,V());ds.push(q);g.shoot(e,eye.clone(),q,st,m,i<3);}
-        if(g.net)Co.tiro(g,eye,ds,e);sfx.shot(st.snd,m,st.sup);if(!st.sup)g.fx.flash(m,false,1);e.ch.kick=1;e.loud=g.t;}
+        const m=g.muzW(e),ds=[],sp=st.pel?.055:(.004+.005*e.skill)*(WEAPONS[a.id].cls==='precisión'?.5:1);if(st.rocket)g.rocket(e,m,g.dirFrom(e.yaw,e.pitch,sp,V()));else for(let i=0;i<(st.pel||1);i++){const q=g.dirFrom(e.yaw,e.pitch,sp,V());ds.push(q);g.shoot(e,eye.clone(),q,st,m,i<3);}
+        if(g.net&&ds.length)Co.tiro(g,eye,ds,e);sfx.shot(st.snd,m,st.sup);if(!st.sup)g.fx.flash(m,false,1);e.ch.kick=1;e.loud=g.t;}
       if(a&&a.n<=0&&!e.reload)this.recarga(e,a);
       // granada
       if(!plan&&!e.reload&&e.seenT>2&&d>10&&d<32&&(e.ng||0)<g.t&&hay(e.inv,'granada')){e.ng=g.t+rand(9,24);if(Math.random()<(dif().nade||.4)+.05&&!br.equipos[e.team].m.some(x=>x.alive&&D2(x.pos,T.pos)<9)){saca(e.inv,'granada',1);g.throwNade(e,g.lob(e,T.pos));}}
@@ -344,7 +344,8 @@ export const Bots={
     const hs=Math.hypot(e.vel.x,e.vel.z);e.sd=(e.sd||0)+hs*dt;if(e.sd>2.2&&e.ground&&!e.cae){e.sd=0;const d=g.cam.position.distanceTo(e.pos);if(d<24)sfx.step(e.pos,g.enemies(e,g.p)?.6:.22,false);}
     this.pinta(g,e,dt,see);},
   // ve a alguien?
-  mira(g,e,eye){const a=this.mano(e),R=Math.max(60,alcance(a)*1.15);let best=null,bs=1e9;
+  // con tormenta (breventos.js) se ve menos
+  mira(g,e,eye){const a=this.mano(e),R=Math.max(60,alcance(a)*1.15)*(g.br.ev?.vistaK??1);let best=null,bs=1e9;
     for(const o of g.ents){if(!o.alive||o.fase||!g.enemies(e,o)||o.prot>.2)continue;const dx=o.pos.x-e.pos.x,dz=o.pos.z-e.pos.z,d=Math.hypot(dx,dz),atk=o===e.atacante&&g.t-(e.atacadoT??-99)<8;if(d>(atk?Math.max(R,VISTA):R))continue;const ang=Math.abs(angDiff(Math.atan2(-dx,-dz),e.yaw)),known=e.target===o&&e.see;
       if(ang>(known?2.6:(dif().vista||1.15))&&d>4&&!(atk&&g.t-e.atacadoT<2.5||e.alert&&g.t-e.alert<1.5&&e.target===o))continue;
       // de lejos se ve peor a quien va agachado o tumbado entre la hierba
@@ -375,8 +376,8 @@ export const Bots={
   cogeCoche(g,e,z){if(e.veh||D2(z,e.pos)<450||g.t-(e.cocheT||-99)<6)return;e.cocheT=g.t;const L=this.lider(g,e);
     // los pasajeros suben al coche del lider
     if(L&&L!==e&&L.veh&&D2(L.veh.pos,e.pos)<6){BR.monta(g,e,L.veh);return;}
-    for(const v of g.br.veh){if(v.roto||v.gas<5||v.T.agua||v.asientos[0])continue;if(D2(v.pos,e.pos)<5){BR.monta(g,e,v,0);return;}}
-    if(!e.ruta){let b=null,bd=55;for(const v of g.br.veh){if(v.roto||v.gas<5||v.T.agua||v.asientos[0])continue;const d=D2(v.pos,e.pos);if(d<bd){bd=d;b=v;}}if(b){e.ruta=[{x:b.pos.x,y:b.pos.y,z:b.pos.z}];e.ri=0;}}},
+    for(const v of g.br.veh){if(v.roto||v.gas<5||v.T.agua||v.T.aire||v.asientos[0])continue;if(D2(v.pos,e.pos)<5){BR.monta(g,e,v,0);return;}}
+    if(!e.ruta){let b=null,bd=55;for(const v of g.br.veh){if(v.roto||v.gas<5||v.T.agua||v.T.aire||v.asientos[0])continue;const d=D2(v.pos,e.pos);if(d<bd){bd=d;b=v;}}if(b){e.ruta=[{x:b.pos.x,y:b.pos.y,z:b.pos.z}];e.ri=0;}}},
   enCoche(g,e,dt){const v=e.veh;
     if(e.asi===0){const m=this.destino(g,e),d=conduce(g,v,m,dt);
       // espera a los suyos un momento antes de arrancar

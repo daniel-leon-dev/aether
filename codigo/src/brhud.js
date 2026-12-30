@@ -170,6 +170,11 @@ export const BRH={
     x.save();x.strokeStyle='#f2b21bcc';x.lineWidth=lw>1.5?2:1.4;for(const T of br.tiros||[]){if(T.tipo!=='tiro')continue;const[a,b]=P(T.A.x,T.A.z),[c,d]=P(T.B.x,T.B.z);x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();}x.restore();
     for(const f of br.fuertes||[]){const[a,b]=P(f.x,f.z),r=lw>1.5?6:4;x.save();x.translate(a,b);x.fillStyle=f.abierta?'#4a4f57':'#e9b949';x.strokeStyle=f.abierta?'#7d8794':'#1d1a12';x.lineWidth=1.2;x.fillRect(-r,-r,r*2,r*2);x.strokeRect(-r,-r,r*2,r*2);
       x.beginPath();x.arc(0,0,r*.45,0,7);x.stroke();x.restore();}
+    // búnker (verde si está abierto), helicópteros libres, el Loco del RPG y la ruta del avión de carga
+    const bk=br.bunker;if(bk){const[a,b]=P(bk.x,bk.z),r=lw>1.5?8:5;x.save();x.translate(a,b);x.fillStyle=bk.abierto?'#3cff6a':'#5a6068';x.strokeStyle='#11161c';x.lineWidth=1.5;x.beginPath();x.moveTo(-r,r*.6);x.lineTo(-r,0);x.arc(0,0,r,Math.PI,0);x.lineTo(r,r*.6);x.closePath();x.fill();x.stroke();x.fillStyle='#11161c';x.fillRect(-r*.3,-r*.1,r*.6,r*.7);x.restore();}
+    for(const v of br.veh){if(!v.T.aire||v.roto)continue;const[a,b]=P(v.pos.x,v.pos.z),r=lw>1.5?8:5.5;x.save();x.fillStyle='#1b2433dd';x.strokeStyle='#9fd8ff';x.lineWidth=1.4;x.beginPath();x.arc(a,b,r,0,7);x.fill();x.stroke();x.fillStyle='#9fd8ff';x.font=`bold ${lw>1.5?11:8}px sans-serif`;x.textAlign='center';x.fillText('H',a,b+(lw>1.5?4:3));x.restore();}
+    for(const A of br.ev?.aviones||[]){const[a,b]=P(A.x-A.dx*1500,A.z-A.dz*1500),[c,d]=P(A.x+A.dx*1500,A.z+A.dz*1500),[e,f]=P(A.m.position.x,A.m.position.z);x.save();x.strokeStyle='#ffae37cc';x.setLineDash([5,5]);x.lineWidth=lw;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.setLineDash([]);x.fillStyle='#ffae37';x.beginPath();x.arc(e,f,4,0,7);x.fill();x.restore();}
+    const lo=br.ev?.loco;if(lo?.alive){const[a,b]=P(lo.pos.x,lo.pos.z),r=lw>1.5?8:6;x.save();x.fillStyle='#ff3b2f';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(a,b,r,0,7);x.fill();x.stroke();x.fillStyle='#fff';x.font=`bold ${lw>1.5?12:9}px sans-serif`;x.textAlign='center';x.fillText('RPG',a,b-r-4);x.restore();}
     if(z&&z.modo!=='antes'){const[a,b]=P(z.c.x,z.c.z);x.strokeStyle='#4f8dff';x.lineWidth=lw*1.6;x.beginPath();x.arc(a,b,z.c.r*s,0,7);x.stroke();
       // fuera de la zona, en azul (el moveTo separa el circulo del rectangulo: sin el, se unian con una linea desde la esquina
       // y quedaba una cuna sin pintar fuera y el interior del circulo teñido)
@@ -244,7 +249,7 @@ export const BRH={
     }).join('');
     const objetos=Object.keys(inv.b).sort((a,b)=>ORDEN.indexOf(a)-ORDEN.indexOf(b)).map(k=>{
       const n=MUN[k]?.n||(ACC[k]?accNombre(k):OBJ[k]?.n)||k;
-      const usar=['cura','impulso'].includes(OBJ[k]?.t)||k==='gasolina';
+      const usar=['cura','impulso','raro'].includes(OBJ[k]?.t)||k==='gasolina';
       const poner=ACC[k]?armas.filter(([,a])=>a&&admite(a.id,k)).map(([i,a])=>boton('pon',k+':'+i,'Poner en '+WEAPONS[a.id].name,icono('pon')+(i===6?3:i+1))).join(''):'';
       const principal=usar?boton('usa',k,'Usar '+n,ficha(k,inv.b[k],n)):`<button ${label(n)}>${ficha(k,inv.b[k],n)}</button>`;
       return `<div class="pieza" data-t="${k}:1">${principal}<div>${poner}${boton('tira',k+':1','Soltar uno')}${inv.b[k]>1?boton('tira',k+':todo','Soltar todo',icono('todo')):''}</div></div>`;
