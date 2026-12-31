@@ -168,7 +168,7 @@ async function begin(i,keep,duelo){
 }
 function drawGame(){
   const clip=game.killcam.clip;
-  R.toneMappingExposure=app.def.exp*Ra.luz()*(game?.br?.regla==='noche'?.06:1);
+  R.toneMappingExposure=app.def.exp*Ra.luz();
   R.clear();
   fx.root.visible=!clip||clip.played||clip.final;
   // la escena se dibuja hasta tres veces (sombra de personajes, imagen y rincones): se recoloca una sola vez por fotograma
