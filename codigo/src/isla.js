@@ -822,15 +822,15 @@ export class Isla extends World{
   }
   terreno(){const campos=mascaraCampos(this.gen),G=this.gen,M=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0,map:detalle()});M.map.repeat.set(1,1);
     // malla lejana de todo el mapa (cada 4 muestras) y malla de detalle que sigue al jugador
-    const far=mallaTerreno(G,0,0,G.N,4,true);this.tFar=new THREE.Mesh(far,M.clone());this.tFar.material.map=null;this.tFar.material.color.setRGB(.52,.52,.45);this.tFar.receiveShadow=true;this.tFar.matrixAutoUpdate=false;
-    this.cerca={u:{value:new THREE.Vector4(0,0,-1,0)}};const U=this.cerca.u;this.tFar.material.onBeforeCompile=s=>{s.uniforms.uCerca=U;s.vertexShader='varying vec3 vMundo;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvMundo=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader='uniform vec4 uCerca;varying vec3 vMundo;\n'+s.fragmentShader.replace('void main() {','void main() {\nif(uCerca.z>0.&&abs(vMundo.x-uCerca.x)<uCerca.z&&abs(vMundo.z-uCerca.y)<uCerca.z)discard;');};
+    const far=mallaTerreno(G,0,0,G.N,4,true);this.tFar=new THREE.Mesh(far,M.clone());this.tFar.material.color.setRGB(1,1,1);this.tFar.receiveShadow=true;this.tFar.matrixAutoUpdate=false;
+    this.cerca={u:{value:new THREE.Vector4(0,0,-1,0)}};const U=this.cerca.u;this.tFar.material.onBeforeCompile=s=>{s.uniforms.uCerca=U;s.vertexShader='varying vec3 vMundo;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvMundo=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader='uniform vec4 uCerca;varying vec3 vMundo;\n'+s.fragmentShader.replace('void main() {','void main() {\nif(uCerca.z>0.&&abs(vMundo.x-uCerca.x)<uCerca.z&&abs(vMundo.z-uCerca.y)<uCerca.z)discard;').replace('#include <map_fragment>','diffuseColor.rgb*=vec3(.52,.52,.45)*'+MANCHAS+';');};
     this.tFar.material.customProgramCacheKey=()=>'tfar';M.onBeforeCompile=s=>{
       sombraPersonajes(s);
       // campos de cultivo: espigas, surcos y rastrojo segun la mascara
       s.uniforms.uCampos={value:campos};s.uniforms.uCampoH={value:G.half};s.uniforms.uCampoS={value:G.S};
       s.fragmentShader='uniform sampler2D uCampos;uniform float uCampoH,uCampoS;\n'+s.fragmentShader.replace('#include <map_fragment>',`
         vec3 grano=texture2D(map,vMapUv).rgb;
-        diffuseColor.rgb*=mix(grano,vec3(.52,.52,.45),smoothstep(24.,115.,length(vViewPosition)));
+        diffuseColor.rgb*=mix(grano,vec3(.52,.52,.45),smoothstep(24.,115.,length(vViewPosition)))*${MANCHAS};
       `+SURCOS);
     };M.customProgramCacheKey=()=>'tcerca';
     this.scene.add(this.tFar);this.tMat=M;this.tCerca=null;this.cercaC=null;}
@@ -1063,6 +1063,9 @@ function mallaTerreno(G,i0,j0,L,paso,sinFaldon){const n=Math.floor(L/paso),V=(n+
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P.subarray(0,k*3),3));g.setAttribute('normal',new THREE.BufferAttribute(Nn.subarray(0,k*3),3));g.setAttribute('color',new THREE.BufferAttribute(Cl.subarray(0,k*3),3));g.setAttribute('uv',new THREE.BufferAttribute(U.subarray(0,k*2),2));g.setIndex(k>65535?new THREE.Uint32BufferAttribute(I,1):new THREE.Uint16BufferAttribute(I,1));g.computeBoundingSphere();return g;}
 let DET;
 function detalle(){return DET??=sueloNatural();}
+// manchas grandes del suelo (de unos 50 y 330 m) con la misma textura del grano, para que desde el aire no se vea liso y borroso.
+// El uv del terreno va en metros/7; MEDIA es el color medio de la textura, así las manchas oscurecen y aclaran sin cambiar el tono general.
+const MANCHAS='mix(vec3(1.),texture2D(map,vMapUv*.13).rgb/vec3(.745,.745,.69),.5)*mix(vec3(1.),texture2D(map,vMapUv*.021).rgb/vec3(.745,.745,.69),.65)';
 // edificios vistos de lejos: una caja con tejado de color
 // texturas de fachada para los edificios vistos de lejos: ventanas por plantas y chapa ondulada
 let TEXL=null;function texLejos(){if(TEXL)return TEXL;const hz=(f)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');f(x);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
