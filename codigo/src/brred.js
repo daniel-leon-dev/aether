@@ -40,7 +40,7 @@ export const Red={
   // el anfitrion le cuenta como va: tiempo, botin cogido y tirado, coches y zona; lo suyo (sitio, vida, mochila) lo guarda el propio invitado
   foto(g){const br=g.br,q=[],L=[];for(const id of br.semilla||[])if(!br.suelo.todos.has(id))q.push(id);
     for(const[id,o]of br.suelo.todos)if(!br.semilla?.has(id)&&fin(id)){const{mesh,...r}=o;L.push(r);}
-    const v=br.veh.filter(x=>!x.roto).map(x=>[x.id,r2(x.pos.x),r2(x.pos.y),r2(x.pos.z),r2(x.yaw),0,r2(x.pitch||0),r2(x.roll||0),Math.round(x.hp),Math.round(x.gas),0,0,0]);
+    const v=br.veh.map(x=>[x.id,r2(x.pos.x),r2(x.pos.y),r2(x.pos.z),r2(x.yaw),0,r2(x.pitch||0),r2(x.roll||0),Math.round(x.hp),Math.round(x.gas),r2(x.ard||0),0,0,r2(x.vy||0)]);
     net.manda({t:'bfoto',roturas:g.w.boxes.filter(q=>q.destruido&&!q.porDerrumbe).map(q=>q.id),bunker:!!br.bunker?.abierto,bt:r2(br.t),av:br.avion?r2(br.avion.t):0,q,L:L.slice(0,4000),v,roto:br.veh.filter(x=>x.roto).map(x=>x.id),cf:(br.fuertes||[]).filter(f=>f.abierta).map(f=>f.i),cb:(br.cobs||[]).filter(c=>c.rota&&typeof c.i==='number').map(c=>c.i)});br.zona?.envia();},
   guarda(g){const p=g.p;try{localStorage.setItem('aether.brvuelta',JSON.stringify({sm:net.sm,vivo:p.alive&&!p.fuera,fase:p.fase,pos:[r2(p.pos.x),r2(p.pos.y),r2(p.pos.z)],yaw:r2(p.yaw),hp:Math.ceil(p.hp),inv:p.inv,slot:p.slot,cae:p.cae?1:0,rg:p.regreso?1:0}));}catch{}},
   // ids de lo que se tira durante la partida: cada uno en su tramo para no pisarse
@@ -109,11 +109,26 @@ export const Red={
       if(fin(m.bt))br.t=m.bt;if(br.avion&&fin(m.av))br.avion.t=Math.max(br.avion.t,m.av);
       for(const id of m.q.slice(0,60000))if(fin(id))br.suelo.quita(id);
       let sig=SIG;for(const x of m.L.slice(0,4000)){const o=limpio(x);if(!o)continue;br.suelo.pon(o);if(o.id>2e6&&o.id<3e6)sig=Math.max(sig,o.id-2e6+1);}SIG=sig;
-      if(Array.isArray(m.v))for(const q of m.v.slice(0,200)){if(!Array.isArray(q)||!q.every(fin))continue;const v=br.veh.find(x=>x.id===q[0]);if(!v||v.roto)continue;v.pos.set(q[1],q[2],q[3]);v.yaw=q[4];v.hp=q[8];v.gas=q[9];v.recibeMovimiento(g,q);}
+      const rotos=new Set(Array.isArray(m.roto)?m.roto:[]);
+      if(Array.isArray(m.v))for(const q of m.v.slice(0,br.veh.length)){
+        if(!Array.isArray(q)||q.length<11||!q.every(fin))continue;
+        const v=br.veh.find(x=>x.id===q[0]);if(!v||v.roto)continue;
+        v.hp=q[8];v.gas=q[9];v.ard=clamp(q[10],0,8);
+        v.remoto=0;v.recibeMovimiento(g,q);
+        if(rotos.delete(v.id)){
+          v.roto=true;v.avisado=1;v.ard=0;v.hp=0;v.vy=q[13]||0;
+          v.carboniza();v.coloca();
+        }
+      }
+      // Las versiones anteriores solo enviaban el identificador de los restos.
+      for(const v of br.veh)if(rotos.has(v.id)&&!v.roto){
+        v.roto=true;v.avisado=1;v.m.visible=false;
+        for(const b of v.cajas)g.w.quita(b);
+        v.cajas.length=0;
+      }
       // cajas fuertes ya abiertas y coberturas rotas
       if(Array.isArray(m.cf))for(const i of m.cf.slice(0,64)){const f=br.fuertes?.[i|0];if(f)f.abierta=true;}
       if(Array.isArray(m.cb))for(const i of m.cb.slice(0,2000)){const c=br.cobs?.[i|0];if(c&&!c.rota)BR.rompeCob(g,c,true);}
-      if(Array.isArray(m.roto))for(const id of m.roto){const v=br.veh.find(x=>x.id===id);if(v&&!v.roto){v.roto=true;v.m.visible=false;}}
       // lo mio, como lo deje
       let s=null;try{s=JSON.parse(localStorage.getItem('aether.brvuelta')||'null');}catch{}const p=g.p;
       if(s&&s.sm===net.sm&&Array.isArray(s.pos)&&s.pos.every(fin)){

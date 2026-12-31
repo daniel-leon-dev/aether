@@ -320,3 +320,28 @@ test('Cada vehículo conserva geometría válida al animar sus piezas y frenar',
     });
   }
 });
+
+test('Al reconectar, el chasis destruido bloquea solo su ubicación final y se conserva la mecha',async t=>{
+  globalThis.location={protocol:'file:'};
+  const {Red}=await import('./src/brred.js'),{net}=await import('./src/duelo.js');
+  const host=net.host,manda=net.manda;
+  t.after(()=>{net.host=host;net.manda=manda;});
+  let foto;
+  net.manda=m=>{foto=m;};
+  const juego=()=>{
+    const veh=[circuito('sedan').v,circuito('buggy').v];
+    veh[1].id=2;
+    const origen=new Set(veh.flatMap(v=>v.cajas));
+    return {t:1,w:{boxes:[],quita:b=>origen.delete(b),pon:b=>origen.add(b)},br:{t:1,veh,suelo:{todos:new Map()}},origen};
+  };
+  const a=juego(),b=juego();
+  a.br.veh[0].pos.x=42;a.br.veh[0].roto=true;
+  a.br.veh[1].ard=4.25;a.br.veh[1].hp=0;
+  net.host=true;Red.foto(a);net.host=false;Red.rx.bfoto(b,null,foto);
+  const [chasis,buggy]=b.br.veh;
+  assert.ok(chasis.roto&&chasis.avisado&&chasis.m.visible);
+  assert.equal(chasis.m.position.x,42);
+  const cajas=[...b.origen].filter(q=>q.veh===chasis);
+  assert.ok(cajas.length&&cajas.every(q=>q.x0>40));
+  assert.equal(buggy.ard,4.25);
+});
