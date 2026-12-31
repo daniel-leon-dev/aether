@@ -64,7 +64,11 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 .sg.modos button {grid-column:span 2}
 .sg.modos button:nth-child(n+4) {grid-column:span 3}
 .sg.mapas {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.mapas button {display:grid;align-content:start;padding:0;overflow:hidden;text-align:left}
+.sg:not(.mapas,.modos) button.on {box-shadow:inset 0 -3px var(--hielo)}
+.sg button:focus-visible {outline-offset:-3px}
+.mapas button {position:relative;display:grid;align-content:start;padding:0;overflow:hidden;text-align:left}
+.mapas .on::after {content:"";position:absolute;top:5px;right:5px;width:19px;height:19px;border-radius:50%;background:var(--hielo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10l3 3 7-7' fill='none' stroke='%230b101e' stroke-width='2.3'/%3E%3C/svg%3E");box-shadow:0 2px 5px #0009}
+#menu .mapas .on::after {background-color:var(--laton2)}
 .mapas img {display:block;width:100%;aspect-ratio:16/7;object-fit:cover;filter:brightness(.72);transition:filter var(--t)}
 .mapas button:hover img,.mapas .on img {filter:none}
 .mapas b {display:block;padding:5px 8px 6px;font-size:.86rem;font-weight:inherit}
@@ -95,7 +99,7 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #menu .lista {display:flex;flex-direction:column;justify-content:center;min-height:0;grid-row:1;grid-column:1}
 #menu.raiz h1 {font-size:clamp(3rem,11vh,6rem);line-height:.8;text-transform:uppercase;margin-left:-.04em}
 #menu nav {display:grid;justify-items:start;margin-top:clamp(12px,4.500vh,46px)}
-#menu nav button {position:relative;padding:.14em .5em .14em 0;font:600 clamp(1.200rem,3.900vh,2.300rem)/1.15 var(--tit);text-align:left;color:#dfe5f3;text-shadow:inherit;outline:0;transition:color var(--t)}
+#menu nav button {position:relative;padding:.14em .5em .14em 0;font:600 clamp(1.200rem,3.900vh,2.300rem)/1.15 var(--tit);text-align:left;color:#dfe5f3;text-shadow:inherit;transition:color var(--t)}
 /* Estrella de la bandera. El cursor ocupa el margen sin mover el texto. */
 #menu nav button::before,#menu .modos button::before {
   content:"";position:absolute;width:.68em;height:.68em;background:currentColor;
@@ -111,7 +115,8 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #menu nav .ya small {display:block;margin-top:.3em;font:400 1rem/1.3 var(--ui);color:var(--mu)}
 #menu nav .ya+button {margin-top:clamp(6px,1.800vh,18px)}
 #menu nav .corte {margin-top:clamp(6px,1.800vh,18px)}
-#menu .perfil {grid-row:1;grid-column:2;align-self:start;justify-self:end;display:flex;gap:28px;text-align:right}
+#menu .perfil {grid-row:1;grid-column:2;align-self:start;justify-self:end;display:flex;gap:16px;text-align:right}
+#menu .perfil>div+div {border-inline-start:1px solid #ffffff42;padding-inline-start:16px}
 #menu .perfil dt {font-size:.9rem;color:#d3daea}
 #menu .perfil dd {font:600 1.600rem/1.1 var(--tit);font-variant-numeric:tabular-nums}
 #menu .llevas {grid-row:1;grid-column:2;align-self:end;justify-self:end;display:grid;gap:4px;justify-items:end;padding:8px 0;text-shadow:inherit}
@@ -139,11 +144,12 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #menu .op:first-child {margin-top:0}
 #menu .op:has(.modos)>span,#menu .mapa .op>span {position:absolute;clip-path:inset(50%)}
 #menu .sg.modos {grid-template-columns:1fr;gap:0}
-#menu .modos button {grid-column:auto;min-height:0;position:relative;padding:7px 0 7px 1em;text-align:left;font:600 clamp(1.200rem,2.900vh,1.600rem)/1.2 var(--tit);color:var(--mu);background:none;border:0}
+#menu .modos button {grid-column:auto;min-height:0;position:relative;padding:7px 0 7px 1.32em;text-align:left;font:600 clamp(1.200rem,2.900vh,1.600rem)/1.2 var(--tit);color:var(--mu);background:none;border:0}
 #menu .modos button:hover {color:var(--tx);background:none}
 /* la misma marca que en el menu principal */
 #menu .modos button::before {left:0;top:calc(50% - .34em)}
-#menu .modos .on {color:var(--laton2);background:none}
+#menu .modos .on {color:var(--laton2);background:linear-gradient(90deg,transparent 1em,#f0b45a21 1em,transparent 95%)}
+#menu .modos button:focus-visible {outline-offset:-2px}
 #menu .ops .note {margin-top:12px}
 #menu [data-a=poder] {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin-top:12px;padding:0 14px;text-align:left;font-weight:600;background:var(--alto);border:1px solid var(--linea);border-radius:var(--r)}
 #menu [data-a=poder] svg {flex:none;width:16px;fill:none;stroke:var(--laton);stroke-width:1.8}
@@ -152,7 +158,7 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #menu .mapa {display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
 #menu figure {position:relative;flex:1;min-height:0;margin:0;overflow:hidden;border-radius:var(--r);background:var(--panel)}
 #menu figure img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#menu figcaption {position:absolute;inset:auto 0 0;padding:64px 24px 18px;background:linear-gradient(0deg,#070a14eb,#070a1400)}
+#menu figcaption {position:absolute;inset:auto 0 0;padding:64px 24px 18px;background:linear-gradient(0deg,#070a14fa,#070a14b3 45%,#070a1400)}
 #menu figcaption h2 {font-size:clamp(1.700rem,4.600vh,2.900rem)}
 #menu .mapa .op {margin:0;flex:none}
 #menu .sg.mapas {grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -222,6 +228,11 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 .sala .vs {display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
 .sala .vs span {display:block;margin-bottom:6px;color:var(--mu)}
 .sala .vs input:not([type=range]),.sala .riv b {display:block;width:100%;height:48px;padding:0 14px;font:600 1.1rem/46px var(--ui);border:1px solid var(--borde);border-radius:var(--r)}
+.sala .vs>* {min-width:0}
+.sala .vs input::placeholder {color:var(--mu);opacity:1}
+.sala .vs input:focus {border-color:var(--laton);caret-color:var(--laton2)}
+.sala .riv b::before {content:"";display:inline-block;width:.55em;height:.55em;margin-right:.65em;border:2px solid currentColor;border-radius:50%;vertical-align:.06em}
+.sala .riv.esta b::before {background:var(--hielo);border-color:var(--hielo)}
 .sala .riv b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-style:dashed;color:var(--mu);font-weight:400}
 .sala .riv.esta b {border:1px solid var(--hielo);background:var(--hielo2);color:var(--tx);font-weight:600}
 .sala .invita {margin-top:20px}
