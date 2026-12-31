@@ -44,7 +44,10 @@ for(const t of ['carrito','choque']){
   Object.assign(TIPOS_V[t],{asientos:1,largo:2,ancho:1.32,ruedas:.2,giro:2.6});
   ASIENTOS[t]=[[0,.38,-.2]];
 }
-const VIDRIO=()=>mt('#315365',{roughness:.16,metalness:.35,transparent:true,opacity:.65}),GOMA=()=>mt('#161616',{roughness:.9,metalness:0}),LLANTA=()=>mt('#8a8c90',{roughness:.35,metalness:.8});
+// pintura con barniz: la capa de laca refleja el cielo y da un brillo encima del color, como un coche de verdad
+const pintura=(c,o={})=>mats['P'+c+JSON.stringify(o)]||(mats['P'+c+JSON.stringify(o)]=new THREE.MeshPhysicalMaterial({color:c,roughness:.42,metalness:.38,clearcoat:.75,clearcoatRoughness:.1,...o}));
+// cristal oscuro que refleja el cielo (antes era un azul plano y mate); userData.vidrio: se esconde cuando se rompe
+const VIDRIO=()=>mats.vidrio||(mats.vidrio=new THREE.MeshPhysicalMaterial({color:'#1f3a48',roughness:.03,metalness:.25,transparent:true,opacity:.62,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.8,userData:{vidrio:true}})),GOMA=()=>mt('#161616',{roughness:.9,metalness:0}),LLANTA=()=>mt('#8a8c90',{roughness:.35,metalness:.8});
 // perfil lateral extruido a lo ancho (x en el largo, y alto)
 function perfil(pts,ancho,mat){const s=new THREE.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const g=new THREE.ExtrudeGeometry(s,{depth:ancho,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:2});g.translate(0,0,-ancho/2);g.rotateY(-Math.PI/2);return new THREE.Mesh(g,mat);}
 const acero=mt('#839197',{metalness:.78,roughness:.3}),negro=mt('#21272b'),ambar=mt('#ffa137',{emissive:'#ab4310'});
@@ -375,7 +378,7 @@ function modelo(t,color,variante=t){
     g.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.userData.keep=1;}});
     return g;
   }
-  if(t==='heli')return aeronaveModelo(color);if(t==='tanque')return tanqueModelo(color);if(t==='excavadora')return excavadoraModelo(color);const g=new THREE.Group(),c=mt(color,{roughness:.27,metalness:.48}),T=TIPOS_V[t],ruedas=[];
+  if(t==='heli')return aeronaveModelo(color);if(t==='tanque')return tanqueModelo(color);if(t==='excavadora')return excavadoraModelo(color);const g=new THREE.Group(),c=pintura(color),T=TIPOS_V[t],ruedas=[];
   const pon=(x,z,r,w)=>{const q=rueda(r,w,['todo','pickup','buggy'].includes(t));q.position.set(x,r,z);g.add(q);ruedas.push(q);return q;};
   if(t==='sedan'||t==='todo'){const a=T.ancho,L=T.largo/2,alto=t==='todo';
     const base=alto?[[-L,.42],[L,.42],[L+.05,.95],[L-.9,1.15],[-L+.1,1.15],[-L,.9]]:[[-L,.32],[L,.32],[L+.05,.72],[L-1.1,.86],[-L+.2,.9],[-L,.7]];
@@ -430,7 +433,7 @@ function modelo(t,color,variante=t){
   g.userData.personaje=1;g.userData.ruedas=ruedas;return g;}
 
 // helicóptero ligero: cabina de cristal, cola, patines y dos rotores que giran (userData.rotor y .cola)
-function aeronaveModelo(color,avion=false){const g=new THREE.Group(),c=mt(color,{roughness:.4,metalness:.45}),m=mt('#2a2d30',{metalness:.7,roughness:.35}),vid=VIDRIO();
+function aeronaveModelo(color,avion=false){const g=new THREE.Group(),c=pintura(color,{roughness:.5}),m=mt('#2a2d30',{metalness:.7,roughness:.35}),vid=VIDRIO();
   const rotor=new THREE.Group(),cola=new THREE.Group(),blanco=mt('#edece2'),oro=mt('#efb42f');
   if(avion){
     avioneta(g,rotor,color);
@@ -529,7 +532,7 @@ export class Vehiculo{
   }
   rompe(parte){
     if(parte===8&&!this.sinCristal){
-      this.m.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===0x315365){o.visible=false;this.sinCristal=true;}});
+      this.m.traverse(o=>{if(o.isMesh&&o.material?.userData.vidrio){o.visible=false;this.sinCristal=true;}});
       if(this.sinCristal)sfx.vidrio(this.pos);
     }
     const rueda=this.m.userData.ruedas[parte];

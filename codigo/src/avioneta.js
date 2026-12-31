@@ -5,7 +5,7 @@ export function avioneta(g,rotor,color){
   const acabado=(color,metalness=.22,roughness=.38)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide});
   const pintura=acabado(color),nieve=acabado('#fff9ec'),noche=acabado('#13263d'),oro=acabado('#ffad23');
   const goma=acabado('#151b23',0,.86),metal=acabado('#a0afb4',.58);
-  const cristal=acabado('#315365',.42,.14);
+  const cristal=acabado('#315365',.42,.14);cristal.userData.vidrio=true;// vehiculos.js lo esconde cuando se rompe
   function malla(destino,geo,mat,x=0,y=0,z=0){
     const o=new T.Mesh(geo,mat);o.position.set(x,y,z);destino.add(o);return o;
   }
