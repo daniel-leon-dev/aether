@@ -8,6 +8,7 @@ import {THREE,clamp,lerp,rng} from './util.js';
 import {World,STEP,olasTex} from './world.js';
 import {pbr,tileOf} from './textures.js';
 import {sombraPersonajes} from './sombras.js';
+import {paredes} from './desgaste.js';
 import {montaAmbiente} from './ambiente-br.js';
 import {casaKit,CASAS_KIT,GEO as GEO_KIT} from './casas-kit.js';
 import {NAT,ARBOLES,PINOS,rocaForma,azar} from './naturaleza-modelos.js';
@@ -808,9 +809,10 @@ export class Isla extends World{
   path(){return null;}
   // ---------- dibujo ----------
   mat(name){const k='i'+name+this.q;if(MAT[k])return MAT[k];
-    if(name==='kit'){const m=new THREE.MeshStandardMaterial({map:GEO_KIT.tex,roughness:.88,metalness:0,vertexColors:true});m.onBeforeCompile=s=>sombraPersonajes(s);m.customProgramCacheKey=()=>'isla';return MAT[k]=m;}
+    if(name==='kit'){const m=new THREE.MeshStandardMaterial({map:GEO_KIT.tex,roughness:.88,metalness:0,vertexColors:true});m.onBeforeCompile=s=>{sombraPersonajes(s);paredes(s);};m.customProgramCacheKey=()=>'islaP';return MAT[k]=m;}
     const t=pbr(name),m=new THREE.MeshStandardMaterial({map:t.map,normalMap:name==='blanco'?null:t.normalMap,roughnessMap:t.orm,roughness:1,metalness:t.metalness>.2?.8:0,vertexColors:true});
-    m.onBeforeCompile=s=>sombraPersonajes(s);m.customProgramCacheKey=()=>'isla';return MAT[k]=m;}
+    // paredes con tono desigual y chorretones (desgaste.js); el metal y el cristal se quedan limpios
+    const sucia=t.metalness<=.2&&!/vidrio|cristal/.test(name);m.onBeforeCompile=s=>{sombraPersonajes(s);if(sucia)paredes(s);};m.customProgramCacheKey=()=>sucia?'islaP':'isla';return MAT[k]=m;}
   finish(){
     const G=this.gen;this.raiz=new THREE.Group();this.scene.add(this.raiz);
     // los edificios no se mueven nunca: su posicion se calcula una vez al montarlos y no en cada fotograma (eran miles de piezas)
@@ -926,12 +928,19 @@ export class Isla extends World{
           if(uvF.x>0.&&uvF.y>0.&&uvF.x<1.&&uvF.y<1.)hondo=8.-texture2D(brFondo,uvF).r*16.;
           float poco=1.-smoothstep(0.,5.,hondo);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.52,.5),poco*.75);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.27,.36),smoothstep(3.,8.,hondo)*.45);// más oscura donde cubre mucho
           diffuseColor.a*=mix(.5,1.,smoothstep(0.,3.,hondo));`)
         .replace('#include <normal_fragment_maps>',`
           #include <normal_fragment_maps>
-          vec2 uvAgua=vNormalMapUv;
-          vec2 ondas=texture2D(normalMap,uvAgua.yx*2.7-vec2(.045,.018)*brTiempo).rg-.5;
-          normal=normalize(normal+vec3(ondas*.12,0.));
+          // ondas de varios tamaños y direcciones para que no se vea la textura repetida; las pequeñas se apagan a lo lejos
+          // (son las que formaban la cuadrícula) y de cerca se añade un rizo fino
+          float aDist=length(vViewPosition),aLejos=smoothstep(25.,220.,aDist),aCerca=1.-smoothstep(4.,40.,aDist);
+          normal=normalize(mix(normal,nonPerturbedNormal,aLejos*.8));
+          vec2 o1=texture2D(normalMap,vAguaW*.027+vec2(.012,.007)*brTiempo).rg-.5;
+          vec2 o2=texture2D(normalMap,mat2(.8,-.6,.6,.8)*vAguaW*.09-vec2(.02,.035)*brTiempo).rg-.5;
+          vec2 o3=texture2D(normalMap,mat2(.6,.8,-.8,.6)*vAguaW*1.1+vec2(.06,-.04)*brTiempo).rg-.5;
+          vec2 ondas=texture2D(normalMap,vNormalMapUv.yx*2.7-vec2(.045,.018)*brTiempo).rg-.5;
+          normal=normalize(normal+vec3(ondas*.12*(1.-aLejos)+o2*.15+o1*.2+o3*.1*aCerca,0.));
         `).replace('#include <opaque_fragment>',`
           float reflejo=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
           outgoingLight=mix(outgoingLight,vec3(.39,.64,.78),.08+.68*reflejo);
@@ -1092,7 +1101,9 @@ function siluetas(L){const M=[[],[],[]];// 0 fachada con ventanas, 1 chapa, 2 te
   const T=texLejos(),G=new THREE.Group();G.matrixAutoUpdate=false;
   M.forEach((A,k)=>{if(!A.length)return;const n=A.length/11,P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3),U=new Float32Array(n*2);for(let i=0;i<n;i++){P.set(A.slice(i*11,i*11+3),i*3);N.set(A.slice(i*11+3,i*11+6),i*3);C.set(A.slice(i*11+6,i*11+9),i*3);U.set(A.slice(i*11+9,i*11+11),i*2);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.computeBoundingSphere();
-    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map:k===0?T.ven:k===1?T.chapa:null,side:k===2?THREE.DoubleSide:THREE.FrontSide}));m.matrixAutoUpdate=false;G.add(m);});
+    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map:k===0?T.ven:k===1?T.chapa:null,side:k===2?THREE.DoubleSide:THREE.FrontSide}));m.matrixAutoUpdate=false;G.add(m);
+      // las paredes lejanas también con tono desigual y chorretones, para que no cambien de golpe al acercarse
+      if(k<2){m.material.onBeforeCompile=paredes;m.material.customProgramCacheKey=()=>'lejosP';}});
   return G;}
 
 // imagen cenital de la isla para los menus y el mapa grande (lado px)
