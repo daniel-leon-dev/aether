@@ -831,8 +831,12 @@ export class Vehiculo{
     if(fuera!==false){// a un lado, donde haya sitio
       // del helicóptero en vuelo se sale al aire, a su lado (br.js abre la caída libre)
       if(this.T.aire&&this.pos.y-g.w.suelo(this.pos.x,this.pos.y,this.pos.z)>4){const d=i%2?1:-1;e.pos.set(this.pos.x+Math.cos(this.yaw)*d*2,this.pos.y-.5,this.pos.z-Math.sin(this.yaw)*d*2);e.vel.set(Math.sin(this.yaw)*this.v*.6,0,Math.cos(this.yaw)*this.v*.6);return;}
-      const s=Math.sin(this.yaw),c=Math.cos(this.yaw),side=i%2?1:-1;for(const d of[side,-side]){const x=this.pos.x+c*d*(this.T.ancho/2+.7),z=this.pos.z-s*d*(this.T.ancho/2+.7),y=Math.max(g.w.suelo(x,this.pos.y+2,z),this.T.agua?AGUA-1.25:-99);
-        if(g.w.free(x,y+.05,z,.36,1.7)){e.pos.set(x,y+.05,z);break;}e.pos.set(x,y+.6,z);}
+      // primero a los lados, luego delante y detrás; si todo está tapado (entre una pared y otro coche), encima del techo.
+      // Antes, con los dos lados ocupados, te dejaba metido dentro de lo del segundo lado
+      const s=Math.sin(this.yaw),c=Math.cos(this.yaw),side=i%2?1:-1,an=this.T.ancho/2+.7,la=this.T.largo/2+.7;let sale=false;
+      for(const[u,w]of[[side*an,0],[-side*an,0],[0,la],[0,-la],[side*an,la],[-side*an,la],[side*an,-la],[-side*an,-la]]){const x=this.pos.x+c*u+s*w,z=this.pos.z-s*u+c*w,y=Math.max(g.w.suelo(x,this.pos.y+2,z),this.T.agua?AGUA-1.25:-99);
+        if(Math.abs(y-this.pos.y)<3&&g.w.free(x,y+.05,z,.36,1.7)){e.pos.set(x,y+.05,z);sale=true;break;}}
+      if(!sale)e.pos.set(this.pos.x,this.pos.y+(this.T.cuerpo||1.2)+.25,this.pos.z);
       e.vel.set(Math.sin(this.yaw)*this.v*.6,0,Math.cos(this.yaw)*this.v*.6);
       // bajarse en marcha hace daño
       if(Math.abs(this.v)>9)g.damage(e,(Math.abs(this.v)-9)*6,null,false,e.pos.clone(),{name:'Caída'});}}
@@ -862,7 +866,7 @@ const TMP=[];
 export function conduce(g,v,meta,dt){const I=v.in,dx=meta.x-v.pos.x,dz=meta.z-v.pos.z,d=Math.hypot(dx,dz),want=Math.atan2(dx,dz),da=angDiff(want,v.yaw);
   I.st=clamp(-da*1.8,-1,1);I.th=d>25?(Math.abs(da)>1.4?.4:1):d>8?.4:0;I.freno=d<8;I.turbo=false;
   // atascado: marcha atras un momento
-  v.atasco=(v.atasco||0)+(Math.abs(v.v)<1.2&&I.th>0?dt:-dt*2);v.atasco=clamp(v.atasco,0,4);if(v.atasco>1.6){I.th=-1;I.st=-I.st;if(v.atasco>3)v.atasco=0;}
+  v.atasco=(v.atasco||0)+(Math.abs(v.v)<1.2&&I.th>0?dt:-dt*2);v.atasco=clamp(v.atasco,0,4);if(v.atasco>1.6){I.th=-1;I.st=-I.st;if(v.atasco>3){v.atasco=0;v.atascos=(v.atascos||0)+1;}}if(Math.abs(v.v)>6)v.atascos=0;// atascos: veces seguidas que ha tenido que dar marcha atrás
   // no meterse en el agua con un coche
   if(!v.T.agua){const s=Math.sin(v.yaw),c=Math.cos(v.yaw),x=v.pos.x+s*14,z=v.pos.z+c*14;if(g.w.suelo(x,v.pos.y+3,z)<AGUA-.6){I.th=-.6;I.st=da>0?-1:1;}}
   return d;}
