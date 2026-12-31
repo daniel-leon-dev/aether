@@ -234,30 +234,33 @@ export function paisaje(G){
 export function chocaPaisaje(W,P){
   const caja=(x,y,z,w,h,d,ang)=>{// las cajas de choque no giran: un rectangulo girado se cubre con su caja alineada mas pequeña
     const ca=Math.abs(Math.cos(ang)),sa=Math.abs(Math.sin(ang)),bw=w*ca+d*sa,bd=w*sa+d*ca,k=Math.min(1,(w*d)/(bw*bd)+.25);W.B(x,y,z,bw*Math.sqrt(k),h,bd*Math.sqrt(k),'piedra',{nv:1});};
-  for(const[x,y,z,a,,v]of P.coches)caja(x,y-.1,z,1.8,v?1.4:1.45,4.2,a);
-  for(const[x,y,z,a,pila]of P.balas)pila?caja(x,y-.1,z,2.6,1.6,1.3,a):caja(x,y-.1,z,1.3,1.45,1.3,0);
+  // piezas rompibles (el tanque y la excavadora las tiran): sus cajas apuntan a la pieza y la pieza a sus cajas
+  const rompe=(q,f)=>{const n=W.boxes.length;f();q.__cajas=W.boxes.slice(n);for(const b of q.__cajas)b.prop=q;};
+  for(const q of P.coches){const[x,y,z,a,,v]=q;rompe(q,()=>caja(x,y-.1,z,1.8,v?1.4:1.45,4.2,a));}
+  for(const q of P.balas){const[x,y,z,a,pila]=q;rompe(q,()=>pila?caja(x,y-.1,z,2.6,1.6,1.3,a):caja(x,y-.1,z,1.3,1.45,1.3,0));}
   for(const L of P.ruinas)for(const[x,y,z,w,h,d,a]of L)caja(x,y-.3,z,w,h+.3,d,a);
   for(const[x,y,z,h]of P.silos)W.B(x,y,z,4.6,h,4.6,'metal',{nv:1});
   for(const[x,y,z]of P.depositos)for(const a of[-1,1])for(const b of[-1,1])W.B(x+a*2.4,y,z+b*2.4,.45,12,.45,'metal',{nv:1});
-  for(const[t,x,y,z,a,v]of P.mil){if(t==='hesco')caja(x,y-.2,z,1.1,1.1*v+.2,1.1,a);else if(t==='sacos')caja(x,y-.1,z,v?4.2:2.6,1.05,.8,a);else if(t==='contenedor')caja(x,y-.05,z,6,2.6,2.45,a);else if(t==='tanque')caja(x,y,z,8,3.2,3.2,a);else if(t==='camion')caja(x,y-.1,z,2.5,3.2,7.6,a);}
+  for(const q of P.mil){const[t,x,y,z,a,v]=q;if(t==='hesco'||t==='sacos'){rompe(q,()=>t==='hesco'?caja(x,y-.2,z,1.1,1.1*v+.2,1.1,a):caja(x,y-.1,z,v?4.2:2.6,1.05,.8,a));continue;}if(t==='hesco')caja(x,y-.2,z,1.1,1.1*v+.2,1.1,a);else if(t==='sacos')caja(x,y-.1,z,v?4.2:2.6,1.05,.8,a);else if(t==='contenedor')caja(x,y-.05,z,6,2.6,2.45,a);else if(t==='tanque')caja(x,y,z,8,3.2,3.2,a);else if(t==='camion')caja(x,y-.1,z,2.5,3.2,7.6,a);}
   for(const[t,x,y,z,a,largo]of P.costa){if(t==='faro'){W.B(x,y-1,z,4.2,20,4.2,'piedra',{nv:1});W.B(x+Math.cos(a+3.14)*5.5,y-.3,z+Math.sin(a+3.14)*5.5,5,3.3,5,'piedra',{nv:1});}
     else if(t==='muelle'){const dx=Math.cos(a),dz=Math.sin(a);for(let i=0;i<(largo||7);i++)W.B(x+dx*(i*3.4+1.7),y-.32+.1,z+dz*(i*3.4+1.7),3,.3,3,'madera',{nv:1});}
     else if(t==='caseta')caja(x,y,z,2.1,2.4,2.1,a);}
   // setos y tapias de los pueblos (antes se atravesaban): cada trozo va a lo largo de z
-  for(const[t,x,y,z,a]of P.pueblo){if(t==='basura')caja(x,y,z,1.6,1.3,1,a);else if(t==='seto')W.B(x,y,z,.9,1.4,2.1,'madera',{nv:1});else if(t==='tapia')W.B(x,y-.2,z,.35,1.35,2.1,'piedra',{nv:1});}
+  for(const q of P.pueblo){const[t,x,y,z,a]=q;rompe(q,()=>{if(t==='basura')caja(x,y,z,1.6,1.3,1,a);else if(t==='seto')W.B(x,y,z,.9,1.4,2.1,'madera',{nv:1});else if(t==='tapia')W.B(x,y-.2,z,.35,1.35,2.1,'piedra',{nv:1});});}
   // vallas de madera de los campos: tres postes de choque por tramo de 3 m (girar una caja larga la dejaria con huecos o la haria enorme)
-  for(const[x,y,z,a,caido]of P.vallas){if(caido)continue;const dx=Math.cos(a),dz=-Math.sin(a);for(const k of[-1,0,1])W.B(x+dx*k,y-.2,z+dz*k,.45,1.35,.45,'madera',{nv:1});}
-  for(const[t,x,y,z,a]of P.ciudad||[]){
+  for(const q of P.vallas){const[x,y,z,a,caido]=q;if(caido)continue;const dx=Math.cos(a),dz=-Math.sin(a);rompe(q,()=>{for(const k of[-1,0,1])W.B(x+dx*k,y-.2,z+dz*k,.45,1.35,.45,'madera',{nv:1});});}
+  for(const q of P.ciudad||[]){const[t,x,y,z,a]=q;
+    if(t!=='plaza'){rompe(q,()=>{
     if(t==='aparcado')caja(x,y-.1,z,1.8,1.45,4.3,a);
     else if(t==='arbolcalle'||t==='farola'||t==='semaforo')W.B(x,y,z,.3,4,.3,'metal',{nv:1});
     else if(t==='marquesina'){const ca=Math.cos(a),sa=Math.sin(a);caja(x-sa*.6,y,z-ca*.6,3.4,2.4,.15,a);}
     else if(t==='quiosco')caja(x,y,z,2.2,2.5,1.8,a);
-    else if(t==='cabina')caja(x,y,z,1,2.3,1,a);
+    else if(t==='cabina')caja(x,y,z,1,2.3,1,a);});}
     else if(t==='plaza'){W.B(x,y-.3,z,5.6,.78,5.6,'piedra',{nv:1});W.B(x,y,z,.8,2.3,.8,'piedra',{nv:1});}}
   // cobertura del campo y lugares altos
-  const G=W.gen;for(const[t,x,y,z,a,n]of P.abierto){const dx=Math.cos(a),dz=-Math.sin(a);
+  const G=W.gen;for(const q of P.abierto){const[t,x,y,z,a,n]=q,dx=Math.cos(a),dz=-Math.sin(a);rompe(q,()=>{
     if(t==='murete'){for(let i=0;i<n;i++){if((i*7+n)%5===3)continue;const o=(i-(n-1)/2)*1.5,u=x+dx*o,w=z+dz*o;caja(u,G.alto(u,w)-.3,w,1.5,1.35,.75,a);}}
-    else caja(x,y-.1,z,n,.95,.95,a);}
+    else caja(x,y-.1,z,n,.95,.95,a);});}
   for(const[t,x,y,z,a]of P.hitos){
     if(t==='molino')W.B(x,y-.5,z,3,62,3,'metal',{nv:1});
     else if(t==='repetidor'){W.B(x,y-.3,z,4.6,4,4.6,'metal',{nv:1});W.B(x,y,z,2.2,48,2.2,'metal',{nv:1});W.B(x+6,y-.2,z+1,4.2,3,3.4,'piedra',{nv:1});}
@@ -293,8 +296,11 @@ function castillo(a){const out=[],r=rng(Math.round(a*100)+77),giro=(u,w)=>{const
 const M4=new THREE.Matrix4(),N3=new THREE.Matrix3(),V3=new THREE.Vector3(),S3=new THREE.Vector3(),Q=new THREE.Quaternion();
 class Lote{
   constructor(){this.m=new Map();}
+  // con this.q puesto, apunta en q.__r los trozos de vertices que dibuja (para poder quitar la pieza al romperla)
   arr(k){if(!this.m.has(k))this.m.set(k,{p:[],n:[],u:[],c:[]});return this.m.get(k);}
-  geo(base,mat,x,y,z,sx,sy,sz,rot,col,tile=2){const a=this.arr(mat),P=base.attributes.position.array,N=base.attributes.normal.array,e=M4.compose(V3.set(x,y,z),Q.setFromEuler(rot),S3.set(sx,sy,sz)).elements,m=N3.getNormalMatrix(M4).elements,t=1/tile;
+  geo(base,mat,x,y,z,sx,sy,sz,rot,col,tile=2){const a=this.arr(mat),desde=a.p.length/3;this.geo0(a,base,x,y,z,sx,sy,sz,rot,col,tile);
+    const q=this.q;if(!q)return;const r=q.__r??=[],u=r[r.length-1],hasta=a.p.length/3;if(u&&u.a===a&&u.hasta===desde)u.hasta=hasta;else r.push({a,desde,hasta});}
+  geo0(a,base,x,y,z,sx,sy,sz,rot,col,tile){const P=base.attributes.position.array,N=base.attributes.normal.array,e=M4.compose(V3.set(x,y,z),Q.setFromEuler(rot),S3.set(sx,sy,sz)).elements,m=N3.getNormalMatrix(M4).elements,t=1/tile;
     for(let i=0;i<P.length;i+=3){const px=P[i],py=P[i+1],pz=P[i+2],nx=N[i],ny=N[i+1],nz=N[i+2],lx=px*sx*t,ly=py*sy*t,lz=pz*sz*t,ax=Math.abs(nx),ay=Math.abs(ny);
       if(ay>.6)a.u.push(lx,lz);else if(ax>.6)a.u.push(lz,ly);else a.u.push(lx,ly);
       a.p.push(e[0]*px+e[4]*py+e[8]*pz+e[12],e[1]*px+e[5]*py+e[9]*pz+e[13],e[2]*px+e[6]*py+e[10]*pz+e[14]);
@@ -302,7 +308,7 @@ class Lote{
   caja(mat,x,y,z,w,h,d,yaw,col,o={}){this.geo(CAJA,mat,x,y+h/2,z,w,h,d,E.set(o.rx||0,yaw,o.rz||0,'YXZ'),col,o.tile);}
   cil(mat,x,y,z,r,h,yaw,col,o={}){this.geo(o.lados===6?CIL6:o.lados===8?CIL8:CIL,mat,x,y,z,r,h,r,E.set(o.rx||0,yaw,o.rz||0,'YXZ'),col,o.tile);}
   mallas(mats,sombra=true){const out=[];for(const[k,a]of this.m){if(!a.p.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(a.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(a.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(a.c,3));g.computeBoundingSphere();
-    const m=new THREE.Mesh(g,mats(k));m.castShadow=sombra;m.receiveShadow=true;m.matrixAutoUpdate=false;out.push(m);}this.m.clear();return out;}
+    a.g=g;a.p=a.n=a.u=a.c=null;const m=new THREE.Mesh(g,mats(k));m.castShadow=sombra;m.receiveShadow=true;m.matrixAutoUpdate=false;out.push(m);}this.m.clear();return out;}
 }
 const CAJA=new THREE.BoxGeometry(1,1,1).toNonIndexed(),CIL=new THREE.CylinderGeometry(1,1,1,12).toNonIndexed(),CIL6=new THREE.CylinderGeometry(1,1,1,6).toNonIndexed(),CIL8=new THREE.CylinderGeometry(1,1,1,8).toNonIndexed(),E=new THREE.Euler();
 const rgb=(c,k=1)=>{const q=new THREE.Color(c);return[q.r*k,q.g*k,q.b*k];};
@@ -515,9 +521,10 @@ export function montaPaisaje(w){
   // trozos de 256 m: los que quedan fuera de la vista no se dibujan (con 512 m casi siempre tocaba alguno grande a tu lado)
   const G=w.gen,P=paisaje(G),T=256,trozos=new Map(),R=rng(G.seed+9002);
   const de=(x,z)=>{const k=Math.floor((x+G.half)/T)*64+Math.floor((z+G.half)/T);if(!trozos.has(k))trozos.set(k,{x:Math.floor((x+G.half)/T)*T+T/2-G.half,z:Math.floor((z+G.half)/T)*T+T/2-G.half,L:new Lote(),lejos:new Lote()});return trozos.get(k);};
-  for(const q of P.vallas)pieza(de(q[0],q[2]).L,'valla',q,R);
-  for(const q of P.balas)pieza(de(q[0],q[2]).L,'bala',q,R);
-  for(const q of P.coches)pieza(de(q[0],q[2]).L,'coche',q,R);
+  const marca=(L,q,f)=>{if(q.__cajas){q.__r=[];L.q=q;}f();L.q=null;};
+  for(const q of P.vallas)marca(de(q[0],q[2]).L,q,()=>pieza(de(q[0],q[2]).L,'valla',q,R));
+  for(const q of P.balas)marca(de(q[0],q[2]).L,q,()=>pieza(de(q[0],q[2]).L,'bala',q,R));
+  for(const q of P.coches)marca(de(q[0],q[2]).L,q,()=>pieza(de(q[0],q[2]).L,'coche',q,R));
   for(const L of P.ruinas)for(const q of L)pieza(de(q[0],q[2]).L,'ruina',q,R);
   for(const q of P.arbustos)pieza(de(q[0],q[2]).L,'arbusto',q,R);
   for(const q of P.carteles)pieza(de(q[0],q[2]).L,'cartel',q,R);
@@ -525,9 +532,9 @@ export function montaPaisaje(w){
   // lo alto se ve desde lejos: va aparte y se enseña a mas distancia
   for(const q of P.silos)pieza(de(q[0],q[2]).lejos,'silo',q,R);
   for(const q of P.depositos)pieza(de(q[0],q[2]).lejos,'deposito',q,R);
-  for(const g of[P.mil,P.pueblo,P.via,P.ciudad])for(const q of g)pieza(de(q[1],q[3]).L,q[0],q.slice(1),R);
+  for(const g of[P.mil,P.pueblo,P.via,P.ciudad])for(const q of g)marca(de(q[1],q[3]).L,q,()=>pieza(de(q[1],q[3]).L,q[0],q.slice(1),R));
   for(const q of P.costa)pieza(q[0]==='faro'?de(q[1],q[3]).lejos:de(q[1],q[3]).L,q[0],q.slice(1),R);
-  for(const q of P.abierto)pieza(de(q[1],q[3]).L,q[0],q.slice(1),R);
+  for(const q of P.abierto)marca(de(q[1],q[3]).L,q,()=>pieza(de(q[1],q[3]).L,q[0],q.slice(1),R));
   for(const q of P.hitos)pieza(de(q[1],q[3]).lejos,q[0],q.slice(1),R);
   const liso=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88});liso.onBeforeCompile=s=>sombraPersonajes(s);
   // chapa galvanizada para silos, depositos y coches: el metal de los edificios sale casi negro a la luz del dia
