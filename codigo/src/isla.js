@@ -11,7 +11,7 @@ import {sombraPersonajes} from './sombras.js';
 import {paredes} from './desgaste.js';
 import {montaAmbiente} from './ambiente-br.js';
 import {casaKit,CASAS_KIT,GEO as GEO_KIT} from './casas-kit.js';
-import {mueble,pisoCasa,pisoBloque,barracon as barraconM,cabana as cabanaM,tiendaGasolinera,aulaEscuela,centralElectrica,celda,superMercado,estacion,almacen} from './casas-muebles.js';
+import {mueble,pisoCasa,pisoBloque,barracon as barraconM,cabana as cabanaM,tiendaGasolinera,aulaEscuela,centralElectrica,celda,superMercado,estacion,almacen,salaRadar,estacionMas} from './casas-muebles.js';
 import {NAT,ARBOLES,PINOS,rocaForma,azar} from './naturaleza-modelos.js';
 import {paisaje,chocaPaisaje,montaPaisaje,pintaCampos,mascaraCampos,SURCOS} from './paisaje-br.js';
 
@@ -404,9 +404,10 @@ function nave(W,w,d,h,o){const w2=w/2,d2=d/2,m=o.mat||'chapa',fr={tint:o.tint};
         W.B(lado*4,0,3.7,3,.95,1,'metal');W.B(lado*3,.95,3.7,.6,.42,.55,'metal');
       }
     }
-    if(mercado)superMercado(W);else if(!prision)for(const[x,y,z]of estacion(W))sp.push(aMundo(W,x,y,z));
+    if(mercado)superMercado(W);else if(!prision){for(const[x,y,z]of estacion(W))sp.push(aMundo(W,x,y,z));estacionMas(W);}
     return{sp,wp:[[0,0,8],[0,0,3],[0,0,0],[0,0,-4]],puerta:[0,0,8]};
   }
+  if(W.tipoE==='radar')return{sp:salaRadar(W,{w,d,T}).map(([x,y,z])=>aMundo(W,x,y,z)),wp:[[0,0,d2+2],[0,0,d2-1.5],[-3,0,2.5],[w2-3,0,-d2+3],[-w2+3,0,-d2+3]],puerta:[0,0,d2+2]};
   if(W.tipoE==='central')return{sp:centralElectrica(W,{w,d,T}).map(([x,y,z])=>aMundo(W,x,y,z)),wp:[[0,0,d2+2],[0,0,d2-1.5],[0,0,0],[w2-3,0,-d2+3],[-w2+3,0,-d2+3]],puerta:[0,0,d2+2]};
   if(W.tipoE==='nave'&&W.sitioE==='Gasolinera')return{sp:tiendaGasolinera(W,{w,d,T}).map(([x,y,z])=>aMundo(W,x,y,z)),wp:[[0,0,d2+2],[0,0,d2-1.5],[0,0,0],[w2-3,0,-d2+3],[-w2+3,0,-d2+3]],puerta:[0,0,d2+2]};
   const sp=[];for(const[x,z]of[[-w2+2.2,-d2+2],[w2-2.4,-d2+2.4],[-w2+2.6,d2-2.6],[0,-d2+2.2],[w2-2.5,1.2]]){W.crate(x,z,1.2);sp.push(aMundo(W,x+1.3,0,z));}
