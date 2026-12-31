@@ -476,6 +476,7 @@ function ciudadela(W,e,semilla){const r=rng(semilla*3+e.id*104729+11),c={nc:1},t
 }
 export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
   W.push(e.x,e.z,e.r,e.y);const c=MATS_CASA[(r()*MATS_CASA.length)|0];let out;
+  W.vivienda=['casa','casagrande','cabana'].includes(e.tipo);
   switch(e.tipo){
     case'terminal':out=terminal(W);break;
     case'radar':out=radar(W);break;
@@ -493,6 +494,7 @@ export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
     case'torre':out=torre(W);break;
     case'surtidor':out=surtidor(W);break;
   }
+  W.vivienda=false;
   if(e.pueblo>=0&&!W.gen.pueblos[e.pueblo].mil&&['casa','casagrande','bloque'].includes(e.tipo)){
     // Farola y banco junto a la entrada, dejando libre el paso de la puerta.
     const z=out.puerta[2]+.65;
@@ -505,6 +507,21 @@ export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
       W.B(1,.54,z-.24,2,.45,.09,'madera');
     }
     ciudadela(W,e,semilla);
+  }
+  if(W.modo!=='cajas'&&['casa','cabana','casagrande'].includes(e.tipo)){
+    const frente=out.puerta[2]-1.6,ancho=e.tipo==='cabana'?6:e.tipo==='casagrande'?12:frente<3.5?8:10;
+    const alto=e.tipo==='cabana'?2.8:frente<3.5?6:2*PISO;
+    // Esquineros y remates de la cornisa, con piedra más clara en la cara soleada.
+    for(const lado of [-1,1]){
+      const x=lado*(ancho/2-.09);
+      W.G(BOX,x,alto/2,frente,'piedra',{s:[.21,alto,.13],tint:[.72,.67,.59]});
+      for(const h of [.48,alto-.32])W.G(BOX,x,h,frente,'piedra',{s:[.31,.17,.18],tint:[.92,.88,.79]});
+    }
+    if(e.tipo!=='casagrande'){
+      const x=out.puerta[0];
+      W.G(BOX,x-1.08,1.27,frente+.08,'metal',{s:[.38,.29,.18],tint:[.27,.34,.36]});
+      W.G(BOX,x-1.08,1.36,frente+.18,'metal',{s:[.32,.046,.039],tint:[.78,.76,.68]});
+    }
   }
   if(W.modo!=='cajas'&&(e.tipo==='casa'||e.tipo==='cabana')){
     const [x,,z]=out.puerta;
@@ -526,10 +543,34 @@ export class Isla extends World{
   // solo mira lo del edificio que se esta construyendo
   clear(){return true;}
   // dos pasadas sobre los mismos edificios: al cargar solo las cajas de choque; las caras, al acercarse a cada zona
+  wall(ax,x,z,len,h,t,op,mat,y=0,o={}){
+    // Solo los tramos exteriores que arrancan del suelo soportan la vivienda.
+    const opciones=this.vivienda?{...o,fachada:true,plinth:null}:o;
+    super.wall(ax,x,z,len,h,t,op,mat,y,opciones);
+  }
+  zocalo(x,z,w,d,q){
+    const horizontal=w>d,largo=Math.max(w,d),grosor=Math.min(w,d);
+    const lote=this.grp('piedra'),desde=lote.i.length;
+    const piedra=(centro,y,l,h,vuelo,tint)=>{
+      const ancho=grosor+vuelo;
+      this.G(BOX,x+(horizontal?centro:0),y,z+(horizontal?0:centro),'piedra',
+        {s:horizontal?[l,h,ancho]:[ancho,h,l],tint});
+    };
+    // La zapata se entierra para cerrar las pequeñas diferencias de cota de la parcela.
+    piedra(0,-.23,largo,.63,.08,[.41,.4,.38]);
+    const n=Math.ceil(largo/.92);
+    for(let i=0;i<n;i++){
+      const tono=.63+.08*Math.sin(13*x+7*z+i*8);
+      piedra(((i+.5)/n-.5)*largo,.17,largo/n-.015,.29,.12,[tono,tono*.95,tono*.88]);
+    }
+    piedra(0,.35,largo,.075,.16,[.86,.8,.71]);
+    (lote.secciones??=[]).push({q,desde,hasta:lote.i.length});
+  }
   B(x,y,z,w,h,d,mat,o={}){
     // Identificar la misma sección en las pasadas de colisión y de dibujo.
     // También los trozos bajos (antepechos y dinteles de las ventanas): así un muro con ventanas se puede abrir del todo.
-    const muro=!o.nc&&!o.nv&&(h>=1.9||!o.tramo&&h>=.3)&&h<=5&&Math.min(w,d)<=.56&&Math.max(w,d)>=1.1&&['adobe','madera','chapa','blanco','hormigon'].includes(mat);
+    const apoyo=o.fachada&&y===0&&h>=.4;
+    const muro=apoyo||o.fachada&&!o.nv||!o.nc&&!o.nv&&(h>=1.9||!o.tramo&&h>=.3)&&h<=5&&Math.min(w,d)<=.56&&Math.max(w,d)>=1.1&&['adobe','madera','chapa','blanco','hormigon'].includes(mat);
     if(muro&&Math.max(w,d)>4){
       const n=Math.ceil(Math.max(w,d)/3.5);
       for(let i=0;i<n;i++){
@@ -548,12 +589,14 @@ export class Isla extends World{
       const q=super.B(x,y,z,w,h,d,mat,o.nv?o:{...o,nv:1});
       if(clave){
         q.muro=muro;q.tramo=o.tramo;
+        if(apoyo)q.apoyo=Math.max(w,d);
         (this.paneles??=new Map()).set(clave,q);
       }
       return q;
     }
-    if(o.nv)return null;
     const q=clave&&this.paneles?.get(clave);
+    if(q){q.caras=null;if(q.apoyo&&!q.destruido)this.zocalo(x,z,w,d,q);}
+    if(o.nv)return null;
     if(q?.destruido)return null;
     const lote=q&&this.grp(mat),desde=lote?.i.length;
     const b=super.B(x,y,z,w,h,d,mat,o.nc?o:{...o,nc:1});
@@ -766,7 +809,7 @@ export class Isla extends World{
   monta(t){this.doors.length=0;this.modo='caras';this.trozo=t;t.g={};for(const e of t.lista||[])construye(this,e,this.def.semilla);if(t.mil)this.muroBase(t.mil);for(const b of t.puentes||[])this.puente(b);
     t.det=new THREE.Group();this.raiz.add(t.det);montaVidrios(this,t);montaPuertas(this,t);
     for(const name in t.g){const g=t.g[name];if(!g.p.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setIndex(g.p.length/3>65535?new THREE.Uint32BufferAttribute(g.i,1):new THREE.Uint16BufferAttribute(g.i,1));geo.computeBoundingSphere();
-      for(const {q,desde,hasta} of g.secciones||[])q.cara={indice:geo.index,desde,hasta};
+      for(const {q,desde,hasta} of g.secciones||[])(q.caras??=[]).push({indice:geo.index,desde,hasta});
       const m=new THREE.Mesh(geo,this.mat(name));m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;t.det.add(m);}
     t.det.matrixAutoUpdate=false;this.raiz.sucio=true;t.g=null;this.alMontar?.(t.det);}
   agua(){const g=new THREE.PlaneGeometry(40000,40000,1,1).rotateX(-Math.PI/2);const m=new THREE.MeshStandardMaterial({color:'#226578',roughness:.19,metalness:.08,transparent:true,opacity:.82,normalMap:olasTex(),normalScale:new THREE.Vector2(.32,.32)});m.normalMap=m.normalMap.clone();m.normalMap.repeat.set(6600,6600);m.normalMap.needsUpdate=true;
