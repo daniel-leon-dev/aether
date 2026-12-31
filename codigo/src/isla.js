@@ -839,9 +839,11 @@ export class Isla extends World{
   // El suelo cercano va en cuadrados de unos 300 m: los que quedan fuera de la vista no se dibujan, y cuanto mas lejos menos
   // detalle (todo el detalle hasta 300 m, la mitad hasta 800 y una cuarta parte mas alla). Antes era una sola malla de 2,4 km
   // con todo el detalle que se dibujaba entera aunque miraras al cielo. Un faldon en cada borde tapa las rendijas entre niveles.
-  trozosSuelo(x,z){const G=this.gen,[i0,j0,L]=this.cercaR,l=L/8,T=this.tSuelo||(this.tSuelo=new Map()),ve=new Set();let cambios=0;
+  // La altura también cuenta: desde el avión o cayendo (a más de 120 m del suelo) todo va con el detalle de la malla lejana, así
+  // los trozos no cambian de detalle sin parar mientras se vuela (eso hacía parpadear la orilla de la playa).
+  trozosSuelo(x,z,y=0){const G=this.gen,[i0,j0,L]=this.cercaR,l=L/8,T=this.tSuelo||(this.tSuelo=new Map()),ve=new Set();let cambios=0;const alto=Math.max(0,y-this.h(x,z));
     for(let ti=i0;ti<i0+L;ti+=l)for(let tj=j0;tj<j0+L;tj+=l){const w=l,hh=l,x0=-G.half+ti*G.res,z0=-G.half+tj*G.res;
-      const d=Math.hypot(Math.max(0,x0-x,x-(x0+w*G.res)),Math.max(0,z0-z,z-(z0+hh*G.res)));let p=d<300?1:d<800?2:4;
+      const d=Math.hypot(Math.max(0,x0-x,x-(x0+w*G.res)),Math.max(0,z0-z,z-(z0+hh*G.res)),alto);let p=alto>120?4:d<300?1:d<800?2:4;
       const k=ti+','+tj+','+w+','+hh;ve.add(k);const t=T.get(k);if(t&&(t.p===p||cambios>=2))continue;if(t)cambios++;
       const m=new THREE.Mesh(mallaTerreno(G,ti,tj,w,p,false),this.tMat);m.receiveShadow=true;m.matrixAutoUpdate=false;this.scene.add(m);
       if(t){t.m.geometry.dispose();t.m.removeFromParent();}T.set(k,{m,p});}
@@ -849,9 +851,10 @@ export class Isla extends World{
   // la zona de detalle se recoloca cuando el jugador se aleja de su centro
   actualiza(cam,camara){const G=this.gen,x=cam.x,z=cam.z,L=Math.floor(Math.min(G.N,Math.round(2400/G.res))/32)*32,paso=Math.round(600/G.res)*G.res;
     const cx=Math.round(x/paso)*paso,cz=Math.round(z/paso)*paso;
-    if(!this.cercaC||this.cercaC[0]!==cx||this.cercaC[1]!==cz){this.cercaC=[cx,cz];const i0=clamp(Math.round((cx+G.half)/G.res)-L/2,0,G.N-L),j0=clamp(Math.round((cz+G.half)/G.res)-L/2,0,G.N-L);
+    if(!this.cercaC||this.cercaC[0]!==cx||this.cercaC[1]!==cz){this.cercaC=[cx,cz];// en múltiplos de 4 muestras, como la malla lejana: así la costa sale igual en las dos y no salta al recolocarse
+      const i0=clamp(Math.round((cx+G.half)/G.res)-L/2,0,G.N-L)&~3,j0=clamp(Math.round((cz+G.half)/G.res)-L/2,0,G.N-L)&~3;
       this.cercaR=[i0,j0,L];const h=L*G.res/2-G.res*4;this.cerca.u.value.set(-G.half+(i0+L/2)*G.res,-G.half+(j0+L/2)*G.res,h,0);}
-    this.trozosSuelo(x,z);
+    this.trozosSuelo(x,z,cam.y);
     // edificios: detalle cerca (se monta al acercarse, de uno en uno) y silueta lejos
     let hecho=false;for(const t of this.trozos){const d=Math.hypot(t.x-x,t.z-z)-t.r;
       if(d<700&&!t.det&&!hecho&&!this.lento){this.monta(t);hecho=true;}
