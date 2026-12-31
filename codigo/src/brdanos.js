@@ -90,7 +90,7 @@ export function onda(g,p,s){
     if((s.dmg??150)>=(b.tramo?120:75))destruye(g,b);
   }
   for(const v of g.br.veh||[]){
-    const d=v.pos.distanceTo(p);if(d>r||v.roto||v.T.tanque||v.T.aire)continue;
+    const d=v.pos.distanceTo(p);if(d>r||v.roto||v.T.tanque||v.T.orugas||v.T.aire)continue;
     v.vy=Math.max(v.vy,Math.min(10,(s.dmg||100)*.06)*(1-d/r));
   }
 }

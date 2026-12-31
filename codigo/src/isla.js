@@ -466,7 +466,8 @@ export class Isla extends World{
   // dos pasadas sobre los mismos edificios: al cargar solo las cajas de choque; las caras, al acercarse a cada zona
   B(x,y,z,w,h,d,mat,o={}){
     // Identificar la misma sección en las pasadas de colisión y de dibujo.
-    const muro=!o.nc&&!o.nv&&h>=1.9&&h<=5&&Math.min(w,d)<=.56&&Math.max(w,d)>=1.1&&['adobe','madera','chapa','blanco','hormigon'].includes(mat);
+    // También los trozos bajos (antepechos y dinteles de las ventanas): así un muro con ventanas se puede abrir del todo.
+    const muro=!o.nc&&!o.nv&&(h>=1.9||!o.tramo&&h>=.3)&&h<=5&&Math.min(w,d)<=.56&&Math.max(w,d)>=1.1&&['adobe','madera','chapa','blanco','hormigon'].includes(mat);
     if(muro&&Math.max(w,d)>4){
       const n=Math.ceil(Math.max(w,d)/3.5);
       for(let i=0;i<n;i++){

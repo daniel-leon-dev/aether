@@ -34,6 +34,7 @@ import {Eventos,juntoPuerta} from './breventos.js';
 import {prepara,caos,pulsa,junto as juntoBoton} from './brcaos.js';
 import {Locuras,LOCO} from './brlocuras.js';
 import {Tanques,TANQUE} from './brtanque.js';
+import {Excavadoras} from './brexcavadora.js';
 import {Tren} from './brtren.js';
 import {mueveRestos,casco,propaga,onda} from './brdanos.js';
 import {destinos,pasoDestinos,usaDestino,quitaDestinos,abreBanco} from './brdestinos.js';
@@ -70,7 +71,7 @@ export const BR={
     // modo Todos con RPG: cada arma del suelo es un lanzacohetes y cada caja de balas, cohetes
     br.rpg=(g.net?net.op.rpg:S.set.brRpg)?1:0;const aRpg=o=>!br.rpg?o:o.k==='arma'?{...o,a:armaNueva('rpg',1)}:o.k==='mun'?{...o,m:'cohete',n:2}:o;
     for(const o of siembra(w.botinSitios,G.seed))br.suelo.pon(aRpg(o));br.semilla=new Set(br.suelo.todos.keys());// lo del principio: para contar a quien vuelve que falta y que sobra
-    G.vehiculos.forEach((v,i)=>br.veh.push(new Vehiculo(g,v.t,v.x,v.z,v.yaw,i+1)));this.helis(g);Tanques.pon(g,Vehiculo);
+    G.vehiculos.forEach((v,i)=>br.veh.push(new Vehiculo(g,v.t,v.x,v.z,v.yaw,i+1)));this.helis(g);Tanques.pon(g,Vehiculo);Excavadoras.pon(g,Vehiculo);
     // jugadores: tu, tu hermano (si jugais por wifi) y bots hasta 100, por escuadras
     const nEq=Math.ceil(TOTAL/tam),N=nombres(TOTAL,r),p=g.p;g.ents=[p];
     p.ni=!g.net||net.host?1:2;if(g.riv){g.riv.ni=3-p.ni;g.ents.push(g.riv);}
@@ -142,7 +143,7 @@ export const BR={
     // los vehiculos lejanos no se dibujan (eran miles de piezas por toda la isla); el que lleva alguien se ve siempre
     {const c=g.cam.position;for(const v of br.veh){if(!v.m)continue;const dx=v.pos.x-c.x,dz=v.pos.z-c.z,dy=v.pos.y-c.y;if(v.T.aire)v.vistaPiloto(p.veh===v&&p.asi===0&&p.alive&&!br.exterior);v.m.visible=!!v.conductor||dx*dx+dz*dz+dy*dy<320*320;}}
     for(const v of br.veh){v.aviso(g,dt);v.sombra(g,dt);if(v.remoto>g.t||v.red&&(v.conductor?.rem||v.conductor?.aj)){v.avanzaRemoto(g,dt);v.animaRuedas(dt);continue;}if(v.conductor||v.frenando||Math.abs(v.v)>.05||v.vy||v.ard>0||v.T.aire&&v.rpm>.01)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
-    if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);this.pasoFuertes(g,dt,live);this.pasoCob(g,dt);this.raros(g,dt,live);Eventos.paso(g,dt,live);Locuras.paso(g,dt,live);Tanques.paso(g,dt);Tren.paso(g,dt,live);Faro.paso(g,dt,live,this);Ovni.paso(g,dt,live,this);Estampida.paso(g,dt,live);
+    if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);this.pasoFuertes(g,dt,live);this.pasoCob(g,dt);this.raros(g,dt,live);Eventos.paso(g,dt,live);Locuras.paso(g,dt,live);Tanques.paso(g,dt);Excavadoras.paso(g,dt);Tren.paso(g,dt,live);Faro.paso(g,dt,live,this);Ovni.paso(g,dt,live,this);Estampida.paso(g,dt,live);
     // Antes del desangrado para proteger incluso el último instante de vida.
     const objetivo=live&&p.alive&&!p.cae&&!p.veh&&!p.fase&&!br.libre&&g.keys.KeyF?this.compaCaido(g,p):null;
     iniciarAyuda(br,p,objetivo,dt);
@@ -377,6 +378,7 @@ export const BR={
       Tanques.apunta(g,v,p,dt,live);
       return;
     }
+    if(p.asi===0&&v.T.excava)Excavadoras.conduce(g,v,p,dt,live);// abre paso y golpea con la cuchara (brexcavadora.js)
     const k=p.asoma,dist=v.T.largo*1.25+3+velocidad*1.25;
     // Cámara sobre el hombro, con el tirador a un lado de la retícula.
     v0.copy(v.pos);v0.y+=v.T.aire?3.4:1.6;
