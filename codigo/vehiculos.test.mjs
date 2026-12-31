@@ -233,3 +233,15 @@ test('El tanque alinea la boca con el centro de la cámara y nunca dispara hacia
     assert.equal(v.carga,0);
   }
 });
+
+test('La avioneta gira la hélice en el morro y conserva la vista de piloto',()=>{
+  const {v}=circuito('avioneta'),{rotor,cola,exterior,interior}=v.m.userData;
+  assert.ok(rotor.position.z>2.8);
+  assert.equal(cola.visible,false);
+  const antes=rotor.rotation.y;
+  v.animaRuedas(.1);
+  assert.notEqual(rotor.rotation.y,antes);
+  v.vistaPiloto(true);
+  assert.equal(exterior.visible,false);
+  assert.equal(interior.visible,true);
+});
