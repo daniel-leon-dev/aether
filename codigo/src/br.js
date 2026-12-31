@@ -54,11 +54,7 @@ function nombres(n,r){const s=new Set();while(s.size<n){let x=SIL[r()*SIL.length
 
 // ---------- modelos: avion y paracaidas ----------
 import {paracaidas} from './paracaidas.js';
-// caja de botin de un caido: cajon de madera con tapa, refuerzos metalicos y asas
-function cajaModelo(col='#5a4a32'){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:col,roughness:.85}),h=new THREE.MeshStandardMaterial({color:'#2e2a22',roughness:.5,metalness:.5}),B=(w,y0,d,x,y,z,mat)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,y0,d),mat);q.position.set(x,y,z);g.add(q);};
-  B(.9,.5,.6,0,.25,0,m);B(.94,.09,.64,0,.545,0,m);for(const a of[-1,1]){B(.04,.52,.62,a*.38,.26,0,h);B(.04,.06,.2,a*.47,.38,0,h);}B(.12,.06,.03,0,.5,.315,h);
-  for(const a of[-1,1])for(const b of[-1,1])B(.05,.5,.05,a*.43,.25,b*.28,h);
-  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.userData.keep=1;}});return g;}
+import {cajaModelo} from './cajas-br.js';
 
 export const BR={
   red:()=>Red,// para las pruebas de volver a la partida
@@ -487,7 +483,7 @@ export const BR={
     e.inv=invNuevo();if(!L.length)return;this.dejaCaja(g,e.pos,L,e.name);},
   dejaCaja(g,pos,L,nombre,col,base){const br=g.br,y=g.w.suelo(pos.x,pos.y+1,pos.z),c={x:pos.x,y,z:pos.z,ids:[],m:nombre==='Suministro'?cajaSuministro():nombre==='Caja fuerte'?new THREE.Group():cajaModelo(col),n:nombre};c.m.position.set(c.x,c.y,c.z);g.w.scene.add(c.m);
     L.forEach((o,i)=>{const it=br.suelo.pon({...o,id:base!=null?base+i:Red.id(g),x:c.x,y:c.y+.62,z:c.z,caja:1});c.ids.push(it.id);});br.cajas.push(c);if(g.net&&base==null)Red.caja(g,c,L);return c;},
-  cajaRemota(g,pos,L,nombre){const br=g.br,fuerte=nombre==='Caja fuerte',c={x:pos.x,y:pos.y,z:pos.z,ids:[],m:fuerte?new THREE.Group():cajaModelo(),n:nombre,fuerte};c.m.position.set(c.x,c.y,c.z);g.w.scene.add(c.m);for(const o of L){br.suelo.pon(o);c.ids.push(o.id);}br.cajas.push(c);},
+  cajaRemota(g,pos,L,nombre){const br=g.br,fuerte=nombre==='Caja fuerte',c={x:pos.x,y:pos.y,z:pos.z,ids:[],m:fuerte?new THREE.Group():nombre==='Suministro'?cajaSuministro():cajaModelo(),n:nombre,fuerte};c.m.position.set(c.x,c.y,c.z);g.w.scene.add(c.m);for(const o of L){br.suelo.pon(o);c.ids.push(o.id);}br.cajas.push(c);},
   cajas(g){const br=g.br;for(let i=br.cajas.length;i--;){const c=br.cajas[i];if(!c.ids.some(id=>br.suelo.todos.has(id))){c.m.removeFromParent();br.cajas.splice(i,1);}}},
   // ---------- final ----------
   fin(g,w){const br=g.br;if(br.fin)return;br.fin=true;const p=g.p,vivos=br.equipos.filter(q=>q.m.length&&!q.fuera),gana=w!=null?br.equipos[w]||null:vivos.length===1?vivos[0]:null,win=!!gana&&gana.id===p.team;
