@@ -3,7 +3,7 @@
 // - El vagón blindado se fuerza manteniendo F junto a su cerradura (en la punta que da a la última plataforma).
 //   Cuando se abre, el botín (como el de una caja fuerte) cae junto a la vía. Solo una vez por partida.
 // - Quien está encima viaja con él; a quien está en la vía lo atropella.
-// - Su posición sale solo del reloj de la partida (br.t, que el anfitrión sincroniza), así que va igual en los dos ordenadores.
+// - Su posición sale solo del reloj de la partida (br.t, que el anfitrión sincroniza cada cuarto de segundo en brred.js), así que va igual en los dos ordenadores.
 //   La apertura del vagón viaja con el mensaje 'btv'.
 import {THREE,clamp,lerp,rand,angDiff} from './util.js';
 import {sfx} from './audio.js';
