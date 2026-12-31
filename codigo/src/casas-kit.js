@@ -44,5 +44,21 @@ export function casaKit(W,c,tono=0){
   {const i=[...c.pisos[0].e].indexOf('p');if(i>=0&&GEO_Q.AC_Unit){const z=-d2+2*i+1;edificio(W,'AC_Unit',w2+.37,z,Math.PI/2,(tono%2)?'light':'grey',{mat:'blanco',y:.05});W.B(w2+.37,0,z,.5,.55,.75,'metal',BOX_NV);}
    W.G(GEO_W.cyl,w2+.12,h,d2+.12,'metal',{s:[.06,2*h,.06],tint:[.5,.5,.52]});}
   const pu=-w2+1+2*c.pisos[0].f.indexOf('u');
+  // Marquesina con listones, ménsulas y aplique en el módulo ciego junto a la entrada.
+  const acabado=[[.16,.33,.31],[.32,.37,.45],[.49,.22,.14]][tono%3];
+  const pieza=(x,y,z,a,b,l,mat,tint)=>W.B(pu+x,y,d2+z,a,b,l,mat,{nc:1,tint});
+  const hierro=[.18,.19,.2],roble=[.49,.32,.19];
+  pieza(0,2.52,.62,1.88,.085,1.16,'metal',acabado);
+  pieza(0,2.42,1.16,1.92,.12,.09,'madera',roble);
+  for(const lado of [-1,1]){
+    pieza(lado*.67,2.41,.63,.1,.11,1.1,'madera',roble);
+    pieza(lado*.67,2.06,.16,.11,.36,.15,'madera',roble);
+  }
+  for(let i=-2;i<=2;i++)pieza(i*.4,2.605,.62,.032,.035,1.16,'metal',acabado);
+  const x=c.pisos[0].f.indexOf('p')*2+1-w2-pu;
+  pieza(x,1.52,.15,.23,.43,.13,'metal',hierro);
+  pieza(x,1.58,.26,.18,.28,.14,'blanco',[1.55,1.16,.67]);
+  for(const y of [1.54,1.86])pieza(x,y,.25,.26,.045,.24,'metal',hierro);
+  pieza(0,.052,.55,1.14,.015,.66,'madera',[.29,.21,.15]);
   return{sp,wp:[[pu,0,d2+1.6],[pu,0,d2-1.3],[1,0,0],[-2.9,0,-1.2],[-3.3,.6,-2.4],[-.3,h,-2.4],[1,h,0]],puerta:[pu,0,d2+1.6]};
 }
