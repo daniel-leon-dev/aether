@@ -567,6 +567,13 @@ export class Vehiculo{
   // altura del suelo bajo cada rueda
   ruedas(g){const T=this.T,s=Math.sin(this.yaw),c=Math.cos(this.yaw),L=T.largo*.4,A=T.ancho*.42,W=g.w,y=this.pos.y+1.2;
     const h=(f,l)=>W.suelo(this.pos.x+s*f+c*l,y,this.pos.z+c*f-s*l);return[h(L,-A),h(L,A),h(-L,-A),h(-L,A)];}
+  danoArma(g,q,by){
+    if(this.t==='heli'&&!this.roto&&q>0&&q>=this.hp){
+      this.hp=0;this.ard=0;this.ultimo=by;
+      this.explota(g);return;
+    }
+    this.dano(g,q,by);
+  }
   dano(g,q,by){if(this.roto||this.ard>0||q<=0)return;this.hp-=q;this.ultimo=by;if(this.hp<=0){this.hp=0;this.ard=8;}}
   aviso(g,dt){
     if(g.p.veh===this&&g.ui){

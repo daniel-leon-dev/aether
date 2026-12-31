@@ -667,7 +667,12 @@ export const BR={
     ruido(g.br.ruidos,p.x,p.z,g.t,OIDO.explosion,-1);
     for(const c of g.br.cobs||[]){if(c.rota)continue;const d=Math.hypot(c.x-p.x,c.y+.6-p.y,c.z-p.z),R=(s.rad||6.2)+1.2;if(d<R&&golpea(c,(s.dmg||150)*(1-d/R)*3,true))this.rompeCob(g,c);}for(const v of g.br.veh){const d=v.pos.distanceTo(p);const R=s.rad||6.2;if(d<R)v.dano(g,(s.dmg||150)*(1-d/R)*2.2,null);}},
   // disparos a un coche: cada uno cuenta los suyos y se lo dice al otro
-  tiroCoche(g,v,s,by,p){if(!by||by.rem||by.aj)return;const q=(s.dmg||20)*(s.pel?s.pel*.6:1)*(v.T.tanque?TANQUE.blindaje:1);const parte=v.impacto(p);v.dano(g,q,by);g.fx.spark.add(p.x,p.y,p.z,0,1.5,0,3,1.6,.5,1,.12,.2);sfx.impact?.(p,'metal');if(g.net)Red.danoCoche(g,v,q,parte);},
+  tiroCoche(g,v,s,by,p,rpg=false){
+    if(!by||by.rem||by.aj||v.roto)return;
+    const base=(s.dmg||20)*(s.pel?s.pel*.6:1)*(v.T.tanque?TANQUE.blindaje:1);
+    // Mismo daño entero en el tirador y en los demás clientes.
+    const q=v.t==='heli'?(rpg?v.T.hp:Math.round(base*2.5)):base;
+    const parte=v.impacto(p);v.danoArma(g,q,by);g.fx.spark.add(p.x,p.y,p.z,0,1.5,0,3,1.6,.5,1,.12,.2);sfx.impact?.(p,'metal');if(g.net)Red.danoCoche(g,v,q,parte);},
   // al salir de la partida: sonidos, modelos y pantalla
   limpia(g){const br=g.br;if(!br)return;br.avion?.son?.stop();br.avion?.m?.removeFromParent();br.viento?.stop();for(const v of br.veh){v.so?.stop();v.so=null;}br.zona?.quita();br.suelo.limpia();for(const c of br.cajas)c.m.removeFromParent();for(const t of br.torres||[]){t.m.removeFromParent();for(const b of t.cajas)g.w.quita(b);}for(const f of br.fuertes||[]){f.m.removeFromParent();g.w.quita(f.caja);}br.tiroM?.removeFromParent();for(const b of br.tiroC||[])g.w.quita(b);for(const c of br.cobs||[]){c.m.removeFromParent();if(!c.rota)g.w.quita(c.caja);}if(g.p.tiro){this.para(g.p.tiro);g.p.tiro=null;}for(const R of br.rayos||[])for(const m of[R.nucleo,R.halo,R.chispas])m.removeFromParent();
     for(const e of g.ents){if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.veh=null;e.cae=0;e.fase=null;e.caido=0;if(e.ch)e.ch.root.rotation.x=0;}

@@ -150,7 +150,7 @@ export const Red={
     bl(g,R,m){if(!g.br)return;const e=de(g,m.i);if(!e?.alive||!e.cae)return;if(e.player||!e.rem&&!e.aj)BR.levanta(g,e,null,true);else{e.cae=0;e.caido=0;e.hp=12;}},
     bg(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v)v.gas=clamp(+m.g||0,0,100);},
     bsirena(g,R,m){if(R.veh?.id===m.i&&R.asi===0&&R.veh.t==='policia')R.veh.sirena=!!m.on;},
-    bd(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&fin(m.q)){if(Number.isInteger(m.parte))v.rompe(m.parte);v.dano(g,clamp(m.q,0,5000),null);}},
+    bd(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&fin(m.q)){const q=clamp(m.q,0,5000);if(Number.isInteger(m.parte)){v.rompe(m.parte);v.danoArma(g,q,null);}else v.dano(g,q,null);}},
     bx(g,R,m){const v=g.br?.veh.find(x=>x.id===m.i);if(v&&!v.roto)v.explota(g);},
     bcf(g,R,m){const f=g.br?.fuertes?.[m.i|0];if(f&&!f.abierta)BR.abreFuerte(g,f,de(g,m.u)||R,true);},
     bcb(g,R,m){const c=typeof m.i==='string'?g.br?.cobs?.find(x=>x.i===m.i):g.br?.cobs?.[m.i|0];if(c&&!c.rota)BR.rompeCob(g,c,true);},
