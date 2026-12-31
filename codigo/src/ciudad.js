@@ -137,7 +137,7 @@ function solar(W){ // edificio caido: muros rotos y un trozo de planta que aguan
   escombro(W,[[-5,2.6,1.4],[-3.4,3.6,1],[3.2,3.4,1.5],[-6,-3.6,1.1]]);W.push(0,0,0,2.9);W.sandbags(4.6,-.95,3,0,3);W.pop();bidonFuego(W,5.6,-2.6);}
 
 export function construir(W){
-  W.border(34);metro(W);if(['tdm','dom','sd','ctf'].includes(W.def.mode))W.bases=[{x:-46,z:0},{x:46,z:0}];
+  W.border(34);metro(W);if(['tdm','dom','sd','ctf','rey'].includes(W.def.mode))W.bases=[{x:-46,z:0},{x:46,z:0}];
   // suelos
   W.B(0,0,0,23,.05,27,'piedra',{nc:1,tint:[.95,.92,.86]});
   for(let x=-49;x<50;x+=3.4)if(Math.abs(x)>13)W.B(x,0,0,1.7,.02,.16,'blanco',{nc:1,tint:[.6,.58,.5]});for(let z=-49;z<50;z+=3.4)if(Math.abs(z)>15)W.B(0,0,z,.16,.02,1.7,'blanco',{nc:1,tint:[.6,.58,.5]});
@@ -187,11 +187,11 @@ export function construir(W){
   for(let i=0;i<30;i++)if(!hayCiudad||i%2){const a=i/30*PI*2+.07,R=84+(i*7%4)*17,h=20+(i*11%7)*7,x=Math.cos(a)*R,z=Math.sin(a)*R,w=11+(i%3)*4;W.G(GEO.box,x,h/2-3,z,'fachada',{s:[w,h,w],ry:a,tint:[.78,.78,.8]});W.G(GEO.box,x,h-3,z,H,{s:[w*.55,h*.3,w*.6],ry:a,rz:.12,tint:[.55,.55,.6]});}
 }
 // fachadas alrededor del mapa, mirando hacia dentro: una fila baja cerca y otra de edificios altos mas lejos
-function horizonte(W){
+function horizonte(W,mas=0){
   const N=NOMBRES();if(!N.length)return false;
   const bajos=N.filter(n=>/^[23]/.test(n)),altos=N.filter(n=>/^[46]/.test(n));
   let h=77;const r=()=>(h=(h*16807)%2147483647)/2147483647;
-  for(const[D,s,lista]of[[66,1.55,bajos.concat(altos)],[92,2.2,altos.concat(['3Story_Balcony','3Story_Small'])]])
+  for(const[D,s,lista]of[[66+mas,1.55,bajos.concat(altos)],[92+mas,2.2,altos.concat(['3Story_Balcony','3Story_Small'])]])
     for(let lado=0;lado<4;lado++){let t=-D-8;
       while(t<D+8){const nom=lista[r()*lista.length|0],w=GEO_Q[nom].dims[0]*s,u=t+w/2;
         const[x,z,ry]=lado===0?[u,-D,0]:lado===1?[D,u,-PI/2]:lado===2?[-u,D,PI]:[-D,-u,PI/2];
@@ -206,3 +206,5 @@ export const RUINAS_EQ={...base,id:'ruinas2',mode:'tdm',gente:16,tope:60,desc:'C
 export const RUINAS_Z={...base,id:'ruinasz',mode:'zom',gente:1,desc:'Ciudad de noche · aguanta las rondas que puedas',amb:.42,
   sky:{sun:[.5,.55,-.45],top:[18,24,52],hor:[88,88,126],gnd:[30,30,40],sunCol:[190,205,255],cloudCol:[70,74,104],clouds:.9,cover:.5,glow:.7},
   sunI:2.3,sunC:'#b4c6ff',envI:1.15,luz:['#aebcf0','#7d7468',1.5],lamp:1.2,fog:['#3a3d5c',.0095],exp:1.24,part:['polvo','#9fb0ff'],thumb:['#4b4f86','#12131f']};
+// piezas que tambien usa el Distrito Quemado (distrito.js)
+export {bloque,solar,coche,bus,barrera,escombro,bidonFuego,arbolSeco,iglesia,horizonte,roto,HP,NEGRO};
