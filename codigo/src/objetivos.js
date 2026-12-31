@@ -1,11 +1,11 @@
-// Modos con objetivo: Dominio (dom), Buscar y destruir (sd) y Capturar la bandera (ctf).
+// Modos con objetivo: Dominio (dom), Buscar y destruir (sd), Capturar la bandera (ctf) y Rey de la colina (rey).
 // Entre dos por wifi lo decide todo el anfitrión, que manda el estado; el invitado solo lo pinta y dice si mantiene la F.
 import {Ta} from './tacticas.js';
 import {THREE,clamp,rand,pick,angDiff} from './util.js';
 import {S,save} from './save.js';
 import {sfx,listener} from './audio.js';
 import {glowTex} from './textures.js';
-import {bases,puntos,lado,mira} from './nacer.js';
+import {bases,puntos,colinas,lado,mira} from './nacer.js';
 import {conObjetivo} from './modos.js';
 import {net,giro} from './duelo.js';
 import {Ra} from './rachas.js';
@@ -16,12 +16,14 @@ const COL=['#4f9dff','#ff5b47'],GRIS='#e6e9f0';
 const RADIO=3.6,TOMA=10,CADA=5,META_DOM=200;
 // Buscar y destruir
 const RONDA=120,MECHA=45,PONE=5,QUITA=7.5,ZONA=3;
+// Rey de la colina: una zona que cambia de sitio cada minuto; quien la tenga solo suma un punto por segundo
+const RADIO_REY=6.5,MUEVE=60,AVISO=10,META_REY=150,ORO_CADA=10;
 // Bandera
 const META_CTF=3,VUELVE=30;
 export const CASA=0,LLEVA=1,SUELO=2,PUESTA=3,FUERA=4;
-const ORO={toma:300,neutral:100,roba:150,devuelve:150,captura:600,pone:400,quita:600,portador:200};
+const ORO={colina:80,toma:300,neutral:100,roba:150,devuelve:150,captura:600,pone:400,quita:600,portador:200};
 // lo que suma cada cosa para las rachas; una baja vale 1
-const RACHA={toma:1,neutral:1,roba:1,devuelve:1,captura:3,pone:2,quita:3,portador:1};
+const RACHA={colina:0,toma:1,neutral:1,roba:1,devuelve:1,captura:3,pone:2,quita:3,portador:1};
 const nom=e=>e.player?net.nombre():e.name;
 const letra=i=>'ABC'[i],de=(g,n)=>g.ents.find(e=>e.ni===n)||null;
 
@@ -39,6 +41,11 @@ function anillo(r,c){
     b=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.55,56,1,true).translate(0,.27,0),new THREE.MeshBasicMaterial({...o,opacity:.13}));
   a.position.y=.07;g.add(a,b);g.userData.m=[a.material,b.material];return g;
 }
+// columna de luz para ver la colina desde lejos
+function haz(){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,46,20,1,true).translate(0,23,0),new THREE.MeshBasicMaterial({color:GRIS,transparent:true,opacity:.16,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+  m.userData.m=[m.material];return m;
+}
 function maletin(){
   const g=new THREE.Group(),n=new THREE.MeshStandardMaterial({color:'#2b3038',metalness:.5,roughness:.5}),y=new THREE.MeshStandardMaterial({color:'#c8954a',metalness:.7,roughness:.35});
   const p=(w,h,d,x,Y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,Y,z);g.add(q);};
@@ -51,9 +58,10 @@ export const O={
     g.o=null;if(!conObjetivo(g.mode))return;
     const q=puntos(g.w),o=g.o={m:g.mode,ronda:1,cam:0,fin:0,q,P:[],B:[],b:null,Z:[],t:0,ac:0,grupo:new THREE.Group()};
     g.w.scene.add(o.grupo);
-    g.limit=o.m==='dom'?META_DOM:o.m==='ctf'?META_CTF:g.net?4:S.set.rondas||4;
+    g.limit=o.m==='rey'?META_REY:o.m==='dom'?META_DOM:o.m==='ctf'?META_CTF:g.net?4:S.set.rondas||4;
     o.total=g.time;
     if(o.m==='dom')o.P=q.dominio.map((n,i)=>{const p={n,p:V(n.x,n.y,n.z),id:letra(i),due:-1,q:0,eq:-1,an:anillo(RADIO,GRIS),ba:banderin(GRIS)};for(const x of[p.an,p.ba]){x.position.copy(p.p);o.grupo.add(x);}return p;});
+    if(o.m==='rey'){o.S=colinas(g.w);o.h={i:0,sig:1,t:MUEVE,due:-1,lucha:false,an:anillo(RADIO_REY,GRIS),otra:anillo(RADIO_REY,GRIS),haz:haz()};o.grupo.add(o.h.an,o.h.otra,o.h.haz);}
     if(o.m==='ctf')o.B=[0,1].map(t=>{const f={t,est:CASA,q:null,p:V(),base:V(),t0:0,an:anillo(1.7,COL[t]),ba:banderin(COL[t])};o.grupo.add(f.an,f.ba);return f;});
     if(o.m==='sd'){o.Z=q.zonas.map((n,i)=>{const z={n,p:V(n.x,n.y,n.z),id:letra(i),an:anillo(ZONA,GRIS)};z.an.position.copy(z.p);o.grupo.add(z.an);return z;});o.b={est:SUELO,q:null,p:V(),t:0,ma:maletin()};o.grupo.add(o.b.ma);}
     this.pon(g);
@@ -63,6 +71,7 @@ export const O={
     const o=g.o;o.t=0;o.fin=0;o.art=null;
     if(o.m==='sd')g.time=RONDA;else if(o.ronda===2)g.time=o.total/2;
     for(const p of o.P){p.due=-1;p.q=0;p.eq=-1;}
+    if(o.h)Object.assign(o.h,{i:0,sig:1%o.S.length,t:MUEVE,due:-1,lucha:false,tic:0,oro:0,aviso:0});
     for(const f of o.B){const n=o.q.banderas[lado(g,f.t)];f.base.set(n.x,n.y,n.z);f.p.copy(f.base);f.est=CASA;f.q=null;f.t0=0;f.an.position.copy(f.base);}
     if(o.b){const n=o.q.bomba;Object.assign(o.b,{est:SUELO,q:null,t:0});o.b.p.set(n.x,n.y,n.z);o.plan=Math.random()*2|0;}
     for(const e of g.ents)Object.assign(e,{us:0,usa:'',quiere:false,quieto:0,obQ:0,obi:-1,obP:null,obT:0});
@@ -77,7 +86,7 @@ export const O={
     if(g.net&&net.host)this.foto(g);
   },
   ataca:g=>g.o.cam^(g.gira|0),
-  papel(g){const o=g.o;return o.m==='sd'?this.ataca(g)===0?'Atacas: pon la bomba en A o en B':'Defiendes: que no pongan la bomba':o.m==='dom'?'Toma y conserva las banderas':'Roba su bandera y tráela a tu base';},
+  papel(g){const o=g.o;return o.m==='sd'?this.ataca(g)===0?'Atacas: pon la bomba en A o en B':'Defiendes: que no pongan la bomba':o.m==='dom'?'Toma y conserva las banderas':o.m==='rey'?'Quedaos en la colina y echad al rival':'Roba su bandera y tráela a tu base';},
   titulo(g){const o=g.o;return o.m==='sd'?`Ronda ${o.ronda} · ${g.scores.join(' a ')}`:o.ronda===2?`Segunda parte · ${g.scores.join(' a ')}`:'';},
 
   // ---------- cada fotograma ----------
@@ -154,6 +163,23 @@ export const O={
     if((o.tic=(o.tic||0)+dt)>=CADA){o.tic-=CADA;for(const p of o.P)if(p.due>=0)g.scores[p.due]=Math.min(META_DOM,g.scores[p.due]+1);}
     this.partes(g,Math.max(...g.scores)>=META_DOM,Math.max(...g.scores)>=META_DOM/2);
   },
+  // ---------- Rey de la colina ----------
+  rey(g,dt){
+    const o=g.o,h=o.h;
+    h.t-=dt;
+    if(h.t<=AVISO&&!h.aviso){h.aviso=1;this.avisa(g,()=>'La colina cambia de sitio en 10 s');}
+    if(h.t<=0){h.i=h.sig;h.sig=(h.sig+1)%o.S.length;h.t=MUEVE;h.aviso=0;h.due=-1;h.tic=h.oro=0;this.avisa(g,()=>'¡La colina se ha movido!');sfx.beep(true);this.cambia(g);}
+    const c=o.S[h.i],D=[[],[]];for(const e of g.ents)if(e.alive&&e.team>=0&&junto(e,c,RADIO_REY))D[e.team].push(e);
+    h.lucha=D[0].length>0&&D[1].length>0;
+    const t=h.lucha?-1:D[0].length?0:D[1].length?1:-1;
+    if(t>=0&&t!==h.due){h.tic=h.oro=0;this.avisa(g,y=>y===t?'Tenéis la colina':'El rival tiene la colina');if(!t)sfx.beep(true);}
+    if(!h.lucha)h.due=t;
+    if(t>=0){
+      if((h.tic+=dt)>=1){h.tic-=1;g.scores[t]=Math.min(META_REY,g.scores[t]+1);}
+      if((h.oro+=dt)>=ORO_CADA){h.oro=0;for(const e of D[t])this.premio(g,e,'colina','Colina defendida',true);}
+    }
+    this.partes(g,Math.max(...g.scores)>=META_REY,Math.max(...g.scores)>=META_REY/2);
+  },
   // ---------- Capturar la bandera ----------
   ctf(g,dt){
     const o=g.o;
@@ -214,6 +240,11 @@ export const O={
       for(const p of o.P){const j=o.P.indexOf(p),n=eq.filter(x=>x!==e&&x.alive&&(x.player||x.rem?hip(x.pos,p.p)<9:x.obi===j)).length,v=hip(e.pos,p.p)*.7+(p.due===T?p.q>0?-8:32:0)+n*15+rand(9);if(v<m){m=v;b=p;e.obi=j;}}
       return b.due===T?{p:R(b.p,2,10),espera:[2.5,6]}:{p:R(b.p,0,2.2),firme:i%3!==0,espera:[1,2]};
     }
+    if(o.m==='rey'){
+      // casi todos a la colina; unos pocos se adelantan a la siguiente cuando falta poco
+      const h=o.h,dentro=junto(e,o.S[h.i],RADIO_REY),c=o.S[h.t<9&&i%3===0?h.sig:h.i];
+      return{p:R(c,0,RADIO_REY-1.6),firme:!dentro&&i%4!==0,espera:dentro?[3,6]:[1,2.5]};
+    }
     if(o.m==='ctf'){
       const mia=o.B[T],suya=o.B[1-T];
       if(suya.q===e)return mia.est===CASA?{p:mia.base,firme:1}:{p:R(mia.base,3,9),firme:1,espera:[2,4]};
@@ -257,7 +288,7 @@ export const O={
   // ---------- con otra persona ----------
   foto(g){
     const o=g.o,n=e=>e?e.ni:0;o.ac=0;
-    net.manda({t:'o',r:o.ronda,f:r2(Math.max(0,o.fin)),s:g.scores,P:o.P.map(p=>[p.due,r2(p.q),p.eq,p.lucha?1:0]),B:o.B.map(f=>[f.est,n(f.q),r2(f.p.x),r2(f.p.y),r2(f.p.z)]),b:o.b&&[o.b.est,n(o.b.q),r2(o.b.p.x),r2(o.b.p.y),r2(o.b.p.z),r2(o.b.t)]});
+    net.manda({t:'o',r:o.ronda,f:r2(Math.max(0,o.fin)),s:g.scores,P:o.P.map(p=>[p.due,r2(p.q),p.eq,p.lucha?1:0]),B:o.B.map(f=>[f.est,n(f.q),r2(f.p.x),r2(f.p.y),r2(f.p.z)]),b:o.b&&[o.b.est,n(o.b.q),r2(o.b.p.x),r2(o.b.p.y),r2(o.b.p.z),r2(o.b.t)],h:o.h&&[o.h.i,o.h.sig,r2(o.h.t),o.h.due,o.h.lucha?1:0]});
   },
   rx(g,m){
     const o=g.o,k=g.gira|0,eq=t=>t<0?-1:Math.min(t,1)^k;if(!o||net.host||g.state==='end')return;
@@ -266,6 +297,7 @@ export const O={
     o.fin=clamp(+m.f||0,0,9);if(ok(m.s))g.scores=giro(g,m.s.map(x=>x|0));
     o.P.forEach((p,i)=>{const q=m.P?.[i];if(ok(q)){p.due=eq(q[0]|0);p.q=clamp(q[1],0,1);p.eq=eq(q[2]|0);p.lucha=!!q[3];}});
     const pon=(f,q)=>{if(!ok(q))return;f.est=clamp(q[0]|0,0,4);f.q=q[1]?de(g,q[1]):null;if(f.est===LLEVA&&!f.q)f.est=SUELO;f.p.set(q[2],q[3],q[4]);};
+    if(o.h&&ok(m.h)){const h=o.h,n=o.S.length;h.i=clamp(m.h[0]|0,0,n-1);h.sig=clamp(m.h[1]|0,0,n-1);h.t=clamp(m.h[2],0,MUEVE);h.due=eq(m.h[3]|0);h.lucha=!!m.h[4];}
     o.B.forEach((f,i)=>pon(f,m.B?.[i^k]));if(o.b){pon(o.b,m.b);if(fin(m.b?.[5]))o.b.t=m.b[5];}
   },
   evento(g,m){
@@ -280,6 +312,13 @@ export const O={
   pinta(g,dt){
     const o=g.o,tinta=(a,c)=>{for(const m of a.userData.m)m.color.set(c);};
     for(const p of o.P){const c=p.due<0?GRIS:COL[p.due];if(p.c!==c){p.c=c;tinta(p.an,c);p.ba.userData.tela.material.color.set(c);}ondea(p.ba,g.t+p.p.x);}
+    if(o.h){
+      const h=o.h,c=o.S[h.i],s=o.S[h.sig],col=h.lucha?(g.t*3%1<.5?'#ffcc33':GRIS):h.due<0?GRIS:COL[h.due];
+      h.an.position.set(c.x,c.y,c.z);h.haz.position.set(c.x,c.y,c.z);
+      if(h.c!==col){h.c=col;tinta(h.an,col);tinta(h.haz,col);}
+      h.haz.material.opacity=.12+Math.sin(g.t*2.5)*.05;
+      h.otra.visible=h.t<AVISO;h.otra.position.set(s.x,s.y,s.z);
+    }
     for(const f of o.B){
       const q=f.est===LLEVA?f.q:null;ondea(f.ba,g.t+f.t);
       if(q){f.ba.visible=!(q.player&&!g.third);f.ba.position.set(q.pos.x+Math.sin(q.yaw)*.3,q.pos.y+.25,q.pos.z+Math.cos(q.yaw)*.3);f.ba.rotation.set(0,q.yaw+Math.PI/2,0);}
@@ -295,6 +334,7 @@ export const O={
   // lo que se señala en pantalla: letra, sitio, de quien es (0 tuyo, 1 rival, -1 nadie) y cuanto lleva
   marcas(g){
     const o=g.o,L=[],p=g.p,m=(id,x,s,due,t,q=0,eq=-1)=>L.push({id,p:x,s,due,t,q,eq});
+    if(o.h){const h=o.h;m('colina',o.S[h.i],'♛',h.lucha?-1:h.due,h.lucha?'En disputa':h.due===0?'Defiende':h.due===1?'Échalos':'Captura');if(h.t<AVISO)m('sig',o.S[h.sig],'♛',-1,'Próxima · '+Math.ceil(h.t)+' s');}
     for(const x of o.P)m(x.id,x.p,x.id,x.due,x.lucha?'En disputa':x.q>0?x.eq===0?'Tomando':'La toman':x.due===0?'Defiende':'Captura',x.q,x.eq);
     if(o.B.length){
       const mia=o.B[0],su=o.B[1],yo=su.q===p;
@@ -316,6 +356,7 @@ export const O={
   estado(g){
     const o=g.o,p=g.p;
     if(o.m==='dom'){const n=t=>o.P.filter(x=>x.due===t).length;return`Banderas: nosotros ${n(0)} · rival ${n(1)}`;}
+    if(o.m==='rey'){const h=o.h;return`Colina ${h.lucha?'en disputa':h.due===0?'vuestra':h.due===1?'del rival':'libre'} · cambia en ${Math.ceil(h.t)} s`;}
     if(o.m==='ctf')return o.B[1].q===p?o.B[0].est===CASA?'Llevas la bandera: vuelve a tu base':'Llevas la bandera, pero falta la tuya':'';
     const b=o.b,n=t=>g.ents.filter(e=>e.team===t&&e.alive).length,v=`${n(0)} contra ${n(1)}`;
     return v+(b.est===PUESTA?' · Bomba puesta':b.q===p?' · Llevas la bomba':this.ataca(g)===0?' · Atacas':' · Defiendes');

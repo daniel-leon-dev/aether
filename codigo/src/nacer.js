@@ -62,6 +62,18 @@ export function puntos(W){
   const bomba=mejor(S,n=>Math.abs(A(n)-L*.08)+hueco(n)*.4);
   return W.puntosObj={L,dominio:[casa(A,B),centro,casa(B,A)],banderas:[palo(A),palo(B)],zonas:z.sort((p,q)=>p.x*(b.z-a.z)-p.z*(b.x-a.x)-(q.x*(b.z-a.z)-q.z*(b.x-a.x))),bomba};
 }
+// Rey de la colina: cinco sitios abiertos y a una distancia parecida de las dos bases, separados entre sí (el primero, el centro)
+export function colinas(W){
+  if(W.colinas)return W.colinas;
+  const P=puntos(W),[a,b]=bases(W),L=P.L,A=n=>a.d[n.i],B=n=>b.d[n.i],llega=n=>A(n)<Infinity&&B(n)<Infinity;
+  let S=W.nodes.filter(n=>n.y>-1&&ancho(W,n)>=14&&llega(n)&&Math.abs(A(n)-B(n))<L*.3&&A(n)>L*.2&&B(n)>L*.2);
+  if(S.length<30)S=W.nodes.filter(n=>ancho(W,n)>=10&&llega(n)&&A(n)>L*.15&&B(n)>L*.15);
+  // el mapa puede decir dónde va la primera (el Distrito Quemado: encima de la plaza elevada)
+  const c=W.def?.colina,primera=c?mejor(W.nodes,n=>Math.hypot(n.x-c[0],n.z-c[2])+Math.abs(n.y-c[1])*4):null;
+  const out=[primera||P.dominio[1]];
+  while(out.length<5){const n=mejor(S,q=>-Math.min(...out.map(o=>hip(q,o)+Math.abs(q.y-o.y)*3))+(25-ancho(W,q))*.3);if(!n||out.includes(n))break;out.push(n);}
+  return W.colinas=out;
+}
 // lado del mapa que le toca a un equipo ahora mismo
 export const lado=(g,t)=>(t+(g.gira|0)+(g.o?g.o.cam:g.vuelta|0))&1;
 

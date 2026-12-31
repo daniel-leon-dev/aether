@@ -14,7 +14,7 @@ export const S=(()=>{const d=DEF();try{const s=JSON.parse(localStorage.getItem(K
   delete d.set.corre;
   // las especiales de mano antes ocupaban la principal: ahora van en la secundaria
   const vieja=WEAPONS[d.principalExtra];if(vieja?.especial&&vieja.hueco===2){d.secundariaExtra??=d.principalExtra;d.principalExtra=null;}
-  if(!['ffa','tdm','dom','sd','ctf','escalada','infeccion','unabala'].includes(d.tipo))d.tipo='ffa';
+  if(!['ffa','tdm','dom','sd','ctf','rey','escalada','infeccion','unabala'].includes(d.tipo))d.tipo='ffa';
   return d;})();
 // lo que tiene cada arma: p piezas, s camuflajes, c amuletos, k bajas hechas con ella
 // aspecto del personaje: el operador es el de serie; el Nomada se puede elegir en la armeria
