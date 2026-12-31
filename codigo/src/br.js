@@ -144,7 +144,8 @@ export const BR={
     if(live&&br.zona)br.zona.update(dt);
     // los vehiculos lejanos no se dibujan (eran miles de piezas por toda la isla); el que lleva alguien se ve siempre
     {const c=g.cam.position;for(const v of br.veh){if(!v.m)continue;const dx=v.pos.x-c.x,dz=v.pos.z-c.z,dy=v.pos.y-c.y;if(v.T.aire)v.vistaPiloto(p.veh===v&&p.asi===0&&p.alive&&!br.exterior);v.m.visible=!!v.conductor||dx*dx+dz*dz+dy*dy<320*320;}}
-    for(const v of br.veh){v.aviso(g,dt);v.sombra(g,dt);if(v.remoto>g.t||v.red&&(v.conductor?.rem||v.conductor?.aj)){v.avanzaRemoto(g,dt);v.animaRuedas(dt);continue;}if(v.conductor||v.frenando||Math.abs(v.v)>.05||v.vy||v.ard>0||v.T.aire&&v.rpm>.01)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
+    for(const v of br.veh){v.aviso(g,dt);v.sombra(g,dt);if(v.remoto>g.t||v.red&&(v.conductor?.rem||v.conductor?.aj)){v.avanzaRemoto(g,dt);v.animaRuedas(dt);continue;}if(live&&!v.roto&&!v.T.aire&&!v.T.agua&&Math.abs(v.v)>4)Excavadoras.vallas(g,v);// antes de moverlo, para que no choque con la valla que rompe
+      if(v.conductor||v.frenando||Math.abs(v.v)>.05||v.vy||v.ard>0||v.T.aire&&v.rpm>.01)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
     if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);this.pasoFuertes(g,dt,live);this.pasoCob(g,dt);this.raros(g,dt,live);Eventos.paso(g,dt,live);Locuras.paso(g,dt,live);Tanques.paso(g,dt);Excavadoras.paso(g,dt);Tren.paso(g,dt,live);Faro.paso(g,dt,live,this);Ovni.paso(g,dt,live,this);Estampida.paso(g,dt,live);Volcan.paso(g,dt,live);
     // Antes del desangrado para proteger incluso el último instante de vida.
     const objetivo=live&&p.alive&&!p.cae&&!p.veh&&!p.fase&&!br.libre&&g.keys.KeyF?this.compaCaido(g,p):null;

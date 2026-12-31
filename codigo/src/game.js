@@ -7,6 +7,7 @@ import {recoge,suministros,marca,interviene,absorbeClase,cura,naceClase,activo,a
 import {paraliza,sector,equipaEspecial,usaEspecial,avanzaEspeciales,animaEspecial} from './especiales.js';
 import {rompe,tajoVidrio} from './cristales.js';
 import {Puertas} from './aberturas.js';
+import {Dinos} from './brdinos.js';
 import {Astral} from './astral.js';
 import {Horda} from './horda.js';
 import {Noche} from './noche.js';
@@ -291,6 +292,7 @@ export class Game{
     if(this.br&&t.hit&&!t.e)impactoIsla(this,t.box,s,e,by);
     if(this.br?.regla==='bala'&&t.hit&&!s.llama&&!s.rocket&&!by.rem&&!by.aj)this.explode(e.clone(),by,{name:'Bala explosiva',rad:2.6,dmg:24});
     if(t.e){const q=danoImpacto(s,L,t.part,by.player&&t.e.z)*(s.queda||1);if(!s.llama&&!(t.e.prot>0))this.fx.hitBody(e,d,s.arc);if(!s.llama&&!(t.e.prot>0))Sangre.impacto(this,t.e,e,d,q,t.part);this.parte=t.part;this.miem=t.m;if(s.fuego&&(!by.rem||t.e.player)&&!(t.e.prot>0)){t.e.qm=2.4;t.e.qb=by;t.e.qs={...s,name:s.name+' · fuego',sil:1};}this.damage(t.e,q,by,t.part==='head'&&!s.llama,de,s);if(t.e.z&&by.player&&s.elemento!==undefined)Astral.impacto(this,t.e,q,s);if((s.perf||0)>nv)this.shoot(by,V().copy(e).addScaledVector(d,.3),d,{...s,dmg:s.dmg*.85,k:s.k&&{...s.k,d:s.k.d*.85},lleva:L+.3,desde:de},e.clone(),fx,over,nv+1,t.e);if(over&&by.player){let c=0;for(const x of this.ents)if(x!==t.e&&x.alive&&this.enemies(by,x)&&x.pos.distanceTo(t.e.pos)<7&&c<2){c++;this.fx.bolt(e,v0.set(x.pos.x,x.pos.y+1.2,x.pos.z));sfx.arc(x.pos);this.damage(x,q*.55,by,false,de,s);}}}
+    else if(t.hit&&t.box?.dino&&this.br)Dinos.tiro(this,t.box.dino,s,by,e,d);
     else if(t.hit&&t.box?.veh&&this.br)BR.tiroCoche(this,t.box.veh,s,by,e);
     else if(t.hit&&t.box?.drum)this.w.ignite(t.box,p=>this.barril(p,by));
     else if(t.hit&&s.llama){if(Math.random()<.4)this.fx.spark.add(e.x,e.y,e.z,rand(-.5,.5),rand(.5,1.6),rand(-.5,.5),2.2,.8,.14,.7,.25,.35);}else if(t.hit){this.fx.hitWall(e,n.slice(),s.arc,this.def.snow);if(this.z&&by.player)Noche.impacto(this,e);if(t.box?.puerta&&this.br)Puertas.tiro(this,t.box.puerta,e,d,s,this.mando(by));if(t.box?.cob&&this.br)BR.tiroCob(this,t.box.cob,s,by,e);if(!s.pel||Math.random()<2/s.pel)sfx.impact(e,t.box?.m);this.cala(by,o,d,s,t.d,fx,over,nv,sal);}
@@ -342,7 +344,7 @@ export class Game{
   barril(p,by){this.explode(p,by,{name:'Barril',dmg:165,rad:5});}
   // este ordenador decide lo que hace quien dispara: su jugador y sus bots (en solitario, todo)
   mando(by){return!this.net||!!by&&(!!by.player||!by.rem&&!by.aj);}
-  explode(p,by,s,arc){if(this.z||this.br)rompe(this,p);if(this.br)Puertas.explota(this,p,this.mando(by));this.fx.boom(p,arc,this.mancha(p),s.rad);sfx.boom(p);const d0=this.cam.position.distanceTo(p);this.p.shake=Math.min(2.4,this.p.shake+Math.max(0,(16-d0)*.13));for(const e of[...this.ents]){if(!e.alive||(e!==by&&!this.enemies(by,e)))continue;v0.set(e.pos.x,e.pos.y+.9,e.pos.z);const d=v0.distanceTo(p),RR=s.rad||6.2;if(d>RR||s.cono&&!sector(p,s.cono,e.pos))continue;
+  explode(p,by,s,arc){if(this.z||this.br)rompe(this,p);if(this.br){Puertas.explota(this,p,this.mando(by));Dinos.explota(this,p,s,by);}this.fx.boom(p,arc,this.mancha(p),s.rad);sfx.boom(p);const d0=this.cam.position.distanceTo(p);this.p.shake=Math.min(2.4,this.p.shake+Math.max(0,(16-d0)*.13));for(const e of[...this.ents]){if(!e.alive||(e!==by&&!this.enemies(by,e)))continue;v0.set(e.pos.x,e.pos.y+.9,e.pos.z);const d=v0.distanceTo(p),RR=s.rad||6.2;if(d>RR||s.cono&&!sector(p,s.cono,e.pos))continue;
       if(this.br&&!e.veh&&!e.rem&&!e.aj&&!(s.rocket&&e===by)){
         const impulso=Math.min(14,(s.dmg||100)*.08)*Math.max(0,1-d/RR);
         e.vel.addScaledVector(v1.copy(e.pos).sub(p).normalize(),impulso);e.vel.y+=impulso*.6;

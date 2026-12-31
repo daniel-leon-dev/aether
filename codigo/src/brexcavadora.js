@@ -36,6 +36,14 @@ export const Excavadoras={
     let n=0;for(const b of g.w.near(x,z,2.6,CAJAS)){if(!(b.muro||b.arbol||b.prop)||b.destruido)continue;if(b.y1<v.pos.y+.3||b.y0>v.pos.y+3.6)continue;
       const qx=clamp(x,b.x0,b.x1),qz=clamp(z,b.z0,b.z1);if(Math.hypot(qx-x,qz-z)>1.7)continue;destruye(g,b);n++;}
     if(n){v.v*=v.T.tanque?.9:.7;sfx.impact?.(v0.set(x,v.pos.y+1,z),'metal');sfx.madera?.(v0,1);if(p)p.shake=Math.min(1.4,(p.shake||0)+.5);}},
+  // cualquier coche que vaya deprisa rompe las vallas de madera de los campos que tiene delante
+  vallas(g,v){const s=Math.sin(v.yaw),c=Math.cos(v.yaw),sg=v.v<0?-1:1,d=(v.T.largo||4)/2+.9,an=(v.T.ancho||2)/2,x=v.pos.x+s*d*sg,z=v.pos.z+c*d*sg;
+    let n=0;for(const b of g.w.near(x,z,an+2,CAJAS)){if(!b.prop?.valla||b.prop.roto)continue;if(b.y1<v.pos.y-.2||b.y0>v.pos.y+2.5)continue;
+      // distancia de la caja al frontal del coche (de lado a lado)
+      let mejor=1e9;for(const k of[-1,-.5,0,.5,1]){const px=x+c*an*k,pz=z-s*an*k;mejor=Math.min(mejor,Math.hypot(clamp(px,b.x0,b.x1)-px,clamp(pz,b.z0,b.z1)-pz));}
+      if(mejor>.9)continue;destruye(g,b);n++;}
+    if(n){v.v*=.82;sfx.madera?.(v0.set(x,v.pos.y+.8,z),1);this.astillas(g,v0);}},
+  astillas(g,o){for(let k=0;k<12;k++)g.fx.trozo?.(2,[o.x+rand(-.6,.6),o.y+rand(-.3,.4),o.z+rand(-.6,.6)],[rand(-3,3),rand(1.5,4.5),rand(-3,3)],rand(.05,.14),rand(1.2,2.2),k%3?'#8a6342':'#c9a27a',o.y-.8);},
   golpe(g,v){v.golpeT=EXCAVADORA.golpe;v.dio=0;sfx.monta?.(v.pos);},
   // la cuchara cae delante: muros, árboles, gente y coches
   cuchara(g,v,p){const s=Math.sin(v.yaw),c=Math.cos(v.yaw),d=v.T.largo/2+EXCAVADORA.alcance,x=v.pos.x+s*d,z=v.pos.z+c*d,y=g.w.suelo(x,v.pos.y+4,z),R=EXCAVADORA.radio,o=V(x,y+.5,z);
