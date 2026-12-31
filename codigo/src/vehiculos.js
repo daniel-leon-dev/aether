@@ -599,7 +599,7 @@ export class Vehiculo{
     if(this.T.aire){const u=this.m.userData;this.rpm=this.roto?0:1;u.rotor.rotation.y+=dt*38*this.rpm;u.cola.rotation.x+=dt*55*this.rpm;return;}
     for(const rueda of this.m.userData.ruedas){
       rueda.children[0].rotation.x+=this.v*dt/this.T.ruedas;
-      if(rueda.position.z>0)rueda.rotation.y=-this.giro*.45/(1+Math.abs(this.v)*.08);
+      if(!this.T.tanque&&rueda.position.z>0)rueda.rotation.y=-this.giro*.45/(1+Math.abs(this.v)*.08);
     }
   }
   carretera(g){
