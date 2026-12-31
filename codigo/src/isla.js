@@ -504,6 +504,16 @@ function ciudadela(W,e,semilla){const r=rng(semilla*3+e.id*104729+11),c={nc:1},t
   // tienda en el bajo, sobre la puerta de la calle
   if((t==='bloque'||t==='casagrande')&&r()<.6)comercio(W,-w2+w*.32,d2,Math.floor(r()*COMERCIOS.length));
 }
+// Azoteas de las bases militares (antes vacias): maquinas de aire, respiraderos, parabolica, paneles solares y antena.
+// Solo adorno, sin cajas de choque, y con su propia semilla para no mover nada de lo demas.
+function azoteaMil(W,e,semilla){if(W.modo==='cajas')return;const r=rng(semilla*5+e.id*7919+23),c={nc:1},b=e.tipo==='barracon',w=b?16:14,d=b?8:10,w2=w/2,d2=d/2,y=(b?1:2)*PISO;
+  const sitio=(m)=>[-w2+m+r()*(w-2*m),-d2+m+r()*(d-2*m)],gris=[.84,.85,.83],oscuro=[.2,.21,.22];
+  for(let i=0,n=1+(r()*3|0);i<n;i++){const[x,z]=sitio(1.6);W.B(x,y,z,1.2,.75,.8,'blanco',{...c,tint:[.74,.76,.76]});W.G(CIL,x,y+.77,z,'metal',{s:[.3,.04,.3],tint:oscuro});W.B(x,y+.12,z+.55,.08,.08,.3,'metal',{...c,tint:oscuro});}
+  for(let i=0,n=2+(r()*3|0);i<n;i++){const[x,z]=sitio(1);W.G(CIL,x,y+.35,z,'metal',{s:[.1,.7,.1],tint:[.62,.63,.62]});W.G(CIL,x,y+.74,z,'metal',{s:[.17,.08,.17],tint:[.5,.5,.5]});}
+  if(r()<.6){const[x,z]=sitio(1.5);W.B(x,y,z,.08,1.1,.08,'metal',c);W.G(CIL,x,y+1.25,z,'blanco',{s:[.62,.05,.62],rx:.95,ry:r()*6.28,tint:[.9,.9,.88]});W.B(x,y+1.25,z,.04,.04,.45,'metal',{...c,tint:oscuro});}
+  if(r()<.55){const n=2+(r()*3|0),z=d2-1.4;for(let i=0;i<n;i++){const x=-w2+1.6+i*1.25;W.B(x,y,z-.35,.06,.5,.06,'metal',c);W.B(x,y,z+.35,.06,.25,.06,'metal',c);W.G(BOX,x,y+.5,z,'blanco',{s:[1.1,.04,.85],rx:-.42,tint:[.12,.17,.28]});}}
+  if(r()<.7){const x=w2-1.2,z=-d2+1.2,h=3+r()*2.5;W.B(x,y,z,.08,h,.08,'metal',{...c,tint:[.3,.3,.3]});for(const k of[.55,.75,.92])W.B(x,y+h*k,z,.9-k*.5,.04,.04,'metal',{...c,tint:[.3,.3,.3]});W.G(BOX,x,y+h+.05,z,'blanco',{s:[.1,.1,.1],tint:[1,.15,.1]});}
+}
 // El reloj ocupa el paño ciego entre las dos ventanas altas.
 function escuela(W,r){
   const out=casa(W,24,14,2,{mat:'ladrillo',tint:[1.05,.95,.9],plana:1,deco:deco('ladrillo',r)});
@@ -561,6 +571,7 @@ export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
     case'surtidor':out=surtidor(W);break;
   }
   W.vivienda=false;
+  if(e.pueblo>=0&&W.gen.pueblos[e.pueblo].mil&&['barracon','bloque'].includes(e.tipo))azoteaMil(W,e,semilla);
   if(e.pueblo>=0&&!W.gen.pueblos[e.pueblo].mil&&['casa','casagrande','bloque'].includes(e.tipo)){
     ciudadela(W,e,semilla);
   }
