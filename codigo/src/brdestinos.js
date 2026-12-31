@@ -3,6 +3,7 @@ import {Vehiculo} from './vehiculos.js';
 import {cajaFuerte,cargaAerea} from './botin.js';
 import {net} from './duelo.js';
 import {sfx} from './audio.js';
+import {dinoModelo,anima,mueveCajas,Dinos,DINO} from './brdinos.js';
 
 const cubo=new T.BoxGeometry(),gris=0x465564,oro=0xffb521,rojo=0xcd3529,azul=0x208dad,blanco=0xe6e1d1;
 const materiales=new Map();
@@ -105,13 +106,10 @@ function monta(g,d){
       B(24*s,0,i,.35,4,.35,gris);if(Math.abs(i)>3)B(i,0,s*24,.35,4,.35,gris);
     }
     rotulo(0,5,24);
+    // tres dinosaurios (brdinos.js): se les puede matar
     for(let i=0;i<3;i++){
-      const b=new T.Group();m.add(b);b.position.set(i*10-10,0,-6);
-      const piel=i===1?0x986331:0x577733;
-      bloque(b,0,1,0,1.3,1.2,3,piel);bloque(b,0,2,-1.7,1,1,1.6,piel);
-      bloque(b,0,1.55,-2,.94,.33,1.1,rojo);bloque(b,0,1.15,2.7,.48,.5,3,piel).rotation.x=.26;
-      const patas=pares.map(s=>{bloque(b,.51*s,2.5,-2,.07,.17,.16,oro);return bloque(b,s*.56,0,.1,.45,1.35,.65,piel);});
-      d.bestias.push({b,patas,ataque:0});
+      const b=dinoModelo([0x4b7a2c,0xb0642a,0x3f6f86][i]);m.add(b);b.position.set(i*10-10,0,-6);
+      const a={b,ataque:0,vida:DINO.vida,p:new T.Vector3(x+i*10-10,y,z-6)};mueveCajas(g,a);d.bestias.push(a);
     }
     caja(0,0,cajaFuerte(r));
   }else if(id===7){
@@ -200,20 +198,28 @@ export function pasoDestinos(g,dt){
       t.fillStyle='#ffc349';tex.needsUpdate=true;
     }
     for(const a of d.bestias){
-      const pos=a.b.position.clone().add(d.m.position);
-      let q=null,min=55;
-      for(const e of g.ents)if(e.alive&&!e.fase&&!e.veh){
+      const pos=a.b.position.clone().add(d.m.position),ve=d.m.visible&&g.cam.position.distanceTo(pos)<260;
+      if(a.muerto){if(ve)Dinos.cae(a,dt);continue;}
+      // persigue a quien le ha disparado aunque esté más lejos; si no, al que tenga más cerca
+      let q=null,min=DINO.vista;
+      if(a.enfado?.alive&&br.t<a.enfadoT&&!a.enfado.veh&&pos.distanceTo(a.enfado.pos)<DINO.lejos){q=a.enfado;min=pos.distanceTo(q.pos);}
+      else for(const e of g.ents)if(e.alive&&!e.fase&&!e.veh){
         const dist=pos.distanceTo(e.pos);if(dist<min){min=dist;q=e;}
       }
       const meta=q?.pos||new T.Vector3(d.x,d.y,d.z);
-      const sentido=meta.clone().sub(pos);sentido.y=0;
-      if(sentido.length()>1.8){
-        a.b.position.addScaledVector(sentido.normalize(),dt*(q?6:2));a.b.rotation.y=Math.atan2(-sentido.x,-sentido.z);
+      const sentido=meta.clone().sub(pos);sentido.y=0;let v=0;
+      if(sentido.length()>2.6){
+        v=q?2:1;a.b.position.addScaledVector(sentido.normalize(),dt*(q?DINO.corre:DINO.anda));
+        // gira poco a poco hacia donde va
+        const ang=Math.atan2(-sentido.x,-sentido.z);let da=ang-a.b.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));a.b.rotation.y+=da*Math.min(1,dt*6);
         a.b.position.y=g.w.h(pos.x,pos.z)-d.y;
-        a.patas.forEach((m,i)=>m.rotation.x=Math.sin(br.t*9+i*Math.PI)*.6);
+        a.p.copy(a.b.position).add(d.m.position);mueveCajas(g,a);
       }
-      if(q&&min<3&&br.t>a.ataque&&!q.aj&&!q.rem){a.ataque=br.t+1.4;g.damage(q,19,null,false,pos,{name:'Dinosaurio'});}
+      a.rugido=Math.max(0,(a.rugido||0)-dt);a.boca=a.boca||0;a.boca+=((a.rugido>0?1:q&&min<7?.45:0)-a.boca)*Math.min(1,dt*8);
+      if(ve){anima(a,dt,v);Dinos.pinta(a,dt);}
+      if(q&&min<3.4&&br.t>a.ataque&&!q.aj&&!q.rem){a.ataque=br.t+1.4;a.rugido=.45;g.damage(q,DINO.dano,null,false,pos,{name:'Dinosaurio'});if(Math.random()<.4)sfx.toro(pos,0);}
     }
+    Dinos.envia(g,d);
   }
 }
 export function usaDestino(g){
@@ -237,7 +243,7 @@ export function usaDestino(g){
 }
 export function quitaDestinos(g){
   for(const d of g.br.G.destinos||[]){
-    d.m?.removeFromParent();for(const q of d.solidos||[])g.w.quita(q);
-    d.m?.traverse(o=>{if(o.geometry&&o.geometry!==cubo)o.geometry.dispose();if(o.material?.map){o.material.map.dispose();o.material.dispose();}});
+    d.m?.removeFromParent();for(const q of d.solidos||[])g.w.quita(q);for(const a of d.bestias||[])for(const q of a.cajas||[])g.w.quita(q);
+    d.m?.traverse(o=>{if(o.geometry&&o.geometry!==cubo&&!o.geometry.userData.comun)o.geometry.dispose();if(o.material?.map){o.material.map.dispose();o.material.dispose();}});
   }
 }

@@ -248,7 +248,8 @@ export function chocaPaisaje(W,P){
   // setos y tapias de los pueblos (antes se atravesaban): cada trozo va a lo largo de z
   for(const q of P.pueblo){const[t,x,y,z,a]=q;rompe(q,()=>{if(t==='basura')caja(x,y,z,1.6,1.3,1,a);else if(t==='seto')W.B(x,y,z,.9,1.4,2.1,'madera',{nv:1});else if(t==='tapia')W.B(x,y-.2,z,.35,1.35,2.1,'piedra',{nv:1});});}
   // vallas de madera de los campos: tres postes de choque por tramo de 3 m (girar una caja larga la dejaria con huecos o la haria enorme)
-  for(const q of P.vallas){const[x,y,z,a,caido]=q;if(caido)continue;const dx=Math.cos(a),dz=-Math.sin(a);rompe(q,()=>{for(const k of[-1,0,1])W.B(x+dx*k,y-.2,z+dz*k,.45,1.35,.45,'madera',{nv:1});});}
+  for(const q of P.vallas){const[x,y,z,a,caido]=q;if(caido)continue;q.valla=1;// los coches las rompen (brexcavadora.js)
+    const dx=Math.cos(a),dz=-Math.sin(a);rompe(q,()=>{for(const k of[-1,0,1])W.B(x+dx*k,y-.2,z+dz*k,.45,1.35,.45,'madera',{nv:1});});}
   for(const q of P.ciudad||[]){const[t,x,y,z,a]=q;
     if(t!=='plaza'){rompe(q,()=>{
     if(t==='aparcado')caja(x,y-.1,z,1.8,1.45,4.3,a);

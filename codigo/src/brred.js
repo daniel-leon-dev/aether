@@ -1,5 +1,6 @@
 import {destruye} from './brdanos.js';
 import {abreBanco,acciona} from './brdestinos.js';
+import {Dinos} from './brdinos.js';
 import {caracteriza,trampa,humoNinja} from './brespeciales.js';
 import {pulsa,sorpresa,blindado} from './brcaos.js';
 import {sfx} from './audio.js';
@@ -195,6 +196,7 @@ export const Red={
     bniebla(g,R,m){if(!net.host&&g.br)humoNinja(g,m.id);},
     bderribo(g,R,m){if(g.br&&Number.isInteger(m.id))destruye(g,g.w.boxes[m.id],true);},
     bbanco(g){if(g.br)abreBanco(g,true);},
+    bdino(g,R,m){Dinos.recibe(g,m);},
     bgrua(g){if(g.br)acciona(g,g.br.G.destinos.find(d=>d.id===8),true);},
     bcaos(g,R){if(net.host&&g.br)pulsa(g,R);},
     bsorpresa(g,R,m){if(!net.host&&g.br)sorpresa(g,m.k);},
