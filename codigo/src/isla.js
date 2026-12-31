@@ -1016,7 +1016,11 @@ function colorTerreno(G,x,z,y,n,out){const pend=1-n;let r,g,b;const v=Math.sin(x
     r=.18+seco*.21+v*.064;g=.33+seco*.087+v*.064;b=.13+seco*.014+v*.034;if(y>60){const k=ss(60,95,y);r=lerp(r,.42,k);g=lerp(g,.43,k);b=lerp(b,.3,k);}}
   // pueblos: cesped de jardin con calvas de tierra (antes todo era tierra clara y los solares parecian a medio hacer); las bases militares, tierra
   for(const p of G.pueblos){const d=Math.hypot(p.x-x,p.z-z);if(d<p.R*1.3){const k=ss(p.R*1.3,p.R*.7,d)*.65,m=p.mil?0:clamp(.62+.5*Math.sin(x*.083+z*.047)*Math.sin(z*.101-x*.031),0,1);
-    r=lerp(r,lerp(.46,.25,m),k);g=lerp(g,lerp(.42,.35,m),k);b=lerp(b,lerp(.32,.16,m),k);}}
+    let tr=lerp(.46,.25,m),tg=lerp(.42,.35,m),tb=lerp(.32,.16,m);
+    // base militar: tierra apisonada con manchas de grava gris y de hierba seca (antes era una explanada lisa de un solo color)
+    if(p.mil){const h=clamp(.5+.75*Math.sin(x*.13+z*.07)*Math.sin(z*.15-x*.05)+.25*Math.sin(x*.29+z*.23),0,1),gr=ss(.5,.75,.5+.5*Math.sin(x*.09-z*.11+1.7)*Math.cos(z*.07+x*.04));
+      tr=lerp(lerp(.5,.37,h),.41,gr);tg=lerp(lerp(.45,.39,h),.4,gr);tb=lerp(lerp(.34,.2,h),.37,gr);}
+    const km=p.mil?Math.min(.9,k*1.4):k;r=lerp(r,tr,km);g=lerp(g,tg,km);b=lerp(b,tb,km);}}
   if(pend>.18){const k=ss(.18,.42,pend);r=lerp(r,.45,k);g=lerp(g,.43,k);b=lerp(b,.4,k);}out[0]=r;out[1]=g;out[2]=b;}
 // colores de todas las muestras, calculados una vez
 function colores(G){if(G.COL)return G.COL;const NN=G.N+1,C=new Float32Array(NN*NN*3),c=[0,0,0],H=G.H,e=G.res*2;
