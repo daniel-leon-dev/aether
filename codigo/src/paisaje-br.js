@@ -322,6 +322,25 @@ function cocheDeco(L,x,y,z,a,col,o){const r=o.r,ox=Math.sin(a),oz=Math.cos(a),v=
   lados(s=>{put(s*.62,.52,2.15,.32,.13,.05,'liso',o.viejo?[.35,.33,.3]:[.95,.93,.82]);put(s*.66,.55,-2.15,.3,.12,.05,'liso',[.6,.06,.05]);put(s*.92,.9,.55,.1,.08,.18,'pintura',gris);// faros, pilotos, retrovisores
     for(const t of[-1.38,1.38]){L.cil('liso',x+ox*t+oz*s*.8,y+(v?1.17:.33),z+oz*t-ox*s*.8,.33,.24,a,[.05,.05,.05],{rz:Math.PI/2});L.cil('metal',x+ox*t+oz*s*.92,y+(v?1.17:.33),z+oz*t-ox*s*.92,.2,.02,a,o.viejo?[.3,.22,.15]:cromo,{rz:Math.PI/2});}});
   put(0,.34,2.25,.5,.11,.02,'liso',[.92,.92,.9]);put(0,.34,-2.25,.5,.11,.02,'liso',[.92,.92,.9]);// matriculas
+  // Molduras, juntas y rejilla. El desgaste se deriva de la posición, sin consumir la semilla del paisaje.
+  for(const s of [-1,1]){
+    put(s*.89,.41,0,.03,.067,1.91,'liso',gris);
+    put(s*.887,.49,-.23,.019,.25,.023,'liso',gris);
+    for(const z0 of [-.89,.01])put(s*.902,.67,z0,.04,.038,.19,'metal',o.viejo?gris:cromo);
+    if(o.viejo){
+      const oxido=[.27,.125,.057];
+      for(let j=0;j<4;j++){
+        const f=Math.abs(Math.sin(x*3+z+j*13+s));
+        put(s*.894,.27+.05*f,-.84+j*.49,.02,.08+.14*f,.14+.29*f,'liso',oxido);
+      }
+    }
+  }
+  for(const y0 of [.52,.59])put(0,y0,2.18,.74,.018,.018,'metal',o.viejo?gris:cromo);
+  if(v){
+    put(0,.18,0,1.36,.08,3.73,'liso',gris);
+    for(const z0 of [-1.38,1.38])put(0,.14,z0,1.63,.085,.18,'metal',[.21,.19,.15]);
+    put(.44,.12,-.22,.13,.08,3.93,'metal',[.35,.27,.19]);
+  }
   if(o.viejo){for(let i=0;i<3;i++)put((r()-.5)*1.2,o.furgo?1.83:1.35,(r()-.5)*1.4,.3+r()*.5,.012,.3+r()*.5,'liso',[.36,.18,.08]);put((r()-.5)*.8,.78,1.4,.5,.012,.5,'liso',[.4,.2,.09]);}}
 const lados=f=>{f(1);f(-1);};
 let ARBK=null;const arbustoK=t=>{if(!NAT.listo)return null;ARBK??=ARBUSTOS.map(n=>{const g=NAT.m[n][0].g.toNonIndexed();g.computeBoundingBox();g.userData.bb=g.boundingBox;return g;});return ARBK[Math.floor(t*ARBK.length)%ARBK.length];};
@@ -384,6 +403,16 @@ function pieza(L,tipo,q,r){
     put(0,1.6,-1.6,2.42,1.55,4.85,'liso',lona);put(0,3.12,-1.6,2.2,.12,4.85,'liso',lona.map(v=>v*1.06));
     for(let k=0;k<5;k++)put(0,1.6,.75-k*1.18,2.48,1.62,.07,'liso',lona.map(v=>v*.82));
     put(0,1.17,-4.07,2.45,.55,.06,'liso',c);put(0,1.9,-4.05,2.1,1.2,.04,'liso',lona.map(v=>v*.7));
+    // Portón reforzado, cierres de lona, estribos y reflectores traseros.
+    put(0,.73,-4.12,2.52,.15,.17,'metal',ng);
+    for(const lado of [-1,1]){
+      put(lado*.87,.77,-4.216,.34,.08,.04,'liso',[.85,.13,.04]);
+      put(lado*.96,1.18,-4.124,.068,.53,.05,'metal',ac);
+      put(lado*.42,1.15,-4.13,.22,.07,.07,'metal',ng);
+      put(lado*1.2,1.83,1.27,.068,.05,.31,'metal',ac);
+      for(let i=0;i<4;i++)put(lado*1.235,1.32,.19-i*1.18,.06,.48,.073,'metal',os);
+    }
+    for(const h of [1.32,1.55])put(0,h,-4.116,2.4,.05,.05,'liso',os);
     // ruedas: una delante y dos ejes detras
     for(const s2 of[-1,1]){rue(s2*1.02,2.3);rue(s2*1.02,-.9);rue(s2*1.02,-2.4);}
     return;}
