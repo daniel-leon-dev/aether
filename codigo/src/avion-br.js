@@ -1,6 +1,29 @@
 import {THREE as T} from './util.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
+// Chapa de avión militar hecha en el shader, sin texturas: paneles con juntas, filas de remaches, manchas de suciedad,
+// chorretones de aceite hacia atrás y la panza más sucia. Usa la posición de cada punto en el avión, así que no necesita UV.
+const RUIDO=`float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float rn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+function chapa(m){
+  m.metalness=.5;m.roughness=.62;
+  m.onBeforeCompile=s=>{
+    s.vertexShader='varying vec3 vAv;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvAv=position;');
+    s.fragmentShader='varying vec3 vAv;\n'+RUIDO+'\n'+s.fragmentShader
+      .replace('#include <color_fragment>',`#include <color_fragment>
+      vec3 p=vAv;float jz=abs(fract(p.z/1.8+.5)-.5)*1.8,jy=abs(fract(p.y/1.15+.5)-.5)*1.15,jx=abs(fract(p.x/2.4+.5)-.5)*2.4;
+      float junta=max(1.-smoothstep(.012,.04,jz),.7*(1.-smoothstep(.012,.035,min(jy,jx))));
+      float rem=(1.-smoothstep(.0,.03,abs(jz-.09)))*(1.-smoothstep(.012,.026,abs(fract(p.y/.16+p.x/.16+.5)-.5)*.16));
+      float sucio=rn(p*.55)*.6+rn(p*2.1)*.4,chorro=smoothstep(.55,.9,rn(vec3(p.x*5.,p.y*5.,p.z*.18)))*smoothstep(.2,.8,rn(p*.3));
+      float panza=1.-smoothstep(-1.5,1.,p.y);
+      diffuseColor.rgb*=(1.-junta*.38)*(1.-rem*.25)*(.84+sucio*.26)*(1.-chorro*.22)*(1.-panza*.12);`)
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+      roughnessFactor=clamp(roughnessFactor*(.78+sucio*.4)+junta*.15+chorro*.2,.25,1.);`)
+      .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+      metalnessFactor*=1.-sucio*.35;`);
+  };
+  m.customProgramCacheKey=()=>'chapa';
+}
 // Transporte de ala alta. El morro mira hacia +Z y las hélices giran en XY.
 export function avionModelo(){
   const avion=new T.Group(),lotes=new Map(),helices=avion.userData.helices=[];
@@ -84,6 +107,7 @@ export function avionModelo(){
   }
   for(const [color,piezas] of lotes){
     const mat=new T.MeshStandardMaterial({color,roughness:color===negro?.23:.59,metalness:.27});
+    if(color!==negro&&color!==ambar)chapa(mat);
     avion.add(new T.Mesh(mergeGeometries(piezas),mat));
   }
   avion.traverse(o=>{if(o.isMesh)o.userData.keep=1;});
