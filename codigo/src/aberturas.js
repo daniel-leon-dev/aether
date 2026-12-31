@@ -151,3 +151,16 @@ export const Puertas={
     pinta(d);if(fin)moviendo.delete(d);}},
   limpia(){moviendo.clear();this.avisa=this.avisaRotura=null;}
 };
+
+// El derrumbe ya se sincroniza por los apoyos rotos.
+export function retiraAberturas(w,casa){
+  for(const v of casa.ventanas){
+    v.rota=true;
+    const m=v.t?.vidrio;
+    if(m){m.setMatrixAt(v.i,CERO);m.instanceMatrix.needsUpdate=true;}
+  }
+  for(const d of casa.puertas){
+    if(!d.ab&&d.caja)w.quita(d.caja);
+    d.ab=true;d.rota='astillas';moviendo.delete(d);pinta(d);
+  }
+}

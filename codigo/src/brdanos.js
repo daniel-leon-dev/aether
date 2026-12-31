@@ -1,4 +1,7 @@
+import {sinApoyo,hundimiento,ocultaCasa,escombros} from './derrumbe.js';
+import {retiraAberturas} from './aberturas.js';
 import {THREE as T,rand} from './util.js';
+import {sfx} from './audio.js';
 import {net} from './duelo.js';
 import {modeloObjeto} from './botin.js';
 
@@ -52,6 +55,59 @@ export function destruye(g,b,remoto=false){
     tumba(0);animacion(g,1.1,tumba,()=>tumba(1.1));
   }
   fragmenta(g,b);
+  if(b.casa&&!b.casa.caida&&sinApoyo(b.casa))derrumba(g,b.casa,b);
+}
+
+function derrumba(g,casa,golpe){
+  casa.caida=true;
+  const w=g.w;
+  // Retirar la colisión una sola vez. Las caras se animan antes de ocultarlas.
+  for(const b of casa.piezas){
+    if(!b.destruido){w.quita(b);b.porDerrumbe=true;}
+    b.destruido=true;b.caras=null;
+  }
+  retiraAberturas(w,casa);
+  w.actualizaSilueta(casa.t);
+  const x0=Math.min(...casa.apoyos.map(b=>b.x0)),x1=Math.max(...casa.apoyos.map(b=>b.x1));
+  const z0=Math.min(...casa.apoyos.map(b=>b.z0)),z1=Math.max(...casa.apoyos.map(b=>b.z1));
+  const dentro=o=>o.x>=x0&&o.x<=x1&&o.z>=z0&&o.z<=z1&&o.y>=casa.y-.1&&o.y<casa.y+10;
+  for(const o of g.br.suelo?.cerca(casa.x,casa.z,10,dentro)||[]){
+    o.y=w.suelo(o.x,casa.y+.2,o.z)+(o.caja?.62:.08);
+    if(o.mesh)o.mesh.position.y=o.y;
+  }
+  for(const c of g.br.cajas||[])if(dentro(c)){
+    c.y=w.suelo(c.x,casa.y+.2,c.z);c.m.position.y=c.y;
+  }
+  const visible=casa.t.det?.visible&&casa.tramos.length;
+  const montaje=casa.t.det;
+  const fin=()=>{
+    ocultaCasa(casa);
+    if(casa.t.det===montaje)escombros(casa);
+  };
+  if(!visible){fin();return;}
+  const centro=new T.Vector3(casa.x,casa.y+1,casa.z);
+  sfx.madera?.(centro,1);
+  const cae=hundimiento(casa,golpe);
+  let siguiente=0,golpeSuelo=false;
+  animacion(g,1.62,t=>{
+    cae(t);
+    if(!golpeSuelo&&t>.83){
+      golpeSuelo=true;
+      sfx.impact?.(centro,'piedra');
+      for(const apoyo of casa.apoyos){
+        const x=(apoyo.x0+apoyo.x1)/2,z=(apoyo.z0+apoyo.z1)/2;
+        for(let i=0;i<4;i++)g.fx?.trozo?.(i?3:2,[x,casa.y+.5,z],
+          [rand(-3,3),rand(1,4),rand(-3,3)],rand(.09,.24),rand(1.7,3),i?'#978372':'#71513d',casa.y);
+      }
+    }
+    if(t<siguiente||!g.fx?.smoke)return;
+    siguiente=t+.11;
+    for(let i=0;i<5;i++){
+      const a=rand(Math.PI*2),dx=Math.cos(a),dz=Math.sin(a);
+      g.fx.smoke.add(casa.x+dx*(x1-x0)*.48,casa.y+.25,casa.z+dz*(z1-z0)*.48,
+        dx*3,rand(.6,2.1),dz*3,.48,.43,.37,.57,rand(.9,2.2),rand(1.2,2.6),0,1.6);
+    }
+  },fin);
 }
 
 // pieza del paisaje (valla, coche abandonado, seto, farola...): fuera sus cajas y sus vertices se juntan en un punto

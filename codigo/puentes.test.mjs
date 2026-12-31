@@ -33,3 +33,21 @@ test('Una detonación abre el centro del puente sin quitar los accesos y derriba
     assert.ok(cerca());destruye(g,q);destruye(g,q);assert.ok(!cerca());
   }
 });
+
+test('Los apoyos rotos hunden solo su casa y el derrumbe se reproduce en red',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {destruye}=await import('./src/brdanos.js');
+  const w=new Isla({semilla:42,km:4,mode:'br'},0).build();
+  const g={w,br:{veh:[]}},casas=new Set(w.boxes.filter(b=>b.casa).map(b=>b.casa));
+  for(const tipo of ['casa','casagrande','cabana']){
+    const e=w.gen.edificios.find(e=>e.tipo===tipo),c=e.estructura;
+    assert.ok(casas.has(c)&&c.apoyos.length>=4);
+    const existe=b=>w.near(b.x0,b.z0,1,[]).includes(b);
+    destruye(g,c.apoyos[0],true);
+    assert.ok(!c.caida&&existe(c.apoyos.at(-1)));
+    for(const b of c.apoyos)destruye(g,b,true);
+    assert.ok(c.caida&&c.piezas.every(b=>!existe(b)));
+    assert.ok(c.ventanas.every(v=>v.rota)&&c.puertas.every(d=>d.rota&&!existe(d.caja)));
+  }
+  assert.equal([...casas].filter(c=>c.caida).length,3);
+});

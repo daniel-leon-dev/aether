@@ -1,3 +1,4 @@
+import {inicioCasa,finCasa,escombros} from './derrumbe.js';
 import {arbol,pradera,sueloNatural} from './naturaleza.js';
 import {preparaVidrios,montaVidrios,preparaPuertas,montaPuertas} from './aberturas.js';
 // Isla Ceniza: el mapa de Batalla real. Se genera entero a partir de una semilla, igual en los dos ordenadores.
@@ -477,6 +478,7 @@ function ciudadela(W,e,semilla){const r=rng(semilla*3+e.id*104729+11),c={nc:1},t
 export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
   W.push(e.x,e.z,e.r,e.y);const c=MATS_CASA[(r()*MATS_CASA.length)|0];let out;
   W.vivienda=['casa','casagrande','cabana'].includes(e.tipo);
+  const inicio=W.vivienda?inicioCasa(W,e):null;
   switch(e.tipo){
     case'terminal':out=terminal(W);break;
     case'radar':out=radar(W);break;
@@ -496,16 +498,6 @@ export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
   }
   W.vivienda=false;
   if(e.pueblo>=0&&!W.gen.pueblos[e.pueblo].mil&&['casa','casagrande','bloque'].includes(e.tipo)){
-    // Farola y banco junto a la entrada, dejando libre el paso de la puerta.
-    const z=out.puerta[2]+.65;
-    W.B(3,0,z,.14,4,.14,'metal');
-    W.B(3,3.94,z+.42,.18,.15,1,'metal');
-    W.B(3,3.8,z+.79,.45,.14,.56,'blanco',{nc:1});
-    if(e.id%2===0){
-      for(const x of [.3,1.7])W.B(x,0,z,.15,.44,.46,'metal');
-      W.B(1,.44,z,2,.1,.56,'madera');
-      W.B(1,.54,z-.24,2,.45,.09,'madera');
-    }
     ciudadela(W,e,semilla);
   }
   if(W.modo!=='cajas'&&['casa','cabana','casagrande'].includes(e.tipo)){
@@ -526,6 +518,19 @@ export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
   if(W.modo!=='cajas'&&(e.tipo==='casa'||e.tipo==='cabana')){
     const [x,,z]=out.puerta;
     entrada(W,x,z-1.6,e.tipo==='cabana'?2.1:2.3,e.id%2?[.6,.42,.3]:[.42,.5,.52]);
+  }
+  finCasa(W,e,inicio);
+  if(e.pueblo>=0&&!W.gen.pueblos[e.pueblo].mil&&['casa','casagrande','bloque'].includes(e.tipo)){
+    // Farola y banco junto a la entrada, dejando libre el paso de la puerta.
+    const z=out.puerta[2]+.65;
+    W.B(3,0,z,.14,4,.14,'metal');
+    W.B(3,3.94,z+.42,.18,.15,1,'metal');
+    W.B(3,3.8,z+.79,.45,.14,.56,'blanco',{nc:1});
+    if(e.id%2===0){
+      for(const x of [.3,1.7])W.B(x,0,z,.15,.44,.46,'metal');
+      W.B(1,.44,z,2,.1,.56,'madera');
+      W.B(1,.54,z-.24,2,.45,.09,'madera');
+    }
   }
   if(e.local)e.boca=aMundo(W,0,0,-4);
   const wp=out.wp.map(([x,y,z])=>aMundo(W,x,y,z)),pu=aMundo(W,...out.puerta);W.pop();
@@ -634,12 +639,16 @@ export class Isla extends World{
     // cristales y puertas: se apuntan en esta pasada; las caras se rehacen al acercarse y no las repiten
     this.vidrios=false;preparaVidrios(this);preparaPuertas(this);
     this.index();this.groups={...this.mats};return this;}
-  edificio(e){const v0=this.ventanas.length,d0=this.doors.length,o=construye(this,e,this.def.semilla);const E={...e,...o,id:this.edificios.length};
+  edificio(e){const p0=this.puertas.length,v0=this.ventanas.length,d0=this.doors.length,o=construye(this,e,this.def.semilla);const E={...e,...o,id:this.edificios.length};
     for(let i=v0;i<this.ventanas.length;i++)this.ventanas[i].t=this.trozo;
     // puertas de paso (no los portones de las naves ni los huecos del muro de la base), abriendo hacia dentro
     for(let i=d0;i<this.doors.length;i++){const d=this.doors[i];if(d.w>1.6||d.h>2.6)continue;this.puertas.push({...d,id:this.puertas.length,t:this.trozo,dentro:Math.sign(d.nx?e.x-d.x:e.z-d.z)||1});}this.edificios.push(E);for(const p of o.sp)this.botinSitios.push({x:p[0],y:p[1],z:p[2],e:E.id,tier:e.tier});
+    if(e.estructura){
+      e.estructura.ventanas=this.ventanas.slice(v0);
+      e.estructura.puertas=this.puertas.slice(p0);
+    }
     // silueta para verla de lejos
-    if(this.trozo.lod&&e.tipo!=="surtidor"){const dim={terminal:[23,13,17],radar:[10,21,10],casa:[10,8,6.4],casagrande:[12,10,6.4],bloque:[14,10,9.6],escuela:[24,14,6.4],central:[26,18,9],cabana:[6,5,2.8],nave:[18,12,6],hangar:[24,16,8],barracon:[16,8,3.2],torre:[4,4,10]}[e.tipo];let[w,d,h]=dim;if(e.r&1)[w,d]=[d,w];this.trozo.lod.push([e.x,e.y,e.z,w,h,d,e.tipo]);}}
+    if(this.trozo.lod&&e.tipo!=="surtidor"){const dim={terminal:[23,13,17],radar:[10,21,10],casa:[10,8,6.4],casagrande:[12,10,6.4],bloque:[14,10,9.6],escuela:[24,14,6.4],central:[26,18,9],cabana:[6,5,2.8],nave:[18,12,6],hangar:[24,16,8],barracon:[16,8,3.2],torre:[4,4,10]}[e.tipo];let[w,d,h]=dim;if(e.r&1)[w,d]=[d,w];this.trozo.lod.push([e.x,e.y,e.z,w,h,d,e.tipo,e.estructura]);}}
   muroBase(p){const s=p.muro,h=3.2;for(const[ax,x,z]of[['x',p.x-s,p.z-s],['x',p.x-s,p.z+s],['z',p.x-s,p.z-s],['z',p.x+s,p.z-s]])this.wall(ax,x,z,s*2,h,.5,[[s,9,0,h],[s*.4,4,0,h]],'hormigon',p.y,{tint:[.8,.82,.78]});}
   puente(b){const L=b.L,y=b.y,w=9;this.push(b.x,b.z,b.eje==='x'?1:0,0);
     const hueco=Math.min(14,L*.5),ala=(L-hueco)/2;
@@ -769,7 +778,7 @@ export class Isla extends World{
     // edificios: detalle cerca (se monta al acercarse, de uno en uno) y silueta lejos
     let hecho=false;for(const t of this.trozos){const d=Math.hypot(t.x-x,t.z-z)-t.r;
       if(d<700&&!t.det&&!hecho&&!this.lento){this.monta(t);hecho=true;}
-      if(d>1600&&t.det){for(const m of t.det.children){m.geometry.dispose();if(m.isInstancedMesh)m.dispose();}t.det.removeFromParent();t.det=null;t.vidrio=t.puertasM=null;}
+      if(d>1600&&t.det){for(const e of t.lista||[])if(e.estructura)e.estructura.tramos=[];for(const m of t.det.children){m.geometry.dispose();if(m.isInstancedMesh)m.dispose();}t.det.removeFromParent();t.det=null;t.vidrio=t.puertasM=null;}
       const det=!!t.det&&d<700&&t.det.userData.listo!==false;if(t.det)t.det.visible=det;if(t.far)t.far.visible=!det&&d<5200;}
     this.prado?.(cam);
     this.paisajeV?.(cam);this.ambienteV?.(cam,!this.lento);
@@ -811,11 +820,20 @@ export class Isla extends World{
     uno(t=>t.mil);uno(t=>t.puentes?.length);uno(t=>!t.mil&&!t.puentes&&t.lista?.some(e=>e.pueblo<0));
     const p=T.filter(t=>!t.mil&&t.lista?.some(e=>e.pueblo>=0)).sort((a,b)=>b.lista.length-a.lista.length)[0];if(p&&!p.det)this.monta(p);}
   // caras de los edificios de una zona
+  actualizaSilueta(t){
+    if(!t.far)return;
+    const vieja=t.far;
+    t.far=siluetas(t.lod.filter(q=>!q[7]?.caida));t.far.visible=vieja.visible;
+    vieja.removeFromParent();this.raiz.add(t.far);
+    for(const m of vieja.children){m.geometry.dispose();m.material.dispose();}
+  }
   monta(t){this.doors.length=0;this.modo='caras';this.trozo=t;t.g={};for(const e of t.lista||[])construye(this,e,this.def.semilla);if(t.mil)this.muroBase(t.mil);for(const b of t.puentes||[])this.puente(b);
     t.det=new THREE.Group();this.raiz.add(t.det);montaVidrios(this,t);montaPuertas(this,t);
     for(const name in t.g){const g=t.g[name];if(!g.p.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setIndex(g.p.length/3>65535?new THREE.Uint32BufferAttribute(g.i,1):new THREE.Uint16BufferAttribute(g.i,1));geo.computeBoundingSphere();
+      for(const {casa,...rango} of g.casas||[])casa.tramos.push({geo,...rango});
       for(const {q,desde,hasta} of g.secciones||[])(q.caras??=[]).push({indice:geo.index,desde,hasta});
       const m=new THREE.Mesh(geo,this.mat(name));m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;t.det.add(m);}
+    for(const e of t.lista||[])if(e.estructura?.caida)escombros(e.estructura);
     t.det.matrixAutoUpdate=false;this.raiz.sucio=true;t.g=null;this.alMontar?.(t.det);}
   agua(){const g=new THREE.PlaneGeometry(40000,40000,1,1).rotateX(-Math.PI/2);const m=new THREE.MeshStandardMaterial({color:'#226578',roughness:.19,metalness:.08,transparent:true,opacity:.82,normalMap:olasTex(),normalScale:new THREE.Vector2(.32,.32)});m.normalMap=m.normalMap.clone();m.normalMap.repeat.set(6600,6600);m.normalMap.needsUpdate=true;
     // Reflejo del cielo rasante y dos frentes de ondas de distinta longitud.
