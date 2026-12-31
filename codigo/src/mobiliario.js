@@ -38,3 +38,11 @@ export class Mobiliario{
     const m=new T.Mesh(g,MAT||(MAT=new T.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:.02})));m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();return m;}
 }
 let MAT=null;
+// el mismo mueble como geometría suelta (con normales) y sus colores por vértice, para meterlo en los edificios de la isla
+// con W.G: así va en la malla del edificio y no añade nada que dibujar
+const GEOS={};
+export function geoMueble(n){if(GEOS[n])return GEOS[n];const {P,C}=lee(n),pos=new Float32Array(P.length),col=new Float32Array(P.length);
+  for(let i=0;i<P.length;i++)pos[i]=P[i]*.001;
+  for(let k=0;k<C.length;k++){const c=pal[C[k]];for(let j=0;j<3;j++){const i=k*9+j*3;col[i]=c.r;col[i+1]=c.g;col[i+2]=c.b;}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.computeVertexNormals();
+  return GEOS[n]={geo:g,col};}

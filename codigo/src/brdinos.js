@@ -35,8 +35,9 @@ function escamas(m,n){m.onBeforeCompile=s=>{s.uniforms.uEn={value:n};
     .replace('#include <color_fragment>',`#include <color_fragment>
     vec3 eP=vEs*uEn,eI=floor(eP),eF=fract(eP);float f1=9.,f2=9.;vec3 eC=vec3(0.);
     for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 o=vec3(x,y,z),h=esH(eI+o),d=o+h*.85-eF;float q=dot(d,d);if(q<f1){f2=f1;f1=q;eC=h;}else if(q<f2)f2=q;}
-    float eBorde=smoothstep(.02,.22,sqrt(f2)-sqrt(f1)),eAbom=1.-sqrt(f1)*.9;
-    diffuseColor.rgb*=mix(.55,1.,eBorde)*(.86+eC.x*.26)*(.92+eAbom*.12);`)
+    // escamas finas: de lejos (cuando una escama ocupa menos de un par de pixeles) se funden en un tono medio, sin hacer ruido
+    float eL=clamp(length(fwidth(eP))*1.4-.3,0.,1.),eBorde=mix(smoothstep(.015,.15,sqrt(f2)-sqrt(f1)),.8,eL),eAbom=mix(1.-sqrt(f1)*.9,.5,eL);
+    diffuseColor.rgb*=mix(.66,1.,eBorde)*(.86+eC.x*.26)*(.92+eAbom*.12);`)
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(1.-eBorde)*.2-eAbom*.18,.3,1.);');};
   m.customProgramCacheKey=()=>'escamas'+n;return m;}
 
@@ -46,7 +47,7 @@ export function dinoModelo(piel,clase='rex'){
   const R=clase==='raptor';
   const mat=(c,v=true)=>new T.MeshStandardMaterial({color:c,roughness:.72,flatShading:true,vertexColors:v});
   const pluma=R?new T.Color(piel).offsetHSL(.04,.05,.12):null;
-  const E=R?16:11,M={piel:escamas(mat(piel),E),vientre:escamas(mat(new T.Color(piel).lerp(new T.Color(0xe8dcb4),.6)),E*1.6),raya:escamas(mat(tono(piel,.42)),E*.7),
+  const E=R?28:19,M={piel:escamas(mat(piel),E),vientre:escamas(mat(new T.Color(piel).lerp(new T.Color(0xe8dcb4),.6)),E*1.6),raya:escamas(mat(tono(piel,.42)),E*.7),
     boca:mat(0x7a2328,false),lengua:mat(0xb8505a,false),diente:mat(0xf4eedb,false),garra:mat(0x2a241f,false),
     pluma:R?mat(pluma,false):null,punta:R?mat(tono(pluma,.55),false):null,
     ojo:new T.MeshStandardMaterial({color:0xffc928,emissive:0x7a5200,roughness:.25}),pupila:mat(0x0c0c0c,false)};
