@@ -123,7 +123,8 @@ export function paisaje(G){
     const enAnillo=()=>{for(let t=0;t<40;t++){const l=Q()*4|0,u=(Q()*2-1)*(fuera-4),v=lerp(dentro,fuera,Q()),x=p.x+(l<2?u:(l===2?v:-v)),z=p.z+(l<2?(l?v:-v):u);if(libreBase(x,z,4))return[x,z,l<2?0:Math.PI/2];}return null;};
     for(let k=0;k<16;k++){const q=enAnillo();if(!q)continue;const[x,z,a]=q,n=4+(Q()*6|0);for(let i=0;i<n;i++){const ox=Math.cos(a)*(i-n/2)*1.12,oz=-Math.sin(a)*(i-n/2)*1.12;if(libreBase(x+ox,z+oz,.6))mil.push(['hesco',x+ox,alto(x+ox,z+oz),z+oz,a,Q()<.25?2:1]);}}
     for(let k=0;k<12;k++){const q=enAnillo();if(!q)continue;const[x,z,a]=q;mil.push(['sacos',x,alto(x,z),z,a+(Q()<.5?0:Math.PI/2),Q()<.5?1:0]);}
-    for(let k=0;k<10;k++){const q=enAnillo();if(!q)continue;const[x,z,a]=q,n=1+(Q()*3|0);for(let i=0;i<n;i++){const ox=Math.cos(a)*i*2.6,oz=-Math.sin(a)*i*2.6;if(!libreBase(x+ox,z+oz,3))continue;const alto2=Q()<.4?2:1;for(let h=0;h<alto2;h++)mil.push(['contenedor',x+ox,alto(x,z)+h*2.6,z+oz,a,Q()*5|0]);}}
+    // filas de contenedores uno al lado de otro, a lo ancho (antes se separaban 2,6 m a lo largo y se metian unos en otros)
+    for(let k=0;k<10;k++){const q=enAnillo();if(!q)continue;const[x,z,a]=q,n=1+(Q()*3|0);for(let i=0;i<n;i++){const ox=Math.sin(a)*i*2.6,oz=Math.cos(a)*i*2.6;if(!libreBase(x+ox,z+oz,3))continue;const alto2=Q()<.4?2:1;for(let h=0;h<alto2;h++)mil.push(['contenedor',x+ox,alto(x,z)+h*2.6,z+oz,a,Q()*5|0]);}}
     for(let k=0;k<3;k++){const q=enAnillo();if(q)mil.push(['tanque',q[0],alto(q[0],q[1]),q[1],q[2]]);}
     for(let k=0;k<6;k++){const q=enAnillo();if(q)mil.push(['camion',q[0],alto(q[0],q[1]),q[1],q[2]+(Q()-.5)*.4]);}
     {const q=enAnillo();if(q)mil.push(['helipuerto',q[0],alto(q[0],q[1]),q[1],q[2]]);}
