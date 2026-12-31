@@ -41,6 +41,8 @@ import {reparto} from './brespeciales.js';
 import {Zombis} from './brzombis.js';
 import {Canones} from './brcanon.js';
 import {Faro} from './brfaro.js';
+import {Ovni} from './brovni.js';
+import {Estampida} from './brestampida.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V(0,1,0),CERO=V();
 export const TOTAL=100;
 // tiempos de curas, reanimar y aguantar en el suelo
@@ -140,7 +142,7 @@ export const BR={
     // los vehiculos lejanos no se dibujan (eran miles de piezas por toda la isla); el que lleva alguien se ve siempre
     {const c=g.cam.position;for(const v of br.veh){if(!v.m)continue;const dx=v.pos.x-c.x,dz=v.pos.z-c.z,dy=v.pos.y-c.y;if(v.T.aire)v.vistaPiloto(p.veh===v&&p.asi===0&&p.alive&&!br.exterior);v.m.visible=!!v.conductor||dx*dx+dz*dz+dy*dy<320*320;}}
     for(const v of br.veh){v.aviso(g,dt);v.sombra(g,dt);if(v.remoto>g.t||v.red&&(v.conductor?.rem||v.conductor?.aj)){v.avanzaRemoto(g,dt);v.animaRuedas(dt);continue;}if(v.conductor||v.frenando||Math.abs(v.v)>.05||v.vy||v.ard>0||v.T.aire&&v.rpm>.01)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
-    if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);this.pasoFuertes(g,dt,live);this.pasoCob(g,dt);this.raros(g,dt,live);Eventos.paso(g,dt,live);Locuras.paso(g,dt,live);Tanques.paso(g,dt);Tren.paso(g,dt,live);Faro.paso(g,dt,live,this);
+    if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);this.pasoFuertes(g,dt,live);this.pasoCob(g,dt);this.raros(g,dt,live);Eventos.paso(g,dt,live);Locuras.paso(g,dt,live);Tanques.paso(g,dt);Tren.paso(g,dt,live);Faro.paso(g,dt,live,this);Ovni.paso(g,dt,live,this);Estampida.paso(g,dt,live);
     // Antes del desangrado para proteger incluso el último instante de vida.
     const objetivo=live&&p.alive&&!p.cae&&!p.veh&&!p.fase&&!br.libre&&g.keys.KeyF?this.compaCaido(g,p):null;
     iniciarAyuda(br,p,objetivo,dt);
@@ -324,10 +326,12 @@ export const BR={
         const k=p.fase==='caida'?clamp((-p.vel.y-40)/26,0,1):0;br.fovC=damp(br.fovC||0,k*14,2,dt);if(br.fovC>.05){const c=g.cam;c.fov+=br.fovC;if(k>.3){const tt=performance.now()/1000;c.rotation.z+=Math.sin(tt*31)*.004*k;}c.updateProjectionMatrix();}}else{br.viento?.stop();br.viento=null;p.yaw=Math.atan2(-p.vel.x||-Math.sin(p.yaw),-p.vel.z||-Math.cos(p.yaw));p.pitch=0;g.equip();}
       return !!p.fase;}
     if(br.viento){br.viento.stop();br.viento=null;}
+    if(p.abd&&Ovni.controla(g,dt,this))return true;// subiendo al OVNI (brovni.js)
     if(p.canon&&Canones.controla(g,dt,this))return true;// dentro o volando del cañón humano (brcanon.js)
     if(br.montado){p.ch.root.visible=true;p.ch.update(dt,{pos:p.pos,yaw:p.yaw,pitch:0,vel:CERO,ground:true,crouch:true});this.orbita(g,v0.copy(p.pos).setY(p.pos.y+1.4),6,dt,.85);return true;}
     if(p.globo){this.orbita(g,v0.copy(p.pos).setY(p.pos.y+1.4),8,dt,1.5);return true;}// subiendo en globo (brlocuras.js)
     if(p.veh){this.enCoche(g,dt,live);return true;}
+    if(p.toro!=null)Estampida.lleva(g,p,dt);// montado en un toro de la estampida (brestampida.js)
     if(p.tiro)this.cuelga(g,dt,live);
     return false;},
   // camara en tercera persona alrededor de un punto
@@ -584,6 +588,8 @@ export const BR={
     if(br.montado){if(code==='Space'||code==='KeyF')usaDestino(g);return true;}
     if(p.globo){if(code==='Space'||code==='KeyF')Locuras.saltaGlobo(g);return true;}
     if(p.canon)return Canones.tecla(g,p,code);
+    if(p.abd)return true;
+    if(Estampida.tecla(g,p,code))return true;
     if(p.tiro){if(code==='Space'){this.sueltaTiro(g);return true;}if(code==='KeyF'||/^Digit[5-90]$/.test(code))return true;}
     if(code==='marcar'){
       if(br.libre||p.cae)return true;

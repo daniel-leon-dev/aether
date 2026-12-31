@@ -62,7 +62,9 @@ const grupos=[
     [circulo('white','#ff3b2f'),'El Loco del RPG'],
     [circulo('#ff7a2a','#ff7a2a33','stroke-dasharray="4 3"'),'Lluvia de meteoritos'],
     [forma('#b48bff','M11 2L17 11L11 20L5 11Z'),'Cristal curativo'],
-    [circulo('#6bdc5a','#6bdc5a26','stroke-dasharray="4 3"'),'La noche de los muertos · zombis']
+    [circulo('#6bdc5a','#6bdc5a26','stroke-dasharray="4 3"'),'La noche de los muertos · zombis'],
+    [forma('#aeb6c2','M2 12C2 9 20 9 20 12C20 15 2 15 2 12Z')+forma('#7ee8ff','M7 10C7 5 15 5 15 10Z'),'OVNI · su rayo abduce y te suelta lejos con arma'],
+    [trazo('#d9a05b','M2 16L20 6',2)+punto('#7a4a24'),'Estampida · F para montarte en un toro']
   ]],
   ['Terreno',[
     [trazo('#d9d2c0','M0 15L22 7',3),'Carretera'],
