@@ -1,3 +1,4 @@
+import {avioneta,instrumentos} from './avioneta.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // Batalla real: coches, buggies, motos y lanchas. Conduccion sobre el terreno, gasolina, daño y explosion.
 // Quien conduce mueve el vehiculo; el resto de asientos van con el. Los bots tambien conducen.
@@ -374,33 +375,7 @@ function modelo(t,color,variante=t){
 function aeronaveModelo(color,avion=false){const g=new THREE.Group(),c=mt(color,{roughness:.4,metalness:.45}),m=mt('#2a2d30',{metalness:.7,roughness:.35}),vid=VIDRIO();
   const rotor=new THREE.Group(),cola=new THREE.Group(),blanco=mt('#edece2'),oro=mt('#efb42f');
   if(avion){
-    // Fuselaje de sección variable, con el eje longitudinal en +Z.
-    const perfil=[[.07,-4.5],[.22,-3.65],[.74,-.85],[.82,.85],[.63,2.25],[.47,2.76],[.04,2.81]];
-    const fuselaje=new THREE.LatheGeometry(perfil.map(([r,z])=>new THREE.Vector2(r,z)),20);
-    fuselaje.rotateX(Math.PI/2);fuselaje.translate(0,1.36,0);
-    g.add(new THREE.Mesh(fuselaje,c),caja(1.42,.09,2.42,blanco,0,2.39,.24),
-      caja(3.55,.09,.78,blanco,0,1.54,-3.86));
-    const aleta=caja(.11,1.3,.75,c,0,1.96,-3.98);aleta.rotation.x=-.37;g.add(aleta);
-    g.add(caja(.13,.14,.77,blanco,0,2.38,-4.15));
-    for(const k of [-1,1]){
-      const ala=caja(4.44,.14,1.53,blanco,k*2.88,2.43,.31);ala.rotation.z=k*.025;g.add(ala);
-      g.add(caja(.55,.16,1.55,c,k*4.84,2.48,.31),caja(.14,.15,1.54,c,k*4.34,2.47,.31),
-        caja(3.29,.057,.27,c,k*2.7,2.42,-.57),tubo([k*.55,1,.15],[k*3,2.42,.52],.044,m),
-        caja(.065,.67,2.33,vid,k*.69,2,.24),caja(.09,.71,.075,m,k*.69,2,.26),
-        tubo([k*.69,2.36,1.45],[k*.69,1.65,1.85],.042,m),
-        tubo([k*.44,1,-.28],[k*1.03,.29,-.46],.067,m),
-        caja(.11,.095,.15,mt(k<0?'#eb3429':'#17be85'),k*5.12,2.48,.84));
-    }
-    const cristal=caja(1.36,.8,.046,vid,0,2,1.65);cristal.rotation.x=-.51;g.add(cristal);
-    g.add(caja(1.36,.65,.045,vid,0,2,-.92),tubo([0,1,2],[0,.27,2],.062,m));
-    for(const [x,z,r] of [[-1.03,-.46,.29],[1.03,-.46,.29],[0,2,.24]]){
-      for(const [radio,w,mat] of [[r,.19,GOMA()],[r*.52,.2,m]]){
-        const rueda=disco(radio,w,mat,x,r,z);rueda.rotation.set(0,0,Math.PI/2);g.add(rueda);
-      }
-    }
-    rotor.position.set(0,1.36,2.91);rotor.rotation.x=Math.PI/2;
-    rotor.add(caja(2.42,.06,.14,m),new THREE.Mesh(new THREE.CylinderGeometry(.11,.17,.22,14),blanco));
-    for(const k of [-1,1])rotor.add(caja(.16,.075,.15,oro,k*1.13,0,0));
+    avioneta(g,rotor,color);
     cola.visible=false;
   }else{
   const cuerpo=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),c);cuerpo.scale.set(1.05,1,2.1);cuerpo.position.set(0,1.35,.4);g.add(cuerpo);
@@ -435,14 +410,18 @@ function aeronaveModelo(color,avion=false){const g=new THREE.Group(),c=mt(color,
     exterior.add(caja(.12,.12,.19,luz,s*1.05,1.34,.1));
     for(let i=0;i<5;i++)exterior.add(caja(.04,.23,.055,m,s*.66,2.31,-.45+i*.14));
     }
-    interior.add(tubo([s*1.22,-.6,2.38],[s*1.03,2.56,2.05],.036,negro));
+    if(!avion)interior.add(tubo([s*1.22,-.6,2.38],[s*1.03,2.56,2.05],.036,negro));
   }
   if(!avion)exterior.add(tubo([0,1.26,2.82],[0,2.38,1.75],.035,m));
   interior.add(caja(2.6,.8,.42,negro,0,.08,2.4));
   const panel=new THREE.Group(),agujas=[];
-  panel.position.set(-.3,.77,2.52);panel.rotation.x=.64;interior.add(panel);
+  panel.position.set(-.3,avion?.91:.77,2.52);panel.rotation.x=.64;interior.add(panel);
   panel.add(caja(1.86,.85,.13,negro,0,-.215,0),caja(1.9,.04,.16,borde,0,.2,0));
-  for(const x of [-.61,-.22,.22,.61]){
+  if(avion){
+    panel.add(caja(.82,.285,.025,borde,0,.026,-.073),caja(1.88,.018,.02,oro,0,.164,-.083));
+    for(const k of [-1,1])interior.add(tubo([-.32+k*1.14,.42,2.32],[-.32+k*.83,2.75,2.08],.028,borde));
+  }
+  for(const x of avion?[-.62,.62]:[-.61,-.22,.22,.61]){
     const reloj=new THREE.Group();reloj.position.set(x,.03,-.076);panel.add(reloj);
     reloj.add(new THREE.Mesh(new THREE.RingGeometry(.128,.144,32),new THREE.MeshBasicMaterial({color:'#8496a1',side:THREE.DoubleSide})));
     for(let i=-5;i<=5;i++){
@@ -452,7 +431,7 @@ function aeronaveModelo(color,avion=false){const g=new THREE.Group(),c=mt(color,
     const aguja=new THREE.Group();aguja.add(caja(.012,.107,.012,mt('#ff9d38',{emissive:'#ff6810'}),0,.044,-.02));
     agujas.push(aguja);reloj.add(aguja);
   }
-  g.userData={personaje:1,ruedas:[],freno:luces,rotor,cola,exterior,interior,agujas};return g;}
+  g.userData={personaje:1,ruedas:[],freno:luces,rotor,cola,exterior,interior,agujas,pantalla:avion?instrumentos(panel):null};return g;}
 
 // ---------- vehiculo ----------
 const QUIETO=V();
@@ -500,8 +479,10 @@ export class Vehiculo{
     const u=this.m.userData;
     u.exterior.visible=!activa;u.interior.visible=activa;
     // De izquierda a derecha desde el asiento: velocidad, rotor, combustible y casco.
-    if(activa)[this.hp/this.T.hp,this.gas/100,this.rpm||0,Math.abs(this.v)/this.T.vmax]
-      .forEach((valor,i)=>u.agujas[i].rotation.z=4.6*clamp(valor,0,1)-2.3);
+    if(!activa)return;
+    u.pantalla?.(this);
+    const valores=this.t==='avioneta'?[this.hp/this.T.hp,this.gas/100]:[this.hp/this.T.hp,this.gas/100,this.rpm||0,Math.abs(this.v)/this.T.vmax];
+    valores.forEach((valor,i)=>u.agujas[i].rotation.z=4.6*clamp(valor,0,1)-2.3);
   }
   postura(e,dt){
     const k=e.asi===1?e.asoma||0:0,base=this.yaw+Math.PI;
@@ -720,7 +701,8 @@ export class Vehiculo{
     this.pos.x=clamp(this.pos.x,-W.half.x+5,W.half.x-5);this.pos.z=clamp(this.pos.z,-W.half.z+5,W.half.z-5);
     if(avion){
       // El morro apunta a +Z. Un cabeceo negativo levanta la nariz.
-      const vuelo=clamp((this.pos.y-s2)/3,0,1);
+      this.altura=Math.max(0,this.pos.y-s2);
+      const vuelo=clamp(this.altura/3,0,1);
       const angulo=Math.atan2(this.vy,Math.max(32,Math.abs(this.v)));
       this.pitch=damp(this.pitch,-angulo*vuelo,5,dt);
       this.roll=damp(this.roll,-(I.st||0)*.38*vuelo,4,dt);
