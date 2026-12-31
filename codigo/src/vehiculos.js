@@ -833,9 +833,10 @@ export class Vehiculo{
       if(this.T.aire&&this.pos.y-g.w.suelo(this.pos.x,this.pos.y,this.pos.z)>4){const d=i%2?1:-1;e.pos.set(this.pos.x+Math.cos(this.yaw)*d*2,this.pos.y-.5,this.pos.z-Math.sin(this.yaw)*d*2);e.vel.set(Math.sin(this.yaw)*this.v*.6,0,Math.cos(this.yaw)*this.v*.6);return;}
       // primero a los lados, luego delante y detrás; si todo está tapado (entre una pared y otro coche), encima del techo.
       // Antes, con los dos lados ocupados, te dejaba metido dentro de lo del segundo lado
+      // Se puede bajar hasta 4,5 m (helicóptero flotando cerca del suelo), pero no más: de un puente no te deja caer al río
       const s=Math.sin(this.yaw),c=Math.cos(this.yaw),side=i%2?1:-1,an=this.T.ancho/2+.7,la=this.T.largo/2+.7;let sale=false;
       for(const[u,w]of[[side*an,0],[-side*an,0],[0,la],[0,-la],[side*an,la],[-side*an,la],[side*an,-la],[-side*an,-la]]){const x=this.pos.x+c*u+s*w,z=this.pos.z-s*u+c*w,y=Math.max(g.w.suelo(x,this.pos.y+2,z),this.T.agua?AGUA-1.25:-99);
-        if(Math.abs(y-this.pos.y)<3&&g.w.free(x,y+.05,z,.36,1.7)){e.pos.set(x,y+.05,z);sale=true;break;}}
+        if(y-this.pos.y<3&&this.pos.y-y<4.5&&g.w.free(x,y+.05,z,.36,1.7)){e.pos.set(x,y+.05,z);sale=true;break;}}
       if(!sale)e.pos.set(this.pos.x,this.pos.y+(this.T.cuerpo||1.2)+.25,this.pos.z);
       e.vel.set(Math.sin(this.yaw)*this.v*.6,0,Math.cos(this.yaw)*this.v*.6);
       // bajarse en marcha hace daño
