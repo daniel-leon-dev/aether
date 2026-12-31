@@ -319,6 +319,9 @@ export const BR={
         if(v){v.scale.set(lerp(.12,1,inf),lerp(.5,1,ins),lerp(.25,1,inf));v.position.y=lerp(-1.8,0,ins)+(t<1.2?Math.sin(t*9)*.25*(1-t/1.2):0);v.rotation.z=e.ban*.9;v.rotation.x=clamp((av-11)*.025,-.18,.15)+pend*.4;}}}},
   // ---------- el jugador en fases especiales: devuelve true si se encarga del fotograma ----------
   controla(g,dt,live){const p=g.p,br=g.br;g.vmShow=false;
+    // Límite cercano de la cámara: desde el avión (a 39 m) y cayendo no hace falta ver a 10 cm, y apartarlo da mucha más
+    // precisión de profundidad a lo lejos; con 10 cm, a 600 m de altura el agua y la arena de la playa se pisaban y parpadeaban.
+    {const n=p.alive&&p.fase==='avion'?3:p.alive&&(p.fase==='caida'||p.fase==='para')?.4:.1;if(g.cam.near!==n){g.cam.near=n;g.cam.updateProjectionMatrix();}}
     if(!p.alive)return this.espectador(g,dt);
     if(p.fase==='avion'){p.pos.copy(br.avion.pos);p.ch.root.visible=false;this.orbita(g,br.avion.pos,39,dt,8);
       if(!this.sobreMapa(g,br.avion.pos))br.aviso='El avión aún no está sobre la isla';else br.aviso='';return true;}
