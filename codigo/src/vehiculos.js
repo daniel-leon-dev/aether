@@ -7,6 +7,7 @@ import {sfx,bucle} from './audio.js';
 import {AGUA} from './isla.js';
 import {tanqueModelo} from './tanquemodelo.js';
 import {excavadoraModelo} from './excavadoramodelo.js';
+import {desgaste} from './desgaste.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V();
 // vmax en m/s; todo: cuanto pierde fuera de carretera (1 nada); cuerpo: altura de la caja de choque
 export const TIPOS_V={
@@ -30,7 +31,8 @@ const ASIENTOS={tanque:[[0,.75,2.1],[.45,1.95,-.9]],excavadora:[[-.68,1.75,.15]]
 const COLORES={tanque:['#5a6142','#6b6a50','#7d7356'],excavadora:['#e3a51c','#e8b923','#d98f1a'],heli:['#3d4a36','#1f2a33','#b8b2a2'],pickup:['#b5402e','#e8e6e0','#3a4a5c','#6b6f55','#c8a23a'],furgo:['#f2f0e8','#d9c25a','#4a6f9a','#8a8f94','#b23a30'],sedan:['#e8e6e0','#a8281e','#2d4f8a','#5d6266','#3d5a3a','#c8a23a'],todo:['#5a6142','#7d6f4f','#3d4436','#2a2c2a'],buggy:['#e07a1f','#d0b02a','#3a8a5a'],enduro:['#ff6815','#98ce24','#1dbfa8'],moto:['#245aff','#e82925','#e8e6e0'],lancha:['#e8e6e0','#2d4f8a']};
 
 // ---------- modelos ----------
-const mats={};const mt=(c,o={})=>mats[c+JSON.stringify(o)]||(mats[c+JSON.stringify(o)]=new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.35,...o}));
+const mats={};const sucio=(m,o)=>o.emissive||o.transparent||(o.roughness??0)>=.85?m:desgaste(m,.55);// los coches de calle, poco sucios
+const mt=(c,o={})=>mats[c+JSON.stringify(o)]||(mats[c+JSON.stringify(o)]=sucio(new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.35,...o}),o));
 TIPOS_V.policia={...TIPOS_V.sedan,n:'Patrulla',vmax:38,acel:10,hp:1950};
 TIPOS_V.monster={...TIPOS_V.todo,n:'Monster truck',vmax:32,acel:9,hp:3700,ruedas:.86,ancho:2.9,cuerpo:2.25,todo:1};
 ASIENTOS.policia=ASIENTOS.sedan;
@@ -45,7 +47,7 @@ for(const t of ['carrito','choque']){
   ASIENTOS[t]=[[0,.38,-.2]];
 }
 // pintura con barniz: la capa de laca refleja el cielo y da un brillo encima del color, como un coche de verdad
-const pintura=(c,o={})=>mats['P'+c+JSON.stringify(o)]||(mats['P'+c+JSON.stringify(o)]=new THREE.MeshPhysicalMaterial({color:c,roughness:.42,metalness:.38,clearcoat:.75,clearcoatRoughness:.1,...o}));
+const pintura=(c,o={})=>mats['P'+c+JSON.stringify(o)]||(mats['P'+c+JSON.stringify(o)]=desgaste(new THREE.MeshPhysicalMaterial({color:c,roughness:.42,metalness:.38,clearcoat:.75,clearcoatRoughness:.1,...o}),.5));
 // cristal oscuro que refleja el cielo (antes era un azul plano y mate); userData.vidrio: se esconde cuando se rompe
 const VIDRIO=()=>mats.vidrio||(mats.vidrio=new THREE.MeshPhysicalMaterial({color:'#1f3a48',roughness:.03,metalness:.25,transparent:true,opacity:.62,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.8,userData:{vidrio:true}})),GOMA=()=>mt('#161616',{roughness:.9,metalness:0}),LLANTA=()=>mt('#8a8c90',{roughness:.35,metalness:.8});
 // perfil lateral extruido a lo ancho (x en el largo, y alto)
