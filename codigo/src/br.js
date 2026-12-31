@@ -680,7 +680,10 @@ export const BR={
     const banco=g.br.G?.destinos?.find(d=>d.id===2);
     if(banco?.puerta&&Math.hypot(p.x-banco.x,p.y-banco.y-1,p.z-banco.z+4)<5)abreBanco(g);
     ruido(g.br.ruidos,p.x,p.z,g.t,OIDO.explosion,-1);
-    for(const c of g.br.cobs||[]){if(c.rota)continue;const d=Math.hypot(c.x-p.x,c.y+.6-p.y,c.z-p.z),R=(s.rad||6.2)+1.2;if(d<R&&golpea(c,(s.dmg||150)*(1-d/R)*3,true))this.rompeCob(g,c);}for(const v of g.br.veh){const d=v.pos.distanceTo(p);const R=s.rad||6.2;if(d<R)v.dano(g,(s.dmg||150)*(1-d/R)*2.2,null);}},
+    for(const c of g.br.cobs||[]){if(c.rota)continue;const d=Math.hypot(c.x-p.x,c.y+.6-p.y,c.z-p.z),R=(s.rad||6.2)+1.2;if(d<R&&golpea(c,(s.dmg||150)*(1-d/R)*3,true))this.rompeCob(g,c);}for(const v of g.br.veh){const d=v.pos.distanceTo(p);const R=s.rad||6.2;if(d>=R)continue;
+      // una explosión de verdad (cohete, granada, mina, barril...) revienta cualquier vehículo que no sea blindado; las de otros coches no, o un aparcamiento saltaría entero en cadena
+      if(!v.T.tanque&&!v.T.orugas&&(s.dmg||150)>=60&&d<R*.8&&s.name!=='Explosión de vehículo')v.revienta(g,null);
+      else v.dano(g,(s.dmg||150)*(1-d/R)*2.2,null);}},
   // disparos a un coche: cada uno cuenta los suyos y se lo dice al otro
   tiroCoche(g,v,s,by,p,rpg=false){
     if(!by||by.rem||by.aj||v.roto)return;
