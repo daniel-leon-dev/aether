@@ -41,10 +41,15 @@ export function acabar(m,k,o={}){const A=acabado(k);m.normalMap=A.normal;m.norma
   const antes=m.onBeforeCompile,llave=m.customProgramCacheKey?.call(m)||'',g=o.gasta?new THREE.Color(o.gasta):null,G={value:g||new THREE.Color()},F={value:o.fuerza??1};
   m.onBeforeCompile=(s,r)=>{antes.call(m,s,r);s.uniforms.uGas=G;s.uniforms.uGf=F;
     s.vertexShader='attribute vec2 dt;varying vec2 vDt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDt=dt;');
-    s.fragmentShader='varying vec2 vDt;uniform vec3 uGas;uniform float uGf;float gasto;\n'+s.fragmentShader
-      .replace('#include <roughnessmap_fragment>',`float manch=texture2D(roughnessMap,vRoughnessMapUv*.19).r;gasto=0.;${g?`{float n=texture2D(roughnessMap,vRoughnessMapUv*.55).r;float raya=texture2D(roughnessMap,vRoughnessMapUv).b;
+    s.fragmentShader='varying vec2 vDt;uniform vec3 uGas;uniform float uGf;float gasto,hueco,dedo;\n'+s.fragmentShader
+      .replace('#include <roughnessmap_fragment>',`float manch=texture2D(roughnessMap,vRoughnessMapUv*.19).r;gasto=0.;dedo=0.;
+      // polvo en los huecos, pliegues y juntas (armas, ropa y equipo)
+      hueco=smoothstep(.18,.7,vDt.y)*(.35+manch*1.1)*uGf;${g?`{float n=texture2D(roughnessMap,vRoughnessMapUv*.55).r;float raya=texture2D(roughnessMap,vRoughnessMapUv).b;
       float canto=smoothstep(.32,.74,vDt.x*(.22+n)+(manch-.5)*.46);
-      gasto=clamp((canto*.58+raya*.48)*(1.-vDt.y)*uGf,0.,1.);}diffuseColor.rgb=mix(diffuseColor.rgb*(.9+manch*.2),uGas,gasto);`:''}\n#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*(.78+manch*.44),.06,1.);${g?'roughnessFactor=mix(roughnessFactor,.25,gasto);':''}`)
+      gasto=clamp((canto*.58+raya*.48)*(1.-vDt.y)*uGf,0.,1.);
+      // polvo y grasa seca que se quedan en los huecos y junto a las piezas, y alguna mancha de dedos
+      dedo=smoothstep(.62,.8,texture2D(roughnessMap,vRoughnessMapUv*.31+.37).r)*(1.-vDt.y);}
+      diffuseColor.rgb=mix(diffuseColor.rgb*(.9+manch*.2),uGas,gasto);`:''}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.18,.15),clamp(hueco,0.,1.)*${g?'.32':'.22'});\n#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*(.78+manch*.44),.06,1.);${g?'roughnessFactor=mix(roughnessFactor,.25,gasto);roughnessFactor=mix(roughnessFactor,roughnessFactor*.55,dedo*.7);':''}roughnessFactor=mix(roughnessFactor,.95,clamp(hueco,0.,1.)*.6);`)
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,1.,gasto);')
       .replace('#include <aomap_fragment>','#include <aomap_fragment>\n{float t=1.-vDt.y;reflectedLight.indirectDiffuse*=t;reflectedLight.indirectSpecular*=t*t;reflectedLight.directDiffuse*=.45+.55*t;reflectedLight.directSpecular*=.3+.7*t;}');};
   m.customProgramCacheKey=()=>llave+'|ac'+(g?1:0);return m;}
