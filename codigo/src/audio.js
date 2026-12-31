@@ -281,6 +281,13 @@ export const sfx={
   nova(k){const o=out(null,1,k?1.25:.5,.9);if(!o)return;const t=ac.currentTime;if(!k){for(let i=0;i<20;i++){const f=55*2**(i/9);tn(o,t+i*.25,.42,'sawtooth',f,f*1.08,.05+i*.012);tn(o,t+i*.25,.3,'sine',f*4,f*4.3,.06+i*.014);}nz(o,t+3.2,1.8,'bandpass',300,6000,.5,2);return;}
     nz(o,t,.12,'highpass',1500,500,1);nz(o,t,2.6,'lowpass',3400,40,1.6);tn(o,t,1.8,'sine',130,20,1.8);tn(o,t+.12,2.2,'sine',70,22,1);[523,784,1047,1568].forEach((f,i)=>tn(o,t+.2+i*.05,2.4,'sine',f*1.01,f*.97,.12));},
   // 0 grunido, 1 zarpazo, 2 rugido del jefe, 3 muerte
+  // ovni: k=0 zumbido que ondula, k=1 rayo que sube
+  ovni(pos,k=0){const o=out(pos,k?30:60,k?.7:.55,.6);if(!o)return;const t=ac.currentTime;if(k){tn(o,t,2.6,'sine',180,1900,.3);tn(o,t+.05,2.5,'triangle',360,2600,.12);nz(o,t,2.4,'bandpass',600,3800,.35,4);return;}
+    tn(o,t,1.4,'sawtooth',52,50,.16);for(let i=0;i<7;i++)tn(o,t+i*.19,.26,'sine',i%2?720:980,i%2?980:720,.17);},
+  // toro: k=0 bramido, k=1 retumbar de pezuñas
+  toro(pos,k=0){const o=out(pos,k?28:16,k?.8:.9,.3);if(!o)return;const t=ac.currentTime;
+    if(k){for(let i=0;i<8;i++)nz(o,t+i*.055+rand(0,.03),.09,'lowpass',300,70,.75);return;}
+    const f=rand(95,125);tn(o,t,1.15,'sawtooth',f,f*.62,.32);tn(o,t+.03,1,'square',f*1.5,f*.9,.1);nz(o,t,1.1,'lowpass',520,140,.45);},
   zombi(pos,k=0){const o=out(pos,k===2?26:8,[.5,.7,1.1,.55][k],.35);if(!o)return;const t=ac.currentTime,f=rand(70,115)*(k===2?.55:1),d=[rand(.5,.9),.22,1.5,.45][k];tn(o,t,d,'sawtooth',f*(k===3?1.7:1),f*(k===3?.6:.8),.32);tn(o,t+.02,d*.9,'square',f*1.51,f*.9,.1);nz(o,t,d,'bandpass',k===1?1500:620,k===1?500:260,.8,3);if(k===2)nz(o,t+.1,1.3,'lowpass',420,70,1.1);},
   ronda(j){const o=out(null,1,.5,.9);if(!o)return;const t=ac.currentTime;(j?[98,92,87,65]:[131,156,147,98]).forEach((f,i)=>{tn(o,t+i*.32,.9,'triangle',f,f*.99,.5);tn(o,t+i*.32,.7,'sawtooth',f*2,f*1.98,.08);});nz(o,t,1.6,'lowpass',300,60,.5);},
   // armas especiales de zombis
