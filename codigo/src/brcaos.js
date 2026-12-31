@@ -13,7 +13,7 @@ import {Eventos} from './breventos.js';
 import {fragModel} from './weapons.js';
 import {mete,armaNueva} from './botin.js';
 
-export const reglas={luna:'Gravedad lunar',nitro:'Nitro infinito',rapido:'Velocidad ×5',lluvia:'Lluvia de granadas',taxi:'Diez taxistas',noche:'Apagón',rpg:'RPG para todos',vuelo:'Coches voladores',carga:'Veinte suministros',bala:'Balas explosivas',cambio:'Intercambio de posiciones',mini:'Miniaturas',muertos:'Los muertos regresan',tanque:'Refuerzos blindados'};
+export const reglas={luna:'Gravedad lunar',nitro:'Nitro infinito',rapido:'Velocidad ×5',lluvia:'Lluvia de granadas',taxi:'Diez taxistas',rpg:'RPG para todos',vuelo:'Coches voladores',carga:'Veinte suministros',bala:'Balas explosivas',cambio:'Intercambio de posiciones',mini:'Miniaturas',muertos:'Los muertos regresan',tanque:'Refuerzos blindados'};
 export function prepara(g,activo){
   const br=g.br;
   br.caos=activo;br.turno=-1;br.orden=Object.keys(reglas);
