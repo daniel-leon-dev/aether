@@ -65,7 +65,7 @@ test('El derrumbe no arrastra la casa vecina del lote y deja ruinas al volver',a
   for(const e of t.lista)w.edificio(e);
   w.vidrios=false;preparaPuertas(w);w.index();w.monta(t);
   const [a,b]=t.lista.map(e=>e.estructura),g={w,br:{veh:[]}};
-  const vista=c=>c.tramos.map(({geo,v,fin})=>geo.attributes.position.array.slice(v*3,fin*3));
+  const vista=c=>Object.fromEntries(c.tramos.map(({material,geo,v,fin})=>[material,geo.attributes.position.array.slice(v*3,fin*3)]));
   const antes=vista(a),vecina=vista(b);
   for(const q of a.apoyos)destruye(g,q,true);
   mueveRestos(g,.9);

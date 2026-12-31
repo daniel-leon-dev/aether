@@ -830,7 +830,7 @@ export class Isla extends World{
   monta(t){this.doors.length=0;this.modo='caras';this.trozo=t;t.g={};for(const e of t.lista||[])construye(this,e,this.def.semilla);if(t.mil)this.muroBase(t.mil);for(const b of t.puentes||[])this.puente(b);
     t.det=new THREE.Group();this.raiz.add(t.det);montaVidrios(this,t);montaPuertas(this,t);
     for(const name in t.g){const g=t.g[name];if(!g.p.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setIndex(g.p.length/3>65535?new THREE.Uint32BufferAttribute(g.i,1):new THREE.Uint16BufferAttribute(g.i,1));geo.computeBoundingSphere();
-      for(const {casa,...rango} of g.casas||[])casa.tramos.push({geo,...rango});
+      for(const {casa,...rango} of g.casas||[])casa.tramos.push({geo,material:name,...rango});
       for(const {q,desde,hasta} of g.secciones||[])(q.caras??=[]).push({indice:geo.index,desde,hasta});
       const m=new THREE.Mesh(geo,this.mat(name));m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;t.det.add(m);}
     for(const e of t.lista||[])if(e.estructura?.caida)escombros(e.estructura);
