@@ -11,7 +11,7 @@ import {sombraPersonajes} from './sombras.js';
 import {paredes} from './desgaste.js';
 import {montaAmbiente} from './ambiente-br.js';
 import {casaKit,CASAS_KIT,GEO as GEO_KIT} from './casas-kit.js';
-import {mueble,pisoCasa,pisoBloque,barracon as barraconM,cabana as cabanaM,tiendaGasolinera,aulaEscuela,centralElectrica} from './casas-muebles.js';
+import {mueble,pisoCasa,pisoBloque,barracon as barraconM,cabana as cabanaM,tiendaGasolinera,aulaEscuela,centralElectrica,celda,superMercado,estacion,almacen} from './casas-muebles.js';
 import {NAT,ARBOLES,PINOS,rocaForma,azar} from './naturaleza-modelos.js';
 import {paisaje,chocaPaisaje,montaPaisaje,pintaCampos,mascaraCampos,SURCOS} from './paisaje-br.js';
 
@@ -389,7 +389,7 @@ function nave(W,w,d,h,o){const w2=w/2,d2=d/2,m=o.mat||'chapa',fr={tint:o.tint};
         for(const z of [-5,-1.7,1.6,4.9])W.B(lado*5.45,0,z,6.6,3,.18,'hormigon');
         for(const z of [-3.4,0,3.3]){
           for(let j=0;j<8;j++)W.B(lado*2.2,0,z-1.42+j*.23,.09,3,.09,'metal');
-          W.B(lado*6,.3,z,3,.32,1,'metal');W.B(lado*6,.62,z,3,.16,1,'blanco');
+          celda(W,lado,z);
           sp.push(aMundo(W,lado*3.6,0,z));
         }
       }else if(mercado){
@@ -402,14 +402,15 @@ function nave(W,w,d,h,o){const w2=w/2,d2=d/2,m=o.mat||'chapa',fr={tint:o.tint};
           sp.push(aMundo(W,lado*(x+1.15),0,-1));
         }
         W.B(lado*4,0,3.7,3,.95,1,'metal');W.B(lado*3,.95,3.7,.6,.42,.55,'metal');
-      }else{W.crate(lado*5,0,1.6);sp.push(aMundo(W,lado*4,0,2));}
+      }
     }
+    if(mercado)superMercado(W);else if(!prision)for(const[x,y,z]of estacion(W))sp.push(aMundo(W,x,y,z));
     return{sp,wp:[[0,0,8],[0,0,3],[0,0,0],[0,0,-4]],puerta:[0,0,8]};
   }
   if(W.tipoE==='central')return{sp:centralElectrica(W,{w,d,T}).map(([x,y,z])=>aMundo(W,x,y,z)),wp:[[0,0,d2+2],[0,0,d2-1.5],[0,0,0],[w2-3,0,-d2+3],[-w2+3,0,-d2+3]],puerta:[0,0,d2+2]};
   if(W.tipoE==='nave'&&W.sitioE==='Gasolinera')return{sp:tiendaGasolinera(W,{w,d,T}).map(([x,y,z])=>aMundo(W,x,y,z)),wp:[[0,0,d2+2],[0,0,d2-1.5],[0,0,0],[w2-3,0,-d2+3],[-w2+3,0,-d2+3]],puerta:[0,0,d2+2]};
   const sp=[];for(const[x,z]of[[-w2+2.2,-d2+2],[w2-2.4,-d2+2.4],[-w2+2.6,d2-2.6],[0,-d2+2.2],[w2-2.5,1.2]]){W.crate(x,z,1.2);sp.push(aMundo(W,x+1.3,0,z));}
-  W.crate(-w2+2.2,-d2+2,1,1.2);W.B(-w2+4.8,0,0,.5,2.4,d*.5,'metal',{tint:[.4,.42,.45]});sp.push(aMundo(W,-w2+4,0,0),aMundo(W,w2-4,0,-1));
+  W.crate(-w2+2.2,-d2+2,1,1.2);W.B(-w2+4.8,0,0,.5,2.4,d*.5,'metal',{tint:[.4,.42,.45]});almacen(W,{w,d,T});sp.push(aMundo(W,-w2+4,0,0),aMundo(W,w2-4,0,-1));
   return{sp,wp:[[0,0,d2+2],[0,0,d2-1.5],[0,0,0],[w2-3,0,-d2+3],[-w2+3,0,-d2+3]],puerta:[0,0,d2+2]};}
 function torre(W,o){const h=7.5,m='madera';for(const a of[-1.8,1.8])for(const b of[-1.8,1.8])W.B(a,0,b,.3,h,.3,m,{tint:[.55,.45,.38]});
   W.B(0,h,0,4.2,.22,4.2,m);for(const[x,z,w,d]of[[0,-2,4.2,.15],[-2,0,.15,4.2],[2,0,.15,4.2]])W.B(x,h+.22,z,w,1,d,m,{tint:[.6,.5,.4]});W.B(0,h+2.6,0,4.6,.2,4.6,'chapa',{tint:[.4,.45,.4]});for(const a of[-1.9,1.9])for(const b of[-1.9,1.9])W.B(a,h+.22,b,.16,2.4,.16,m,{nc:1});
