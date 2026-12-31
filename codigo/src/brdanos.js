@@ -5,11 +5,10 @@ import {modeloObjeto} from './botin.js';
 function quita(g,b){
   if(b.destruido)return;
   b.destruido=true;g.w.quita(b);
-  if(b.cara){
-    const {indice,desde,hasta}=b.cara;
+  for(const {indice,desde,hasta} of b.caras||[]){
     indice.array.fill(0,desde,hasta);indice.needsUpdate=true;
-    b.cara=null;
   }
+  b.caras=null;
 }
 function animacion(g,duracion,paso,fin){
   const lista=g.br.restos??=[];
