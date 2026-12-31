@@ -3,7 +3,7 @@ import {Vehiculo} from './vehiculos.js';
 import {cajaFuerte,cargaAerea} from './botin.js';
 import {net} from './duelo.js';
 import {sfx} from './audio.js';
-import {dinoModelo,anima,mueveCajas,Dinos,DINO} from './brdinos.js';
+import {dinoModelo,anima,mueveCajas,Dinos,DINO,CLASES} from './brdinos.js';
 
 const cubo=new T.BoxGeometry(),gris=0x465564,oro=0xffb521,rojo=0xcd3529,azul=0x208dad,blanco=0xe6e1d1;
 const materiales=new Map();
@@ -18,6 +18,18 @@ function cartel(grupo,texto,x,y,z,w){
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
   const m=new T.Mesh(new T.PlaneGeometry(w,w/6),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));
   m.position.set(x,y,z);grupo.add(m);return {m,t,tex};
+}
+// roca: una bola de caras planas deformada al azar (siempre igual con la misma semilla)
+function roca(g,r,x,y,z,sx,sy,sz,color=0x6f6a60,gira=true){
+  const geo=new T.IcosahedronGeometry(1,1),p=geo.attributes.position,vistos=new Map();
+  for(let i=0;i<p.count;i++){const k=p.getX(i).toFixed(3)+p.getY(i).toFixed(3)+p.getZ(i).toFixed(3);if(!vistos.has(k))vistos.set(k,.75+r()*.45);const e=vistos.get(k);p.setXYZ(i,p.getX(i)*e,p.getY(i)*e,p.getZ(i)*e);}
+  geo.computeVertexNormals();
+  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.95,flatShading:true}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);if(gira)m.rotation.y=r()*6.28;m.castShadow=m.receiveShadow=true;g.add(m);return m;
+}
+const luces=new Map();
+function luz(g,x,y,z,w,h,d,color){
+  if(!luces.has(color))luces.set(color,new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.6}));
+  const m=new T.Mesh(cubo,luces.get(color));m.scale.set(w,h,d);m.position.set(x,y+h/2,z);g.add(m);return m;
 }
 function recorrido(d,n,f,color,periodo){
   const puntos=Array.from({length:96},(_,i)=>new T.Vector3(...f(i*Math.PI/48)));
@@ -67,6 +79,21 @@ function monta(g,d){
     for(const s of pares){B(16*s,0,0,.45,6,24,blanco);B(10*s,0,12,12,6,.45,blanco);}
     B(0,0,-12,32,6,.45,blanco);B(0,6,0,34,.5,26,gris);B(0,4,12.4,33,2,.5,color);
     rotulo(0,5,12.7);
+    const vidrio=0x284760,marco=0x9aa4ad,acera=0xb7b1a3;
+    for(const s of pares){
+      for(const k of[0,1]){B(s*(7+k*4.6),1.1,12.26,3.9,2.6,.06,vidrio,false);B(s*(7+k*4.6),.95,12.3,4.2,.15,.2,marco,false);}
+      for(const j of[-7,0,7])B(s*16.26,1.1,j,.06,2.6,4.6,vidrio,false);
+      B(s*4.35,0,12.45,.8,6,.8,marco);// columnas a los lados de la puerta
+      B(s*4.7,0,16.3,.22,4.4,.22,marco);// postes de la marquesina
+      B(s*16.9,6.5,0,.25,.6,26,marco);B(0,6.5,s*12.9,34,.6,.25,marco);// pretil del tejado
+    }
+    B(0,4.4,14.3,10.4,.22,4.6,gris);luz(m,0,4.3,14.3,6,.08,.5,0xfff1c8);// marquesina con su luz
+    B(0,0,17,34,.06,9,acera,false);
+    B(-8,6.5,-5,3,1.4,2.2,0x9aa3a8);B(7,6.5,-6,2.2,1.1,2.2,0x9aa3a8);B(1,6.5,4,1.2,.9,1.2,0x7d868c);
+    if(id===3){B(0,6.52,-3,7,.03,7,0x3a4a3d,false);for(const k of pares)B(k*1.2,6.55,-3,.5,.02,4,blanco,false);B(0,6.55,-3,2.4,.02,.5,blanco,false);}// helipuerto
+    if(id===5){B(11,6.5,-8,1.6,5,1.6,0x6d767c);for(const k of pares)B(-11,6.5,k*3-6,2.4,2.6,2.4,0xd6dde0);}// chimenea y depósitos
+    if(id===9)for(let k=-3;k<=3;k++)if(k)B(k*4,0,24,.15,.02,5,blanco,false);// aparcamiento
+    if(id===2)for(const s of pares)for(const k of[0,1])B(s*(6.5+k*3),0,13.9,.7,4.4,.7,blanco);// columnas del banco
     if(id===3||id===5){
       B(0,0,-8,2,1.3,1.2,color);cartel(m,id===3?'Desfibrilador':'Mutación',0,2,-8,4);
     }
@@ -100,16 +127,24 @@ function monta(g,d){
       B(0,3,s*26,10,.2,.2,blanco);
     }
     B(0,0,0,38,.04,58,0x3d924c);B(0,.04,0,38,.02,.22,blanco,false);
+    for(const s of pares)for(const a of pares){B(s*21,0,a*29,.5,15,.5,gris);B(s*21,15,a*29,3.4,1.8,.5,gris);luz(m,s*21,15.2,a*29-a*.28,3,1.4,.06,0xfff6dc);}
     d.marcador=rotulo(0,9,-29,24);B(0,0,-30,.6,9,.6,gris);caja(8,21);
   }else if(id===6){
+    const madera=0x6b4a2e,verja=0x3b4650;
     for(const s of pares)for(let i=-24;i<=24;i+=4){
-      B(24*s,0,i,.35,4,.35,gris);if(Math.abs(i)>3)B(i,0,s*24,.35,4,.35,gris);
+      B(24*s,0,i,.45,4.4,.45,madera);if(Math.abs(i)>4)B(i,0,s*24,.45,4.4,.45,madera);
     }
-    rotulo(0,5,24);
-    // tres dinosaurios (brdinos.js): se les puede matar
-    for(let i=0;i<3;i++){
-      const b=dinoModelo([0x4b7a2c,0xb0642a,0x3f6f86][i]);m.add(b);b.position.set(i*10-10,0,-6);
-      const a={b,ataque:0,vida:DINO.vida,p:new T.Vector3(x+i*10-10,y,z-6)};mueveCajas(g,a);d.bestias.push(a);
+    for(const s of pares)for(const y0 of[.9,2.1,3.3]){B(24*s,y0,0,.16,.16,48,verja);for(const k of pares)B(k*14,y0,s*24,20,.16,.16,verja);}
+    for(const s of pares){B(s*4.9,0,24,1.3,8.5,1.3,madera);B(s*4.9,0,-24,1,5,1,madera);}
+    B(0,6.6,24,11.2,1.9,1.2,madera);rotulo(0,7.55,24.65,10);
+    for(const s of pares){const c=cartel(m,'¡Peligro! Dinosaurios',s*24.2,2.6,10,5);c.m.rotation.y=s*Math.PI/2;}
+    for(const [rx,rz,e] of[[-16,14,2.2],[17,-15,3],[15,12,1.4],[-18,-17,1.8]]){roca(m,r,rx,e*.4,rz,e,e*.8,e*1.1);if(e>1.6)B(rx,0,rz,e*1.3,e*1.1,e*1.3,gris,true).visible=false;}
+    B(9,0,12,8,.04,5.5,0x2d6a86,false);B(9,0,12,8.8,.025,6.3,0x6b5a40,false);
+    // dos tiranosaurios y una manada de tres raptores (brdinos.js): se les puede matar
+    const dinos=[['rex',0x4b7a2c,-10,-6],['rex',0xb0642a,10,-8],['raptor',0x8a6a3a,-4,4],['raptor',0x5f6f7a,0,6],['raptor',0x9a4a2a,4,4]];
+    for(const [clase,piel,dx,dz] of dinos){
+      const c=CLASES[clase],b=dinoModelo(piel,clase);b.scale.setScalar(c.esc);m.add(b);b.position.set(dx,0,dz);
+      const a={b,c,ataque:0,vida:c.vida,p:new T.Vector3(x+dx,y,z+dz)};mueveCajas(g,a);d.bestias.push(a);
     }
     caja(0,0,cajaFuerte(r));
   }else if(id===7){
@@ -117,8 +152,11 @@ function monta(g,d){
       for(const s of pares)B(s*7,0,j,1,5,1,0x744429);
       B(0,5,j,15,.7,1,0x744429);
     }
-    for(const s of pares)B(s*9,0,0,3,6,50,gris);
-    B(0,6,0,21,2,50,gris);rotulo(0,5.9,25.1);
+    const piedra=0x5e574d;
+    for(const s of pares)B(s*9,0,0,3,6,50,piedra);
+    B(0,6,0,21,2,50,piedra);rotulo(0,5.9,25.1);
+    roca(m,r,0,-7,0,23,21,23,0x6d6253,false);roca(m,r,-9,0,-8,7,7,9,0x5f574c,false);roca(m,r,9,0,6,7,6.5,8,0x766a58,false);
+    for(const s of pares){for(const k of pares)roca(m,r,k*12,.4,s*26,1.4,1,1.2,0x6f6a60);for(let j=-20;j<=20;j+=10)luz(m,6.4,3.6,j+s*.01,.25,.35,.25,0xffb247);}
     recorrido(d,'Vagoneta',a=>[4*Math.cos(a),.28,21*Math.sin(a)],gris,13);
     caja(0,-19,[{k:'granada',n:3},{k:'mina',n:2}]);
   }else if(id===8){
@@ -126,6 +164,12 @@ function monta(g,d){
     d.cable=B(14,2,0,.14,21,.14,gris,false);d.carga=B(14,0,0,4,2,4,rojo);
     for(const s of pares)for(let j=0;j<4;j++)B(-12+j*4,0,s*13,3,2+j,3,gris);
     rotulo(0,6,1.1,8);caja(14,6);
+    const hormigon=0x9c9a94;
+    for(const cx of[-24.6,-20,-15.4])for(const cz of[-5.6,0,5.6])B(cx,0,cz,.6,9.6,.6,hormigon);
+    for(const h of[3.2,6.4])B(-20,h-.3,0,10,.3,12,hormigon);
+    for(let j=0;j<14;j++){B(-14.2-j*.6,j*.229,6.9,.62,.229,1.8,hormigon);B(-24+j*.6,3.2+j*.229,-6.9,.62,.229,1.8,hormigon);}
+    for(const s of pares)B(-20,6.4,s*6,10,1,.1,0xe8b931,false);// cinta de obra en el último piso
+    g.brCajaFija({x:x-20,y:y+6.5,z},cargaAerea(r),d.n,7200000+id*500+numero++*30);
   }else if(id===10){
     for(let j=0;j<96;j++){
       const a=j*Math.PI/48;
@@ -208,8 +252,8 @@ export function pasoDestinos(g,dt){
       }
       const meta=q?.pos||new T.Vector3(d.x,d.y,d.z);
       const sentido=meta.clone().sub(pos);sentido.y=0;let v=0;
-      if(sentido.length()>2.6){
-        v=q?2:1;a.b.position.addScaledVector(sentido.normalize(),dt*(q?DINO.corre:DINO.anda));
+      if(sentido.length()>a.c.alcance*.75){
+        v=q?2:1;a.b.position.addScaledVector(sentido.normalize(),dt*(q?a.c.corre:a.c.anda));
         // gira poco a poco hacia donde va
         const ang=Math.atan2(-sentido.x,-sentido.z);let da=ang-a.b.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));a.b.rotation.y+=da*Math.min(1,dt*6);
         a.b.position.y=g.w.h(pos.x,pos.z)-d.y;
@@ -217,7 +261,7 @@ export function pasoDestinos(g,dt){
       }
       a.rugido=Math.max(0,(a.rugido||0)-dt);a.boca=a.boca||0;a.boca+=((a.rugido>0?1:q&&min<7?.45:0)-a.boca)*Math.min(1,dt*8);
       if(ve){anima(a,dt,v);Dinos.pinta(a,dt);}
-      if(q&&min<3.4&&br.t>a.ataque&&!q.aj&&!q.rem){a.ataque=br.t+1.4;a.rugido=.45;g.damage(q,DINO.dano,null,false,pos,{name:'Dinosaurio'});if(Math.random()<.4)sfx.toro(pos,0);}
+      if(q&&min<a.c.alcance&&br.t>a.ataque&&!q.aj&&!q.rem){a.ataque=br.t+a.c.golpe;a.rugido=.45;g.damage(q,a.c.dano,null,false,pos,{name:a.c.nombre});if(Math.random()<.4)sfx.toro(pos,0);}
     }
     Dinos.envia(g,d);
   }
