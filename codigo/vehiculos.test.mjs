@@ -245,3 +245,36 @@ test('La avioneta gira la hélice en el morro y conserva la vista de piloto',()=
   assert.equal(exterior.visible,false);
   assert.equal(interior.visible,true);
 });
+
+test('Un RPG directo derriba el helicóptero y un obstáculo protege al que está detrás',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {Game}=await import('./src/game.js');
+  const {Object3D,Vector3}=await import('three');
+  const {v}=circuito('heli');
+  v.asientos.fill(null);
+  const explosiones=[],by={st:{id:'rpg',rocket:1,dmg:320}};
+  const g={br:{veh:[v]},filosClavados(){},fx:{spark:{add(){}},smoke:{add(){}}},
+    explode(p,autor,s){explosiones.push(s.name);},trace:()=>({d:.25,hit:true,box:{}})};
+  const dispara=()=>{
+    g.nades=[{by,s:by.st,m:new Object3D(),p:new Vector3(),v:new Vector3(0,0,42),r:1,rpg:true,t:5}];
+    Game.prototype.projectiles.call(g,.02);
+  };
+  dispara();assert.equal(v.hp,v.T.hp);
+  g.trace=()=>({d:.25,hit:true,box:{veh:v}});
+  dispara();assert.equal(v.roto,true);assert.equal(v.ard,0);assert.equal(v.ultimo,by);
+  dispara();assert.equal(explosiones.filter(n=>n==='Explosión de vehículo').length,1);
+});
+
+test('El fuego sostenido derriba el helicóptero también al recibir el daño en red',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {BR}=await import('./src/br.js'),{Red}=await import('./src/brred.js');
+  const {v}=circuito('heli'),remoto=circuito('heli').v;
+  v.asientos.fill(null);remoto.asientos.fill(null);
+  const g={br:{veh:[remoto]},fx:{spark:{add(){}}},explode(){}};
+  for(let i=1;i<=29;i++){
+    BR.tiroCoche(g,v,{dmg:30},{},v.pos);
+    Red.rx.bd(g,null,{i:remoto.id,q:75,parte:-1});
+    assert.equal(v.hp,remoto.hp);
+    assert.equal(v.roto,i===29);assert.equal(remoto.roto,v.roto);
+  }
+});

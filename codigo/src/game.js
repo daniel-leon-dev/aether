@@ -366,7 +366,7 @@ export class Game{
     e.atacante=by;e.atacadoT=this.t;e.next=this.t;
     e.last=by.pos.clone();e.lastT=this.t;e.alert=this.t;
   }
-  rocket(by,o,d){const m=rocketModel();m.position.copy(o);m.lookAt(v0.copy(o).sub(d));this.w.scene.add(m);this.lanza({m,p:o.clone(),v:d.clone().multiplyScalar(42*(by.st.vel||1)),by,t:5,r:1,s:by.st});}
+  rocket(by,o,d){const m=rocketModel();m.position.copy(o);m.lookAt(v0.copy(o).sub(d));this.w.scene.add(m);this.lanza({m,p:o.clone(),v:d.clone().multiplyScalar(42*(by.st.vel||1)),by,t:5,r:1,rpg:by.st.id==='rpg',s:by.st});}
   lanza(n){this.nades.push(n);if(this.net)D.lanza(this,n);}
   virote(by,o,d){const m=viroteModel(by.st.bengala);m.position.copy(o);m.lookAt(v0.copy(o).sub(d));this.w.scene.add(m);this.lanza({m,p:o.clone(),v:d.clone().multiplyScalar(52*(by.st.vel||1)),by,t:5,r:2,s:by.st});}
   // la tecla de granada: si aun no se puede (acabas de tirar otra), se guarda la pulsacion un momento en vez de perderse
@@ -430,7 +430,11 @@ export class Game{
         }
         continue;
       }
-      let boom=n.t<=0;const sp=n.v.length(),st=sp*dt;if(sp>.05){const d=v0.copy(n.v).divideScalar(sp);if(n.r){const t=this.trace(n.p,d,n.by,st+.2);if(t.d<st+.15&&t.hit){n.p.addScaledVector(d,Math.max(0,t.d-.15));boom=true;if(t.e){this.fx.hitBody(n.p,d,false);this.damage(t.e,n.r===2?n.s.dmg*(t.part==='head'?1.8:1):t.e.jefe?n.s.dmg*1.5:t.e.hp+400,n.by,n.r===2&&t.part==='head',n.p.clone(),n.s);}}else n.p.addScaledVector(d,st);if(n.r===2){n.v.y-=7*dt;n.m.lookAt(v1.copy(n.p).sub(n.v));this.fx.spark.add(n.p.x,n.p.y,n.p.z,0,0,0,.5,1.4,2.6,.8,.12,.18);}else this.fx.smoke.add(n.p.x,n.p.y,n.p.z,rand(-.3,.3),.3,rand(-.3,.3),.7,.68,.66,.5,.25,.9,0,.9);if(n.r!==2)this.fx.spark.add(n.p.x,n.p.y,n.p.z,0,0,0,2.4,1.1,.3,1,.4,.06);}
+      let boom=n.t<=0;const sp=n.v.length(),st=sp*dt;if(sp>.05){const d=v0.copy(n.v).divideScalar(sp);if(n.r){const t=this.trace(n.p,d,n.by,st+.2);if(t.d<st+.15&&t.hit){n.p.addScaledVector(d,Math.max(0,t.d-.15));boom=true;
+          // La caja del fondo también se devuelve cuando hay un jugador delante.
+          const veh=t.e?t.e.veh:t.box?.veh;
+          if(this.br&&n.rpg&&veh?.t==='heli')BR.tiroCoche(this,veh,n.s,n.by,n.p,true);
+          if(t.e&&!veh?.roto){this.fx.hitBody(n.p,d,false);this.damage(t.e,n.r===2?n.s.dmg*(t.part==='head'?1.8:1):t.e.jefe?n.s.dmg*1.5:t.e.hp+400,n.by,n.r===2&&t.part==='head',n.p.clone(),n.s);}}else n.p.addScaledVector(d,st);if(n.r===2){n.v.y-=7*dt;n.m.lookAt(v1.copy(n.p).sub(n.v));this.fx.spark.add(n.p.x,n.p.y,n.p.z,0,0,0,.5,1.4,2.6,.8,.12,.18);}else this.fx.smoke.add(n.p.x,n.p.y,n.p.z,rand(-.3,.3),.3,rand(-.3,.3),.7,.68,.66,.5,.25,.9,0,.9);if(n.r!==2)this.fx.spark.add(n.p.x,n.p.y,n.p.z,0,0,0,2.4,1.1,.3,1,.4,.06);}
         else{const h=this.w.ray(n.p.x,n.p.y,n.p.z,d.x,d.y,d.z,st+.07);if(h<st+.07){n.p.addScaledVector(d,Math.max(0,h-.07));const q=this.w.hn,k=n.v.x*q[0]+n.v.y*q[1]+n.v.z*q[2];n.v.x-=q[0]*k*1.42;n.v.y-=q[1]*k*1.42;n.v.z-=q[2]*k*1.42;n.v.multiplyScalar(q[1]?.68:.8);if(Math.abs(k)>1.2)sfx.click(1300,.5,n.p);}else n.p.addScaledVector(d,st);n.v.y-=15*dt;n.m.rotation.x+=sp*dt*1.4;n.m.rotation.z+=sp*dt*.7;}}
       n.m.position.copy(n.p);
       // las del rival estallan cuando y donde diga su juego
