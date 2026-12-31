@@ -1,4 +1,4 @@
-import {THREE as T} from './util.js';
+import {THREE as T,rand} from './util.js';
 import {net} from './duelo.js';
 import {modeloObjeto} from './botin.js';
 
@@ -51,7 +51,22 @@ export function destruye(g,b,remoto=false){
     };
     tumba(0);animacion(g,1.1,tumba,()=>tumba(1.1));
   }
-  if(g.fx?.smoke)for(let i=0;i<12;i++)g.fx.smoke.add((b.x0+b.x1)/2,b.y0+1,(b.z0+b.z1)/2,Math.sin(i)*3,2,Math.cos(i)*3,.45,.4,.3,.85,.7,1.5,0,.4);
+  fragmenta(g,b);
+}
+
+function fragmenta(g,b){
+  const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2;
+  if(!g.fx||g.cam?.position.distanceToSquared(new T.Vector3(x,b.y0,z))>130*130)return;
+  const madera=b.arbol||b.m==='madera',colores=madera?['#a67445','#654324','#d2a574']:
+    b.m==='ladrillo'?['#994f38','#bf7957','#825241']:['#81796c','#a59d90','#595651'];
+  const n=b.arbol?12:b.tramo?32:22;
+  for(let i=0;i<n;i++){
+    const px=rand(b.x0,b.x1),pz=rand(b.z0,b.z1),py=rand(b.y0,Math.min(b.y1,b.y0+3.5));
+    const suelo=g.w.suelo?.(px,b.y0+.1,pz)??b.y0;
+    const a=rand(Math.PI*2),v=rand(.6,3.6),dx=Math.cos(a)*v,dz=Math.sin(a)*v;
+    g.fx.trozo?.(madera?2:3,[px,py,pz],[dx,rand(.3,3.4),dz],rand(.045,.19),rand(2,4),colores[i%3],suelo);
+    if(i%2===0)g.fx.smoke?.add(px,py,pz,dx*.56,rand(.2,1.1),dz*.56,.49,madera?.36:.46,madera?.23:.41,.48,.45,rand(.9,1.8),0,1.1);
+  }
 }
 export function impacto(g,b,s,p,autor){
   if(!b||!(b.arbol||b.muro)||b.destruido)return;

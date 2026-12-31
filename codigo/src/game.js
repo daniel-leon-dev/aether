@@ -342,7 +342,7 @@ export class Game{
   barril(p,by){this.explode(p,by,{name:'Barril',dmg:165,rad:5});}
   // este ordenador decide lo que hace quien dispara: su jugador y sus bots (en solitario, todo)
   mando(by){return!this.net||!!by&&(!!by.player||!by.rem&&!by.aj);}
-  explode(p,by,s,arc){if(this.z||this.br)rompe(this,p);if(this.br)Puertas.explota(this,p,this.mando(by));this.fx.boom(p,arc,this.mancha(p));sfx.boom(p);const d0=this.cam.position.distanceTo(p);this.p.shake=Math.min(2.4,this.p.shake+Math.max(0,(16-d0)*.13));for(const e of[...this.ents]){if(!e.alive||(e!==by&&!this.enemies(by,e)))continue;v0.set(e.pos.x,e.pos.y+.9,e.pos.z);const d=v0.distanceTo(p),RR=s.rad||6.2;if(d>RR||s.cono&&!sector(p,s.cono,e.pos))continue;
+  explode(p,by,s,arc){if(this.z||this.br)rompe(this,p);if(this.br)Puertas.explota(this,p,this.mando(by));this.fx.boom(p,arc,this.mancha(p),s.rad);sfx.boom(p);const d0=this.cam.position.distanceTo(p);this.p.shake=Math.min(2.4,this.p.shake+Math.max(0,(16-d0)*.13));for(const e of[...this.ents]){if(!e.alive||(e!==by&&!this.enemies(by,e)))continue;v0.set(e.pos.x,e.pos.y+.9,e.pos.z);const d=v0.distanceTo(p),RR=s.rad||6.2;if(d>RR||s.cono&&!sector(p,s.cono,e.pos))continue;
       if(this.br&&!e.veh&&!e.rem&&!e.aj&&!(s.rocket&&e===by)){
         const impulso=Math.min(14,(s.dmg||100)*.08)*Math.max(0,1-d/RR);
         e.vel.addScaledVector(v1.copy(e.pos).sub(p).normalize(),impulso);e.vel.y+=impulso*.6;
