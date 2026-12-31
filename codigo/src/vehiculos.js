@@ -527,10 +527,10 @@ export class Vehiculo{
   // a: hora del otro ordenador al mandarlo (ms). Con ella se pinta el coche donde estaba hace un momento, entre dos
   // muestras, como a los jugadores; antes se seguia la ultima que llegaba y a la minima espera daba tirones
   recibeMovimiento(g,q,a){
-    const objetivo=V(q[1],q[2],q[3]);
+    const objetivo=V(q[1],q[2],q[3]),vy=this.t==='avioneta'&&Number.isFinite(q[13])?q[13]:0;
     if(Number.isFinite(a)&&g.riv){const L=this.sn||(this.sn=[]),t=a/1000;if(L.length&&t<=L[L.length-1].a)return;
       if(L.length&&L[L.length-1].p.distanceToSquared(objetivo)>900)L.length=0;// salto grande (explosion, reaparece): sin mezclar
-      L.push({a:t,p:objetivo,y:q[4],i:q[6],r:q[7],v:q[5]});if(L.length>30)L.splice(0,L.length-30);
+      L.push({a:t,p:objetivo,y:q[4],i:q[6],r:q[7],v:q[5],vy});if(L.length>30)L.splice(0,L.length-30);
       if(!(this.remoto>g.t)){this.pos.copy(objetivo);this.yaw=q[4];this.coloca();this.cajasPon(g);}this.remoto=g.t+1.2;this.red=null;return;}
     this.sn=null;
     this.v=q[5];
@@ -540,14 +540,14 @@ export class Vehiculo{
       this.coloca();this.cajasPon(g);
     }
     this.remoto=g.t+1.2;
-    this.red={objetivo,yaw:q[4],pitch:q[6],roll:q[7],restante:.15};
+    this.red={objetivo,vy,yaw:q[4],pitch:q[6],roll:q[7],restante:.15};
   }
   avanzaRemoto(g,dt){
     if(this.sn?.length&&!this.roto){const L=this.sn,off=Number.isFinite(g.riv?.off)?g.riv.off:0,t=performance.now()/1000-off-.14;
       let i=L.length-1;while(i>0&&L[i].a>t)i--;const A=L[i],B=L[i+1];
       if(B){const k=clamp((t-A.a)/Math.max(1e-3,B.a-A.a),0,1);this.pos.lerpVectors(A.p,B.p,k);this.yaw=A.y+angDiff(B.y,A.y)*k;this.pitch=lerp(A.i,B.i,k);this.roll=lerp(A.r,B.r,k);this.v=lerp(A.v,B.v,k);}
       else{// sin muestra nueva todavia: sigue recto un poco (hasta 0,35 s) con la velocidad que llevaba
-        const e=clamp(t-A.a,0,.35);this.pos.set(A.p.x+Math.sin(A.y)*A.v*e,A.p.y,A.p.z+Math.cos(A.y)*A.v*e);this.yaw=A.y;this.pitch=A.i;this.roll=A.r;this.v=A.v;}
+        const e=clamp(t-A.a,0,.35);this.pos.set(A.p.x+Math.sin(A.y)*A.v*e,A.p.y+A.vy*e,A.p.z+Math.cos(A.y)*A.v*e);this.yaw=A.y;this.pitch=A.i;this.roll=A.r;this.v=A.v;}
       this.coloca();this.lento+=dt;if(this.lento>=.06){this.lento=0;this.cajasPon(g);}return;}
     const r=this.red;
     if(!r||this.roto)return;
@@ -555,7 +555,7 @@ export class Vehiculo{
     const paso=Math.min(dt,r.restante);
     r.restante-=paso;
     const dx=Math.sin(r.yaw)*this.v*paso,dz=Math.cos(r.yaw)*this.v*paso;
-    for(const p of [this.pos,r.objetivo]){p.x+=dx;p.z+=dz;}
+    for(const p of [this.pos,r.objetivo]){p.x+=dx;p.y+=r.vy*paso;p.z+=dz;}
     const f=1-Math.exp(-16*dt);
     this.pos.lerp(r.objetivo,f);
     this.yaw+=angDiff(r.yaw,this.yaw)*f;
@@ -694,7 +694,20 @@ export class Vehiculo{
     if(this.ard>0&&(this.ard-=dt)<=0){this.explota(g);}
     const suelo=Math.max(W.suelo(this.pos.x,this.pos.y+1,this.pos.z),AGUA-.3),alto=this.pos.y-suelo;
     this.rpm=damp(this.rpm||0,this.conductor&&this.gas>0&&!this.roto?1:0,.8,dt);
-    if(vivo){const quiere=(I.alt||0)*11+(this.pos.y>suelo+380?-4:0);this.vy=damp(this.vy,quiere,2.2,dt);
+    const avion=this.t==='avioneta';
+    if(vivo){
+      if(avion){
+        // Frenar antes del techo y redondear el aterrizaje solo con el motor activo.
+        const mando=I.alt||0;
+        const subir=clamp(380-alto,0,11);
+        const bajar=clamp(1.6+alto*.85,1.6,11);
+        const objetivo=mando>0?subir:mando<0?-bajar:0;
+        this.vy=damp(this.vy,objetivo,mando?4.5:7,dt);
+        if(Math.abs(this.vy)<.005)this.vy=0;
+      }else{
+        const quiere=(I.alt||0)*11+(alto>380?-4:0);
+        this.vy=damp(this.vy,quiere,2.2,dt);
+      }
       this.v=damp(this.v,I.th*T.vmax*((I.turbo||g.br?.regla==='nitro')&&I.th>0?1.15:1),I.th?.9:.6,dt);this.yaw-=(I.st||0)*T.giro*dt;if(g.br?.regla!=='nitro')this.gas=Math.max(0,this.gas-dt*(.12+Math.abs(this.v)/T.vmax*.2));}
     else{if(alto>.05)this.vy-=(this.rpm>.3?6:16)*dt;this.v=damp(this.v,0,.4,dt);}
     // en tierra no se mueve de lado ni hacia delante hasta despegar un poco
@@ -705,11 +718,19 @@ export class Vehiculo{
     if(this.pos.y<=s2){const f=-this.vy;this.pos.y=s2;this.vy=0;if(f>7){this.dano(g,(f-7)*(f-7)*14,null);sfx.impact?.(this.pos,'metal');}if(s2<AGUA&&!this.roto)this.dano(g,dt*300,null);}
     else if(this.choca(g)>0){this.pos.y=antes.y;this.vy=0;}
     this.pos.x=clamp(this.pos.x,-W.half.x+5,W.half.x-5);this.pos.z=clamp(this.pos.z,-W.half.z+5,W.half.z-5);
-    this.pitch=damp(this.pitch,-I.th*.18,2.5,dt);this.roll=damp(this.roll,-(I.st||0)*.22,3,dt);
+    if(avion){
+      // El morro apunta a +Z. Un cabeceo negativo levanta la nariz.
+      const vuelo=clamp((this.pos.y-s2)/3,0,1);
+      const angulo=Math.atan2(this.vy,Math.max(32,Math.abs(this.v)));
+      this.pitch=damp(this.pitch,-angulo*vuelo,5,dt);
+      this.roll=damp(this.roll,-(I.st||0)*.38*vuelo,4,dt);
+    }else{
+      this.pitch=damp(this.pitch,-I.th*.18,2.5,dt);this.roll=damp(this.roll,-(I.st||0)*.22,3,dt);
+    }
     const u=this.m.userData;u.rotor.rotation.y+=dt*this.rpm*38;u.cola.rotation.x+=dt*this.rpm*55;
     this.coloca();this.lento+=dt;if(this.lento>.06){this.lento=0;this.cajasPon(g);}
     // polvo bajo el rotor cerca del suelo
-    if(this.rpm>.5&&alto<14&&g.fx?.smoke&&(this.particula=(this.particula||0)-dt)<=0&&g.cam.position.distanceTo(this.pos)<120){this.particula=.08;for(let k=0;k<3;k++){const a=Math.random()*6.28;g.fx.smoke.add(this.pos.x+Math.cos(a)*3,suelo+.3,this.pos.z+Math.sin(a)*3,Math.cos(a)*5,.4,Math.sin(a)*5,.6,.56,.5,.35,1.6,.9,0,.8);}}
+    if(!avion&&this.rpm>.5&&alto<14&&g.fx?.smoke&&(this.particula=(this.particula||0)-dt)<=0&&g.cam.position.distanceTo(this.pos)<120){this.particula=.08;for(let k=0;k<3;k++){const a=Math.random()*6.28;g.fx.smoke.add(this.pos.x+Math.cos(a)*3,suelo+.3,this.pos.z+Math.sin(a)*3,Math.cos(a)*5,.4,Math.sin(a)*5,.6,.56,.5,.35,1.6,.9,0,.8);}}
     this.sonido(g);}
   estela(g,dt,tierra,agua){
     if(!g.fx?.smoke||(!agua&&!tierra)||Math.abs(this.v)<5||g.cam.position.distanceTo(this.pos)>100)return;
