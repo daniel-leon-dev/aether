@@ -781,7 +781,7 @@ export class Isla extends World{
     // edificios: detalle cerca (se monta al acercarse, de uno en uno) y silueta lejos
     let hecho=false;for(const t of this.trozos){const d=Math.hypot(t.x-x,t.z-z)-t.r;
       if(d<700&&!t.det&&!hecho&&!this.lento){this.monta(t);hecho=true;}
-      if(d>1600&&t.det){for(const e of t.lista||[])if(e.estructura)e.estructura.tramos=[];for(const m of t.det.children){m.geometry.dispose();if(m.isInstancedMesh)m.dispose();}t.det.removeFromParent();t.det=null;t.vidrio=t.puertasM=null;}
+      if(d>1600&&t.det){for(const e of t.lista||[])if(e.estructura)e.estructura.tramos=[];for(const m of t.det.children){m.geometry.dispose();if(m.isInstancedMesh)m.dispose();}t.det.removeFromParent();t.det=null;t.vidrio=t.puertasM=t.puertasB=null;}
       const det=!!t.det&&d<700&&t.det.userData.listo!==false;if(t.det)t.det.visible=det;if(t.far)t.far.visible=!det&&d<5200;}
     this.prado?.(cam);
     this.paisajeV?.(cam);this.ambienteV?.(cam,!this.lento);
