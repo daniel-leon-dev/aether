@@ -15,7 +15,9 @@ export function parcelas(G,libre,allana,limpia){
       const y=mar?(id===0?4:2.6):G.alto(x,z);
       if(id!==0)allana(x,z,R,R+28,y);
       limpia(x,z,R+10);
-      L.push({id,n:nombres[id],x,y,z,R});break;
+      // piso: el suelo de los edificios (desde el centro: x0,x1,z0,z1), donde no debe salir hierba
+      const piso=id===9?[-27,27,-19,33]:[2,3,5].includes(id)?[-17.5,17.5,-13,22]:null;
+      L.push({id,n:nombres[id],x,y,z,R,piso});break;
     }
   }
   G.destinos=L;
