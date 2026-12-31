@@ -104,6 +104,10 @@ export function tanqueModelo(color){
   blindaje(base,[0,1.12,-1.47,1.24,.39],[.33,1.47,-1.64,1.58,.65],[.83,1.12,-1.43,1.01,.36]);
   for(const s of [-1,1]){
     for(let i=0;i<4;i++)caja(i%2?base:claro,.16,.47,.435,s*1.35,.55,-.74+.46*i,0,0,s*.58);
+    // Identificación de la unidad y pasamanos de la torreta.
+    for(const z of [-.74,-.28])caja(marfil,.018,.34,.086,s*1.428,.60,z,0,0,s*.58);
+    caja(acero,.05,.05,1.13,s*1.12,.89,-.24);
+    for(const z of [-.78,.30])caja(acero,.05,.16,.05,s*1.12,.82,z);
     // Cestas de estiba y bidones a popa.
     caja(sombra,.91,.46,.41,s*.5,.48,-1.66);
     for(const dx of [-.3,.3])caja(goma,.055,.49,.44,s*.5+dx,.48,-1.66);
