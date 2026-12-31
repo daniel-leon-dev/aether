@@ -3,6 +3,7 @@
 import {THREE} from './util.js';
 
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {desgaste} from './desgaste.js';
 
 // Agrupar solo las piezas rígidas del mismo pivote.
 function agrupa(p){
@@ -21,7 +22,7 @@ function agrupa(p){
   }
 }
 const MAT={};
-const mt=(c,o={})=>MAT[c+JSON.stringify(o)]||(MAT[c+JSON.stringify(o)]=new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.25,...o}));
+const mt=(c,o={})=>MAT[c+JSON.stringify(o)]||(MAT[c+JSON.stringify(o)]=o.transparent||(o.roughness??0)>=.8?new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.25,...o}):desgaste(new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.25,...o}),1.3));
 function caja(p,m,w,h,d,x,y,z,rx=0){const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.rotation.x=rx;q.castShadow=q.receiveShadow=true;p.add(q);return q;}
 function cil(p,m,r,l,x,y,z,ejeX=true,seg=14){const q=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,seg),m);if(ejeX)q.rotation.z=Math.PI/2;q.position.set(x,y,z);q.castShadow=true;p.add(q);return q;}
 

@@ -1,8 +1,9 @@
 import {THREE as T} from './util.js';
+import {desgaste} from './desgaste.js';
 
 // Avioneta de ala baja. Las secciones comparten vértices para suavizar la chapa.
 export function avioneta(g,rotor,color){
-  const acabado=(color,metalness=.22,roughness=.38)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide});
+  const acabado=(color,metalness=.22,roughness=.38)=>desgaste(new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide}),.6);
   const pintura=acabado(color),nieve=acabado('#fff9ec'),noche=acabado('#13263d'),oro=acabado('#ffad23');
   const goma=acabado('#151b23',0,.86),metal=acabado('#a0afb4',.58);
   const cristal=acabado('#315365',.42,.14);cristal.userData.vidrio=true;// vehiculos.js lo esconde cuando se rompe

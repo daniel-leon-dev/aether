@@ -1,10 +1,11 @@
 // El casco mira a +Z. Cada pieza móvil conserva su propio eje y una sola malla.
 import {THREE as T} from './util.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {desgaste} from './desgaste.js';
 
 export function tanqueModelo(color){
   const g=new T.Group(),torreta=new T.Group(),canon=new T.Group(),boca=new T.Object3D();
-  const pintura=new T.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.27});
+  const pintura=desgaste(new T.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.27}),1.4);
   const acero='#50534e',goma='#222421',negro='#111515',marfil='#e5dfbf',vidrio='#4096ac';
   const base=new T.Color(color),sombra=base.clone().multiplyScalar(.55),claro=base.clone().multiplyScalar(1.38);
   const piezas=[];
