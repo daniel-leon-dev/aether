@@ -23,3 +23,18 @@ export function desgaste(m,k=1){
       #endif`);};
   m.customProgramCacheKey=()=>llave+'|ds';return m;
 }
+
+// Paredes de las casas: tono desigual en manchas grandes y pequeñas y chorretones de humedad que bajan por la fachada.
+// Las casas no se mueven, así que se usa la posición en el mundo (vale también para casas repetidas con instancias).
+export function paredes(s){
+  s.vertexShader='varying vec3 vPw;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  {vec4 pw=vec4(transformed,1.);
+  #ifdef USE_INSTANCING
+  pw=instanceMatrix*pw;
+  #endif
+  vPw=(modelMatrix*pw).xyz;}`);
+  s.fragmentShader='varying vec3 vPw;\n'+RUIDO+'\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  {float m1=dsN(vPw*.32),m2=dsN(vPw*1.9),ch=dsN(vec3(vPw.x*2.6,vPw.y*.2,vPw.z*2.6)),fino=dsN(vPw*9.);
+  float racha=smoothstep(.58,.9,ch)*smoothstep(.3,.7,dsN(vPw*.15+3.));
+  diffuseColor.rgb*=(.8+m1*.32)*(.92+m2*.12)*(.95+fino*.08)*(1.-racha*.45);}`);
+}
