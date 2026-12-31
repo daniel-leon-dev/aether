@@ -246,9 +246,12 @@ export function isla(seed,km=8){
     if(!lejosRio(x+ox,z+oz,anchoRio*1.6))continue;vehiculos.push({t:tipos[R()*tipos.length|0],x:x+ox,z:z+oz,yaw:a+(R()<.5?0:Math.PI)});}
   for(const p of pueblos)for(let k=0;k<(p.mil?5:2);k++){const a=R()*6.28,x=p.x+Math.cos(a)*(p.R+14),z=p.z+Math.sin(a)*(p.R+14);if(tierra(x,z))vehiculos.push({t:p.mil?'todo':tipos[R()*tipos.length|0],x,z,yaw:R()*6.28});}
   for(let t=0,n=0;t<3000&&n<(km===4?10:24);t++){const a=R()*6.28,r=half*lerp(.55,.95,R()),x=Math.cos(a)*r,z=Math.sin(a)*r;if(alto(x,z)>-2.5||alto(x,z)<-9)continue;
-    let costa=false;for(let q=0;q<8&&!costa;q++)if(alto(x+Math.cos(q)*30,z+Math.sin(q)*30)>1)costa=true;if(!costa)continue;vehiculos.push({t:'lancha',x,z,yaw:R()*6.28});n++;}
+    let costa=false;for(let q=0;q<8&&!costa;q++)if(alto(x+Math.cos(q)*30,z+Math.sin(q)*30)>1)costa=true;if(!costa)continue;
+    // la proa mira al mar abierto: con rumbo al azar muchas salian contra el embarcadero o la playa y al acelerar no se movian
+    let sx=0,sz=0;for(let q=0;q<16;q++){const u=q/16*6.283;for(let d=6;d<60;d+=6)if(alto(x+Math.sin(u)*d,z+Math.cos(u)*d)>-.5){sx+=Math.sin(u)*(60-d);sz+=Math.cos(u)*(60-d);break;}}
+    const giro=R()*6.28;vehiculos.push({t:'lancha',x,z,yaw:sx||sz?Math.atan2(-sx,-sz)+(giro-3.14)*.15:giro});n++;}
   // en el rio tambien
-  for(let k=4;k<rio.length-4;k+=9){const[x,z]=rio[k];if(alto(x,z)<-2)vehiculos.push({t:'lancha',x,z,yaw:R()*6.28});}
+  for(let k=4;k<rio.length-4;k+=9){const[x,z]=rio[k];if(alto(x,z)<-2){const[x2,z2]=rio[k+1],giro=R()*6.28;vehiculos.push({t:'lancha',x,z,yaw:Math.atan2(x2-x,z2-z)+(giro<3.14?0:Math.PI)});}}// a lo largo del cauce, no contra la orilla
 
   let coches=0;
   for(const v of vehiculos)if(['todo','sedan','pickup','furgo'].includes(v.t)){
