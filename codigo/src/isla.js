@@ -478,6 +478,41 @@ function ciudadela(W,e,semilla){const r=rng(semilla*3+e.id*104729+11),c={nc:1},t
     W.B(px,2.27,d2+1.21,2.6,.22,.02,'blanco',{...c,tint:col});
     W.B(px,2.95,d2+.02,2.9,.48,.06,'blanco',{...c,tint:[.16,.16,.18]});W.B(px,3.03,d2+.06,2.5,.32,.02,'blanco',{...c,tint:[.95,.9,.75]});}
 }
+// El reloj ocupa el paño ciego entre las dos ventanas altas.
+function escuela(W,r){
+  const out=casa(W,24,14,2,{mat:'ladrillo',tint:[1.05,.95,.9],plana:1,deco:deco('ladrillo',r)});
+  if(W.modo==='cajas')return out;
+  const cal=[.93,.86,.69],bronce=[.16,.26,.24],tinta=[.08,.12,.13];
+  const pieza=(x,y,z,s,tint,rz=0)=>W.G(BOX,x,y,z,'blanco',{s,tint,rz});
+  pieza(0,3.2,7.06,[3.54,6.4,.18],cal);
+  for(const lado of [-1,1]){
+    for(const x of [1.73,8.4,11.72]){
+      pieza(lado*x,3.2,7.13,[.38,6.4,.34],cal);
+      pieza(lado*x,.36,7.17,[.6,.72,.44],bronce);
+    }
+    pieza(lado*6.92,6.23,7.16,[10.05,.22,.42],bronce);
+  }
+  pieza(0,6.31,7.22,[4.1,.28,.59],bronce);
+  for(const [radio,z,tint] of [[1.24,7.2,bronce],[1.08,7.28,cal],[.095,7.4,tinta]])
+    W.G(ESFERA_RELOJ,0,4.59,z,'blanco',{rx:Math.PI/2,s:[radio,.12,radio],tint});
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    pieza(Math.sin(a)*.91,4.59+Math.cos(a)*.91,7.35,[.055,i%3?.13:.24,.03],tinta,-a);
+  }
+  for(const [a,l] of [[Math.PI/3,.76],[-Math.PI/3,.53]])
+    pieza(Math.sin(a)*l/2,4.59+Math.cos(a)*l/2,7.38,[.085,l,.05],tinta,-a);
+  const x=out.puerta[0];
+  pieza(x,2.85,7.76,[4.32,.19,1.58],bronce);
+  for(const lado of [-1,1])pieza(x+lado*1.72,2.58,7.36,[.16,.42,.76],cal);
+  // Pizarras en el interior del muro frontal, sin tapar ventanas.
+  for(const y of [1.55,1.55+PISO]){
+    pieza(0,y,6.64,[4.62,1.64,.1],[.46,.31,.16]);
+    pieza(0,y,6.58,[4.45,1.49,.045],[.07,.2,.16]);
+    pieza(0,y-.74,6.51,[4.5,.06,.17],cal);
+  }
+  return out;
+}
+const ESFERA_RELOJ=new THREE.CylinderGeometry(1,1,1,32);
 export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
   W.push(e.x,e.z,e.r,e.y);const c=MATS_CASA[(r()*MATS_CASA.length)|0];let out;
   W.vivienda=['casa','casagrande','cabana'].includes(e.tipo);
@@ -490,7 +525,7 @@ export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
       out=casa(W,10,8,2,{mat:c[0],tint:c[1],ttint:[.8+r()*.3,.7+r()*.2,.65],deco:deco(c[0],r)});break;
     case'casagrande':out=casa(W,12,10,2,{mat:c[0],tint:c[1],ttint:[.9,.75,.7],deco:deco(c[0],r)});break;
     case'bloque':{const m=r()<.5?'hormigon':'ladrillo';out=casa(W,14,10,2,{mat:m,tint:[1,1,1],plana:1,deco:deco(m,r)});break;}break;
-    case'escuela':out=casa(W,24,14,2,{mat:'ladrillo',tint:[1.05,.95,.9],plana:1,deco:deco('ladrillo',r)});break;
+    case'escuela':out=escuela(W,r);break;
     case'central':out=nave(W,26,18,9,{mat:'hormigon'});W.B(9,9,-5,3,14,3,'hormigon',{tint:[.85,.85,.85]});W.B(-9,9,-5,3,10,3,'hormigon',{tint:[.85,.85,.85]});break;
     case'cabana':out=cabana(W,{tint:[.9+r()*.2,.85,.8]});break;
     case'nave':out=nave(W,18,12,6,{local:e.local,tint:[.6+r()*.5,.7+r()*.3,.7+r()*.3]});break;
