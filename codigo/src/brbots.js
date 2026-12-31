@@ -217,7 +217,7 @@ export const Bots={
   // ---------- lejos de todos: moverse sin fisica ----------
   lejos(g,e,dt){const br=g.br,W=g.w;e.pinT=(e.pinT||0)-dt;
 
-    if(e.veh){if(e.asi===0){const m=this.destino(g,e);conduce(g,e.veh,m,dt);if(D2(e.veh.pos,m)<60||e.veh.gas<=0||e.veh.roto)BR.desmonta(g,e);}this.pinta(g,e,dt,false);return;}
+    if(e.veh){if(e.asi===0){const m=this.destino(g,e);conduce(g,e.veh,m,dt);if(D2(e.veh.pos,m)<60||e.veh.gas<=0||e.veh.roto||e.veh.ard>0)BR.desmonta(g,e);}this.pinta(g,e,dt,false);return;}
     if(e.cae){this.revivirLejos(g,e,dt);e.vel.set(0,0,0);this.pinta(g,e,dt,false);return;}
     if(this.curaLejos(g,e,dt)){e.vel.set(0,0,0);this.pinta(g,e,dt,false);return;}
     if(e.espera>g.t){e.vel.set(0,0,0);this.pinta(g,e,dt,false);return;}
@@ -415,15 +415,16 @@ export const Bots={
   // ---------- coches ----------
   cogeCoche(g,e,z){if(e.veh||D2(z,e.pos)<450||g.t-(e.cocheT||-99)<6)return;e.cocheT=g.t;const L=this.lider(g,e);
     // los pasajeros suben al coche del lider
-    if(L&&L!==e&&L.veh&&D2(L.veh.pos,e.pos)<6){BR.monta(g,e,L.veh);return;}
-    for(const v of g.br.veh){if(v.roto||v.gas<5||v.T.agua||v.T.aire||v.T.tanque||v.T.excava||v.asientos[0])continue;if(D2(v.pos,e.pos)<5){BR.monta(g,e,v,0);return;}}
-    if(!e.ruta){let b=null,bd=55;for(const v of g.br.veh){if(v.roto||v.gas<5||v.T.agua||v.T.aire||v.T.tanque||v.T.excava||v.asientos[0])continue;const d=D2(v.pos,e.pos);if(d<bd){bd=d;b=v;}}if(b){e.ruta=[{x:b.pos.x,y:b.pos.y,z:b.pos.z}];e.ri=0;}}},
+    if(L&&L!==e&&L.veh&&!(L.veh.ard>0)&&D2(L.veh.pos,e.pos)<6){BR.monta(g,e,L.veh);return;}
+    for(const v of g.br.veh){if(v.roto||v.ard>0||v.gas<5||v.T.agua||v.T.aire||v.T.tanque||v.T.excava||v.asientos[0])continue;if(D2(v.pos,e.pos)<5){BR.monta(g,e,v,0);return;}}
+    if(!e.ruta){let b=null,bd=55;for(const v of g.br.veh){if(v.roto||v.ard>0||v.gas<5||v.T.agua||v.T.aire||v.T.tanque||v.T.excava||v.asientos[0])continue;const d=D2(v.pos,e.pos);if(d<bd){bd=d;b=v;}}if(b){e.ruta=[{x:b.pos.x,y:b.pos.y,z:b.pos.z}];e.ri=0;}}},
   enCoche(g,e,dt){const v=e.veh;
     if(e.asi===0){const m=this.destino(g,e),d=conduce(g,v,m,dt);
       // espera a los suyos un momento antes de arrancar
       const q=g.br.equipos[e.team],faltan=q?.m.some(x=>x!==e&&x.brb&&x.alive&&!x.cae&&!x.veh&&D2(x.pos,v.pos)<25&&v.libre()>=0);if(faltan&&(e.esperaCoche=(e.esperaCoche||0)+dt)<5){v.in.th=0;v.in.freno=true;for(const x of q.m)if(x!==e&&x.brb&&!x.veh&&D2(x.pos,v.pos)<6)BR.monta(g,x,v);}
-      if(d<70||v.gas<=0||(v.atasco>3.5)||e.see&&D2(e.target.pos,v.pos)<40){for(const x of[...v.asientos])if(x&&x.brb)BR.desmonta(g,x);e.esperaCoche=0;e.cocheT=g.t;}}
-    else if(!v.conductor&&Math.abs(v.v)<1){BR.desmonta(g,e);}
+      // atascado dos veces seguidas (marcha atrás y vuelta a chocar): se baja y sigue a pie. Antes miraba v.atasco>3.5, que conduce() nunca deja pasar de 3
+      if(d<70||v.gas<=0||v.ard>0||v.roto||(v.atascos||0)>=2||e.see&&D2(e.target.pos,v.pos)<40){for(const x of[...v.asientos])if(x&&x.brb)BR.desmonta(g,x);v.atascos=0;e.esperaCoche=0;e.cocheT=g.t;}}
+    else if(!v.conductor&&Math.abs(v.v)<1||v.ard>0){BR.desmonta(g,e);}// pasajero: se baja si el coche para sin conductor o empieza a arder
     if(e.veh){v.colocaOcupante(e);if(e.ch.root.visible)e.ch.update(dt,{pos:e.pos,yaw:v.yaw+Math.PI,pitch:0,vel:CERO,ground:true,crouch:true});}},
   // ---------- pintar ----------
   pinta(g,e,dt,see){const c=g.cam.position,d=c.distanceTo(e.pos),vis=d<VISTA&&!e.fase;const ch=e.ch;ch.root.visible=vis&&!(e.ojos&&!g.p.alive);if(!vis)return;// ojos: lo estas viendo en primera persona
