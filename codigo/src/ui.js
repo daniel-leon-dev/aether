@@ -461,7 +461,7 @@ export class UI{
     const reflex=p.alive&&!g.third&&!g.scoped&&p.ads>.88&&g.state!=='end'&&!g.killcam.clip&&g.gun?.userData.a.op;
     set('reflex',reflex||'',v=>$('#reflex').className=v);
     set('sc',!!g.scoped,v=>$('#scope').style.display=v?'block':'none');this.sp*=Math.exp(-9*dt);const asp=g.aimSpread(),show=p.alive&&!reflex&&!g.scoped&&(p.ads<.6||p.st?.hoja||g.third||asp>.007&&!p.st.v)&&g.state!=='end';set('cv',show,v=>$('#ch').style.display=v?'':'none');
-    if(show){const hs=Math.hypot(p.vel.x,p.vel.z),r=p.st.v&&!S.set.cruz?5:Math.round((3+asp*innerHeight*.5/Math.tan(g.cam.fov*Math.PI/360)+(p.st.v?0:this.sp*.25))*2)/2;set('cr',r,v=>{const i=$('#ch').children;i[0].style.left=-v-8+'px';i[1].style.left=v+'px';i[2].style.top=-v-8+'px';i[3].style.top=v+'px';});set('ce',!!g.aimE&&g.enemies(p,g.aimE),v=>$('#ch').className=v?'e':'');}
+    if(show){const hs=Math.hypot(p.vel.x,p.vel.z),r=(p.veh?.T.tanque&&p.asi===0)||(p.st.v&&!S.set.cruz)?5:Math.round((3+asp*innerHeight*.5/Math.tan(g.cam.fov*Math.PI/360)+(p.st.v?0:this.sp*.25))*2)/2;set('cr',r,v=>{const i=$('#ch').children;i[0].style.left=-v-8+'px';i[1].style.left=v+'px';i[2].style.top=-v-8+'px';i[3].style.top=v+'px';});set('ce',!!g.aimE&&g.enemies(p,g.aimE),v=>$('#ch').className=v?'e':'');}
     set('en',g.aimE&&p.alive&&g.enemies(p,g.aimE)?g.aimE.name:'',v=>$('#en').textContent=v);
     if(g.o)this.objetivos(g,set);
     if(g.br);else if(!p.alive&&g.z)$('#dead p').textContent=g.net&&g.riv.alive?'Vuelves cuando tu compañero acabe la ronda':'';else if(!p.alive)set('rs',Math.max(1,Math.ceil(p.resp)),v=>$('#dead p').textContent=p.fuera?'Sin vidas · esperando al final de la partida':g.uno?'Has perdido la ronda':g.o?.m==='sd'?'Sin reaparición hasta la próxima ronda':'Vuelves en '+v);else C.rs=0;
