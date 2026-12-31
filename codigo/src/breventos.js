@@ -5,6 +5,8 @@
 // - Tormenta: niebla, lluvia y rayos durante dos minutos y medio; se ve (y los bots ven) mucho menos.
 // - Lluvia de meteoritos: caen piedras ardiendo en un trozo de la zona; donde caen queda un cristal que cura.
 // - La noche de los muertos: salen zombis de la tierra junto a un pueblo de la zona (brzombis.js).
+// - El OVNI: abduce a quien pille al raso y lo suelta en otra parte con un arma alienígena (brovni.js).
+// - Estampida: una manada de toros baja por una carretera; puedes montarte en uno (brestampida.js).
 // El anfitrión decide cuándo y qué y se lo cuenta al otro (mensaje 'bev' en brred.js); el búnker sale igual en los dos.
 import {THREE,clamp,lerp,rand} from './util.js';
 import {sfx,bucle} from './audio.js';
@@ -14,11 +16,13 @@ import {AGUA} from './isla.js';
 import {avionModelo} from './avion-br.js';
 import {cargaAerea,cajaFuerte,armaNueva,mete} from './botin.js';
 import {Zombis} from './brzombis.js';
+import {Ovni} from './brovni.js';
+import {Estampida} from './brestampida.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const EVENTO={meteoritos:{n:16,radio:170,cada:2.6,dano:9,cura:6,dura:90},dura:{tormenta:150},carga:5,loco:{hp:300,cohetes:14},bunker:{ancho:10,fondo:8,alto:3.4,puerta:2.6}};
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),GRIS=new THREE.Color(.34,.37,.41);
-const NOMBRE={meteoritos:'Lluvia de meteoritos',taxi:'El Taxista Psicópata',carga:'Avión de carga',loco:'El Loco del RPG',bunker:'Búnker abierto',tormenta:'Tormenta',zombis:'La noche de los muertos'};
+const NOMBRE={meteoritos:'Lluvia de meteoritos',taxi:'El Taxista Psicópata',carga:'Avión de carga',loco:'El Loco del RPG',bunker:'Búnker abierto',tormenta:'Tormenta',zombis:'La noche de los muertos',ovni:'El OVNI',estampida:'Estampida'};
 
 // ---------- el búnker: sitio llano fuera de los pueblos y lejos de las carreteras ----------
 export function sitioBunker(w,G,r){const S=G.S,B=EVENTO.bunker;
@@ -91,9 +95,9 @@ function cristalModelo(){const g=new THREE.Group(),m=new THREE.MeshStandardMater
 
 export const Eventos={
   start(g){const br=g.br,w=g.w;
-    // sorteo de lo que pasa en las fases 1 a 4 (y otro avión de carga en la 5): solo lo usa quien manda
-    const L=['carga','loco','bunker','tormenta','meteoritos','zombis'];for(let i=L.length;i--;){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]];}
-    br.ev={fase:-1,plan:{1:L[0],2:L[1],3:L[2],4:L[3],5:L[4],6:L[5],7:'carga'},meteoros:[],cristales:[],lluvia:null,aviones:[],tormenta:null,loco:null,vistaK:1,activo:null};
+    // sorteo de lo que pasa en cada fase (y otro avión de carga en la última): solo lo usa quien manda
+    const L=['carga','loco','bunker','tormenta','meteoritos','zombis','ovni','estampida'];for(let i=L.length;i--;){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]];}
+    br.ev={fase:-1,plan:{1:L[0],2:L[1],3:L[2],4:L[3],5:L[4],6:L[5],7:L[6],8:'carga'},meteoros:[],cristales:[],lluvia:null,aviones:[],tormenta:null,loco:null,vistaK:1,activo:null};
     const ev=br.ev,sitio=br.redTunel.find(e=>e.local==='Prisión');
     if(sitio){
       const b={...sitio,giro:sitio.r},m=new THREE.Group(),cajas=[];
@@ -184,6 +188,8 @@ export const Eventos={
       c.sort((a,b)=>Math.abs(Math.hypot(a.pos.x-p.pos.x,a.pos.z-p.pos.z)-500)-Math.abs(Math.hypot(b.pos.x-p.pos.x,b.pos.z-p.pos.z)-500));d={k,i:c[0].ni};}
     else if(k==='meteoritos'){const t=z.tierra(m.x,m.z,m.r*.6);d={k,x:Math.round(t.x),z:Math.round(t.z),s:Math.random()*1e9|0};}
     else if(k==='zombis'){const t=z.tierra(m.x,m.z,m.r*.6),P=br.G.pueblos.filter(q=>Math.hypot(q.x-m.x,q.z-m.z)<m.r*.9).sort((a,b)=>Math.hypot(a.x-t.x,a.z-t.z)-Math.hypot(b.x-t.x,b.z-t.z))[0],c=P?{x:P.x+Math.min((P.R||30)*.5,35),z:P.z}:t;d={k,x:Math.round(c.x),z:Math.round(c.z),s:Math.random()*1e9|0,n:P?.n||''};}
+    else if(k==='ovni'){const q=Ovni.sitios(g,m);d={k,...q,t0:Math.round(br.t*10)/10};}
+    else if(k==='estampida'){const q=Estampida.elige(g,m);if(!q)return;d={k,...q,s:Math.random()*1e9|0,t0:Math.round(br.t*10)/10};}
     else if(k==='bunker'){if(!br.bunker||br.bunker.abierto)return;d={k,f:z.fase,L:[cajaFuerte(Math.random),cargaAerea(Math.random)],id:(Math.random()*9e4|0)*8};}
     this.aplica(g,d);if(g.net&&net.host)net.manda({t:'bev',...d});},
   // lo hacen los dos igual
@@ -200,6 +206,8 @@ export const Eventos={
       (d.P||[]).slice(0,8).forEach(([x,zz,s],i)=>{if(![x,zz,s].every(Number.isFinite))return;const L=Array.isArray(d.L?.[i])?d.L[i].slice(0,14):cargaAerea(Math.random);z.suministro(x,zz,L,(d.id|0)+i,{retraso:(s+1500)/120,sinAvion:true,noEnvia:true,callado:true});});
       g.ui.toast(Math.hypot(p.pos.x-d.x,p.pos.z-d.z)<900?'¡Avión de carga encima! Suelta cinco cajas con objetos raros':'Avión de carga en camino · cinco cajas con objetos raros (mira el mapa)');sfx.beep(true);sfx.beep(false);}
     else if(d.k==='zombis'){if(![d.x,d.z,d.s].every(Number.isFinite))return;Zombis.empieza(g,{x:d.x,z:d.z,s:d.s,n:String(d.n||'').slice(0,40)});}
+    else if(d.k==='ovni')Ovni.empieza(g,d);
+    else if(d.k==='estampida')Estampida.empieza(g,d);
     else if(d.k==='loco'){const e=g.ents.find(x=>x.ni===d.i);if(!e||!e.alive)return;ev.loco=e;e.loco=true;e.name=NOMBRE.loco;e.hp=e.max=EVENTO.loco.hp;
       if(!e.aj){const inv=e.inv;inv.armas[0]=armaNueva('rpg',1);mete(inv,'cohete',EVENTO.loco.cohetes);inv.casco={lv:3,dur:300};inv.chaleco={lv:3,dur:300};e.manoI=0;e.agr=1;e.skill=Math.min(e.skill,.9);g.brVisteBot?.(e);}
       g.ui.toast('¡El Loco del RPG anda suelto! Dispara cohetes a todo lo que ve · sale en el mapa');sfx.horn(false);}
@@ -251,8 +259,8 @@ export const Eventos={
       g.damage(e,clamp(240*(1-q/E.dano),20,200),null,false,f.clone(),{name:'Meteorito'});}
     const m=cristalModelo();m.position.copy(f);g.w.scene.add(m);ev.cristales.push({m,x:f.x,y:f.y,z:f.z,t:E.dura,luz:m.userData.luz});},
   // lo que llega del anfitrion
-  recibe(g,m){if(!g.br?.ev||net.host)return;if(m.k==='presos')return this.abreCeldas(g);if(!['taxi','carga','loco','bunker','tormenta','meteoritos','zombis'].includes(m.k))return;this.aplica(g,m);},
+  recibe(g,m){if(!g.br?.ev||net.host)return;if(m.k==='presos')return this.abreCeldas(g);if(!['taxi','carga','loco','bunker','tormenta','meteoritos','zombis','ovni','estampida'].includes(m.k))return;this.aplica(g,m);},
   // lo que se ve en el mapa
   nombre:k=>NOMBRE[k]||'',
-  limpia(g){const ev=g.br?.ev;if(!ev)return;Zombis.limpia(g);if(ev.prision&&!ev.prision.abierta){ev.prision.m.removeFromParent();for(const c of ev.prision.cajas)g.w.quita(c);}if(ev.tormenta)this.acaba(g);for(const A of ev.aviones){A.m.removeFromParent();A.son?.stop();}for(const M of ev.meteoros||[])M.m.removeFromParent();for(const c of ev.cristales||[])c.m.removeFromParent();const b=g.br.bunker;if(b?.m){b.m.removeFromParent();for(const c of b.cajas)g.w.quita(c);if(b.puerta)g.w.quita(b.puerta);}}
+  limpia(g){const ev=g.br?.ev;if(!ev)return;Zombis.limpia(g);Ovni.limpia(g);Estampida.limpia(g);if(ev.prision&&!ev.prision.abierta){ev.prision.m.removeFromParent();for(const c of ev.prision.cajas)g.w.quita(c);}if(ev.tormenta)this.acaba(g);for(const A of ev.aviones){A.m.removeFromParent();A.son?.stop();}for(const M of ev.meteoros||[])M.m.removeFromParent();for(const c of ev.cristales||[])c.m.removeFromParent();const b=g.br.bunker;if(b?.m){b.m.removeFromParent();for(const c of b.cajas)g.w.quita(c);if(b.puerta)g.w.quita(b.puerta);}}
 };
