@@ -845,8 +845,8 @@ export class Vehiculo{
       while(this.marcha>1&&vel<(this.marcha-1)/n-.055)this.marcha--;
     }
     const rpm=this.T.agua?vel:vel*n/this.marcha;
-    const patina=this.T.agua?0:clamp(Math.abs(this.deriva)*3+(this.frenando?vel*.55:0),0,1);
-    if(!this.so)this.so=bucle('motor',this.t);
+    const patina=this.T.agua?0:this.T.tanque?clamp(Math.abs(this.giro||0)*.9,0,1):clamp(Math.abs(this.deriva)*3+(this.frenando?vel*.55:0),0,1);// el tanque chirría al girar las orugas
+    if(!this.so)this.so=bucle(this.T.tanque?'tanque':'motor',this.t);
     this.so.set(clamp(rpm*.89+carga*.11,0,1.15),dentro?.55:.8,dentro?null:this.pos,
       carga,vel,patina,this.cr===false,this.gas>0&&!!this.conductor);
   }

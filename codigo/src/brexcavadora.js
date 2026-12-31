@@ -30,16 +30,16 @@ export const Excavadoras={
     if(Math.abs(v.v)>.4||K.KeyW)this.empuja(g,v,p);
     if(K.M1&&!(v.golpeT>0)){this.golpe(g,v);if(g.net)net.manda({t:'bex',i:v.id});}
     if(v.golpeT>0&&!v.dio&&v.golpeT<EXCAVADORA.golpe*.5){v.dio=1;this.cuchara(g,v,p);}},
-  // lo que hay justo delante de la pala cae al pasar
-  empuja(g,v,p){if(v.v<-.2)return;// marcha atrás: no tira nada
-    const s=Math.sin(v.yaw),c=Math.cos(v.yaw),d=v.T.largo/2+EXCAVADORA.frente,x=v.pos.x+s*d,z=v.pos.z+c*d;
-    let n=0;for(const b of g.w.near(x,z,2.6,CAJAS)){if(!(b.muro||b.arbol)||b.destruido)continue;if(b.y1<v.pos.y+.3||b.y0>v.pos.y+3.6)continue;
+  // lo que hay justo delante de la pala (o del tanque, desde br.js) cae al pasar: muros, árboles y piezas del paisaje
+  empuja(g,v,p){const atras=v.v<-.2;if(atras&&!v.T.tanque)return;// marcha atrás: la excavadora no tira nada; el tanque, lo de detrás
+    const s=Math.sin(v.yaw),c=Math.cos(v.yaw),d=(v.T.largo/2+(v.T.tanque?.9:EXCAVADORA.frente))*(atras?-1:1),x=v.pos.x+s*d,z=v.pos.z+c*d;
+    let n=0;for(const b of g.w.near(x,z,2.6,CAJAS)){if(!(b.muro||b.arbol||b.prop)||b.destruido)continue;if(b.y1<v.pos.y+.3||b.y0>v.pos.y+3.6)continue;
       const qx=clamp(x,b.x0,b.x1),qz=clamp(z,b.z0,b.z1);if(Math.hypot(qx-x,qz-z)>1.7)continue;destruye(g,b);n++;}
-    if(n){v.v*=.7;sfx.impact?.(v0.set(x,v.pos.y+1,z),'metal');sfx.madera?.(v0,1);if(p)p.shake=Math.min(1.4,(p.shake||0)+.5);}},
+    if(n){v.v*=v.T.tanque?.9:.7;sfx.impact?.(v0.set(x,v.pos.y+1,z),'metal');sfx.madera?.(v0,1);if(p)p.shake=Math.min(1.4,(p.shake||0)+.5);}},
   golpe(g,v){v.golpeT=EXCAVADORA.golpe;v.dio=0;sfx.monta?.(v.pos);},
   // la cuchara cae delante: muros, árboles, gente y coches
   cuchara(g,v,p){const s=Math.sin(v.yaw),c=Math.cos(v.yaw),d=v.T.largo/2+EXCAVADORA.alcance,x=v.pos.x+s*d,z=v.pos.z+c*d,y=g.w.suelo(x,v.pos.y+4,z),R=EXCAVADORA.radio,o=V(x,y+.5,z);
-    for(const b of g.w.near(x,z,R+2,CAJAS)){if(!(b.muro||b.arbol)||b.destruido)continue;if(b.y1<y-.5||b.y0>y+7)continue;const qx=clamp(x,b.x0,b.x1),qz=clamp(z,b.z0,b.z1);if(Math.hypot(qx-x,qz-z)<=R)destruye(g,b);}
+    for(const b of g.w.near(x,z,R+2,CAJAS)){if(!(b.muro||b.arbol||b.prop)||b.destruido)continue;if(b.y1<y-.5||b.y0>y+7)continue;const qx=clamp(x,b.x0,b.x1),qz=clamp(z,b.z0,b.z1);if(Math.hypot(qx-x,qz-z)<=R)destruye(g,b);}
     for(const e of g.ents){if(!e.alive||e===p||e.veh===v||e.fase||e.zbr&&g.net&&!net.host)continue;if(Math.hypot(e.pos.x-x,e.pos.z-z)>R||Math.abs(e.pos.y-y)>3)continue;
       if(!e.rem&&!e.aj)e.vel?.set(s*6,5,c*6);g.damage(e,EXCAVADORA.dano,p,false,o,{name:'Excavadora',dmg:EXCAVADORA.dano});}
     for(const q of g.br.veh){if(q===v||q.roto||Math.hypot(q.pos.x-x,q.pos.z-z)>R+(q.T.ancho||2)/2||Math.abs(q.pos.y-y)>4)continue;q.dano(g,EXCAVADORA.coche,p);if(g.net)Red.danoCoche(g,q,EXCAVADORA.coche);sfx.impact?.(q.pos,'metal');}
