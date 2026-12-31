@@ -11,6 +11,7 @@ import {sombraPersonajes} from './sombras.js';
 import {paredes} from './desgaste.js';
 import {montaAmbiente} from './ambiente-br.js';
 import {casaKit,CASAS_KIT,GEO as GEO_KIT} from './casas-kit.js';
+import {mueble,pisoCasa,pisoBloque,barracon as barraconM,cabana as cabanaM,tiendaGasolinera} from './casas-muebles.js';
 import {NAT,ARBOLES,PINOS,rocaForma,azar} from './naturaleza-modelos.js';
 import {paisaje,chocaPaisaje,montaPaisaje,pintaCampos,mascaraCampos,SURCOS} from './paisaje-br.js';
 
@@ -327,9 +328,12 @@ function casa(W,w,d,pisos,o){
       wp.push([hx0+.68,y-PISO,hz1-.7],[hx0+.68,y,hz0-.6]);}
     // muebles basicos para cubrirse
     W.B(w2-1.6,y,-d2+1.2,1.6,.8,.9,'madera',{tint:[.7,.55,.42]});
-    if(w>8)W.B(.6,y,.2,1.5,.75,.85,'madera',{tint:[.62,.48,.36]});
+    if(w>8)W.B(.6,y,.2,1.6,.65,.85,'madera',{nv:1});
     aparador(W,w2-1.6,y,-d2+1.2,1.6,.8,.9);
-    if(w>8)aparador(W,.6,y,.2,1.5,.75,.85);
+    if(w>8)mueble(W,'tableCloth',.6,y,.2,0,{tint:[[1,.85,.8],[.8,.9,1],[1,1,.85]][(W.idE|0)%3]});
+    // muebles de verdad segun lo que sea (casas-muebles.js)
+    {const t=W.tipoE;if(t==='casa'||t==='casagrande')pisoCasa(W,{w,d,T,f,y,pisos,id:W.idE,mesa:w>8});
+     else if(t==='bloque')pisoBloque(W,{w,d,T,f,y,id:W.idE,motel:W.sitioE==='Motel'});else if(t==='barracon')barraconM(W,{w,d,T});}
     if(W.modo!=='cajas'){
       // Jambas y repisas bajo los huecos; las hojas quedan libres para saltar.
       for(const x of (f?[px,w*.22]:[w*.24])){
@@ -350,7 +354,7 @@ function casa(W,w,d,pisos,o){
       W.G(CIL,.6,y+PISO-.39,.2,'metal',{s:[.018,.42,.018],tint:[.25,.25,.25]});
       W.G(CIL,.6,y+PISO-.66,.2,'blanco',{s:[.29,.19,.29],tint:[1.15,.94,.67]});
     }
-    for(const[x,z]of[[w2-1.2,d2-1.2],[1.8,-d2+1.3],[-w2+2.6,-d2+1.2],[w2-1.6,-d2+2.4]])sp.push(aMundo(W,x,y+(z===-d2+2.4?.82:0),z));
+    for(const[x,z]of[[w2-1.2,d2-1.2],[1.8,-d2+1.3],[-w2+2.6,-d2+1.9],[w2-1.6,-d2+2.4]])sp.push(aMundo(W,x,y+(z===-d2+2.4?.82:0),z));
     wp.push([1,y,0]);}
   W.B(0,-.02,0,w-2*T+.02,.04,d-2*T+.02,o.suelo||'madera',{nc:1,tint:[.75,.68,.6]});
   const y=pisos*PISO;W.B(0,y-.22,0,w,.24,d,m,{tint:o.tint});
@@ -360,8 +364,8 @@ function casa(W,w,d,pisos,o){
 }
 function cabana(W,o){const w=6,d=5,w2=3,d2=2.5,m='madera',fr={tint:o.tint};
   W.wall('x',-w2,d2-T/2,w,2.8,T,[[2,1.2,0,2.1],[4.5,1.35,.72,1.8]],m,0,fr);W.wall('x',-w2,-d2+T/2,w,2.8,T,[[3,1.35,.72,1.8]],m,0,fr);W.wall('z',-w2+T/2,-d2+T,d-2*T,2.8,T,[],m,0,fr);W.wall('z',w2-T/2,-d2+T,d-2*T,2.8,T,[[2.2,1.35,.72,1.8]],m,0,fr);
-  W.B(0,2.6,0,w,.2,d,m,{tint:o.tint});tejado(W,w,d,2.8,'tejas',[.55,.5,.48]);W.B(1.6,0,-1.4,1.2,.75,.7,'madera',{tint:[.6,.5,.4]});
-  return{sp:[aMundo(W,-1.6,0,-1.4),aMundo(W,1.6,.75,-1.4),aMundo(W,1.8,0,1.2)],wp:[[-1,0,d2+1.5],[-1,0,d2-1.1],[0,0,0]],puerta:[-1,0,d2+1.5]};}
+  W.B(0,2.6,0,w,.2,d,m,{tint:o.tint});tejado(W,w,d,2.8,'tejas',[.55,.5,.48]);W.B(1.6,0,-1.4,1.2,.75,.7,'madera',{tint:[.6,.5,.4]});cabanaM(W,{id:W.idE|0});
+  return{sp:[aMundo(W,-2.1,.5,-.6),aMundo(W,1.6,.75,-1.4),aMundo(W,1.8,0,1.2)],wp:[[-1,0,d2+1.5],[-1,0,d2-1.1],[0,0,0]],puerta:[-1,0,d2+1.5]};}
 function nave(W,w,d,h,o){const w2=w/2,d2=d/2,m=o.mat||'chapa',fr={tint:o.tint};
   W.wall('x',-w2,d2-T/2,w,h,T,[[w*.5,4.2,0,4.4],[w*.15,1.2,3,1]],m,0,fr);W.wall('x',-w2,-d2+T/2,w,h,T,[[w*.8,1.4,0,2.4],[w*.35,1.6,3.2,1]],m,0,fr);
   W.wall('z',-w2+T/2,-d2+T,d-2*T,h,T,[[(d-2*T)*.5,2,3.4,1]],m,0,fr);W.wall('z',w2-T/2,-d2+T,d-2*T,h,T,[[(d-2*T)*.5,1.4,0,2.4]],m,0,fr);
@@ -402,6 +406,7 @@ function nave(W,w,d,h,o){const w2=w/2,d2=d/2,m=o.mat||'chapa',fr={tint:o.tint};
     }
     return{sp,wp:[[0,0,8],[0,0,3],[0,0,0],[0,0,-4]],puerta:[0,0,8]};
   }
+  if(W.tipoE==='nave'&&W.sitioE==='Gasolinera')return{sp:tiendaGasolinera(W,{w,d,T}).map(([x,y,z])=>aMundo(W,x,y,z)),wp:[[0,0,d2+2],[0,0,d2-1.5],[0,0,0],[w2-3,0,-d2+3],[-w2+3,0,-d2+3]],puerta:[0,0,d2+2]};
   const sp=[];for(const[x,z]of[[-w2+2.2,-d2+2],[w2-2.4,-d2+2.4],[-w2+2.6,d2-2.6],[0,-d2+2.2],[w2-2.5,1.2]]){W.crate(x,z,1.2);sp.push(aMundo(W,x+1.3,0,z));}
   W.crate(-w2+2.2,-d2+2,1,1.2);W.B(-w2+4.8,0,0,.5,2.4,d*.5,'metal',{tint:[.4,.42,.45]});sp.push(aMundo(W,-w2+4,0,0),aMundo(W,w2-4,0,-1));
   return{sp,wp:[[0,0,d2+2],[0,0,d2-1.5],[0,0,0],[w2-3,0,-d2+3],[-w2+3,0,-d2+3]],puerta:[0,0,d2+2]};}
@@ -552,7 +557,7 @@ function escuela(W,r){
 const ESFERA_RELOJ=new THREE.CylinderGeometry(1,1,1,32);
 export function construye(W,e,semilla){const r=rng(semilla+e.id*7919);
   W.push(e.x,e.z,e.r,e.y);const c=MATS_CASA[(r()*MATS_CASA.length)|0];let out;
-  W.vivienda=['casa','casagrande','cabana'].includes(e.tipo);
+  W.vivienda=['casa','casagrande','cabana'].includes(e.tipo);W.tipoE=e.tipo;W.idE=e.id;W.sitioE=e.sitio;
   const inicio=W.vivienda?inicioCasa(W,e):null;
   switch(e.tipo){
     case'terminal':out=terminal(W);break;

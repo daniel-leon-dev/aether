@@ -528,7 +528,9 @@ export class Game{
       H.rotation.set(-.1*(1-ad)-.32*dr+.05*impacto,.32*sp-.09*golpe,-.05*(1-ad)-ix*.015,'YXZ');
     }
     // los dedos de la mano derecha vuelven a cerrarse cada fotograma; los trucos del cuchillo los abren
-    this.manoK=this.cuMano||null;doblaDedos(this.aR?.hand,1);pulgarCuchillo(this.aR?.hand,p.slot===2||(p.melee>0&&this.rapido));if(p.slot===2)this.mariposa(this.gun?.userData,0,0);if(p.slot===2&&p.trk)this.truco(H,u,p.trk);this.cuchilloRapido(p,show);
+    // la postura del golpe fuerte del cuchillo solo vale con el cuchillo en la mano: si se cambiaba de arma a mitad del golpe,
+    // la mano derecha se quedaba flotando donde acabo, cerrada sobre un cuchillo invisible, hasta volver a sacar el cuchillo
+    if(p.slot!==2)this.cuMano=null;this.manoK=this.cuMano||null;doblaDedos(this.aR?.hand,1);pulgarCuchillo(this.aR?.hand,p.slot===2||(p.melee>0&&this.rapido));if(p.slot===2)this.mariposa(this.gun?.userData,0,0);if(p.slot===2&&p.trk)this.truco(H,u,p.trk);this.cuchilloRapido(p,show);
     if(p.slot>=4)animaEspecial(this,H,u);
     H.updateMatrixWorld(true);
     // manos

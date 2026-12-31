@@ -5,6 +5,7 @@
 // Planta de 8 x 6 m, dos pisos y tejado a dos aguas; la escalera sube pegada al muro de atras, de oeste a este.
 import {GEO_Q,edificio} from './edificios-q.js';
 import {GEO as GEO_W} from './world.js';
+import {pisoKit} from './casas-muebles.js';
 export const KIT={w:8,d:6,h:3,esc:{x0:-3.85,x1:-.85,z0:-2.9,z1:-1.9}};
 export const CASAS_KIT=[
   {n:'casaKitA',pisos:[{f:'dupv',b:'pcvd',e:'vpv',w:'pvp'},{f:'vdvd',b:'dpvv',e:'pdp',w:'vpv'}],pu:'03',vn:'01',cont:null},
@@ -27,7 +28,8 @@ export function casaKit(W,c,tono=0){
     W.wall('z',w2,-d2,d,h,.2,huecos(p.e),'madera',y,MURO);W.wall('z',-w2,-d2,d,h,.2,huecos(p.w),'madera',y,MURO);
     // mesa y aparador para cubrirse
     W.B(2.6,y+.05,-2.2,1.6,.8,.9,'madera',{tint:[.62,.48,.36]});W.B(3.4,y+.05,1.4,.8,1.1,1.4,'madera',{tint:[.55,.42,.32]});
-    for(const[x,yy,z]of[[2.6,.85,-2.2],[1.4,0,1.6],[-2.4,0,1.4],[-.2,0,-1.2]])sp.push(aMundo(x,y+.05+yy,z));
+    for(const[x,yy,z]of[[2.6,.85,-2.2],[1.4,0,1.6],f?[-2.6,.5,1.4]:[-2.4,0,1.4],[-.2,0,-1.2]])sp.push(aMundo(x,y+.05+yy,z));
+    pisoKit(W,{f,y:y+.05,id:W.idE|0});
     // alfombra, cuadro en un tramo de pared ciega y lampara de techo; abajo ademas un sofa contra la pared w
     const AL=[[.3,.1,.08],[.2,.12,.1],[.26,.2,.1]][(tono+f)%3];W.B(.3,y+.05,.3,2.6,.012,1.8,'blanco',{nc:1,tint:AL});W.B(.3,y+.05,.3,2.3,.016,1.5,'blanco',{nc:1,tint:AL.map(v=>v*1.25)});
     {const i=[...p.b].lastIndexOf('p');if(i>0){const x=-w2+2*i+1;W.B(x,y+1.3,-d2+.13,.9,.65,.04,'madera',{nc:1,tint:[.25,.18,.12]});W.B(x,y+1.34,-d2+.16,.8,.32,.03,'blanco',{nc:1,tint:[.3,.42,.28]});W.B(x,y+1.66,-d2+.16,.8,.25,.03,'blanco',{nc:1,tint:[.55,.66,.78]});}}
