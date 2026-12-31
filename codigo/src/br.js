@@ -53,17 +53,7 @@ const FIN=['ra','no','lio','ta','mir','vo','ss','ka','nte','ro','x','th','ne','s
 function nombres(n,r){const s=new Set();while(s.size<n){let x=SIL[r()*SIL.length|0]+FIN[r()*FIN.length|0];if(r()<.35)x+=(r()*99|0);if(r()<.15)x=x.toUpperCase();s.add(x);}return[...s];}
 
 // ---------- modelos: avion y paracaidas ----------
-// paracaidas de ala (como los de verdad): nueve celdas en arco, franjas del color del equipo y blancas, bocas abiertas delante,
-// estabilizadores en las puntas y cordaje que baja a dos bandas. La vela ('vela') se infla al abrir y se inclina al girar
-function paracaidas(col){const g=new THREE.Group(),v=new THREE.Group();v.name='vela';g.add(v);
-  const ca=new THREE.MeshStandardMaterial({color:col,roughness:.75,side:THREE.DoubleSide}),cb=new THREE.MeshStandardMaterial({color:'#ece9e2',roughness:.75,side:THREE.DoubleSide}),bo=new THREE.MeshStandardMaterial({color:'#1b1d22',roughness:.9});
-  const n=9,R=6.2,arco=1.25,H=4.9,P=[];
-  for(let i=0;i<n;i++){const a=(i/(n-1)-.5)*arco,x=Math.sin(a)*R,y=H+Math.cos(a)*R-R,c=new THREE.Mesh(new THREE.BoxGeometry(R*arco/n*1.02,.42,2.8),i%2?cb:ca);c.position.set(x,y,0);c.rotation.z=-a;v.add(c);
-    const b=new THREE.Mesh(new THREE.BoxGeometry(R*arco/n*.8,.3,.05),bo);b.position.set(x,y-.03,-1.41);b.rotation.z=-a;v.add(b);
-    for(const z of[-1.1,.9])P.push(0,1.75,z*.12,x*.97,y-.22,z);}
-  for(const sg of[-1,1]){const a=sg*arco/2,e=new THREE.Mesh(new THREE.BoxGeometry(.05,.9,2.2),ca);e.position.set(Math.sin(a)*R*1.01,H+Math.cos(a)*R-R-.5,.1);e.rotation.z=-a;v.add(e);}
-  const l=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3)),new THREE.LineBasicMaterial({color:'#2a2a2a'}));v.add(l);
-  g.traverse(o=>{o.userData.keep=1;if(o.isMesh)o.castShadow=true;});return g;}
+import {paracaidas} from './paracaidas.js';
 // caja de botin de un caido: cajon de madera con tapa, refuerzos metalicos y asas
 function cajaModelo(col='#5a4a32'){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:col,roughness:.85}),h=new THREE.MeshStandardMaterial({color:'#2e2a22',roughness:.5,metalness:.5}),B=(w,y0,d,x,y,z,mat)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,y0,d),mat);q.position.set(x,y,z);g.add(q);};
   B(.9,.5,.6,0,.25,0,m);B(.94,.09,.64,0,.545,0,m);for(const a of[-1,1]){B(.04,.52,.62,a*.38,.26,0,h);B(.04,.06,.2,a*.47,.38,0,h);}B(.12,.06,.03,0,.5,.315,h);
