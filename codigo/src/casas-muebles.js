@@ -133,3 +133,40 @@ export function centralElectrica(W,{w,d,T}){const xi=w/2-T,zi=d/2-T,sp=[],ac={ti
   mueble(W,'kitchenCoffeeMachine',4,0,-zi+.3,PI);mueble(W,'trashcan',4.6,0,-zi+.3);
   sp.push([-1.4,0,-zi+2.4],[xi-2,0,-zi+2],[-xi+2,0,zi-2]);
   return sp;}
+// ---------- locales de las naves del pueblo (la boca del tunel queda al fondo, en el centro) ----------
+// prision: en cada celda una cama de verdad con el cabecero en la pared, vater y lavabo
+export function celda(W,lado,z){const z0=z-1.65,z1=z+1.65;
+  W.B(lado*7.6,0,z1-.66,2.25,.55,1.14,'metal',{nv:1});mueble(W,'bedSingle',lado*7.57,0,z1-.66,lado*E,{tint:[.62,.64,.66]});
+  mueble(W,'toilet',lado*5.4,0,z0+.57,PI,{choca:1});mueble(W,'bathroomSink',lado*4.3,0,z0+.38,PI);}
+// supermercado: neveras al fondo, cajas registradoras con pantalla y taburete, carteles de pasillo y genero en cajas
+export function superMercado(W){
+  for(const lado of[-1,1]){for(let i=0;i<6;i++)mueble(W,'kitchenFridge',lado*(2.8+i*.88),0,-5.55,PI,{choca:1,tint:i%2?[.85,.95,1]:[1,1,1]});
+    mueble(W,'computerScreen',lado*4.6,.95,3.6,lado*E);mueble(W,'stoolBar',lado*4.3,0,4.6,0);
+    for(const x of[2.4,5.6])W.B(lado*x,2.4,-1,.9,.4,.05,'blanco',{nc:1,tint:x>4?[1,.75,.1]:[.1,.7,.35]});
+    mueble(W,'cardboardBoxClosed',lado*8.2,0,4.4,0);mueble(W,'cardboardBoxOpen',lado*8.1,0,3.7,.3);mueble(W,'pottedPlant',lado*1.6,0,5.4);}
+  mueble(W,'trashcan',2.4,0,5.4);}
+// estacion de metro: taquilla con mostrador, bancos de espera, panel de salidas, maquinas de bebidas y papeleras
+export function estacion(W){const sp=[];
+  for(let i=0;i<3;i++)mueble(W,'kitchenBar',6.4,0,1.6+i*.86,-E,{choca:1});mueble(W,'computerScreen',6.45,.84,2.5,E);mueble(W,'chairDesk',7.4,0,2.5,E);
+  W.B(7.6,1,2.5,.05,2.4,3.2,'blanco',{nc:1,tint:[.7,.78,.85]});
+  for(const x of[-6.5,-4.8,-3.1])for(const z of[-1.2,1.4]){mueble(W,'benchCushion',x,0,z,PI,{choca:1,tint:[.3,.5,.85]});mueble(W,'benchCushion',x,0,z+.42,0,{choca:1,tint:[.3,.5,.85]});}
+  // panel de salidas sobre la boca del tunel
+  W.B(0,3.1,-5.55,3.6,.9,.08,'blanco',{nc:1,tint:[.04,.05,.07]});for(let i=0;i<3;i++)W.B(-.3,2.85+i*.25,-5.5,2.6,.09,.02,'blanco',{nc:1,tint:[1,.7,.1]});
+  for(const x of[-8.1,-7.2])mueble(W,'kitchenFridge',x,0,-5.55,PI,{choca:1,tint:[1,.45,.4]});
+  for(const[x,z]of[[-2,4.8],[2.6,-4.9],[-8.1,4.8]])mueble(W,'trashcan',x,0,z);mueble(W,'pottedPlant',8.1,0,-5.3);mueble(W,'pottedPlant',2,0,5.3);
+  sp.push([-4.8,0,3],[5,0,-3],[-5,0,-3.4],[4.6,0,4.2]);return sp;}
+// ---------- naves de almacen, talleres, granjas y hangares: estanterias de carga, palés, bidones y banco de trabajo ----------
+export function almacen(W,{w,d,T}){const w2=w/2,d2=d/2,xi=w2-T,zi=d2-T,r=rng(w*7+d),ac={tint:[.3,.42,.62]},na=[.95,.55,.12];
+  const puerta=w*.8-w2;
+  // estanterias de carga contra el fondo (sin tapar la puerta de atras): postes azules, baldas naranjas y cajas
+  for(const[a,b]of[[-w2+4,-1],[1.2,puerta-1.2]]){if(b-a<1.6)continue;const L=b-a,cx=(a+b)/2,z=-zi+.4;
+    for(let i=0;i<=Math.round(L/1.8);i++)W.B(a+i*L/Math.round(L/1.8),0,z,.08,3.2,.8,'metal',ac);
+    W.B(cx,0,z,L,.1,.8,'metal',{nv:1});
+    for(const y of[1.05,2.15]){W.B(cx,y,z,L,.08,.82,'blanco',{nc:1,tint:na});for(let x=a+.35;x<b-.3;x+=.5)if(r()<.75)mueble(W,r()<.5?'cardboardBoxClosed':'cardboardBoxOpen',x,y+.08,z,r()<.5?0:E);}
+    for(let x=a+.35;x<b-.3;x+=.5)if(r()<.5)mueble(W,'cardboardBoxClosed',x,0,z,0);}
+  // palés con cajas y bidones de colores
+  for(const[x,z]of[[-w2+3.4,d2-4.6],[2.8,d2-3]]){W.B(x,0,z,1.2,.14,1,'madera',{tint:[.75,.6,.42]});for(const[a,b]of[[-.3,-.25],[.3,-.25],[0,.25]])mueble(W,'cardboardBoxClosed',x+a,.14,z+b,0);}
+  for(let i=0;i<4;i++){const x=w2-1.1-(i%2)*.65,z=-zi+3.5+(i>>1)*.65;W.G(TUBO,x,.45,z,'metal',{s:[.29,.9,.29],box:1,tint:[[.75,.15,.1],[.15,.4,.75],[.2,.55,.25],[.8,.6,.1]][i]});}
+  // banco de trabajo contra la pared este con cajas de herramientas y lampara
+  mueble(W,'table',xi-.46,0,d2-2.2,E,{choca:1,tint:[.65,.55,.45]});mueble(W,'cardboardBoxOpen',xi-.5,.65,d2-2.6,E);mueble(W,'radio',xi-.4,.65,d2-1.7,E);
+  W.B(xi-.45,.65,d2-2.15,.25,.18,.5,'metal',{nc:1,tint:[.8,.12,.08]});mueble(W,'lampSquareFloor',xi-.25,0,d2-3.3);}
