@@ -76,3 +76,24 @@ test('El derrumbe no arrastra la casa vecina del lote y deja ruinas al volver',a
   const inicial=restos().slice();
   w.monta(t);assert.deepEqual(restos(),inicial);assert.deepEqual(vista(b),vecina);
 });
+
+test('La onda pierde fuerza con la distancia, el blindaje y la cobertura',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {onda}=await import('./src/brdanos.js');
+  const {Vector3}=await import('three');
+  const coche=(x,tanque=false)=>({pos:new Vector3(x,0,0),T:{hp:2000,cuerpo:1,tanque},hp:2000,vy:0,
+    dano(g,q){this.hp-=q;},revienta(){this.hp=0;}});
+  const veh=[coche(1),coche(4),coche(-4),coche(1,true),coche(8)];
+  const pared=m=>({m,muro:true,x0:3,x1:4,y0:0,y1:2,z0:0,z1:1});
+  const muros=[pared('madera'),pared('hormigon')];
+  const g={br:{veh},w:{quita(){},near:()=>muros,ray:(x,y,z,dx)=>dx<0?1:Infinity}};
+  const detona=()=>onda(g,new Vector3(0,.5,0),{dmg:80,rad:7});
+  detona();
+  assert.ok(veh[0].hp<veh[1].hp&&veh[1].hp<veh[2].hp&&veh[2].hp<2000);
+  assert.ok(veh[3].hp>veh[0].hp&&veh[3].vy===0);
+  assert.equal(veh[4].hp,2000);
+  assert.ok(muros[0].resistencia<muros[1].resistencia);
+  const antes=muros[1].resistencia;
+  detona();
+  assert.ok(muros[0].destruido&&!muros[1].destruido&&muros[1].resistencia<antes);
+});

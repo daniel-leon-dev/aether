@@ -1,3 +1,4 @@
+import {GRAVEDAD_OBUS,GRAVEDAD_RPG} from './balistica.js';
 import {amenaza,lateral,roza,agresor} from './amenaza.js';
 import {impacto as impactoIsla} from './brdanos.js';
 import {ladoGolpe} from './impacto.js';
@@ -432,12 +433,16 @@ export class Game{
         }
         continue;
       }
+      // Dos medios pasos: el barrido de colisión usa la velocidad media del intervalo.
+      const mitad=this.br&&n.r===1&&!n.q?(n.obus?GRAVEDAD_OBUS:GRAVEDAD_RPG)*dt*.5:0;
+      n.v.y-=mitad;
       let boom=n.t<=0;const sp=n.v.length(),st=sp*dt;if(sp>.05){const d=v0.copy(n.v).divideScalar(sp);if(n.r){const t=this.trace(n.p,d,n.by,st+.2);if(t.d<st+.15&&t.hit){n.p.addScaledVector(d,Math.max(0,t.d-.15));boom=true;
           // La caja del fondo también se devuelve cuando hay un jugador delante.
           const veh=t.e?t.e.veh:t.box?.veh;
           if(this.br&&n.rpg&&veh?.t==='heli')BR.tiroCoche(this,veh,n.s,n.by,n.p,true);
           if(t.e&&!veh?.roto){this.fx.hitBody(n.p,d,false);this.damage(t.e,n.r===2?n.s.dmg*(t.part==='head'?1.8:1):t.e.jefe?n.s.dmg*1.5:t.e.hp+400,n.by,n.r===2&&t.part==='head',n.p.clone(),n.s);}}else n.p.addScaledVector(d,st);if(n.r===2){n.v.y-=7*dt;n.m.lookAt(v1.copy(n.p).sub(n.v));this.fx.spark.add(n.p.x,n.p.y,n.p.z,0,0,0,.5,1.4,2.6,.8,.12,.18);}else this.fx.smoke.add(n.p.x,n.p.y,n.p.z,rand(-.3,.3),.3,rand(-.3,.3),.7,.68,.66,.5,.25,.9,0,.9);if(n.r!==2)this.fx.spark.add(n.p.x,n.p.y,n.p.z,0,0,0,2.4,1.1,.3,1,.4,.06);}
         else{const h=this.w.ray(n.p.x,n.p.y,n.p.z,d.x,d.y,d.z,st+.07);if(h<st+.07){n.p.addScaledVector(d,Math.max(0,h-.07));const q=this.w.hn,k=n.v.x*q[0]+n.v.y*q[1]+n.v.z*q[2];n.v.x-=q[0]*k*1.42;n.v.y-=q[1]*k*1.42;n.v.z-=q[2]*k*1.42;n.v.multiplyScalar(q[1]?.68:.8);if(Math.abs(k)>1.2)sfx.click(1300,.5,n.p);}else n.p.addScaledVector(d,st);n.v.y-=15*dt;n.m.rotation.x+=sp*dt*1.4;n.m.rotation.z+=sp*dt*.7;}}
+      if(mitad){n.v.y-=mitad;n.m.position.copy(n.p);n.m.lookAt(v1.copy(n.p).sub(n.v));}
       n.m.position.copy(n.p);
       // las del rival estallan cuando y donde diga su juego
       if(boom&&(n.by.rem||n.by.aj)&&!n.z){n.v.set(0,0,0);if(n.t<-1||n.r&&(n.q=(n.q||0)+dt)>1){n.m.removeFromParent();this.nades.splice(i,1);}continue;}

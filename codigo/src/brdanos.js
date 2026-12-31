@@ -1,3 +1,4 @@
+import {presion} from './balistica.js';
 import {sinApoyo,hundimiento,ocultaCasa,escombros} from './derrumbe.js';
 import {retiraAberturas} from './aberturas.js';
 import {THREE as T,rand} from './util.js';
@@ -33,7 +34,7 @@ export function casco(g,e,lv){
     m.rotation.set(t*9,t*4,0);
   },()=>m.removeFromParent());
 }
-export function destruye(g,b,remoto=false){
+export function destruye(g,b,remoto=false,origen=null){
   if(!b||b.destruido||!(b.arbol||b.tramo||b.muro||b.prop))return;
   if(g.net&&!remoto)net.manda({t:'bderribo',id:b.id});
   if(b.prop)return rompePieza(g,b.prop);
@@ -54,7 +55,7 @@ export function destruye(g,b,remoto=false){
     };
     tumba(0);animacion(g,1.1,tumba,()=>tumba(1.1));
   }
-  fragmenta(g,b);
+  fragmenta(g,b,origen);
   if(b.casa&&!b.casa.caida&&sinApoyo(b.casa))derrumba(g,b.casa,b);
 }
 
@@ -123,7 +124,7 @@ function rompePieza(g,q){
   const caja={x0:Math.min(...cs.map(c=>c.x0)),x1:Math.max(...cs.map(c=>c.x1)),y0:Math.min(...cs.map(c=>c.y0)),y1:Math.max(...cs.map(c=>c.y1)),z0:Math.min(...cs.map(c=>c.z0)),z1:Math.max(...cs.map(c=>c.z1)),m:cs[0].m};
   fragmenta(g,caja);
 }
-function fragmenta(g,b){
+function fragmenta(g,b,origen){
   const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2;
   if(!g.fx||g.cam?.position.distanceToSquared(new T.Vector3(x,b.y0,z))>130*130)return;
   const madera=b.arbol||b.m==='madera',colores=madera?['#a67445','#654324','#d2a574']:
@@ -133,15 +134,22 @@ function fragmenta(g,b){
     const px=rand(b.x0,b.x1),pz=rand(b.z0,b.z1),py=rand(b.y0,Math.min(b.y1,b.y0+3.5));
     const suelo=g.w.suelo?.(px,b.y0+.1,pz)??b.y0;
     const a=rand(Math.PI*2),v=rand(.6,3.6),dx=Math.cos(a)*v,dz=Math.sin(a)*v;
-    g.fx.trozo?.(madera?2:3,[px,py,pz],[dx,rand(.3,3.4),dz],rand(.045,.19),rand(2,4),colores[i%3],suelo);
-    if(i%2===0)g.fx.smoke?.add(px,py,pz,dx*.56,rand(.2,1.1),dz*.56,.49,madera?.36:.46,madera?.23:.41,.48,.45,rand(.9,1.8),0,1.1);
+    // La onda arrastra fragmentos y polvo en sentido opuesto al foco.
+    const empuje=origen?rand(2,6)/Math.max(.5,Math.hypot(px-origen.x,py-origen.y,pz-origen.z)):0;
+    const vx=dx+(origen?(px-origen.x)*empuje:0),vz=dz+(origen?(pz-origen.z)*empuje:0);
+    const vy=rand(.3,3.4)+(origen?(py-origen.y)*empuje:0);
+    g.fx.trozo?.(madera?2:3,[px,py,pz],[vx,vy,vz],rand(.045,.19),rand(2,4),colores[i%3],suelo);
+    if(i%2===0)g.fx.smoke?.add(px,py,pz,vx*.56,rand(.2,1.1),vz*.56,.49,madera?.36:.46,madera?.23:.41,.48,.45,rand(.9,1.8),0,1.1);
   }
+}
+function aguante(b){
+  return b.arbol?190:b.m==='madera'?135:b.m==='chapa'?210:b.m==='hormigon'?520:370;
 }
 export function impacto(g,b,s,p,autor){
   if(!b||!(b.arbol||b.muro)||b.destruido)return;
   if(s.llama&&b.muro)incendio(g,p,autor);
   if(!autor||autor.rem||autor.aj)return;
-  b.resistencia=(b.resistencia??(b.arbol?190:b.m==='madera'?135:370))-(s.dmg||15);
+  b.resistencia=(b.resistencia??aguante(b))-(s.dmg||15);
   if(b.resistencia<=0)destruye(g,b);
 }
 function incendio(g,p,by){
@@ -163,18 +171,36 @@ export function propaga(g){
     }
   }
 }
+function sobreCaja(w,p,b,r){
+  const punto=(v,a,c)=>Math.max(a,Math.min(v,c));
+  return presion(w,p,punto(p.x,b.x0,b.x1),punto(p.y,b.y0,b.y1),punto(p.z,b.z0,b.z1),r,b.veh);
+}
 export function onda(g,p,s){
   if(!g.w?.near)return;
-  const r=s.rad||6.2;
+  const r=s.rad||6.2,potencia=s.dmg??150,golpes=[];
+  // Resolver la protección de todos los blancos antes de retirar el primer muro.
   for(const b of g.w.near(p.x,p.z,r,[])){
-    if(!b.muro&&!b.tramo&&!b.arbol&&!b.prop)continue;
-    const d=Math.hypot(Math.max(0,b.x0-p.x,p.x-b.x1),Math.max(0,b.y0-p.y,p.y-b.y1),Math.max(0,b.z0-p.z,p.z-b.z1));
-    if(d>r*.8)continue;
-    if(b.muro&&(s.dmg||0)>90)incendio(g,p,null);
-    if((s.dmg??150)>=(b.tramo?120:75))destruye(g,b);
+    if(b.destruido||!(b.muro||b.tramo||b.arbol||b.prop))continue;
+    const fuerza=potencia*sobreCaja(g.w,p,b,r);
+    if(fuerza>0)golpes.push([b,fuerza]);
   }
   for(const v of g.br.veh||[]){
-    const d=v.pos.distanceTo(p);if(d>r||v.roto||v.T.tanque||v.T.orugas||v.T.aire)continue;
-    v.vy=Math.max(v.vy,Math.min(10,(s.dmg||100)*.06)*(1-d/r));
+    if(v.roto||v.pos.distanceTo(p)>r+(v.T.largo||10))continue;
+    let f=presion(g.w,p,v.pos.x,v.pos.y+v.T.cuerpo*.5,v.pos.z,r,v);
+    for(const b of v.cajas||[])f=Math.max(f,sobreCaja(g.w,p,b,r));
+    if(!f)continue;
+    const blindado=v.T.tanque||v.T.orugas;
+    const factor=blindado?2.2:s.name==='Explosión de vehículo'?2.8:10;
+    const dano=potencia*f*factor;
+    if(!blindado&&!v.T.aire)v.vy=Math.max(v.vy,Math.min(10,potencia*.06)*f*Math.min(1.3,1800/v.T.hp));
+    if(!blindado&&dano>=v.hp&&s.name!=='Explosión de vehículo')v.revienta(g,null);
+    else v.dano(g,dano,null);
+  }
+  for(const [b,fuerza] of golpes){
+    if(b.destruido)continue;
+    if(b.muro&&fuerza>90)incendio(g,p,null);
+    if(!b.muro){if(fuerza>=(b.tramo?120:75))destruye(g,b,false,p);continue;}
+    b.resistencia=(b.resistencia??aguante(b))-fuerza*(b.apoyo?1.8:2.5);
+    if(b.resistencia<=0)destruye(g,b,false,p);
   }
 }
