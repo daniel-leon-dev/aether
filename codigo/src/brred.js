@@ -32,6 +32,8 @@ function limpio(o){if(!o||typeof o!=='object'||![o.id,o.x,o.y,o.z].every(fin))re
   else if(k==='casco'||k==='chaleco'||k==='mochila'){b.lv=clamp(o.lv|0,1,3);if(k!=='mochila')b.dur=clamp(+o.dur||1,1,300);}
   else if(!Object.hasOwn(OBJ,k)&&!Object.hasOwn(ACC,k))return null;
   if(o.caja)b.caja=1;return b;}
+// acerca el reloj propio al del anfitrión: de golpe si se ha ido mucho, poco a poco si es poco
+export function ajustaReloj(t,suyo){const d=suyo-t;return Math.abs(d)>2?suyo:Math.abs(d)>.15?t+d*.3:t;}
 export const Red={
   start(g){SIG=1;Object.assign(Co.rx,this.rx);g.br.envT=0;g.br.botT=0;g.br.vehT=0;g.br.guardaT=0;net.alVolver=()=>{if(g.br&&net.host)this.foto(g);};},
   // ---------- volver a una partida empezada (el invitado ha recargado la pagina, por ejemplo al pulsar Ctrl+W sin querer) ----------
@@ -49,7 +51,7 @@ export const Red={
     if((br.envT-=dt)<=0||br.ultimaAyuda!==br.ayudando){br.ultimaAyuda=br.ayudando;br.envT=.1;const marca=br.marca&&g.riv?.team===p.team?[r2(br.marca.x),r2(br.marca.y),r2(br.marca.z)]:null;
       net.manda({t:'bp',asoma:r2(p.asoma||0),rumbo:r2(p.yaw),inclinacion:r2(p.pitch),marca,rg:p.regreso?1:0,ayuda:br.ayudando||0,f:faseN(p.fase),c:p.cae?1:0,v:p.veh?p.veh.id:0,a:p.asi??-1,h:Math.ceil(p.hp)});}
     // el anfitrion cuenta como van los bots
-    if(net.host&&(br.botT-=dt)<=0){br.botT=.25;const l=[];for(const e of g.ents)if(e.brb&&e.alive)l.push([e.ni,faseN(e.fase),e.cae?1:0,e.veh?e.veh.id:0,e.asi??-1,ARMAS.indexOf(e.wid),e.ayudando||0]);net.manda({t:'bb',l});}
+    if(net.host&&(br.botT-=dt)<=0){br.botT=.25;const l=[];for(const e of g.ents)if(e.brb&&e.alive)l.push([e.ni,faseN(e.fase),e.cae?1:0,e.veh?e.veh.id:0,e.asi??-1,ARMAS.indexOf(e.wid),e.ayudando||0]);net.manda({t:'bb',l,bt:r2(br.t)});}
     // los coches que muevo yo
     if((br.vehT-=dt)<=0){br.vehT=.06;const l=[];for(const v of br.veh){if(v.roto||v.remoto>g.t)continue;const mio=v.conductor?(v.conductor.player||!v.conductor.rem&&!v.conductor.aj):v.dueno===(net.host?1:2);if(!mio)continue;
         if(Math.abs(v.v)<.05&&!v.vy&&v.quieto&&!v.ard&&v.luzEnviada===v.frenando&&v.giroEnviado===r2(v.giro))continue;v.luzEnviada=v.frenando;v.giroEnviado=r2(v.giro);v.quieto=Math.abs(v.v)<.05&&!v.vy;v.dueno=net.host?1:2;l.push([v.id,r2(v.pos.x),r2(v.pos.y),r2(v.pos.z),r2(v.yaw),r2(v.v),r2(v.pitch),r2(v.roll),Math.round(v.hp),Math.round(v.gas),r2(v.ard),v.giroEnviado,+v.frenando,r2(v.vy)]);}
@@ -132,6 +134,8 @@ export const Red={
       if(m.v&&Number.isFinite(m.rumbo)&&Number.isFinite(m.inclinacion)){R.yaw=m.rumbo;R.pitch=clamp(m.inclinacion,-1.5,1.5);}
       const v=m.v?g.br.veh.find(x=>x.id===m.v):null;if(v!==R.veh||v&&R.asi!==m.a){if(R.veh)R.veh.baja(g,R,false);if(v&&m.a>=0&&!v.asientos[m.a])v.sube(R,m.a|0);}},
     bb(g,R,m){if(!g.br||net.host||!Array.isArray(m.l))return;
+      // el reloj de la partida (tren, eventos, reglas del caos) se lleva al del anfitrión: si este ordenador va a tirones se quedaría atrás
+      if(fin(m.bt))g.br.t=ajustaReloj(g.br.t,m.bt);
       // el anfitrion manda todos los bots vivos: si uno falta dos veces seguidas es que ha muerto alla (lejos, entre bots)
       // y el aviso no llego; sin esto seguia vivo aqui para siempre y el contador de vivos no bajaba
       const estan=new Set(m.l.map(q=>Array.isArray(q)?q[0]:-1));for(const e of g.ents){if(!e.aj||!e.alive)continue;if(estan.has(e.ni)){e.falta=0;continue;}
