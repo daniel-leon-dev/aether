@@ -613,6 +613,8 @@ export class Vehiculo{
     }
     this.dano(g,q,by);
   }
+  // reventado por una explosión: arde un instante y estalla con quien vaya dentro
+  revienta(g,by){if(this.roto)return;this.hp=0;if(by)this.ultimo=by;this.ard=this.ard>0?Math.min(this.ard,.35):.35;}
   dano(g,q,by){if(this.roto||this.ard>0||q<=0)return;this.hp-=q;this.ultimo=by;if(this.hp<=0){this.hp=0;this.ard=8;}}
   aviso(g,dt){
     if(g.p.veh===this&&g.ui){
