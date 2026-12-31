@@ -4,6 +4,8 @@ import {cajaFuerte,cargaAerea} from './botin.js';
 import {net} from './duelo.js';
 import {sfx} from './audio.js';
 import {dinoModelo,anima,mueveCajas,Dinos,DINO,CLASES} from './brdinos.js';
+import {Mobiliario} from './mobiliario.js';
+import {amuebla} from './interiores.js';
 
 const cono=new T.ConeGeometry(1,1,7),cubo=new T.BoxGeometry(),gris=0x465564,oro=0xffb521,rojo=0xcd3529,azul=0x208dad,blanco=0xe6e1d1;
 cono.userData.comun=true;// la comparten todas las partidas: no se tira al acabar
@@ -27,6 +29,8 @@ function roca(g,r,x,y,z,sx,sy,sz,color=0x6f6a60,gira=true){
   geo.computeVertexNormals();
   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.95,flatShading:true}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);if(gira)m.rotation.y=r()*6.28;m.castShadow=m.receiveShadow=true;g.add(m);return m;
 }
+// cristal de los escaparates: se ve lo que hay dentro de cada tienda
+const matVidrio=new T.MeshStandardMaterial({color:0xa9cfe0,roughness:.05,metalness:.1,transparent:true,opacity:.2,depthWrite:false});
 const luces=new Map(),matPlanta=new T.MeshStandardMaterial({color:0x3f7f3a,flatShading:true});
 function luz(g,x,y,z,w,h,d,color){
   if(!luces.has(color))luces.set(color,new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.6}));
@@ -61,6 +65,8 @@ function monta(g,d){
     }
     return mesh;
   };
+  // choque sin dibujo (camas, mostradores, estanterías: su dibujo va en la malla de muebles de interiores.js)
+  const S=(a,b,c,w,h,l)=>{const q={x0:x+a-w/2,x1:x+a+w/2,y0:y+b,y1:y+b+h,z0:z+c-l/2,z1:z+c+l/2,m:'metal'};g.w.pon(q);d.solidos.push(q);return q;};
   const coche=(t,a,c,ang=0)=>{const v=new Vehiculo(g,t,x+a,z+c,ang,g.br.veh.length+1);g.br.veh.push(v);return v;};
   const r=rng(g.br.sem+700+id);
   let numero=0;
@@ -103,26 +109,11 @@ function monta(g,d){
     if(id===2)for(const s of pares)for(const k of[0,1])B(s*(6.5+k*3),0,13.9,.7,4.4,.7,blanco);// columnas del banco
     B(0,0,0,32,.04,24,[,,0xcfc8bd,0xdfe7e6,,0xcfd6da][id],false);
     techo(m,0,5.95,0,31.5,23.5);for(const lx of[-9,0,9])for(const lz of[-8,0,8])luz(m,lx,5.86,lz,3,.08,.9,0xf4f7ff);
-    const plantas=(L)=>{for(const [px,pz] of L){cil(m,px,0,pz,.45,.7,0x6b5a40,10);const c=new T.Mesh(cono,matPlanta);c.position.set(px,1.55,pz);c.scale.set(.75,1.7,.75);m.add(c);}};
-    if(id===2){// banco: ventanillas con cristal y pantallas, cola con cordones, mesas, cajeros fuera, cajas de seguridad y lingotes en la cámara
-      for(const s of pares){B(s*8,1.1,3,9,.9,.06,0x9fc4d6,false);for(const k of[-3,0,3])B(s*8+k,1.1,2.5,.6,.45,.06,0x1b1f24,false);
-        for(const k of[-1,1])B(s*(1+k*1)+s*1.5,0,7,.12,1,.12,oro);B(s*2.5,.85,7,2,.06,.06,rojo,false);
-        B(s*13,0,8,2.6,.8,1.3,0x7d5031);B(s*13,.8,7.8,.8,.55,.08,0x1b1f24,false);B(s*13,0,9.3,.6,.5,.6,0x2a2f35);
-        B(s*14.8,0,12.5,1,1.9,.5,0x4a5560);luz(m,s*14.8,1.15,12.76,.6,.4,.02,0x5fc8ff);
-        for(const k of[0,1,2]){const n=3-k;for(let i=0;i<n;i++)for(let j=0;j<2;j++)B(s*10+(i-(n-1)/2)*.62,k*.18,-8+(j-.5)*.34,.58,.18,.3,oro,false);}B(s*10,0,-8,2,.55,.8,oro).visible=false;}
+    if(id===2){// cajeros fuera y pared de cajas de seguridad en la cámara (los muebles van en interiores.js)
+      for(const s of pares){B(s*14.8,0,12.5,1,1.9,.5,0x4a5560);luz(m,s*14.8,1.15,12.76,.6,.4,.02,0x5fc8ff);}
       B(0,0,-11.6,30,4,.3,0x8d969c);for(let i=1;i<6;i++)B(0,i*.66,-11.43,30,.04,.04,0x4d555b,false);for(let i=-14;i<=14;i+=1.5)B(i,0,-11.43,.04,4,.04,0x4d555b,false);
-      plantas([[-15,10.8],[15,10.8],[-15,-3.3],[15,-3.3]]);
-    }else if(id===3){// hospital: cortinas, goteros y monitores junto a las camas, recepción, sillas de espera y vitrinas de medicinas
-      for(const s of pares){for(const cz of[-10.5,-3.5,3.5,10.5])B(s*9.3,0,cz,5.6,2.4,.08,0x9fd3d0,false);
-        for(const j of[-7,0,7]){B(s*12,0,j+1.3,.06,2,.06,0x9aa4ad,false);B(s*12,1.75,j+1.3,.25,.35,.1,0xd7f0f0,false);B(s*15.7,1.3,j,.15,.7,1,0x1b1f24,false);luz(m,s*15.6,1.4,j,.02,.45,.8,0x40ff90);}
-        B(s*10,0,11,6,.45,.6,azul);B(s*10,.45,11.25,6,.6,.1,azul);
-        B(s*8,0,-11.4,6,2.4,.6,blanco);for(const k of[.5,1.2,1.9])B(s*8,k,-11.4,5.6,.3,.65,[0xd94848,0x4f8fd9,0x6cc76c][k*10%3|0],false);}
-      B(0,0,6,6,1.1,1.2,blanco);B(0,1.1,6,6.2,.08,1.4,rojo,false);B(1.5,1.18,6,.7,.45,.06,0x1b1f24,false);
-      plantas([[-15,-11],[15,-11]]);
-    }else if(id===5){// laboratorio: líquido que brilla en los tanques, mesas con frascos, armarios de ordenadores, tuberías y franjas de peligro
-      for(const s of pares){for(const j of[-6,0,6])luz(m,s*7.47,.6,j,.04,2.8,1.6,0x5dffb0);
-        B(s*3,0,2,1.4,.95,8,0xdfe3e6);for(let k=0;k<6;k++)luz(m,s*3+(k%2-.5)*.6,.95,-1.2+k*1.2,.18,.3,.18,[0x5dffb0,0x58b8ff,0xff6bd6][k%3]);
-        for(const k of[0,1,2]){B(s*(11.5+k*1.3),0,-11.3,1.2,2.6,.9,0x2a2f35);for(let i=0;i<5;i++)luz(m,s*(11.5+k*1.3)-.3,.4+i*.45,-10.84,.1,.06,.02,i%2?0x40ff90:0xffb02e);}
+    }else if(id===5){// armarios de ordenadores, tuberías del techo y franjas de peligro
+      for(const s of pares){for(const k of[0,1,2]){B(s*(11.5+k*1.3),0,-11.3,1.2,2.6,.9,0x2a2f35);for(let i=0;i<5;i++)luz(m,s*(11.5+k*1.3)-.3,.4+i*.45,-10.84,.1,.06,.02,i%2?0x40ff90:0xffb02e);}
         B(s*5,5.3,0,.3,.3,24,0x8a9399,false);}
       for(let k=-2;k<=2;k++)B(k*.8,0,-6.2,.4,.03,.3,k%2?0x111111:0xf0c419,false);
     }
@@ -132,16 +123,14 @@ function monta(g,d){
     if(id===2){
       for(const s of pares)B(s*9,0,-4,14,6,.55,gris);
       d.puerta=B(0,0,-4,4,6,.5,0xa6915a);cartel(m,'Explosivos',0,3,-3.69,4);
-      for(const s of pares){B(s*8,0,3,9,1.1,1.6,0x7d5031);caja(s*4,-8,cajaFuerte(r));}
+      for(const s of pares)caja(s*4,-8,cajaFuerte(r));
     }else if(id===3){
       B(0,6.5,10,1,4,1,rojo);B(0,8,10,4,1,1,rojo);
       for(const s of pares)for(const j of [-7,0,7]){
-        B(s*9,0,j,5,.65,2,azul);B(s*9,.65,j,5,.18,2,blanco);
         caja(s*5,j,[{k:'kit',n:1},{k:'venda',n:4}]);
       }
     }else if(id===5){
       for(const s of pares)for(const j of [-6,0,6]){
-        B(s*9,0,j,3,4,3,0x26be99);B(s*9,4,j,3.3,.5,3.3,gris);
         caja(s*5,j,[{k:'adrenalina',n:1},{k:'muelle',n:2}]);
       }
     }
@@ -164,31 +153,22 @@ function monta(g,d){
     // luces del techo y claraboya
     techo(m,0,H-.03,0,W*2-.6,Z*2-.6);for(const s of pares)techo(m,s*21,P1-.32,0,9.6,Z*2-.6);techo(m,0,P1-.32,-14,32,7.5);
     luz(m,0,H-.08,3,10,.05,14,0xe6f1ff);for(const s of pares)for(const cz of[-12,-2,8])luz(m,s*21,P1-.36,cz,4,.05,1,0xf4f7ff);
-    // tiendas de la planta baja: tabiques, escaparate con cartel, estanterías con género, mostrador y una caja
-    const estante=(x,z,w,dd,cols)=>{B(x,0,z,w,2.2,dd,0xb9b2a5);[.45,1.1,1.75].forEach((y,i)=>B(x,y,z,w*.94,.38,dd*1.06,cols[i%cols.length],false));};
-    const tiendas=[['Moda',0xd94f7a,[0xd94f7a,0x2f4f8f,0xe8d5b0]],['Deportes',0x2f9a4f,[0x2f9a4f,0xf0c419,0x2a2f35]],['Juguetes',0xf08a24,[0xe84a3a,0x3a8ae8,0xf0c419]],
-      ['Electrónica',0x2f6fd9,[0x1b1f24,0x8a9399,0x2f6fd9]],['Zapatos',0x8a5a3a,[0x8a5a3a,0xf0f0f0,0x2a2f35]],['Libros',0x6b4ab2,[0xb23a3a,0x3a6bb2,0x3ab26b]]];
-    tiendas.forEach(([nom,col,gen],i)=>{const s=i<3?-1:1,cz=-5.5+(i%3)*9;
+    // tiendas de la planta baja: tabiques, escaparate de cristal con cartel y una caja (lo de dentro va en interiores.js)
+    const tiendas=[['Moda',0xd94f7a],['Deportes',0x2f9a4f],['Juguetes',0xf08a24],['Electrónica',0x2f6fd9],['Zapatos',0x8a5a3a],['Libros',0x6b4ab2]];
+    tiendas.forEach(([nom,col],i)=>{const s=i<3?-1:1,cz=-5.5+(i%3)*9;
       B(s*21,0,cz-4.5,10,P1-.3,.25,pared);
-      for(const k of pares)B(s*16,0,cz+k*3,.25,3,3,vidrio);B(s*16,3,cz,.3,1.2,9,col);
+      for(const k of pares){B(s*16,0,cz+k*3,.25,3,3,vidrio).material=matVidrio;B(s*16,0,cz+k*1.55,.3,3,.12,marco,false);B(s*16,0,cz+k*4.45,.3,3,.12,marco,false);}
+      B(s*16,3,cz,.3,1.2,9,col);
       const c=cartel(m,nom,s*15.8,3.6,cz,5);c.m.rotation.y=s*-Math.PI/2;
-      estante(s*25,cz,1,7,gen);estante(s*21.5,cz-2.2,4,.8,gen);B(s*19,0,cz+2.6,1,1.1,2.4,col);
       caja(s*21.5,cz+1.5);});
     B(-21,0,13.5,10,P1-.3,.25,pared);B(21,0,13.5,10,P1-.3,.25,pared);
-    // súper al fondo, con pasillos de estanterías y dos entradas
+    // súper al fondo, con dos entradas
     B(0,0,-10,8,P1-.3,.25,pared);for(const s of pares){B(s*12,0,-10,8,P1-.3,.25,pared);B(s*6,3,-10,4,1.2,.25,pared);}
     B(0,3,-9.8,8,1.2,.1,0xd93a3a,false);cartel(m,'Supermercado',0,3.6,-9.7,6);
-    for(const ax of[-13,-9.5,-6,6,9.5,13])estante(ax,-14,1,5.5,[0xe84a3a,0xf0c419,0x3ab26b,0x3a8ae8]);
     caja(-11.2,-14);caja(11.2,-14);
     // centro: fuente, plantas y bancos
     cil(m,0,0,9,3.2,.6,0xbfb8aa,24);cil(m,0,.05,9,2.9,.6,0x3d8fb5,24);cil(m,0,0,9,.4,2.2,0xbfb8aa,12);luz(m,0,2.2,9,.5,.3,.5,0xbfe8ff);B(0,0,9,6,.6,6,gris).visible=false;
-    const matP=new T.MeshStandardMaterial({color:0x3f7f3a,flatShading:true});
-    for(const [px,pz] of[[-8,4],[8,4],[-8,14],[8,14],[-12,-6],[12,-6]]){cil(m,px,0,pz,.8,.8,0x6b5a40,12);const c=new T.Mesh(cono,matP);c.position.set(px,1.9,pz);c.scale.set(1,2.2,1);m.add(c);}
-    for(const s of pares){B(s*4.5,0,9,.6,.45,2.4,0x7d5031);B(s*8,0,9,2.4,.45,.6,0x7d5031);}
-    // arriba: zona de restaurantes al fondo y bancos en las galerías
-    for(let i=0;i<4;i++)for(const k of[0,1]){const tx=-10.5+i*7,tz=-16+k*3.4;B(tx,P1,tz,1.3,.75,1.3,blanco);for(const q of pares)B(tx+q*1.1,P1,tz,.45,.45,.45,0xd94f7a,false);}
     cartel(m,'Restaurantes',0,7.4,-17.7,9);
-    for(const s of pares){B(s*24,P1,-2,.6,.45,3,0x7d5031);B(s*24,P1,8,.6,.45,3,0x7d5031);}
     for(const [cx,cz] of[[-21,4],[21,-6],[0,-15.5]])g.brCajaFija({x:x+cx,y:y+P1+.05,z:z+cz},cargaAerea(r),d.n,7200000+id*500+numero++*30);
     coche('carrito',4,Z+13);coche('carrito',-4,Z+13);
   }else if(id===4){
@@ -261,6 +241,7 @@ function monta(g,d){
     for(let i=-2;i<=2;i++)caja(i*3,0,cajaFuerte(r));
     coche('lancha',0,65);
   }
+  if([2,3,5,9].includes(id)){const mob=new Mobiliario();amuebla(id,mob,{S,luz:(...a)=>luz(m,...a),m,r});m.add(mob.malla());}
 }
 export function destinos(g){
   for(const d of g.br.G.destinos||[])monta(g,d);

@@ -13,6 +13,7 @@ Cosas de Aether que no hemos hecho nosotros. Su licencia obliga a citar al autor
 | Ultimate Buildings Pack (edificios y piezas 3D) | Quaternius | https://quaternius.com | CC0 | Edificios de fondo de Ciudad en Ruinas, La Estación y Terminal 7; aparatos de aire y letreros en las fachadas. Preparados con `codigo/herramientas/edificios-q.py` (`codigo/recursos/edificios-q.bin`) |
 | Stylized Nature MegaKit, versión gratis (árboles, pinos y rocas 3D) | Quaternius | https://quaternius.com/packs/stylizednaturemegakit.html | CC0 | Árboles y pinos de cerca y rocas de la isla de Battle Royale (texturas reducidas a 512 px) |
 | Nature Kit 2.1 (rocas y arbustos 3D) | Kenney | https://kenney.nl/assets/nature-kit | CC0 | Rocas con musgo y arbustos de la isla de Battle Royale (colores cambiados a los del juego) |
+| Furniture Kit (muebles 3D) | Kenney | https://kenney.nl/assets/furniture-kit | CC0 | Muebles de dentro del banco, el hospital, el laboratorio y el centro comercial del Battle Royale (`codigo/src/muebles-kenney.js`, sale de `codigo/herramientas/muebles-kenney.mjs`) |
 
 Textos de atribución, tal cual los pide el autor:
 
