@@ -161,7 +161,7 @@ export const Bots={
     }
     if(e.taxista&&e.veh&&e.asi===0){
       const v=e.veh;
-      if(v.ard||v.gas<=0||v.roto){BR.desmonta(g,e);e.taxista=false;}
+      if(v.ard||v.gas<=0||v.roto||(v.atascos||0)>=3){BR.desmonta(g,e);e.taxista=false;v.atascos=0;}// atascado (contra una pared o metido en el agua): sigue a pie
       else{
         let presa=null,min=Infinity;
         for(const q of g.ents){
@@ -217,7 +217,7 @@ export const Bots={
   // ---------- lejos de todos: moverse sin fisica ----------
   lejos(g,e,dt){const br=g.br,W=g.w;e.pinT=(e.pinT||0)-dt;
 
-    if(e.veh){if(e.asi===0){const m=this.destino(g,e);conduce(g,e.veh,m,dt);if(D2(e.veh.pos,m)<60||e.veh.gas<=0||e.veh.roto||e.veh.ard>0)BR.desmonta(g,e);}this.pinta(g,e,dt,false);return;}
+    if(e.veh){if(e.asi===0){const m=this.destino(g,e);conduce(g,e.veh,m,dt);if(D2(e.veh.pos,m)<60||e.veh.gas<=0||e.veh.roto||e.veh.ard>0||(e.veh.atascos||0)>=2){e.veh.atascos=0;BR.desmonta(g,e);}}this.pinta(g,e,dt,false);return;}
     if(e.cae){this.revivirLejos(g,e,dt);e.vel.set(0,0,0);this.pinta(g,e,dt,false);return;}
     if(this.curaLejos(g,e,dt)){e.vel.set(0,0,0);this.pinta(g,e,dt,false);return;}
     if(e.espera>g.t){e.vel.set(0,0,0);this.pinta(g,e,dt,false);return;}
