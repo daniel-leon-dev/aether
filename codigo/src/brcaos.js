@@ -13,7 +13,7 @@ import {Eventos} from './breventos.js';
 import {fragModel} from './weapons.js';
 import {mete,armaNueva} from './botin.js';
 
-export const reglas={luna:'Gravedad lunar',nitro:'Nitro infinito',rapido:'Velocidad ×5',lluvia:'Lluvia de granadas',taxi:'Diez taxistas',rpg:'RPG para todos',vuelo:'Coches voladores',carga:'Veinte suministros',bala:'Balas explosivas',cambio:'Intercambio de posiciones',mini:'Miniaturas',muertos:'Los muertos regresan',tanque:'Refuerzos blindados'};
+export const reglas={luna:'Gravedad lunar',nitro:'Nitro infinito',rapido:'Velocidad ×5',lluvia:'Lluvia de granadas',taxi:'Diez taxistas',rpg:'RPG para todos',vuelo:'Coches voladores',carga:'Veinte suministros',bala:'Balas explosivas',mini:'Miniaturas',muertos:'Los muertos regresan',tanque:'Refuerzos blindados'};
 export function prepara(g,activo){
   const br=g.br;
   br.caos=activo;br.turno=-1;br.orden=Object.keys(reglas);
@@ -59,14 +59,6 @@ function inicia(g,k){
   }
   if(!manda)return;
   if(k==='taxi'||k==='carga')for(let i=0;i<(k==='taxi'?10:4);i++)Eventos.lanza(g,k);
-  if(k==='cambio'){
-    const vivos=g.ents.filter(e=>e.alive&&!e.zbr&&!e.fase&&!e.veh&&!e.cae&&!e.preso&&!e.tiro&&!e.globo);
-    const posiciones=vivos.map(e=>e.pos.toArray());
-    vivos.forEach((e,i)=>{
-      const pos=posiciones[(i+1)%vivos.length];
-      if(e.rem)net.manda({t:'bsalto',pos});else{e.pos.fromArray(pos);e.vel.set(0,0,0);}
-    });
-  }
   if(k==='muertos')for(const e of g.ents){
     if(!e.brb||e.alive||e.aj||e.especialBR)continue;
     const q=br.zona.meta(),a=e.ni*2.4,x=q.x+Math.sin(a)*q.r*.5,z=q.z+Math.cos(a)*q.r*.5;
