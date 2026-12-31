@@ -684,6 +684,8 @@ export const BR={
     for(const c of g.br.cobs||[]){if(c.rota)continue;const d=Math.hypot(c.x-p.x,c.y+.6-p.y,c.z-p.z),R=(s.rad||6.2)+1.2;if(d<R&&golpea(c,(s.dmg||150)*(1-d/R)*3,true))this.rompeCob(g,c);}for(const v of g.br.veh){const d=v.pos.distanceTo(p);const R=s.rad||6.2;if(d>=R)continue;
       // una explosión de verdad (cohete, granada, mina, barril...) revienta cualquier vehículo que no sea blindado; las de otros coches no, o un aparcamiento saltaría entero en cadena
       if(!v.T.tanque&&!v.T.orugas&&(s.dmg||150)>=60&&d<R*.8&&s.name!=='Explosión de vehículo')v.revienta(g,null);
+      // un cañonazo de tanque que da de lleno en otro tanque le quita algo más de la mitad: con dos lo revienta
+      else if(v.T.tanque&&s.name==='Tanque'&&d<R*.6){v.dano(g,Math.max(v.T.hp*.51,(s.dmg||150)*(1-d/R)*2.2),null);if(v.hp<=0)v.revienta(g,null);}
       else v.dano(g,(s.dmg||150)*(1-d/R)*2.2,null);}},
   // disparos a un coche: cada uno cuenta los suyos y se lo dice al otro
   tiroCoche(g,v,s,by,p,rpg=false){
