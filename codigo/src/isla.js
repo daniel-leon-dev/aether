@@ -462,7 +462,37 @@ function deco(mat,r){const sh=PORTICOS[(r()*PORTICOS.length)|0];
 // Detalles de las casas de los pueblos, solo de adorno: chimenea y antena en los tejados, maquinas de aire,
 // deposito y antena en las azoteas, y en los bajos de algunos bloques y casas grandes una tienda con toldo de rayas y letrero.
 // Con su propia semilla para no mover nada de lo demas.
-const CIL=new THREE.CylinderGeometry(1,1,1,10),TOLDOS=[[.72,.16,.14],[.16,.42,.26],[.18,.32,.6],[.85,.55,.12],[.45,.2,.45]];
+const CIL=new THREE.CylinderGeometry(1,1,1,10);
+const COMERCIOS=[[.08,.41,.29],[.57,.19,.09],[.12,.28,.52]];
+function comercio(W,px,z,tipo){
+  if(W.modo==='cajas')return;
+  const color=COMERCIOS[tipo],crema=[.98,.91,.72],marco=[.13,.14,.15];
+  const pieza=(x,y,d,s,tint,rz=0)=>W.G(BOX,x,y,z+d,'blanco',{s,tint,rz});
+  // Cada lona es una pieza, sin superponer caras en las franjas claras.
+  const n=[1,7,5][tipo],ancho=[2.6,3.15,2.85][tipo];
+  for(let i=0;i<n;i++){
+    const x=px+ancho*((i+.5)/n-.5),tint=i%2?crema:color;
+    W.G(BOX,x,2.73,z+.62,'blanco',{s:[ancho/n,.055,1.27],rx:.3,tint});
+    pieza(x,2.46,1.22,[ancho/n,.19,.04],tint);
+  }
+  pieza(px,2.97,.09,[ancho+.14,.14,.21],marco);
+  // Rótulo de la tienda sobre el muro entre la puerta y la ventana.
+  const icono=(x,y,w,h,ang=0)=>pieza(x,1.76+y,.165,[w,h,.055],crema,ang);
+  pieza(0,1.76,.04,[1.55,1.55,.12],marco);
+  pieza(0,1.76,.12,[1.42,1.42,.06],color);
+  if(tipo===0){
+    icono(0,0,.32,1.04);
+    for(const lado of [-1,1])icono(lado*.34,0,.36,.32);
+  }else if(tipo===1){
+    icono(-.08,-.09,.72,.44);icono(-.03,-.39,1,.065);
+    for(const y of [-.16,.06])icono(.38,y,.2,.065);
+    icono(.51,-.05,.06,.285);
+    for(const x of [-.26,-.04,.18])icono(x,.31,.06,.22,-.23);
+  }else{
+    for(const [x,h,a] of [[-.4,.84,0],[-.16,.69,0],[.08,.9,0],[.39,.75,.26]])icono(x,h/2-.4,.17,h,a);
+    icono(0,-.48,1.16,.07);
+  }
+}
 function ciudadela(W,e,semilla){const r=rng(semilla*3+e.id*104729+11),c={nc:1},t=e.tipo;
   const w=t==='casa'?10:t==='casagrande'?12:14,d=t==='casa'?8:10,w2=w/2,d2=d/2,y=2*PISO;
   if(t==='bloque'){for(let i=0,n=1+(r()*3|0);i<n;i++)W.B(-w2+2+r()*(w-4),y,-d2+1.6+r()*(d-3.2),1.1,.8,.7,'metal',{...c,tint:[.9,.9,.88]});
@@ -472,11 +502,7 @@ function ciudadela(W,e,semilla){const r=rng(semilla*3+e.id*104729+11),c={nc:1},t
     W.B(w2-1.9,y,z,.7,top-y+.85,.7,'ladrillo',{...c,tint:[.85,.7,.6]});W.B(w2-1.9,top+.85,z,.86,.1,.86,'piedra',c);
     if(r()<.55){const x=-w2+2.4;W.B(x,y+R,0,.05,1.7,.05,'metal',c);for(const[h,l]of[[1.25,1.4],[1.5,1.05],[1.7,.7]])W.B(x,y+R+h,0,l,.03,.03,'metal',c);}}
   // tienda en el bajo, sobre la puerta de la calle
-  if((t==='bloque'||t==='casagrande')&&r()<.6){const px=-w2+w*.32,col=TOLDOS[r()*TOLDOS.length|0],rx=.3;
-    W.G(BOX,px,2.66,d2+.62,'blanco',{s:[2.6,.05,1.25],rx,tint:col});
-    for(let i=0;i<5;i+=2)W.G(BOX,px-1.3+.26+i*.52,2.665,d2+.62,'blanco',{s:[.52,.05,1.26],rx,tint:[.95,.93,.88]});
-    W.B(px,2.27,d2+1.21,2.6,.22,.02,'blanco',{...c,tint:col});
-    W.B(px,2.95,d2+.02,2.9,.48,.06,'blanco',{...c,tint:[.16,.16,.18]});W.B(px,3.03,d2+.06,2.5,.32,.02,'blanco',{...c,tint:[.95,.9,.75]});}
+  if((t==='bloque'||t==='casagrande')&&r()<.6)comercio(W,-w2+w*.32,d2,Math.floor(r()*COMERCIOS.length));
 }
 // El reloj ocupa el paño ciego entre las dos ventanas altas.
 function escuela(W,r){
