@@ -27,6 +27,18 @@ for(const q of[tronco,bola,cono,tubo,garra])q.userData.comun=true;// las compart
 function pieza(g,geo,mat,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);m.castShadow=true;g.add(m);return m;}
 function grupo(padre,x,y,z){const q=new T.Group();q.position.set(x,y,z);padre.add(q);return q;}
 const tono=(c,k)=>new T.Color(c).multiplyScalar(k);
+// Escamas: celdas irregulares (Voronoi) sobre la posición de cada pieza medida en metros, con el borde de cada escama
+// más oscuro, cada una de un tono algo distinto y un poco de relieve. n: escamas por metro (más grandes en el lomo).
+function escamas(m,n){m.onBeforeCompile=s=>{s.uniforms.uEn={value:n};
+  s.vertexShader='varying vec3 vEs;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvEs=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));');
+  s.fragmentShader='varying vec3 vEs;uniform float uEn;\nvec3 esH(vec3 p){p=fract(p*vec3(.1031,.103,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}\n'+s.fragmentShader
+    .replace('#include <color_fragment>',`#include <color_fragment>
+    vec3 eP=vEs*uEn,eI=floor(eP),eF=fract(eP);float f1=9.,f2=9.;vec3 eC=vec3(0.);
+    for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 o=vec3(x,y,z),h=esH(eI+o),d=o+h*.85-eF;float q=dot(d,d);if(q<f1){f2=f1;f1=q;eC=h;}else if(q<f2)f2=q;}
+    float eBorde=smoothstep(.02,.22,sqrt(f2)-sqrt(f1)),eAbom=1.-sqrt(f1)*.9;
+    diffuseColor.rgb*=mix(.55,1.,eBorde)*(.86+eC.x*.26)*(.92+eAbom*.12);`)
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(1.-eBorde)*.2-eAbom*.18,.3,1.);');};
+  m.customProgramCacheKey=()=>'escamas'+n;return m;}
 
 // piel: color de base; los demás tonos salen de él (vientre más claro, rayas más oscuras)
 // clase: 'rex' o 'raptor'. El raptor tiene el hocico más largo y fino, plumas en el lomo y los brazos y una garra en hoz.
@@ -34,7 +46,7 @@ export function dinoModelo(piel,clase='rex'){
   const R=clase==='raptor';
   const mat=(c,v=true)=>new T.MeshStandardMaterial({color:c,roughness:.72,flatShading:true,vertexColors:v});
   const pluma=R?new T.Color(piel).offsetHSL(.04,.05,.12):null;
-  const M={piel:mat(piel),vientre:mat(new T.Color(piel).lerp(new T.Color(0xe8dcb4),.6)),raya:mat(tono(piel,.42)),
+  const E=R?16:11,M={piel:escamas(mat(piel),E),vientre:escamas(mat(new T.Color(piel).lerp(new T.Color(0xe8dcb4),.6)),E*1.6),raya:escamas(mat(tono(piel,.42)),E*.7),
     boca:mat(0x7a2328,false),lengua:mat(0xb8505a,false),diente:mat(0xf4eedb,false),garra:mat(0x2a241f,false),
     pluma:R?mat(pluma,false):null,punta:R?mat(tono(pluma,.55),false):null,
     ojo:new T.MeshStandardMaterial({color:0xffc928,emissive:0x7a5200,roughness:.25}),pupila:mat(0x0c0c0c,false)};
@@ -64,10 +76,19 @@ export function dinoModelo(piel,clase='rex'){
     pieza(cabeza,bola,M.ojo,s*.28*A,.15*A,-.33,.075,.075,.075);pieza(cabeza,bola,M.pupila,s*.335*A,.15*A,-.35,.022,.055,.035);
     pieza(cabeza,bola,M.pupila,s*.08*A,.06*A,-.5-.68*H,.035,.025,.03);// orificios de la nariz
     for(let i=0;i<7;i++)pieza(cabeza,cono,M.diente,s*.21*A*(1-i*.08),-.17*A,-.48-i*.12*H,.022,.09,.022,Math.PI);}
+  // carrillos: los músculos que cierran la boca abultan detrás del ojo, donde se articula la mandíbula
+  for(const s of[-1,1])pieza(cabeza,bola,M.piel,s*.24*A,-.1*A,-.2,.13*A,.19*A,.26);
+  // encías del hocico, para que los dientes de arriba salgan de algo
+  pieza(cabeza,tronco,M.boca,0,-.15*A,-.5-.3*H,.22*A,.04,.66*H);
   const mandibula=grupo(cabeza,0,-.14*A,-.15);
-  pieza(mandibula,tronco,M.piel,0,-.06,-.36-.16*H,.23*A,.11,.84*H);pieza(mandibula,tronco,M.boca,0,.01,-.34-.16*H,.18*A,.05,.76*H);
+  // mandíbula de verdad: honda y ancha atrás, se estrecha hacia la barbilla y cierra contra el hocico
+  pieza(mandibula,tronco,M.piel,0,-.1,-.36-.16*H,.25*A,.2*A,.86*H);
+  pieza(mandibula,tronco,M.vientre,0,-.2*A,-.3-.14*H,.2*A,.09*A,.74*H);// garganta clara por debajo
+  pieza(mandibula,bola,M.piel,0,-.1,-.06,.24*A,.2*A,.22);// raíz de la mandíbula, une con el cuello
+  pieza(mandibula,bola,M.piel,0,-.07,-.36-.58*H,.11*A,.11*A,.1*H);// barbilla
+  pieza(mandibula,tronco,M.boca,0,.03,-.34-.16*H,.19*A,.05,.78*H);
   pieza(mandibula,bola,M.lengua,0,.04,-.42*H,.1*A,.03,.3*H);
-  for(const s of[-1,1])for(let i=0;i<6;i++)pieza(mandibula,cono,M.diente,s*.17*A*(1-i*.09),.05,-.38-i*.13*H,.02,.075,.02);
+  for(const s of[-1,1])for(let i=0;i<6;i++)pieza(mandibula,cono,M.diente,s*.17*A*(1-i*.09),.07,-.38-i*.13*H,.02,.075,.02);
   // cola en cinco trozos que se van estrechando hasta la punta: cada uno cuelga del anterior
   const cola=[];let padre=cuerpo,x0=[0,2.05,1.25];
   for(let i=0;i<5;i++){const q=grupo(padre,x0[0],x0[1],x0[2]),r=(R?.42:.54)*(1-i*.18),L=(R?1.05:.92)-i*.07;q.rotation.x=i?(R?.03:.06):.1;
@@ -97,7 +118,7 @@ export function anima(a,dt,v){const u=a.b.userData,R=u.clase==='raptor';a.ph=(a.
   u.cola.forEach((q,i)=>{q.rotation.y=Math.sin(r*2.2-i*.7+t*.5)*(.06+i*.035)*(1+k);q.rotation.x=(i?(R?.03:.06):.1)+Math.sin(t*2-i*.5)*.03*k;});
   u.cuello.rotation.x=Math.sin(t*2)*.05*k+Math.sin(r*.9)*.05-(a.boca||0)*.18;
   u.cabeza.rotation.y=Math.sin(r*.7)*.12*(1-k*.6);u.cabeza.rotation.z=Math.sin(r*.45)*.05*(1-k);
-  u.mandibula.rotation.x=.08+(a.boca||0)*.8+Math.sin(r*1.3)*.03;}
+  u.mandibula.rotation.x=-.03-(a.boca||0)*.8+Math.sin(r*1.3)*.03;}
 
 // cajas de choque: el cuerpo alrededor de la cadera y la cabeza delante (crecen con el tamaño del dinosaurio)
 function cajas(a){const p=a.p,f=a.b.rotation.y,e=a.c?.esc||1,fx=-Math.sin(f),fz=-Math.cos(f),c=[[p.x+fx*.2*e,p.z+fz*.2*e,1.25*e,.3*e,2.75*e],[p.x+fx*2.25*e,p.z+fz*2.25*e,.55*e,1.95*e,3.05*e]];
@@ -124,7 +145,7 @@ export const Dinos={
     u.cuerpo.rotation.set(0,0,th);u.cuerpo.position.set(0,k*.42,0);
     for(const p of u.patas){const hx=p.hx??=p.cad.position.x,hy=1.92;p.cad.position.x=hx*c-hy*sn;p.cad.position.y=hx*sn+hy*c+k*.42;p.cad.rotation.z=th;p.cad.rotation.x=-.3*k;p.rod.rotation.x=.4*k;}
     for(const [i,q] of u.cola.entries())q.rotation.y=Math.sin(i)*.1*k;
-    a.boca=.9*k;u.mandibula.rotation.x=.08+a.boca*.8;},
+    a.boca=.9*k;u.mandibula.rotation.x=-.03-a.boca*.8;},
   // el brillo rojo al recibir un tiro
   pinta(a,dt){const M=a.b.userData.M;if(a.flash>0){a.flash-=dt;M.piel.emissive.setRGB(.6,0,0);}else if(M.piel.emissive.r)M.piel.emissive.setRGB(0,0,0);}
 };
