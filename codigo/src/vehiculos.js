@@ -67,24 +67,30 @@ function agrupa(g){
   for(const [m,lista] of grupos)g.add(new THREE.Mesh(mergeGeometries(lista),m));
 }
 const ruedasBase=new Map();
-function rueda(r,w){
-  const key=r+':'+w;
+function rueda(r,w,campo=false){
+  const key=r+':'+w+':'+campo;
   if(ruedasBase.has(key))return ruedasBase.get(key).clone();
   const g=new THREE.Group(),eje=new THREE.Group();g.add(eje);
   const anillo=(radio,ancho,m)=>{
     const q=disco(radio,ancho,m,0,0,0);q.rotation.set(0,0,Math.PI/2);eje.add(q);
   };
-  anillo(r*.97,w,GOMA());anillo(r*.63,w+.012,acero);anillo(r*.53,w+.02,negro);anillo(r*.22,w+.05,acero);
-  for(let i=0;i<24;i++){
-    const a=i*Math.PI/12;
-    const taco=caja(w*.96,r*.06,r*.16,GOMA(),0,r*.97*Math.cos(a),r*.97*Math.sin(a));
+  const aro=campo?.56:.69;
+  anillo(r*.97,w,GOMA());anillo(r*aro,w+.012,acero);anillo(r*(aro-.055),w+.02,negro);
+  anillo(r*.21,w+.05,acero);anillo(r*.085,w+.058,negro);
+  // Hombros escalonados en tierra y banda central continua en carretera.
+  const pasos=campo?18:28;
+  for(let i=0;i<pasos;i++){
+    const a=i*2*Math.PI/pasos;
+    const taco=caja(w*(campo?.76:.94),r*.06,r*(campo?.23:.14),GOMA(),campo?(i%2?1:-1)*w*.12:0,r*.97*Math.cos(a),r*.97*Math.sin(a));
     taco.rotation.x=a;eje.add(taco);
-    if(i%4===0){
-      const radio=caja(w+.034,r*.96,r*.095,acero);radio.rotation.x=a;eje.add(radio);
-    }
   }
-  for(let i=0;i<6;i++){
-    const a=i*Math.PI/3;
+  if(!campo)anillo(r*.992,w*.28,GOMA());
+  // Un radio por perno, con el extremo exterior apoyado en el aro.
+  const radios=campo?6:5;
+  for(let i=0;i<radios;i++){
+    const a=i*2*Math.PI/radios;
+    const radio=caja(w+.034,r*(aro-.18),r*(campo?.14:.093),acero,0,r*(aro+.14)*.5*Math.cos(a),r*(aro+.14)*.5*Math.sin(a));
+    radio.rotation.x=a;eje.add(radio);
     const tornillo=disco(r*.034,w+.056,negro,0,r*.145*Math.cos(a),r*.145*Math.sin(a));
     tornillo.rotation.set(0,0,Math.PI/2);eje.add(tornillo);
   }
@@ -370,7 +376,7 @@ function modelo(t,color,variante=t){
     return g;
   }
   if(t==='heli')return aeronaveModelo(color);if(t==='tanque')return tanqueModelo(color);if(t==='excavadora')return excavadoraModelo(color);const g=new THREE.Group(),c=mt(color,{roughness:.27,metalness:.48}),T=TIPOS_V[t],ruedas=[];
-  const pon=(x,z,r,w)=>{const q=rueda(r,w);q.position.set(x,r,z);g.add(q);ruedas.push(q);return q;};
+  const pon=(x,z,r,w)=>{const q=rueda(r,w,['todo','pickup','buggy'].includes(t));q.position.set(x,r,z);g.add(q);ruedas.push(q);return q;};
   if(t==='sedan'||t==='todo'){const a=T.ancho,L=T.largo/2,alto=t==='todo';
     const base=alto?[[-L,.42],[L,.42],[L+.05,.95],[L-.9,1.15],[-L+.1,1.15],[-L,.9]]:[[-L,.32],[L,.32],[L+.05,.72],[L-1.1,.86],[-L+.2,.9],[-L,.7]];
     g.add(perfil(base,a,c));
