@@ -199,3 +199,37 @@ test('Caos conserva las armas especiales y restaura la escala tras miniaturas',a
   br.t=160;caos(g);assert.equal(e.escalaBR,1);
   e.alive=false;e.brb=true;br.t=220;caos(g);assert.equal(e.alive,false);
 });
+
+test('El tanque alinea la boca con el centro de la cámara y nunca dispara hacia atrás',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {Tanques:base}=await import('./src/brtanque.js');
+  const {PerspectiveCamera,Vector3,Object3D}=await import('three');
+  const Tanques={...base,modeloProyectil:()=>new Object3D()};
+  const {v}=circuito('tanque'),cam=new PerspectiveCamera(),tiros=[];
+  v.m.rotation.set(.05,.4,-.08,'YXZ');
+  const p={yaw:Math.PI,veh:v,asi:0};
+  let distancia=80;
+  const g={cam,keys:{M1:true},w:{scene:new Scene(),ray(...args){
+    assert.equal(args.at(-1),v);return distancia;
+  }},lanza:t=>tiros.push(t),fx:{smoke:{add(){}}}};
+  for(const a of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+    const centro=v.pos.clone();centro.y+=3.2;
+    cam.position.copy(centro).add(new Vector3(-11*Math.sin(a),.5,-11*Math.cos(a)));
+    cam.lookAt(centro);
+    v.carga=0;
+    const antes=tiros.length;
+    Tanques.apunta(g,v,p,.01,true);
+    assert.equal(tiros.length,antes);
+    Tanques.apunta(g,v,p,2,true);
+    assert.equal(tiros.length,antes+1);
+    const t=tiros.at(-1),blanco=cam.position.clone().addScaledVector(cam.getWorldDirection(new Vector3()),distancia);
+    assert.ok(t.v.clone().normalize().distanceTo(blanco.sub(t.p).normalize())<1e-6);
+    Tanques.apunta(g,v,p,.1,true);
+    assert.equal(tiros.length,antes+1);
+  }
+  for(distancia of [5,14]){
+    Tanques.apunta(g,v,p,5,true);
+    assert.equal(tiros.length,4);
+    assert.equal(v.carga,0);
+  }
+});
