@@ -170,3 +170,35 @@ export function almacen(W,{w,d,T}){const w2=w/2,d2=d/2,xi=w2-T,zi=d2-T,r=rng(w*7
   // banco de trabajo contra la pared este con cajas de herramientas y lampara
   mueble(W,'table',xi-.46,0,d2-2.2,E,{choca:1,tint:[.65,.55,.45]});mueble(W,'cardboardBoxOpen',xi-.5,.65,d2-2.6,E);mueble(W,'radio',xi-.4,.65,d2-1.7,E);
   W.B(xi-.45,.65,d2-2.15,.25,.18,.5,'metal',{nc:1,tint:[.8,.12,.08]});mueble(W,'lampSquareFloor',xi-.25,0,d2-3.3);}
+// ---------- radar (nave de 20 x 16): sala de control con la consola redonda del radar, puestos con pantallas,
+// pantalla grande con el mapa, armarios de ordenadores y sillas ----------
+export function salaRadar(W,{w,d,T}){const xi=w/2-T,zi=d/2-T,sp=[],verde=[.2,1,.45],osc=[.05,.07,.09];
+  // consola central: mesa redonda con la pantalla verde y sus anillos, y sillas alrededor
+  mueble(W,'tableRound',0,0,0,0,{choca:1,tint:[.5,.55,.6]});
+  W.G(TUBO,0,.75,0,'blanco',{s:[.62,.02,.62],tint:osc});for(const r of[.55,.38,.2])W.G(TUBO,0,.762,0,'blanco',{s:[r,.004,r],tint:verde.map(v=>v*(.4+r))});
+  W.B(.22,.765,.1,.44,.004,.02,'blanco',{nc:1,tint:verde});for(const[x,z]of[[.3,-.2],[-.25,.25],[-.1,-.35]])W.B(x,.766,z,.04,.004,.04,'blanco',{nc:1,tint:[1,.3,.2]});
+  for(let i=0;i<4;i++){const a=i*E+E/2;mueble(W,'chairDesk',Math.sin(a)*1.25,0,Math.cos(a)*1.25,a,{tint:[.35,.4,.5]});}
+  // puestos contra el fondo con dos pantallas cada uno, y la pantalla grande del mapa encima
+  for(const x of[-5.2,-3.2,3.2,5.2]){mueble(W,'desk',x,0,-zi+.6,0,{choca:1});mueble(W,'computerScreen',x-.32,.77,-zi+.45,0);mueble(W,'computerScreen',x+.35,.77,-zi+.45,0);mueble(W,'computerKeyboard',x,.77,-zi+.8,0);mueble(W,'chairDesk',x,0,-zi+1.4,0,{tint:[.35,.4,.5]});}
+  W.B(0,1.4,-zi+.05,5,2.6,.08,'blanco',{nc:1,tint:osc});W.B(0,1.55,-zi+.1,4.6,2.3,.02,'blanco',{nc:1,tint:[.04,.18,.12]});
+  for(const[x,y,a,b]of[[-1.2,2.4,1.6,.9],[1,2,1.3,1.1],[-.4,1.9,.7,.4],[1.6,2.9,.6,.4]])W.B(x,y,-zi+.12,a,b,.01,'blanco',{nc:1,tint:[.1,.4,.22]});
+  for(let i=0;i<6;i++)W.B(-2+i*.8,2.3+((i*7)%3)*.3,-zi+.13,.08,.08,.01,'blanco',{nc:1,tint:i%2?[1,.3,.2]:verde});
+  // armarios de ordenadores en la pared oeste, con luces
+  for(let i=0;i<4;i++){const z=-4+i*1.7;contra(W,'bookcaseClosedWide','w',z,0,-xi,{choca:1,tint:[.22,.24,.27]});for(let j=0;j<4;j++)W.B(-xi+.53,.5+j*.3,z-.5+j*.25,.02,.04,.04,'blanco',{nc:1,tint:j%2?verde:[.3,.7,1]});}
+  // rincon del cafe, papeleras, planta y archivadores
+  contra(W,'kitchenCabinet','e',zi-2,0,xi,{choca:1});mueble(W,'kitchenCoffeeMachine',xi-.4,.9,zi-2,E);mueble(W,'kitchenFridgeSmall',xi-.31,0,zi-3,E,{choca:1});
+  mueble(W,'trashcan',xi-.3,0,-zi+2.6);mueble(W,'pottedPlant',-xi+.35,0,zi-.4);contra(W,'bookcaseOpen','e',-zi+3.6,0,xi,{choca:1});
+  sp.push([-3,0,2.5],[3,0,2.5],[-xi+2,0,-zi+2.6],[xi-2,0,0]);return sp;}
+// la estacion, mas llena: columnas, tornos delante del tunel, quiosco, plano en la pared, reloj y mas bancos
+export function estacionMas(W){const am=[1,.78,.1];
+  for(const x of[-3.6,3.6])for(const z of[-2.6,2.6])W.B(x,0,z,.5,6,.5,'hormigon',{tint:[.85,.85,.82]});
+  for(const s of[-1,1]){for(const x of[1.7,2.7,3.7]){W.B(s*x,0,-3.6,.18,1,.7,'metal',{tint:[.6,.62,.66]});W.B(s*x,.95,-3.6,.22,.08,.74,'blanco',{nc:1,tint:[.2,.8,.3]});}
+    W.B(s*3.2,.75,-3.6,.95,.05,.05,'metal',{nc:1});}
+  W.B(0,0,-4.4,8,.02,.12,'blanco',{nc:1,tint:am});
+  // quiosco de prensa
+  for(let i=0;i<2;i++)mueble(W,'kitchenBar',-6.6+i*.86,0,4.6,0,{choca:1,tint:[.8,.3,.25]});for(let i=0;i<6;i++)W.B(-7+i*.3,.84,4.6,.22,.03,.3,'blanco',{nc:1,tint:[[.9,.9,.85],[.95,.4,.3],[.3,.5,.9]][i%3]});
+  mueble(W,'stoolBar',-6.2,0,5.4,PI);
+  // plano del metro en la pared oeste y reloj sobre la taquilla
+  W.B(-8.7,1.6,-1,.05,1.4,2.4,'blanco',{nc:1,tint:[.92,.92,.88]});for(const[z,c]of[[-1.6,[.9,.2,.2]],[-1,[.2,.5,.9]],[-.4,[.2,.7,.3]]])W.B(-8.66,1.6,z,.02,1,.06,'blanco',{nc:1,tint:c});W.B(-8.65,1.8,-1,.02,.06,2,'blanco',{nc:1,tint:am});
+  W.G(TUBO,7.6,3.2,2.5,'blanco',{s:[.35,.05,.35],rz:E,tint:[.95,.95,.9]});W.B(7.55,3.25,2.5,.02,.24,.03,'blanco',{nc:1,tint:[.1,.1,.1]});W.B(7.55,3.2,2.58,.02,.03,.18,'blanco',{nc:1,tint:[.1,.1,.1]});
+  for(const z of[-1.6,0,1.6])mueble(W,'benchCushion',-8.3,0,z+.4,-E,{choca:1,tint:[.3,.5,.85]});}
