@@ -351,9 +351,10 @@ function defensas(g,n,dt,tick){
   }
   n.armas=n.armas.filter(a=>a.t>0);
 }
-function baraja(n,clave,total){
+// fuera: eventos que ya no salen (el 1, el apagón, se quitó porque no gustaba)
+function baraja(n,clave,total,fuera=[]){
   if(!n[clave].length){
-    const a=Array.from({length:total},(_,i)=>i+1);
+    const a=Array.from({length:total},(_,i)=>i+1).filter(i=>!fuera.includes(i));
     for(let i=a.length-1;i;i--){const j=Math.floor(rand(i+1));[a[i],a[j]]=[a[j],a[i]];}
     n[clave]=a;
   }
@@ -361,7 +362,7 @@ function baraja(n,clave,total){
 }
 function ronda(g,n){
   const z=g.z,r=n.r=z.ronda;n.fo=0;
-  n.ev=r>=3&&r%2===1&&r%5&&!n.ex?baraja(n,'baraja',7):0;
+  n.ev=r>=3&&r%2===1&&r%5&&!n.ex?baraja(n,'baraja',7,[1]):0;
   if(n.ev===3){z.por=Math.ceil(z.por*1.55);z.total=z.por;}
   if(r>=2&&r%3===2&&r%5!==0&&!n.ex&&!n.mis){
     n.mis=baraja(n,'objetivos',5);n.i=Math.floor(rand(4));n.pro=0;n.inicio=r;n.ult=new Set();
