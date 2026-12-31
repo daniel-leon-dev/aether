@@ -33,3 +33,46 @@ test('Una detonación abre el centro del puente sin quitar los accesos y derriba
     assert.ok(cerca());destruye(g,q);destruye(g,q);assert.ok(!cerca());
   }
 });
+
+test('Los apoyos rotos hunden solo su casa y el derrumbe se reproduce en red',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {destruye}=await import('./src/brdanos.js');
+  const w=new Isla({semilla:42,km:4,mode:'br'},0).build();
+  const g={w,br:{veh:[]}},casas=new Set(w.boxes.filter(b=>b.casa).map(b=>b.casa));
+  for(const tipo of ['casa','casagrande','cabana']){
+    const e=w.gen.edificios.find(e=>e.tipo===tipo),c=e.estructura;
+    assert.ok(casas.has(c)&&c.apoyos.length>=4);
+    const existe=b=>w.near(b.x0,b.z0,1,[]).includes(b);
+    destruye(g,c.apoyos[0],true);
+    assert.ok(!c.caida&&existe(c.apoyos.at(-1)));
+    for(const b of c.apoyos)destruye(g,b,true);
+    assert.ok(c.caida&&c.piezas.every(b=>!existe(b)));
+    assert.ok(c.ventanas.every(v=>v.rota)&&c.puertas.every(d=>d.rota&&!existe(d.caja)));
+  }
+  assert.equal([...casas].filter(c=>c.caida).length,3);
+});
+
+test('El derrumbe no arrastra la casa vecina del lote y deja ruinas al volver',async()=>{
+  globalThis.location={protocol:'file:'};
+  const {Group,MeshBasicMaterial}=await import('three');
+  const {destruye,mueveRestos}=await import('./src/brdanos.js');
+  const {preparaPuertas}=await import('./src/aberturas.js');
+  const w=new Isla({semilla:42,mode:'br',half:{x:50,z:50}},0);
+  Object.assign(w,{modo:'cajas',gen:{pueblos:[{}]},edificios:[],botinSitios:[],ventanas:[],puertas:[],vidrios:true,raiz:new Group()});
+  w.mat=()=>new MeshBasicMaterial();w.empieza(0,0);
+  const t=w.trozo;
+  t.lista=[0,1].map(i=>({id:i*2+1,pueblo:0,x:16*i,y:0,z:0,r:i,tipo:'casa'}));
+  for(const e of t.lista)w.edificio(e);
+  w.vidrios=false;preparaPuertas(w);w.index();w.monta(t);
+  const [a,b]=t.lista.map(e=>e.estructura),g={w,br:{veh:[]}};
+  const vista=c=>Object.fromEntries(c.tramos.map(({material,geo,v,fin})=>[material,geo.attributes.position.array.slice(v*3,fin*3)]));
+  const antes=vista(a),vecina=vista(b);
+  for(const q of a.apoyos)destruye(g,q,true);
+  mueveRestos(g,.9);
+  assert.notDeepEqual(vista(a),antes);assert.deepEqual(vista(b),vecina);
+  mueveRestos(g,1);
+  assert.equal(a.tramos.length,0);
+  const restos=()=>t.det.children.find(o=>o.isInstancedMesh&&o.count>150).instanceMatrix.array;
+  const inicial=restos().slice();
+  w.monta(t);assert.deepEqual(restos(),inicial);assert.deepEqual(vista(b),vecina);
+});
