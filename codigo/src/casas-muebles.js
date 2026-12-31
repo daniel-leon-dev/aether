@@ -3,7 +3,7 @@
 // que dibujar aparte. Los grandes (camas, sofás, neveras, armarios, mostradores) chocan como una caja; los pequeños no.
 // Coordenadas del edificio: la puerta principal da a +z. Con giro 0 un mueble mira a -z (su espalda queda en +z).
 import {geoMueble,medida} from './mobiliario.js';
-import {rng} from './util.js';
+import {rng,THREE} from './util.js';
 const PI=Math.PI,E=PI/2;
 // giro para que el mueble mire hacia (dx,dz)
 const mira=(dx,dz)=>Math.atan2(-dx,-dz);
@@ -102,3 +102,34 @@ export function pisoKit(W,{f,y,id}){const tela=TELA[id%TELA.length];
     mueble(W,'bedSingle',-2.78,y,1.4,-E,{choca:1,tint:tela});mueble(W,'cabinetBedDrawer',-3.65,y,2.3,-E);
     if(id%3===1)mueble(W,'bear',-2.6,y+.55,1.4,-E);mueble(W,'lampSquareFloor',-3.75,y,.45);
   }}
+// ---------- escuela (24 x 14, dos plantas): un aula por planta mirando a la pizarra del muro de delante ----------
+export function aulaEscuela(W,{w,d,T,y,f,id}){const xi=w/2-T,zi=d/2-T,r=rng(id*13+f*5+3);
+  // pupitres en filas, dejando libre el paso de la puerta y la mesa del centro
+  for(const x of[-8.4,-6.6,3.6,5.6,7.6])for(const z of[-3.6,-1.6,.6,2.6]){if(x<0&&z>2)continue;
+    mueble(W,'desk',x,y,z,PI,{choca:1,tint:[.95,.9,.8]});mueble(W,'chair',x-.35,y,z-.62,PI);mueble(W,'chair',x+.35,y,z-.62,PI);
+    if(r()<.35)mueble(W,'books',x+(r()-.5)*.8,y+.77,z,r()*6);if(r()<.2)mueble(W,'laptop',x+(r()-.5)*.6,y+.77,z,PI);}
+  // mesa del profesor junto a la pizarra, estanterias con libros al fondo, plantas y percha
+  mueble(W,'desk',2.2,y,5.3,0,{choca:1});mueble(W,'chairDesk',2.2,y,6.05,0);mueble(W,'laptop',2.4,y+.77,5.3,0);mueble(W,'books',1.8,y+.77,5.2,.3);
+  for(const x of[-2.4,-1.6]){contra(W,'bookcaseOpen','n',x,y,-zi,{choca:1});for(const h of[.42,.86,1.3])if(r()<.85)mueble(W,'books',x+(r()-.5)*.3,y+h,-zi+.26,PI);}
+  mueble(W,'pottedPlant',xi-.3,y,zi-.3);mueble(W,'pottedPlant',-xi+.35,y,-zi+.35);mueble(W,'trashcan',3.6,y,zi-.3);
+  if(f===0)mueble(W,'coatRackStanding',-6.2,y,zi-.4);}
+// ---------- central electrica (nave de 26 x 18): turbinas, armarios electricos, sala de control y tuberias ----------
+const TUBO=new THREE.CylinderGeometry(1,1,1,24);
+export function centralElectrica(W,{w,d,T}){const xi=w/2-T,zi=d/2-T,sp=[],ac={tint:[.55,.6,.66]},am=[1,.78,.1];
+  // dos turbinas tumbadas a lo largo, con su bancada, una carcasa de colores y la tuberia que sube al techo
+  for(const s of[-1,1]){const x=s*7.8;
+    W.B(x,0,3,3,.5,5.6,'hormigon',{tint:[.7,.7,.7]});
+    W.G(TUBO,x,1.75,3,'metal',{s:[1.25,5,1.25],rx:PI/2,box:1,tint:[.35,.5,.62]});
+    W.G(TUBO,x,1.75,.35,'metal',{s:[1.4,.3,1.4],rx:PI/2,tint:[.25,.27,.3]});W.G(TUBO,x,1.75,5.65,'metal',{s:[1.4,.3,1.4],rx:PI/2,tint:[.25,.27,.3]});
+    W.G(TUBO,x,1.75,-.3,'metal',{s:[.7,1,.7],rx:PI/2,tint:am});
+    W.G(TUBO,x,5.8,3,'metal',{s:[.28,5.2,.28],tint:[.6,.6,.62]});W.G(TUBO,s*10.4,8.2,3,'metal',{s:[.28,5.2,.28],rz:PI/2,tint:[.6,.6,.62]});
+    for(const z of[-.15,6.15])W.B(x,0,z,3.2,.02,.12,'blanco',{nc:1,tint:am});for(const a of[-1,1])W.B(x+a*1.6,0,3,.12,.02,6.4,'blanco',{nc:1,tint:am});
+    sp.push([x-s*2.2,0,3]);}
+  // armarios electricos en la pared oeste, con luces
+  for(let i=0;i<4;i++){const z=-1.6+i*1.65;contra(W,'bookcaseClosedWide','w',z,0,-xi,{choca:1,...ac});W.B(-xi+.53,1.2,z-.4,.02,.06,.06,'blanco',{nc:1,tint:i%2?[.2,1,.3]:[1,.2,.15]});}
+  // sala de control contra la pared del fondo: mesas con pantallas, sillas y un panel grande
+  for(const x of[-3.2,-1.4,.4,2.2]){mueble(W,'desk',x,0,-zi+.6,0,{choca:1});mueble(W,'computerScreen',x-.3,.77,-zi+.45,0);mueble(W,'computerScreen',x+.35,.77,-zi+.45,0);mueble(W,'chairDesk',x,0,-zi+1.35,0,{tint:[.4,.45,.55]});}
+  W.B(-.5,1.6,-zi+.04,7,1.8,.08,'blanco',{nc:1,tint:[.08,.1,.14]});for(let i=0;i<10;i++)W.B(-3.6+i*.7,2.3-(i%3)*.35,-zi+.1,.4,.18,.02,'blanco',{nc:1,tint:i%3?[.2,.8,1]:[1,.7,.1]});
+  mueble(W,'kitchenCoffeeMachine',4,0,-zi+.3,PI);mueble(W,'trashcan',4.6,0,-zi+.3);
+  sp.push([-1.4,0,-zi+2.4],[xi-2,0,-zi+2],[-xi+2,0,zi-2]);
+  return sp;}

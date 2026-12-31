@@ -11,7 +11,7 @@ import {sombraPersonajes} from './sombras.js';
 import {paredes} from './desgaste.js';
 import {montaAmbiente} from './ambiente-br.js';
 import {casaKit,CASAS_KIT,GEO as GEO_KIT} from './casas-kit.js';
-import {mueble,pisoCasa,pisoBloque,barracon as barraconM,cabana as cabanaM,tiendaGasolinera} from './casas-muebles.js';
+import {mueble,pisoCasa,pisoBloque,barracon as barraconM,cabana as cabanaM,tiendaGasolinera,aulaEscuela,centralElectrica} from './casas-muebles.js';
 import {NAT,ARBOLES,PINOS,rocaForma,azar} from './naturaleza-modelos.js';
 import {paisaje,chocaPaisaje,montaPaisaje,pintaCampos,mascaraCampos,SURCOS} from './paisaje-br.js';
 
@@ -333,7 +333,7 @@ function casa(W,w,d,pisos,o){
     if(w>8)mueble(W,'tableCloth',.6,y,.2,0,{tint:[[1,.85,.8],[.8,.9,1],[1,1,.85]][(W.idE|0)%3]});
     // muebles de verdad segun lo que sea (casas-muebles.js)
     {const t=W.tipoE;if(t==='casa'||t==='casagrande')pisoCasa(W,{w,d,T,f,y,pisos,id:W.idE,mesa:w>8});
-     else if(t==='bloque')pisoBloque(W,{w,d,T,f,y,id:W.idE,motel:W.sitioE==='Motel'});else if(t==='barracon')barraconM(W,{w,d,T});}
+     else if(t==='bloque')pisoBloque(W,{w,d,T,f,y,id:W.idE,motel:W.sitioE==='Motel'});else if(t==='barracon')barraconM(W,{w,d,T});else if(t==='escuela')aulaEscuela(W,{w,d,T,y,f,id:W.idE|0});}
     if(W.modo!=='cajas'){
       // Jambas y repisas bajo los huecos; las hojas quedan libres para saltar.
       for(const x of (f?[px,w*.22]:[w*.24])){
@@ -406,6 +406,7 @@ function nave(W,w,d,h,o){const w2=w/2,d2=d/2,m=o.mat||'chapa',fr={tint:o.tint};
     }
     return{sp,wp:[[0,0,8],[0,0,3],[0,0,0],[0,0,-4]],puerta:[0,0,8]};
   }
+  if(W.tipoE==='central')return{sp:centralElectrica(W,{w,d,T}).map(([x,y,z])=>aMundo(W,x,y,z)),wp:[[0,0,d2+2],[0,0,d2-1.5],[0,0,0],[w2-3,0,-d2+3],[-w2+3,0,-d2+3]],puerta:[0,0,d2+2]};
   if(W.tipoE==='nave'&&W.sitioE==='Gasolinera')return{sp:tiendaGasolinera(W,{w,d,T}).map(([x,y,z])=>aMundo(W,x,y,z)),wp:[[0,0,d2+2],[0,0,d2-1.5],[0,0,0],[w2-3,0,-d2+3],[-w2+3,0,-d2+3]],puerta:[0,0,d2+2]};
   const sp=[];for(const[x,z]of[[-w2+2.2,-d2+2],[w2-2.4,-d2+2.4],[-w2+2.6,d2-2.6],[0,-d2+2.2],[w2-2.5,1.2]]){W.crate(x,z,1.2);sp.push(aMundo(W,x+1.3,0,z));}
   W.crate(-w2+2.2,-d2+2,1,1.2);W.B(-w2+4.8,0,0,.5,2.4,d*.5,'metal',{tint:[.4,.42,.45]});sp.push(aMundo(W,-w2+4,0,0),aMundo(W,w2-4,0,-1));
