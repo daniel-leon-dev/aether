@@ -1,3 +1,4 @@
+import {GRAVEDAD_OBUS,OBUS} from './balistica.js';
 // El tanque de la Batalla real: lento, casi inmune a las balas y con un cañón que apunta donde miras.
 // - Sale en las bases militares (dos en el mapa grande, uno en el pequeño). Los bots no lo conducen.
 // - Conductor: W/S/A/D para moverlo, la torreta sigue a la cámara, clic dispara el cañón (recarga en 3,5 s).
@@ -11,7 +12,7 @@ import {AGUA} from './isla.js';
 import {rocketModel,stats} from './weapons.js';
 export {tanqueModelo} from './tanquemodelo.js';
 
-export const TANQUE={recarga:3.5,vel:95,dmg:420,rad:8.5,blindaje:.12,giraTorre:1.6};
+export const TANQUE={recarga:3.5,vel:95,dmg:OBUS.dmg,rad:OBUS.rad,blindaje:.12,giraTorre:1.6};
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V(),v2=V(),FW=V();
 
 export const Tanques={
@@ -30,6 +31,15 @@ export const Tanques={
     const h=g.w.ray(o.x,o.y,o.z,f.x,f.y,f.z,600,v);
     const blanco=v1.copy(o).addScaledVector(f,Math.min(h,600));
     const delante=v2.subVectors(blanco,v.pos).dot(f)>0;
+    // Resolver el tiempo desde la boca, elevando el blanco en el eje vertical del mundo.
+    if(delante&&h<600){
+      const y=blanco.y;
+      for(let i=0;i<5;i++){
+        v.m.worldToLocal(blanco).sub(u.torreta.position);
+        const t=Math.max(0,Math.hypot(Math.hypot(blanco.x,blanco.z)-u.canon.position.z,blanco.y-u.canon.position.y)-u.boca.position.z)/TANQUE.vel;
+        blanco.copy(o).addScaledVector(f,h);blanco.y=y+.5*GRAVEDAD_OBUS*t*t;
+      }
+    }
     v.m.worldToLocal(blanco).sub(u.torreta.position);
     const alcance=Math.hypot(blanco.x,blanco.z)-u.canon.position.z;
     const pit=Math.atan2(blanco.y-u.canon.position.y,alcance);
@@ -48,7 +58,7 @@ export const Tanques={
   dispara(g,v,p){v.carga=TANQUE.recarga;const u=v.m.userData;v.m.updateMatrixWorld(true);const o=u.boca.getWorldPosition(V());
     const d=u.boca.getWorldDirection(v2);
     const m=this.modeloProyectil();m.scale.setScalar(1.6);m.position.copy(o);m.lookAt(v0.copy(o).sub(d));g.w.scene.add(m);
-    g.lanza({m,p:o.clone(),v:d.clone().multiplyScalar(TANQUE.vel),by:p,t:6,r:1,s:{...stats('rpg',{},false),dmg:TANQUE.dmg,rad:TANQUE.rad,name:'Tanque',rocket:1}});
+    g.lanza({m,p:o.clone(),v:d.clone().multiplyScalar(TANQUE.vel),by:p,t:6,r:1,obus:true,s:{...stats('rpg',{},false),dmg:TANQUE.dmg,rad:TANQUE.rad,name:'Tanque',rocket:1}});
     // fogonazo, humo, retroceso y temblor
     sfx.boom(o);sfx.boom(o);g.fx.flash?.(o,false,2.5);for(let k=0;k<14;k++)g.fx.smoke.add(o.x+rand(-.4,.4),o.y+rand(-.3,.3),o.z+rand(-.4,.4),d.x*rand(2,6)+rand(-1,1),rand(.5,2),d.z*rand(2,6)+rand(-1,1),.62,.6,.56,.7,rand(1.2,2.2),rand(1,1.8),0,.8);
     v.v-=1.8;p.shake=Math.min(2.4,(p.shake||0)+1.2);p.loud=g.t;},

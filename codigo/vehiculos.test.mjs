@@ -223,7 +223,10 @@ test('El tanque alinea la boca con el centro de la cámara y nunca dispara hacia
     Tanques.apunta(g,v,p,2,true);
     assert.equal(tiros.length,antes+1);
     const t=tiros.at(-1),blanco=cam.position.clone().addScaledVector(cam.getWorldDirection(new Vector3()),distancia);
-    assert.ok(t.v.clone().normalize().distanceTo(blanco.sub(t.p).normalize())<1e-6);
+    const tiempo=Math.hypot(blanco.x-t.p.x,blanco.z-t.p.z)/Math.hypot(t.v.x,t.v.z);
+    const llegada=t.p.clone().addScaledVector(t.v,tiempo);
+    llegada.y-=4.905*tiempo**2;
+    assert.ok(t.obus&&llegada.distanceTo(blanco)<.01);
     Tanques.apunta(g,v,p,.1,true);
     assert.equal(tiros.length,antes+1);
   }
