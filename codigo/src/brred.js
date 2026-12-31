@@ -40,8 +40,11 @@ export const Red={
   // el anfitrion le cuenta como va: tiempo, botin cogido y tirado, coches y zona; lo suyo (sitio, vida, mochila) lo guarda el propio invitado
   foto(g){const br=g.br,q=[],L=[];for(const id of br.semilla||[])if(!br.suelo.todos.has(id))q.push(id);
     for(const[id,o]of br.suelo.todos)if(!br.semilla?.has(id)&&fin(id)){const{mesh,...r}=o;L.push(r);}
+    const cajas=(br.cajas||[]).map(({x,y,z,n,ids})=>({x,y,z,n,ids:ids.filter(id=>br.suelo.todos.has(id))})).filter(c=>c.ids.length);
+    const parciales=[];
+    for(const id of br.parciales||[]){const o=br.suelo.todos.get(id);if(o)parciales.push([id,o.n]);}
     const v=br.veh.map(x=>[x.id,r2(x.pos.x),r2(x.pos.y),r2(x.pos.z),r2(x.yaw),0,r2(x.pitch||0),r2(x.roll||0),Math.round(x.hp),Math.round(x.gas),r2(x.ard||0),0,0,r2(x.vy||0)]);
-    net.manda({t:'bfoto',roturas:g.w.boxes.filter(q=>q.destruido&&!q.porDerrumbe).map(q=>q.id),bunker:!!br.bunker?.abierto,bt:r2(br.t),av:br.avion?r2(br.avion.t):0,q,L:L.slice(0,4000),v,roto:br.veh.filter(x=>x.roto).map(x=>x.id),cf:(br.fuertes||[]).filter(f=>f.abierta).map(f=>f.i),cb:(br.cobs||[]).filter(c=>c.rota&&typeof c.i==='number').map(c=>c.i)});br.zona?.envia();},
+    net.manda({t:'bfoto',cajas,parciales,roturas:g.w.boxes.filter(q=>q.destruido&&!q.porDerrumbe).map(q=>q.id),bunker:!!br.bunker?.abierto,bt:r2(br.t),av:br.avion?r2(br.avion.t):0,q,L:L.slice(0,4000),v,roto:br.veh.filter(x=>x.roto).map(x=>x.id),cf:(br.fuertes||[]).filter(f=>f.abierta).map(f=>f.i),cb:(br.cobs||[]).filter(c=>c.rota&&typeof c.i==='number').map(c=>c.i)});br.zona?.envia();},
   guarda(g){const p=g.p;try{localStorage.setItem('aether.brvuelta',JSON.stringify({sm:net.sm,vivo:p.alive&&!p.fuera,fase:p.fase,pos:[r2(p.pos.x),r2(p.pos.y),r2(p.pos.z)],yaw:r2(p.yaw),hp:Math.ceil(p.hp),inv:p.inv,slot:p.slot,cae:p.cae?1:0,rg:p.regreso?1:0}));}catch{}},
   // ids de lo que se tira durante la partida: cada uno en su tramo para no pisarse
   id(g){return(net.host||!g.net?1e6:2e6)+SIG++;},
@@ -60,7 +63,7 @@ export const Red={
   salta(){},vida(){},
   coche(g,e,v,i){net.manda({t:'bs',e:e.ni,v:v.id,i});},
   quita(g,id){net.manda({t:'bq',i:id});},
-  cuenta(g,o){net.manda({t:'bn',i:o.id,n:o.n});},
+  cuenta(g,o){if(g.br.semilla?.has(o.id))(g.br.parciales??=new Set()).add(o.id);net.manda({t:'bn',i:o.id,n:o.n});},
   pon(g,o){net.manda({t:'bi',o:{...o,mesh:undefined}});},
   caja(g,c,L){const it=c.ids.map(id=>g.br.suelo.todos.get(id)).filter(Boolean).map(o=>{const{mesh,...r}=o;return r;});net.manda({t:'bc',x:r2(c.x),y:r2(c.y),z:r2(c.z),n:c.n,L:it});},
   derribo(g,e,by,head,s){net.manda({t:'bk',i:e.ni,u:by?.ni,h:head?1:0,n:s?.name||''});},
@@ -109,6 +112,21 @@ export const Red={
       if(fin(m.bt))br.t=m.bt;if(br.avion&&fin(m.av))br.avion.t=Math.max(br.avion.t,m.av);
       for(const id of m.q.slice(0,60000))if(fin(id))br.suelo.quita(id);
       let sig=SIG;for(const x of m.L.slice(0,4000)){const o=limpio(x);if(!o)continue;br.suelo.pon(o);if(o.id>2e6&&o.id<3e6)sig=Math.max(sig,o.id-2e6+1);}SIG=sig;
+      if(Array.isArray(m.parciales))for(const par of m.parciales.slice(0,60000)){
+        if(Array.isArray(par)&&br.semilla?.has(par[0])&&fin(par[1]))Red.rx.bn(g,R,{i:par[0],n:par[1]});
+      }
+      if(Array.isArray(m.cajas)&&m.cajas.length){
+        const asignados=new Set(br.cajas.flatMap(c=>c.ids));
+        for(const c of m.cajas.slice(0,4000)){
+          if(!c||![c.x,c.y,c.z].every(fin)||!Array.isArray(c.ids))continue;
+          const objetos=[];
+          for(const id of c.ids.slice(0,60)){
+            const o=br.suelo.todos.get(id);
+            if(o?.caja&&!asignados.has(id)){objetos.push(o);asignados.add(id);}
+          }
+          if(objetos.length)BR.cajaRemota(g,c,objetos,String(c.n||'').slice(0,20));
+        }
+      }
       const rotos=new Set(Array.isArray(m.roto)?m.roto:[]);
       if(Array.isArray(m.v))for(const q of m.v.slice(0,br.veh.length)){
         if(!Array.isArray(q)||q.length<11||!q.every(fin))continue;
@@ -162,7 +180,7 @@ export const Red={
         const c=v.conductor;if(c&&(c.player||!c.rem&&!c.aj))continue;v.dueno=net.host?2:1;v.hp=q[8];v.gas=q[9];v.giro=q[11]||0;v.frenando=!!q[12];if(q[10]>0)v.ard=q[10];v.recibeMovimiento(g,q,m.a);v.sonido(g);}},
     bs(g,R,m){if(!g.br)return;const e=de(g,m.e),v=g.br.veh.find(x=>x.id===m.v);if(!e||!v||e.player)return;if(m.i<0){if(e.veh)e.veh.baja(g,e,false);}else{if(e.veh)e.veh.baja(g,e,false);if(!v.asientos[m.i|0])v.sube(e,m.i|0);}},
     bq(g,R,m){if(g.br)g.br.suelo.quita(m.i);},
-    bn(g,R,m){const o=g.br?.suelo.todos.get(m.i);if(o)o.n=clamp(m.n|0,1,999);},
+    bn(g,R,m){const o=g.br?.suelo.todos.get(m.i);if(o){o.n=clamp(m.n|0,1,999);if(g.br.semilla?.has(o.id))(g.br.parciales??=new Set()).add(o.id);}},
     bi(g,R,m){if(!g.br)return;const o=limpio(m.o);if(o)g.br.suelo.pon(o);},
     bc(g,R,m){if(!g.br||![m.x,m.y,m.z].every(fin)||!Array.isArray(m.L))return;const L=m.L.slice(0,60).map(limpio).filter(Boolean);if(!L.length)return;BR.cajaRemota(g,{x:m.x,y:m.y,z:m.z},L,String(m.n||'').slice(0,20));},
     bk(g,R,m){if(!g.br)return;const e=de(g,m.i);if(!e||!e.alive||e.cae)return;const by=de(g,m.u);if(e.player){BR.derribaYo(g,by);return;}e.cae=1;e.caido=1;e.hp=100;if(e.veh)e.veh.baja(g,e,false);g.ui.feed(by,e,{name:String(m.n||'').slice(0,30)+' · derribo'},!!m.h);if(by===g.p)g.ui.punto('Derribo · '+e.name,0,1,0);},
