@@ -24,6 +24,7 @@ import {Canones} from './brcanon.js';
 import {Faro} from './brfaro.js';
 import {Ovni} from './brovni.js';
 import {Estampida} from './brestampida.js';
+import {Volcan} from './brvolcan.js';
 import {OBJ,MUN,CALIBRE,ACC,PROT,admite,hay,peso,capacidad,nombreArma,tipoMunicion,nombreObjeto,textoObjeto,accNombre} from './botin.js';
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0');};
@@ -214,7 +215,7 @@ export const BRH={
     for(const puente of br.G.puentes||[])if(puente.roto){
       const [a,b]=P(puente.x,puente.z);x.save();x.fillStyle='#ff5343';x.font='bold 20px sans-serif';x.textAlign='center';x.fillText('×',a,b+6);x.restore();
     }
-    Tren.mapa(g,x,P,lw);Excavadoras.mapa(g,x,P,lw);Zombis.mapa(g,x,P,lw);Canones.mapa(g,x,P,lw);Faro.mapa(g,x,P,lw);Estampida.mapa(g,x,P,lw);Ovni.mapa(g,x,P,lw);Locuras.mapa(g,x,P,lw);
+    Tren.mapa(g,x,P,lw);Excavadoras.mapa(g,x,P,lw);Zombis.mapa(g,x,P,lw);Canones.mapa(g,x,P,lw);Faro.mapa(g,x,P,lw);Estampida.mapa(g,x,P,lw);Volcan.mapa(g,x,P,lw);Ovni.mapa(g,x,P,lw);Locuras.mapa(g,x,P,lw);
     // búnker (verde si está abierto), helicópteros libres, el Loco del RPG y la ruta del avión de carga
     const bk=br.bunker;if(bk){const[a,b]=P(bk.x,bk.z),r=lw>1.5?8:5;x.save();x.translate(a,b);x.fillStyle=bk.abierto?'#3cff6a':'#5a6068';x.strokeStyle='#11161c';x.lineWidth=1.5;x.beginPath();x.moveTo(-r,r*.6);x.lineTo(-r,0);x.arc(0,0,r,Math.PI,0);x.lineTo(r,r*.6);x.closePath();x.fill();x.stroke();x.fillStyle='#11161c';x.fillRect(-r*.3,-r*.1,r*.6,r*.7);x.restore();}
     for(const v of br.veh){if(!v.T.aire||v.roto)continue;const[a,b]=P(v.pos.x,v.pos.z),r=lw>1.5?8:5.5;x.save();x.fillStyle='#1b2433dd';x.strokeStyle='#9fd8ff';x.lineWidth=1.4;x.beginPath();x.arc(a,b,r,0,7);x.fill();x.stroke();x.fillStyle='#9fd8ff';x.font=`bold ${lw>1.5?11:8}px sans-serif`;x.textAlign='center';x.fillText('H',a,b+(lw>1.5?4:3));x.restore();}
