@@ -906,7 +906,11 @@ export class Isla extends World{
         colores.push(.85-.43*musgo,.83-.14*musgo,.81-.58*musgo);
       }
       r.setAttribute('color',new THREE.Float32BufferAttribute(colores,3));this.scene.add(m);}}
-  carreteras(){const G=this.gen,P=[],U=[],Ix=[],Cc=[];
+  carreteras(){const G=this.gen,P=[],U=[],Ix=[],Cc=[],AP=[],AU=[],AI=[];
+    // acera de baldosas (malla aparte, uv en metros: una baldosa de 50 cm)
+    const acera=(L,ancho,sube)=>{const b=AP.length/3;for(let k=0;k<L.length;k++){const a=L[Math.max(0,k-1)],c=L[Math.min(L.length-1,k+1)],dx=c[0]-a[0],dz=c[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,[x,z]=L[k];
+      for(const s of[-1,1]){const X=x+nx*ancho/2*s,Z=z+nz*ancho/2*s;const y=Math.max(this.h(X,Z),this.h(x,z))+sube;AP.push(X,y,Z);AU.push(X/4,Z/4);}
+      if(k){const i=b+(k-1)*2;AI.push(i,i+1,i+2,i+1,i+3,i+2);}}};
     const cinta=(L,ancho,col,sube=.07)=>{const b=P.length/3;let acc=0;for(let k=0;k<L.length;k++){const a=L[Math.max(0,k-1)],c=L[Math.min(L.length-1,k+1)],dx=c[0]-a[0],dz=c[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,[x,z]=L[k];if(k)acc+=Math.hypot(x-L[k-1][0],z-L[k-1][1]);
       for(const s of[-1,1]){const X=x+nx*ancho/2*s,Z=z+nz*ancho/2*s;let y=this.h(X,Z);const mid=this.h(x,z);y=Math.max(y,mid)+sube;P.push(X,y,Z);U.push(s<0?0:1,acc/ancho);Cc.push(...col);}
       if(k){const i=b+(k-1)*2;Ix.push(i,i+1,i+2,i+1,i+3,i+2);}}};
@@ -918,8 +922,9 @@ export class Isla extends World{
     for(const c of G.carreteras){let L=[];for(const q of c.P){const enP=G.puentes.some(b=>b.c===c&&Math.hypot(b.x-q[0],b.z-q[1])<b.L/2-16);if(enP){if(L.length>1)tramo(L);L=[];}else L.push(q);}if(L.length>1)tramo(L);}
     for(const L of G.calles){const pts=[];const n=Math.ceil(Math.hypot(L[1][0]-L[0][0],L[1][1]-L[0][1])/8);for(let i=0;i<=n;i++)pts.push([lerp(L[0][0],L[1][0],i/n),lerp(L[0][1],L[1][1],i/n)]);// Aceras a ambos lados y marcas discontinuas en el centro.
       const nivel=L[0][0]===L[1][0]?.11:.13;
-      cinta(pts,10.4,[.72,.69,.62],.08);
+      acera(pts,10.4,.08);
       cinta(pts,7.2,[.31,.33,.36],nivel);
+      for(const o of[-3.66,3.66])cinta(desplaza(pts,o),.24,[.66,.65,.62],nivel+.012);// bordillo de hormigon entre la calzada y la acera
       for(let j=1;j<pts.length;j++){
         const [x,z]=pts[j-1],[u,v]=pts[j];
         cinta([[x,z],[lerp(x,u,.42),lerp(z,v,.42)]],.16,[1,.86,.54],.16);
@@ -936,7 +941,10 @@ export class Isla extends World{
     }
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.setIndex(Ix);g.computeVertexNormals();
     const t=pbr('asfalto'),m=new THREE.MeshStandardMaterial({map:t.map,roughness:.92,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});m.onBeforeCompile=s=>sombraPersonajes(s);
-    const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.matrixAutoUpdate=false;this.scene.add(me);}
+    const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.matrixAutoUpdate=false;this.scene.add(me);
+    if(AP.length){const ga=new THREE.BufferGeometry();ga.setAttribute('position',new THREE.Float32BufferAttribute(AP,3));ga.setAttribute('uv',new THREE.Float32BufferAttribute(AU,2));ga.setIndex(AI);ga.computeVertexNormals();
+      const tb=pbr('baldosa'),ma=new THREE.MeshStandardMaterial({map:tb.map,normalMap:tb.normalMap,roughness:.86,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});ma.onBeforeCompile=s=>sombraPersonajes(s);
+      const mA=new THREE.Mesh(ga,ma);mA.receiveShadow=true;mA.matrixAutoUpdate=false;this.scene.add(mA);}}
   dispose(){super.dispose();}
 }
 const VACIO={get p(){return[];},get n(){return[];},get u(){return[];},get c(){return[];},get i(){return[];}},TMP=[],MAT={},TERRENO={m:'roca',terreno:1,x0:0,x1:0,y0:0,y1:0,z0:0,z1:0};
@@ -945,7 +953,9 @@ function colorTerreno(G,x,z,y,n,out){const pend=1-n;let r,g,b;const v=Math.sin(x
   if(y<.6){r=.36;g=.34;b=.28;}else if(y<3.2){const k=ss(1.6,3.2,y);r=lerp(.78,.36,k);g=lerp(.7,.46,k);b=lerp(.52,.22,k);}
   else{const seco=.5+.24*Math.cos(x*.041+z*.024)+.26*Math.sin(z*.049-x*.015);
     r=.18+seco*.21+v*.064;g=.33+seco*.087+v*.064;b=.13+seco*.014+v*.034;if(y>60){const k=ss(60,95,y);r=lerp(r,.42,k);g=lerp(g,.43,k);b=lerp(b,.3,k);}}
-  for(const p of G.pueblos){const d=Math.hypot(p.x-x,p.z-z);if(d<p.R*1.3){const k=ss(p.R*1.3,p.R*.7,d)*.65;r=lerp(r,.46,k);g=lerp(g,.42,k);b=lerp(b,.32,k);}}
+  // pueblos: cesped de jardin con calvas de tierra (antes todo era tierra clara y los solares parecian a medio hacer); las bases militares, tierra
+  for(const p of G.pueblos){const d=Math.hypot(p.x-x,p.z-z);if(d<p.R*1.3){const k=ss(p.R*1.3,p.R*.7,d)*.65,m=p.mil?0:clamp(.62+.5*Math.sin(x*.083+z*.047)*Math.sin(z*.101-x*.031),0,1);
+    r=lerp(r,lerp(.46,.25,m),k);g=lerp(g,lerp(.42,.35,m),k);b=lerp(b,lerp(.32,.16,m),k);}}
   if(pend>.18){const k=ss(.18,.42,pend);r=lerp(r,.45,k);g=lerp(g,.43,k);b=lerp(b,.4,k);}out[0]=r;out[1]=g;out[2]=b;}
 // colores de todas las muestras, calculados una vez
 function colores(G){if(G.COL)return G.COL;const NN=G.N+1,C=new Float32Array(NN*NN*3),c=[0,0,0],H=G.H,e=G.res*2;
