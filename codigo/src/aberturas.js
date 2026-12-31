@@ -90,8 +90,9 @@ function matrizPuerta(d,media){const r=d.rota;
   else if(r==='cae'){yaw=angulo(d,d.k0);rx=d.rk*(d.nx?-d.lado:d.lado);}
   else if(r==='cuelga'){const k=clamp(d.rk,0,1.25);yaw=angulo(d,d.k0+(.62-d.k0)*k,d.lado);rx=.17*k*(d.nx?-d.lado:d.lado);rz=.07*k;}
   else if(r==='mitad')yaw=angulo(d,d.k0+(.86-d.k0)*clamp(d.rk,0,1.2),d.lado);
-  const vuelo=r==='cae'?Math.min(1,d.vuelo||0):0;
-  E.set(rx,yaw,rz,'YXZ');return M4.compose(P.set(d.nx?d.x+vuelo*d.lado*3:d.x-d.w/2,d.y+4*vuelo*(1-vuelo),d.nx?d.z-d.w/2:d.z+vuelo*d.lado*3),Q.setFromEuler(E),S.set(d.w/DIM_HOJA[0],d.h/DIM_HOJA[1],1));}
+  // d.lado solo existe en las rotas: sin el 0 la cuenta daba NaN y las puertas enteras no se veían
+  const vuelo=r==='cae'?Math.min(1,d.vuelo||0):0,ld=vuelo?d.lado||0:0;
+  E.set(rx,yaw,rz,'YXZ');return M4.compose(P.set(d.nx?d.x+vuelo*ld*3:d.x-d.w/2,d.y+4*vuelo*(1-vuelo),d.nx?d.z-d.w/2:d.z+vuelo*ld*3),Q.setFromEuler(E),S.set(d.w/DIM_HOJA[0],d.h/DIM_HOJA[1],1));}
 // caja de choque de la puerta cerrada (la madera se atraviesa a tiros, como en el resto del mapa)
 function cajaPuerta(d){const a=d.w/2,e=.06,c=d.nx?{x0:d.x-e,x1:d.x+e,z0:d.z-a,z1:d.z+a,y0:d.y,y1:d.y+d.h,m:'madera'}:{x0:d.x-a,x1:d.x+a,z0:d.z-e,z1:d.z+e,y0:d.y,y1:d.y+d.h,m:'madera'};
   Object.defineProperty(c,'puerta',{value:d});return c;}
