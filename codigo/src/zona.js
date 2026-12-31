@@ -23,15 +23,8 @@ const v0c=new THREE.Vector3();
 function humo(g,p,col){g.fx.smoke.add(p.x+rand(-.4,.4),p.y+.4,p.z+rand(-.4,.4),rand(-.3,.3),rand(5,7),rand(-.3,.3),col[0],col[1],col[2],.9,rand(2,3),rand(6,8),0,.65);}
 // caja de suministros militar: armazon de acero con refuerzos, paneles rojos con franja blanca, palé y cinchas
 const MC={};const mc=(c,o={})=>MC[c]||(MC[c]=new THREE.MeshStandardMaterial({color:c,roughness:.62,metalness:.25,...o}));
-export function cajaSuministro(){const g=new THREE.Group(),B=(w,h,d,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);g.add(q);return q;};
-  const rojo=mc('#a8321f'),acero=mc('#3b3f42',{metalness:.6,roughness:.45}),blanco=mc('#e6e2d8',{metalness:0}),madera=mc('#8a6a44',{metalness:0,roughness:.9}),cincha=mc('#c9a43a',{metalness:0,roughness:.8});
-  for(let i=0;i<3;i++)B(1.5,.1,.16,0,.05,-.6+i*.6,madera);for(let i=0;i<5;i++)B(.2,.05,1.5,-.6+i*.3,.125,0,madera);// palé
-  B(1.36,1.0,1.36,0,.65,0,rojo);B(1.37,.16,1.37,0,.78,0,blanco);
-  for(const a of[-1,1])for(const b of[-1,1]){B(.08,1.06,.08,a*.68,.65,b*.68,acero);B(1.44,.08,.08,0,.16+(a>0?.98:0),b*.68,acero);B(.08,.08,1.44,b*.68,.16+(a>0?.98:0),0,acero);}
-  for(const a of[-1,1]){B(.05,1.04,1.38,a*.69,.65,0,cincha).scale.set(1,1,.08);B(1.38,1.04,.05,0,.65,a*.69,cincha).scale.set(.08,1,1);}
-  for(const a of[-1,1])B(.3,.06,.04,0,.95,a*.71,acero);// asas
-  const t=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.06,10),mc('#ff5a2a',{emissive:'#ff3a10',emissiveIntensity:1.5}));t.position.set(.45,1.18,.45);g.add(t);// baliza
-  g.traverse(o=>{o.userData.keep=1;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return g;}
+import {cajaSuministro} from './cajas-br.js';
+export {cajaSuministro};
 function paracaidasCaja(){const g=cajaSuministro();
   // paracaidas de gajos rojos y blancos con sus cuerdas
   const tela=new THREE.Group();tela.name='tela';const n=12;for(let i=0;i<n;i++){const q=new THREE.Mesh(new THREE.SphereGeometry(4.2,3,8,i*Math.PI*2/n,Math.PI*2/n,0,1.15),mc(i%2?'#e9e4da':'#b8322a',{side:THREE.DoubleSide,metalness:0,roughness:.85}));q.scale.set(1,.55,1);q.position.y=7.2;tela.add(q);}

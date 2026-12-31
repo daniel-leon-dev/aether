@@ -138,3 +138,20 @@ test('La mira marca el primer impacto, permite quitarlo y descarta el cielo',()=
   g.trace=()=>({hit:false});
   assert.equal(marcaMira(g),undefined);
 });
+
+test('Las velas y cajas comparten geometría sin compartir la animación',async()=>{
+  const {paracaidas}=await import('./src/paracaidas.js');
+  const {cajaModelo,cajaSuministro}=await import('./src/cajas-br.js');
+  for(const crea of [()=>paracaidas('#4f9dff').getObjectByName('vela'),cajaModelo,cajaSuministro]){
+    const a=crea(),b=crea();
+    a.scale.y=.25;
+    assert.equal(b.scale.y,1);
+    assert.equal(a.children[0].geometry,b.children[0].geometry);
+    a.traverse(o=>{
+      if(!o.isMesh)return;
+      assert.ok(o.userData.keep);
+      o.geometry.computeBoundingSphere();
+      assert.ok(Number.isFinite(o.geometry.boundingSphere.radius));
+    });
+  }
+});
