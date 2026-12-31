@@ -17,6 +17,7 @@ import {TORRE,activa} from './brtorres.js';
 import {FUERTE} from './brfuertes.js';
 import {Locuras} from './brlocuras.js';
 import {Tanques} from './brtanque.js';
+import {Excavadoras} from './brexcavadora.js';
 import {Tren} from './brtren.js';
 import {Zombis} from './brzombis.js';
 import {Canones} from './brcanon.js';
@@ -149,6 +150,7 @@ export const BRH={
     if(p.fase==='avion')return BR.sobreMapa(g,br.avion.pos)?'<kbd>F</kbd>Saltar':'';
     if(p.fase==='caida')return p.caidaT>1.5?'<kbd>F</kbd>Abrir el paracaídas':'';if(p.fase)return'';
     if(p.veh?.T.aire&&p.asi===0)return '<kbd>T</kbd>'+(br.exterior?'Cabina':'Vista exterior')+' · '+Math.max(0,Math.round(p.veh.pos.y-g.w.h(p.pos.x,p.pos.z)))+' m de altura · <kbd>F</kbd>Saltar';
+    if(p.veh&&p.asi===0&&p.veh.T.excava)return Excavadoras.aviso(g,p);
     if(p.veh&&p.asi===0&&!p.veh.T.tanque)return '<kbd>H</kbd>'+(p.veh.t==='policia'?'Sirena':'Claxon')+' · <kbd>F</kbd>Bajar'+(p.veh.pinchazos?' · Pinchazos '+p.veh.pinchazos:'');
     if(p.veh)return Tanques.aviso(g,p)||'<kbd>F</kbd>Bajar';
     {const l=Locuras.aviso(g,p);if(l!=null)return l;}
@@ -212,7 +214,7 @@ export const BRH={
     for(const puente of br.G.puentes||[])if(puente.roto){
       const [a,b]=P(puente.x,puente.z);x.save();x.fillStyle='#ff5343';x.font='bold 20px sans-serif';x.textAlign='center';x.fillText('×',a,b+6);x.restore();
     }
-    Tren.mapa(g,x,P,lw);Zombis.mapa(g,x,P,lw);Canones.mapa(g,x,P,lw);Faro.mapa(g,x,P,lw);Estampida.mapa(g,x,P,lw);Ovni.mapa(g,x,P,lw);Locuras.mapa(g,x,P,lw);
+    Tren.mapa(g,x,P,lw);Excavadoras.mapa(g,x,P,lw);Zombis.mapa(g,x,P,lw);Canones.mapa(g,x,P,lw);Faro.mapa(g,x,P,lw);Estampida.mapa(g,x,P,lw);Ovni.mapa(g,x,P,lw);Locuras.mapa(g,x,P,lw);
     // búnker (verde si está abierto), helicópteros libres, el Loco del RPG y la ruta del avión de carga
     const bk=br.bunker;if(bk){const[a,b]=P(bk.x,bk.z),r=lw>1.5?8:5;x.save();x.translate(a,b);x.fillStyle=bk.abierto?'#3cff6a':'#5a6068';x.strokeStyle='#11161c';x.lineWidth=1.5;x.beginPath();x.moveTo(-r,r*.6);x.lineTo(-r,0);x.arc(0,0,r,Math.PI,0);x.lineTo(r,r*.6);x.closePath();x.fill();x.stroke();x.fillStyle='#11161c';x.fillRect(-r*.3,-r*.1,r*.6,r*.7);x.restore();}
     for(const v of br.veh){if(!v.T.aire||v.roto)continue;const[a,b]=P(v.pos.x,v.pos.z),r=lw>1.5?8:5.5;x.save();x.fillStyle='#1b2433dd';x.strokeStyle='#9fd8ff';x.lineWidth=1.4;x.beginPath();x.arc(a,b,r,0,7);x.fill();x.stroke();x.fillStyle='#9fd8ff';x.font=`bold ${lw>1.5?11:8}px sans-serif`;x.textAlign='center';x.fillText('H',a,b+(lw>1.5?4:3));x.restore();}
@@ -254,7 +256,7 @@ export const BRH={
     // lugares sueltos (castillo, repetidor, parques eolicos): mas pequeños y en cursiva
     for(const t of G.lugares||[]){const[a,b]=P(t.x,t.z);if(a<0||b<0||a>L||b>L)continue;x.font=`italic 600 ${clamp(10+Z*2,10,17)}px "Saira Condensed",sans-serif`;x.lineWidth=3;x.strokeStyle='#0b101ecc';x.strokeText(t.n,a,b-6);x.fillStyle='#d9e6c8';x.fillText(t.n,a,b-6);x.fillRect(a-1.5,b-1.5,3,3);}
    this.zonas(g,x,P,s,2);
-    for(const v of br.veh)if(!v.roto&&!v.T.aire&&!v.T.tanque&&Math.hypot(v.pos.x-p.pos.x,v.pos.z-p.pos.z)<350){const[a,b]=P(v.pos.x,v.pos.z);if(v.t==='policia'||v.t==='monster'){x.fillStyle=v.t==='policia'?'#559aff':'#ff842f';x.font='bold 15px sans-serif';x.textAlign='center';x.fillText(v.t==='policia'?'P':'M',a,b);}else if(v.T.moto){x.fillStyle=v.t==='enduro'?'#ffad52':'#59dfff';x.beginPath();x.arc(a,b,3,0,Math.PI*2);x.fill();}else{x.fillStyle='#c9d2e6';x.fillRect(a-3,b-2,6,4);}}
+    for(const v of br.veh)if(!v.roto&&!v.T.aire&&!v.T.tanque&&!v.T.excava&&Math.hypot(v.pos.x-p.pos.x,v.pos.z-p.pos.z)<350){const[a,b]=P(v.pos.x,v.pos.z);if(v.t==='policia'||v.t==='monster'){x.fillStyle=v.t==='policia'?'#559aff':'#ff842f';x.font='bold 15px sans-serif';x.textAlign='center';x.fillText(v.t==='policia'?'P':'M',a,b);}else if(v.T.moto){x.fillStyle=v.t==='enduro'?'#ffad52':'#59dfff';x.beginPath();x.arc(a,b,3,0,Math.PI*2);x.fill();}else{x.fillStyle='#c9d2e6';x.fillRect(a-3,b-2,6,4);}}
     marcaAliada(br,x,P,7);
     if(br.marca){const[a,b]=P(br.marca.x,br.marca.z);x.fillStyle='#f0b45a';x.beginPath();x.moveTo(a,b);x.lineTo(a-7,b-15);x.lineTo(a+7,b-15);x.fill();}
     x.font='700 16px Saira,sans-serif';x.lineWidth=4;x.strokeStyle='#09121e';

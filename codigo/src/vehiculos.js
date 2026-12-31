@@ -6,6 +6,7 @@ import {THREE,clamp,lerp,damp,angDiff,rand} from './util.js';
 import {sfx,bucle} from './audio.js';
 import {AGUA} from './isla.js';
 import {tanqueModelo} from './tanquemodelo.js';
+import {excavadoraModelo} from './excavadoramodelo.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V();
 // vmax en m/s; todo: cuanto pierde fuera de carretera (1 nada); cuerpo: altura de la caja de choque
 export const TIPOS_V={
@@ -20,11 +21,13 @@ export const TIPOS_V={
   // vuela: Espacio sube, Ctrl o C baja; se oye y se ve desde muy lejos
   // tanque: lento y blindado; cañón en la torreta (brtanque.js)
   tanque:{n:'Tanque',tanque:1,asientos:2,vmax:12,acel:3.4,giro:.8,hp:6000,largo:7,ancho:3.4,cuerpo:2.2,todo:1,ruedas:.36},
+  // excavadora: lenta, de orugas; tira muros y árboles al pasar y golpea con la cuchara (brexcavadora.js)
+  excavadora:{n:'Excavadora',excava:1,orugas:1,asientos:1,vmax:9,acel:3,giro:.95,hp:4200,largo:5.4,ancho:2.6,cuerpo:2.4,todo:1,ruedas:.26},
   heli:{n:'Helicóptero',aire:1,asientos:4,vmax:42,acel:9,giro:1.3,hp:2125,largo:8.6,ancho:2.2,cuerpo:2.1,todo:1,ruedas:.3}
 };
 // asientos en local: x a la derecha, z hacia delante (el vehiculo mira a +z)
-const ASIENTOS={tanque:[[0,.75,2.1],[.45,1.95,-.9]],heli:[[-.45,.75,1.35],[.45,.75,1.35],[-.45,.75,.1],[.45,.75,.1]],pickup:[[-.45,.45,.45],[.45,.45,.45],[-.5,.75,-1.5],[.5,.75,-1.5]],furgo:[[-.45,.5,.75],[.45,.5,.75],[-.45,.5,-.5],[.45,.5,-.5]],sedan:[[-.42,.25,.1],[.42,.25,.1],[-.42,.25,-.95],[.42,.25,-.95]],todo:[[-.45,.45,.15],[.45,.45,.15],[-.45,.45,-.95],[.45,.45,-.95]],buggy:[[-.4,.2,-.1],[.4,.2,-.1]],enduro:[[0,.61,-.05],[0,.68,-.6]],moto:[[0,.55,-.05],[0,.62,-.6]],lancha:[[-.45,.1,.3],[.45,.1,.3],[-.45,.1,-.9],[.45,.1,-.9]]};
-const COLORES={tanque:['#5a6142','#6b6a50','#7d7356'],heli:['#3d4a36','#1f2a33','#b8b2a2'],pickup:['#b5402e','#e8e6e0','#3a4a5c','#6b6f55','#c8a23a'],furgo:['#f2f0e8','#d9c25a','#4a6f9a','#8a8f94','#b23a30'],sedan:['#e8e6e0','#a8281e','#2d4f8a','#5d6266','#3d5a3a','#c8a23a'],todo:['#5a6142','#7d6f4f','#3d4436','#2a2c2a'],buggy:['#e07a1f','#d0b02a','#3a8a5a'],enduro:['#ff6815','#98ce24','#1dbfa8'],moto:['#245aff','#e82925','#e8e6e0'],lancha:['#e8e6e0','#2d4f8a']};
+const ASIENTOS={tanque:[[0,.75,2.1],[.45,1.95,-.9]],excavadora:[[-.68,1.75,.15]],heli:[[-.45,.75,1.35],[.45,.75,1.35],[-.45,.75,.1],[.45,.75,.1]],pickup:[[-.45,.45,.45],[.45,.45,.45],[-.5,.75,-1.5],[.5,.75,-1.5]],furgo:[[-.45,.5,.75],[.45,.5,.75],[-.45,.5,-.5],[.45,.5,-.5]],sedan:[[-.42,.25,.1],[.42,.25,.1],[-.42,.25,-.95],[.42,.25,-.95]],todo:[[-.45,.45,.15],[.45,.45,.15],[-.45,.45,-.95],[.45,.45,-.95]],buggy:[[-.4,.2,-.1],[.4,.2,-.1]],enduro:[[0,.61,-.05],[0,.68,-.6]],moto:[[0,.55,-.05],[0,.62,-.6]],lancha:[[-.45,.1,.3],[.45,.1,.3],[-.45,.1,-.9],[.45,.1,-.9]]};
+const COLORES={tanque:['#5a6142','#6b6a50','#7d7356'],excavadora:['#e3a51c','#e8b923','#d98f1a'],heli:['#3d4a36','#1f2a33','#b8b2a2'],pickup:['#b5402e','#e8e6e0','#3a4a5c','#6b6f55','#c8a23a'],furgo:['#f2f0e8','#d9c25a','#4a6f9a','#8a8f94','#b23a30'],sedan:['#e8e6e0','#a8281e','#2d4f8a','#5d6266','#3d5a3a','#c8a23a'],todo:['#5a6142','#7d6f4f','#3d4436','#2a2c2a'],buggy:['#e07a1f','#d0b02a','#3a8a5a'],enduro:['#ff6815','#98ce24','#1dbfa8'],moto:['#245aff','#e82925','#e8e6e0'],lancha:['#e8e6e0','#2d4f8a']};
 
 // ---------- modelos ----------
 const mats={};const mt=(c,o={})=>mats[c+JSON.stringify(o)]||(mats[c+JSON.stringify(o)]=new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.35,...o}));
@@ -366,7 +369,7 @@ function modelo(t,color,variante=t){
     g.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.userData.keep=1;}});
     return g;
   }
-  if(t==='heli')return aeronaveModelo(color);if(t==='tanque')return tanqueModelo(color);const g=new THREE.Group(),c=mt(color,{roughness:.27,metalness:.48}),T=TIPOS_V[t],ruedas=[];
+  if(t==='heli')return aeronaveModelo(color);if(t==='tanque')return tanqueModelo(color);if(t==='excavadora')return excavadoraModelo(color);const g=new THREE.Group(),c=mt(color,{roughness:.27,metalness:.48}),T=TIPOS_V[t],ruedas=[];
   const pon=(x,z,r,w)=>{const q=rueda(r,w);q.position.set(x,r,z);g.add(q);ruedas.push(q);return q;};
   if(t==='sedan'||t==='todo'){const a=T.ancho,L=T.largo/2,alto=t==='todo';
     const base=alto?[[-L,.42],[L,.42],[L+.05,.95],[L-.9,1.15],[-L+.1,1.15],[-L,.9]]:[[-L,.32],[L,.32],[L+.05,.72],[L-1.1,.86],[-L+.2,.9],[-L,.7]];
@@ -508,7 +511,7 @@ export class Vehiculo{
   // donde esta cada asiento en el mundo
   asiento(i,o=V()){return o.set(...ASIENTOS[this.t][i]).applyQuaternion(this.m.quaternion).add(this.pos);}
   impacto(p){
-    if(this.T.tanque)return -1;
+    if(this.T.tanque||this.T.orugas)return -1;
     const l=p.clone().sub(this.pos).applyQuaternion(this.m.quaternion.clone().invert());
     let parte=-1,d=Infinity;
     for(const [i,r] of this.m.userData.ruedas.entries()){
@@ -785,7 +788,7 @@ export class Vehiculo{
     if(this.T.aire){const u=this.m.userData;this.rpm=this.roto?0:1;u.rotor.rotation.y+=dt*38*this.rpm;u.cola.rotation.x+=dt*55*this.rpm;return;}
     for(const rueda of this.m.userData.ruedas){
       rueda.children[0].rotation.x+=this.v*dt/this.T.ruedas;
-      if(!this.T.tanque&&rueda.position.z>0)rueda.rotation.y=-this.giro*.45/(1+Math.abs(this.v)*.08);
+      if(!this.T.tanque&&!this.T.orugas&&rueda.position.z>0)rueda.rotation.y=-this.giro*.45/(1+Math.abs(this.v)*.08);
     }
   }
   carretera(g){

@@ -416,8 +416,8 @@ export const Bots={
   cogeCoche(g,e,z){if(e.veh||D2(z,e.pos)<450||g.t-(e.cocheT||-99)<6)return;e.cocheT=g.t;const L=this.lider(g,e);
     // los pasajeros suben al coche del lider
     if(L&&L!==e&&L.veh&&D2(L.veh.pos,e.pos)<6){BR.monta(g,e,L.veh);return;}
-    for(const v of g.br.veh){if(v.roto||v.gas<5||v.T.agua||v.T.aire||v.T.tanque||v.asientos[0])continue;if(D2(v.pos,e.pos)<5){BR.monta(g,e,v,0);return;}}
-    if(!e.ruta){let b=null,bd=55;for(const v of g.br.veh){if(v.roto||v.gas<5||v.T.agua||v.T.aire||v.T.tanque||v.asientos[0])continue;const d=D2(v.pos,e.pos);if(d<bd){bd=d;b=v;}}if(b){e.ruta=[{x:b.pos.x,y:b.pos.y,z:b.pos.z}];e.ri=0;}}},
+    for(const v of g.br.veh){if(v.roto||v.gas<5||v.T.agua||v.T.aire||v.T.tanque||v.T.excava||v.asientos[0])continue;if(D2(v.pos,e.pos)<5){BR.monta(g,e,v,0);return;}}
+    if(!e.ruta){let b=null,bd=55;for(const v of g.br.veh){if(v.roto||v.gas<5||v.T.agua||v.T.aire||v.T.tanque||v.T.excava||v.asientos[0])continue;const d=D2(v.pos,e.pos);if(d<bd){bd=d;b=v;}}if(b){e.ruta=[{x:b.pos.x,y:b.pos.y,z:b.pos.z}];e.ri=0;}}},
   enCoche(g,e,dt){const v=e.veh;
     if(e.asi===0){const m=this.destino(g,e),d=conduce(g,v,m,dt);
       // espera a los suyos un momento antes de arrancar

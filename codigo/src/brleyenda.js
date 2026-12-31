@@ -46,6 +46,7 @@ const grupos=[
     [punto('#59dfff'),'Moto deportiva cercana'],
     [circulo('#9fd8ff','#1b2433')+letra('#9fd8ff','H'),'Helicóptero'],
     [vagon('#5a6142')+trazo('#e8e6c0','M11 0V12',3),'Tanque'],
+    ['<rect x="6" y="5" width="10" height="12" stroke="#1c1d1e" fill="#e3a51c"/>'+forma('#e3a51c','M10 17H12V22H10Z'),'Excavadora · tira muros y árboles'],
     ['<circle cx="11" cy="8" r="7" fill="#d8412d" stroke="white"/>'+forma('#8a6136','M8 16H14V20H8Z'),'Globo'],
     [trazo('#f2b21b','M1 17L21 5'),'Tirolina'],
     [circulo('#ffe066','#c8322a')+trazo('#ffe066','M11 11V2',3),'Cañón humano']
