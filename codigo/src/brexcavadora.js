@@ -45,7 +45,7 @@ export const Excavadoras={
     for(const q of g.br.veh){if(q===v||q.roto||Math.hypot(q.pos.x-x,q.pos.z-z)>R+(q.T.ancho||2)/2||Math.abs(q.pos.y-y)>4)continue;q.dano(g,EXCAVADORA.coche,p);if(g.net)Red.danoCoche(g,q,EXCAVADORA.coche);sfx.impact?.(q.pos,'metal');}
     sfx.impact?.(o,'metal');sfx.boom?.(o);p.shake=Math.min(2,(p.shake||0)+.9);this.polvo(g,o);},
   polvo(g,o){for(let k=0;k<18;k++)g.fx.smoke.add(o.x+rand(-1.2,1.2),o.y,o.z+rand(-1.2,1.2),rand(-2,2),rand(.8,2.6),rand(-2,2),.55,.48,.38,.8,rand(.8,1.6),rand(1.4,2.6),0,.4);
-    for(let k=0;k<10;k++)g.fx.trozo?.(1,[o.x,o.y+.3,o.z],[rand(-4,4),rand(3,7),rand(-4,4)],rand(.1,.25),rand(1,2),k%2?'#6b5a44':'#8a7a62',o.y-.5);},
+    for(let k=0;k<10;k++)g.fx.trozo?.(3,[o.x,o.y+.3,o.z],[rand(-4,4),rand(3,7),rand(-4,4)],rand(.1,.25),rand(1,2),k%2?'#6b5a44':'#8a7a62',o.y-.5);},
   // el brazo de todas las excavadoras: reposo, o subir y bajar si están dando un golpe
   paso(g,dt){for(const v of g.br.veh){if(!v.T.excava||!v.m)continue;const u=v.m.userData;let P=REPOSO;
       if(v.golpeT>0){v.golpeT-=dt;const k=1-v.golpeT/EXCAVADORA.golpe;P=k<.4?mezcla(REPOSO,ARRIBA,k/.4):k<.6?mezcla(ARRIBA,ABAJO,(k-.4)/.2):mezcla(ABAJO,REPOSO,(k-.6)/.4);
