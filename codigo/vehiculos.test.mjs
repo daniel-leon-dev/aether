@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Scene} from 'three';
-import {Vehiculo} from './src/vehiculos.js';
+import {Vehiculo,TIPOS_V} from './src/vehiculos.js';
 import {isla} from './src/isla.js';
 
 function circuito(tipo,x=0){
@@ -304,4 +304,19 @@ test('La avioneta remota sigue ascendiendo entre muestras y admite paquetes ante
   assert.equal(v.pos.y,21);
   v.recibeMovimiento(g,q);v.avanzaRemoto(g,.1);
   assert.ok(v.pos.y<21&&v.pos.y>=20);
+});
+
+test('Cada vehículo conserva geometría válida al animar sus piezas y frenar',()=>{
+  for(const tipo of Object.keys(TIPOS_V)){
+    const {v}=circuito(tipo);
+    v.v=7;v.frenando=true;v.animaRuedas(1/60);v.coloca();
+    assert.equal(v.m.userData.freno.visible,true,tipo);
+    v.m.updateMatrixWorld(true);
+    v.m.traverse(o=>{
+      if(!o.isMesh)return;
+      o.geometry.computeBoundingSphere();
+      assert.ok(Number.isFinite(o.geometry.boundingSphere.radius),tipo);
+      assert.ok(o.matrixWorld.elements.every(Number.isFinite),tipo);
+    });
+  }
 });
