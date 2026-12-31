@@ -34,7 +34,7 @@ function rompeUna(g,v,golpe){if(v.rota)return;v.rota=true;const m=v.t?.vidrio;if
   const c=V.set(v.x,v.y,v.z);sfx.vidrio(c);if(c.distanceToSquared(g.cam.position)>90*90)return;
   // los trozos caen hacia donde iba el golpe
   const gx=golpe?.x||0,gz=golpe?.z||0;
-  for(let j=0;j<16;j++){const a=rand(-.5,.5);g.fx.trozo(1,[v.x+(v.giro?0:a*v.w),v.y+rand(-.45,.45)*v.h,v.z+(v.giro?a*v.w:0)],[gx*rand(1,3)+rand(-1,1),rand(-.5,2),gz*rand(1,3)+rand(-1,1)],rand(.02,.07),1.6,'#bfe9f5',v.y-v.h/2-1.1);}}
+  for(let j=0;j<16;j++){const a=rand(-.5,.5);g.fx.trozo(4,[v.x+(v.giro?0:a*v.w),v.y+rand(-.45,.45)*v.h,v.z+(v.giro?a*v.w:0)],[gx*rand(1,3)+rand(-1,1),rand(-.5,2),gz*rand(1,3)+rand(-1,1)],rand(.02,.07),1.6,'#bfe9f5',v.y-v.h/2-1.1);}}
 // un disparo (o, d, hasta max) o una explosion en o (sin d): recorre solo las celdas que cruza
 export function rompeRejilla(g,o,d,max){const w=g.w,G=w.vidriosG,s=++w.vidrioStamp;
   if(!d){for(let i=celda(o.x-4);i<=celda(o.x+4);i++)for(let j=celda(o.z-4);j<=celda(o.z+4);j++)for(const v of G.get(clave(i,j))||VACIA){if(v.q===s)continue;v.q=s;if(!v.rota&&(v.x-o.x)**2+(v.y-o.y)**2+(v.z-o.z)**2<16)rompeUna(g,v,null);}return;}
@@ -104,8 +104,8 @@ export function montaPuertas(w,t){const L=(w.puertas||[]).filter(d=>d.t===t);t.p
     m.castShadow=m.receiveShadow=true;m.computeBoundingSphere();m.boundingSphere.radius+=2;m.matrixAutoUpdate=false;t.det.add(m);if(media)t.puertasB=m;else t.puertasM=m;}}
 // astillas: n trozos de madera que salen de p hacia dir
 function astillas(g,d,p,dir,n,fuerza){if(V.set(p.x,p.y,p.z).distanceToSquared(g.cam.position)>70*70)return;
-  for(let j=0;j<n;j++){const tabla=j%4===0,c=j%3?'#8a6342':j%3===1?'#c9a27a':'#5e4230';
-    g.fx.trozo(1,[p.x+rand(-.2,.2),p.y+rand(-.2,.2),p.z+rand(-.2,.2)],[dir.x*fuerza*rand(.4,1.4)+rand(-1.2,1.2),rand(.3,2.6)+dir.y*fuerza*.5,dir.z*fuerza*rand(.4,1.4)+rand(-1.2,1.2)],tabla?rand(.09,.16):rand(.025,.07),rand(1.6,3),c,d.y);}}
+  for(let j=0;j<n;j++){const tabla=j%4===0,c=j%3===0?'#8a6342':j%3===1?'#c9a27a':'#5e4230';
+    g.fx.trozo(2,[p.x+rand(-.2,.2),p.y+rand(-.2,.2),p.z+rand(-.2,.2)],[dir.x*fuerza*rand(.4,1.4)+rand(-1.2,1.2),rand(.3,2.6)+dir.y*fuerza*.5,dir.z*fuerza*rand(.4,1.4)+rand(-1.2,1.2)],tabla?rand(.09,.16):rand(.025,.07),rand(1.6,3),c,d.y);}}
 const moviendo=new Set();
 export const Puertas={
   avisa:null,avisaRotura:null,
