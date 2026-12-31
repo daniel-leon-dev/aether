@@ -31,8 +31,9 @@ export function casco(g,e,lv){
   },()=>m.removeFromParent());
 }
 export function destruye(g,b,remoto=false){
-  if(!b||b.destruido||!(b.arbol||b.tramo||b.muro))return;
+  if(!b||b.destruido||!(b.arbol||b.tramo||b.muro||b.prop))return;
   if(g.net&&!remoto)net.manda({t:'bderribo',id:b.id});
+  if(b.prop)return rompePieza(g,b.prop);
   if(b.tramo){
     b.tramo.roto=true;
     for(const pieza of g.w.paneles.values())if(pieza.tramo===b.tramo)quita(g,pieza);
@@ -53,6 +54,19 @@ export function destruye(g,b,remoto=false){
   fragmenta(g,b);
 }
 
+// pieza del paisaje (valla, coche abandonado, seto, farola...): fuera sus cajas y sus vertices se juntan en un punto
+function rompePieza(g,q){
+  if(q.roto)return;q.roto=true;
+  for(const c of q.__cajas||[])quita(g,c);
+  for(const {a,desde,hasta} of q.__r||[]){
+    const at=a.g?.attributes.position;if(!at)continue;const v=at.array,i0=desde*3;
+    for(let i=i0+3;i<hasta*3;i+=3){v[i]=v[i0];v[i+1]=v[i0+1];v[i+2]=v[i0+2];}
+    at.needsUpdate=true;
+  }
+  const cs=q.__cajas||[];if(!cs.length)return;
+  const caja={x0:Math.min(...cs.map(c=>c.x0)),x1:Math.max(...cs.map(c=>c.x1)),y0:Math.min(...cs.map(c=>c.y0)),y1:Math.max(...cs.map(c=>c.y1)),z0:Math.min(...cs.map(c=>c.z0)),z1:Math.max(...cs.map(c=>c.z1)),m:cs[0].m};
+  fragmenta(g,caja);
+}
 function fragmenta(g,b){
   const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2;
   if(!g.fx||g.cam?.position.distanceToSquared(new T.Vector3(x,b.y0,z))>130*130)return;
@@ -97,7 +111,7 @@ export function onda(g,p,s){
   if(!g.w?.near)return;
   const r=s.rad||6.2;
   for(const b of g.w.near(p.x,p.z,r,[])){
-    if(!b.muro&&!b.tramo&&!b.arbol)continue;
+    if(!b.muro&&!b.tramo&&!b.arbol&&!b.prop)continue;
     const d=Math.hypot(Math.max(0,b.x0-p.x,p.x-b.x1),Math.max(0,b.y0-p.y,p.y-b.y1),Math.max(0,b.z0-p.z,p.z-b.z1));
     if(d>r*.8)continue;
     if(b.muro&&(s.dmg||0)>90)incendio(g,p,null);

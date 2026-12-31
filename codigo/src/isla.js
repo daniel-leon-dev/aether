@@ -569,7 +569,12 @@ export class Isla extends World{
   B(x,y,z,w,h,d,mat,o={}){
     // Identificar la misma sección en las pasadas de colisión y de dibujo.
     // También los trozos bajos (antepechos y dinteles de las ventanas): así un muro con ventanas se puede abrir del todo.
-    const apoyo=o.fachada&&y===0&&h>=.4;
+    // Las casas importadas tienen una malla única. Su zócalo se puede
+    // arrancar sin abrir un agujero invisible en la pared de madera.
+    if(o.fachada&&o.nv&&y===0&&h>=.4){
+      this.B(x,0,z,w<d?w+.12:w,.39,d<w?d+.12:d,'piedra',{cimiento:true});
+    }
+    const apoyo=o.cimiento||o.fachada&&!o.nv&&y===0&&h>=.4;
     const muro=apoyo||o.fachada&&!o.nv||!o.nc&&!o.nv&&(h>=1.9||!o.tramo&&h>=.3)&&h<=5&&Math.min(w,d)<=.56&&Math.max(w,d)>=1.1&&['adobe','madera','chapa','blanco','hormigon'].includes(mat);
     if(muro&&Math.max(w,d)>4){
       const n=Math.ceil(Math.max(w,d)/3.5);
@@ -596,7 +601,7 @@ export class Isla extends World{
     }
     const q=clave&&this.paneles?.get(clave);
     if(q){q.caras=null;if(q.apoyo&&!q.destruido)this.zocalo(x,z,w,d,q);}
-    if(o.nv)return null;
+    if(o.nv||o.cimiento)return null;
     if(q?.destruido)return null;
     const lote=q&&this.grp(mat),desde=lote?.i.length;
     const b=super.B(x,y,z,w,h,d,mat,o.nc?o:{...o,nc:1});

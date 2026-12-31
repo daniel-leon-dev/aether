@@ -96,6 +96,22 @@ export function bucle(k,tipo='sedan'){
     s.connect(banda);banda.connect(rodadura);rodadura.connect(g);
     fuentes.push(g.o,g.o2,s);for(const fuente of fuentes)fuente.start();
   }
+  else if(k==='tanque'){
+    // Diésel grande: pulsos de escape graves y ásperos, un retumbar por debajo, el traqueteo de las orugas
+    // (golpes metálicos que van más rápido cuanto más corre), un silbido de turbina y el chirrido al girar.
+    const real=new Float32Array(14),imag=Float32Array.of(0,1,.8,.62,.5,.42,.33,.27,.2,.16,.12,.09,.07,.05);
+    const d=ac.createOscillator();d.setPeriodicWave(ac.createPeriodicWave(real,imag));const dl=ac.createBiquadFilter();dl.type='lowpass';dl.Q.value=1.6;const dg=ac.createGain();d.connect(dl);dl.connect(dg);dg.connect(f);
+    const sub=ac.createOscillator();sub.type='sine';const sg=ac.createGain();sub.connect(sg);sg.connect(f);
+    const ns=ac.createBufferSource();ns.buffer=noise;ns.loop=true;const nl=ac.createBiquadFilter();nl.type='lowpass';nl.frequency.value=320;const ng=ac.createGain();ng.gain.value=0;
+    const pulso=ac.createOscillator();pulso.type='square';const pg=ac.createGain();pg.gain.value=.5;pulso.connect(pg);pg.connect(ng.gain);ns.connect(nl);nl.connect(ng);ng.connect(f);
+    const cs=ac.createBufferSource();cs.buffer=noise;cs.loop=true;const cb=ac.createBiquadFilter();cb.type='bandpass';cb.frequency.value=2300;cb.Q.value=4;const cb2=ac.createBiquadFilter();cb2.type='bandpass';cb2.frequency.value=650;cb2.Q.value=2.2;
+    const cg=ac.createGain();cg.gain.value=0;const ritmo=ac.createOscillator();ritmo.type='square';const rg=ac.createGain();rg.gain.value=0;ritmo.connect(rg);rg.connect(cg.gain);
+    cs.connect(cb);cs.connect(cb2);cb.connect(cg);cb2.connect(cg);cg.connect(f);
+    const tu=ac.createOscillator();tu.type='sine';const tg=ac.createGain();tg.gain.value=0;tu.connect(tg);tg.connect(f);
+    const ch=ac.createOscillator();ch.type='sawtooth';const chf=ac.createBiquadFilter();chf.type='bandpass';chf.Q.value=9;chf.frequency.value=1500;const chg=ac.createGain();chg.gain.value=0;ch.connect(chf);chf.connect(chg);chg.connect(f);
+    fuentes.push(d,sub,ns,pulso,cs,ritmo,tu,ch);for(const x of fuentes)x.start();
+    g.tq={d,dl,dg,sub,sg,ng,pulso,pg,cg,ritmo,rg,tu,tg,ch,chg};
+  }
   else if(k==='viento'){const s=ac.createBufferSource();s.buffer=noise;s.loop=true;const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=600;b.Q.value=.6;s.connect(b);b.connect(f);s.start();fuentes.push(s);g.b=b;}
   else{const o=ac.createOscillator(),o2=ac.createOscillator(),s=ac.createBufferSource(),q=ac.createGain(),m=ac.createGain();o.type='sawtooth';o2.type='square';s.buffer=noise;s.loop=true;q.gain.value=k==='avion'?.5:.16;m.gain.value=.35;
     o.connect(m);o2.connect(m);m.connect(f);s.connect(q);q.connect(f);o.start();o2.start();s.start();fuentes.push(o,o2,s);g.o=o;g.o2=o2;}
@@ -104,6 +120,15 @@ export function bucle(k,tipo='sedan'){
       if(pos){const dx=pos.x-L.x,dy=pos.y-L.y,dz=pos.z-L.z,d=Math.hypot(dx,dy,dz);vol=v*14/(14+Math.max(0,d-2)*1.2);pan=d<.5?0:(dx*Math.cos(L.yaw)-dz*Math.sin(L.yaw))/Math.max(d,1);}
       g.gain.setTargetAtTime(clamp(vol,0,1)*.5,T,.08);p.pan.setTargetAtTime(clamp(pan*.8,-1,1),T,.08);
       if(k==='viento'){g.b.frequency.setTargetAtTime(300+t*1400,T,.1);f.frequency.setTargetAtTime(800+t*2600,T,.1);}
+      else if(k==='tanque'){const q=g.tq,on=encendido?1:0,hz=26+t*36+Math.sin(T*9)*.6;
+        f.frequency.setTargetAtTime(6000,T,.1);
+        q.d.frequency.setTargetAtTime(hz,T,.12);q.dl.frequency.setTargetAtTime(160+t*420+carga*260,T,.1);q.dg.gain.setTargetAtTime(on*(.3+.2*carga+.12*t),T,.1);
+        q.sub.frequency.setTargetAtTime(hz*.5,T,.12);q.sg.gain.setTargetAtTime(on*(.32+.15*carga),T,.1);
+        q.pulso.frequency.setTargetAtTime(hz*.5,T,.1);q.pg.gain.setTargetAtTime(on*(.18+.3*carga),T,.1);q.ng.gain.setTargetAtTime(on*.12,T,.1);
+        // orugas: un golpe por eslabón (unos 6 por cada metro)
+        const v=clamp(vel,0,1),eslabon=Math.max(.5,v*12*6);q.ritmo.frequency.setTargetAtTime(eslabon,T,.05);q.rg.gain.setTargetAtTime(v*.22,T,.06);q.cg.gain.setTargetAtTime(v*.2,T,.06);
+        q.tu.frequency.setTargetAtTime(1650+t*1100,T,.2);q.tg.gain.setTargetAtTime(on*(.008+.018*t),T,.2);
+        q.ch.frequency.setTargetAtTime(220+patina*90,T,.05);q.chg.gain.setTargetAtTime(Math.min(.09,patina*.12*v*3),T,.05);}
       else if(k==='avion'){g.o.frequency.setTargetAtTime(48+t*8,T,.2);g.o2.frequency.setTargetAtTime(97+t*12,T,.2);f.frequency.setTargetAtTime(420,T,.2);}
       else{
         const [min,max,brillo]=motores[tipo]||motores.sedan,agua=tipo==='lancha';

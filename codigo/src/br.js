@@ -377,6 +377,7 @@ export const BR={
       this.orbita(g,v0,11,dt);
       if(K.M2){g.cam.fov*=.55;g.cam.updateProjectionMatrix();}
       Tanques.apunta(g,v,p,dt,live);
+      if(live&&!v.roto&&(Math.abs(v.v)>.4||K.KeyW||K.KeyS))Excavadoras.empuja(g,v,p);// el tanque arrolla vallas, árboles y lo que tenga delante
       return;
     }
     if(p.asi===0&&v.T.excava)Excavadoras.conduce(g,v,p,dt,live);// abre paso y golpea con la cuchara (brexcavadora.js)
