@@ -822,6 +822,8 @@ export class Vehiculo{
       e.vel.x+=s*this.v*.5+c*Math.sign(lt)*4;e.vel.z+=c*this.v*.5-s*Math.sign(lt)*4;e.vel.y=4;e.ground=false;this.v*=.85;}}
   explota(g){this.roto=true;this.v=0;g.explode(this.pos.clone().setY(this.pos.y+.8),this.ultimo||this.ultimoConductor||{name:'Vehículo',team:-99,pos:this.pos,k:0,hs:0,gold:0,streak:0,multi:0,lastK:-9},{name:'Explosión de vehículo',dmg:140,rad:7});
     for(let i=0;i<this.asientos.length;i++){const e=this.asientos[i];if(e){this.baja(g,e);if(e.alive)g.damage(e,999,this.ultimo||null,false,this.pos.clone(),{name:'Explosión de vehículo'});}}
+    this.carboniza();}
+  carboniza(){
     this.m.traverse(o=>{if(o.isMesh)o.material=mt('#1c1a18',{roughness:.95,metalness:.1});});this.so?.stop();this.so=null;}
   // subir y bajar
   sube(e,i){if(this.roto||e.veh||!Number.isInteger(i)||i<0||i>=this.asientos.length||this.asientos[i])return false;this.asientos[i]=e;e.veh=this;e.asi=i;if(i===0){this.ultimoConductor=e;if(e.player||!e.rem&&!e.aj){this.remoto=0;this.red=null;}}return true;}
