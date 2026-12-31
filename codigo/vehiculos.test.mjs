@@ -278,3 +278,30 @@ test('El fuego sostenido derriba el helicóptero también al recibir el daño en
     assert.equal(v.roto,i===29);assert.equal(remoto.roto,v.roto);
   }
 });
+
+for(const hz of [30,60,120])test('Avioneta: ascenso, nivelación y toma suave a '+hz+' FPS',()=>{
+  const {v,avanza}=circuito('avioneta');
+  v.in.alt=1;avanza(hz*3,hz);
+  assert.ok(v.pos.y>30&&v.pitch<-.1);
+  v.in.alt=0;avanza(hz,hz);
+  const y=v.pos.y;
+  avanza(hz,hz);assert.ok(Math.abs(y-v.pos.y)<.01&&Math.abs(v.pitch)<.01);
+  v.in.alt=-1;avanza(hz,hz);assert.ok(v.pitch>.1&&v.vy<0);
+  avanza(hz*6,hz);
+  assert.equal(v.pos.y,2);assert.equal(v.vy,0);assert.equal(v.hp,v.T.hp);
+  assert.ok(Math.abs(v.pitch)<.01);
+});
+test('La avioneta estabiliza la altura en el techo y cae sin motor',()=>{
+  const {v,avanza}=circuito('avioneta');
+  v.in.th=0;v.in.alt=1;avanza(60*42);
+  assert.ok(v.pos.y<=382.01&&v.pos.y>381.9);
+  v.gas=0;avanza(60);assert.ok(v.vy<0);
+});
+test('La avioneta remota sigue ascendiendo entre muestras y admite paquetes anteriores',()=>{
+  const {v}=circuito('avioneta');
+  const g={t:1,w:{quita(){},pon(){}}},q=[1,0,20,0,0,0,0,0,100,50,0,0,0];
+  v.recibeMovimiento(g,[...q,10]);v.avanzaRemoto(g,.1);
+  assert.equal(v.pos.y,21);
+  v.recibeMovimiento(g,q);v.avanzaRemoto(g,.1);
+  assert.ok(v.pos.y<21&&v.pos.y>=20);
+});

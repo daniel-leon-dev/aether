@@ -359,6 +359,11 @@ export const BR={
       const c=g.cam;
       c.position.set(-.32,1.88,1.28).applyQuaternion(v.m.quaternion).add(v.pos);
       c.rotation.set(clamp(p.pitch,-1.25,.65),p.yaw,0,'YXZ');
+      if(v.t==='avioneta'){
+        // La cámara sigue la cabina sin impedir mirar alrededor.
+        c.rotation.set(clamp(p.pitch,-1.25,.65),p.yaw-v.yaw,0,'YXZ');
+        c.quaternion.premultiply(v.m.quaternion);
+      }
       c.fov=S.set.fov||80;c.updateProjectionMatrix();c.updateMatrixWorld();
       listener(c.position,p.yaw,g.w);g.view={...c.position};g.scoped=false;return;
     }
@@ -393,7 +398,7 @@ export const BR={
     g.aimInfo();
   },
   vehiculoCerca(g,e,r=3.6){let b=null,bd=r;for(const v of g.br.veh){if(v.roto)continue;const d=Math.hypot(v.pos.x-e.pos.x,v.pos.z-e.pos.z);if(d<bd+v.T.largo*.3&&Math.abs(v.pos.y-e.pos.y)<2.5&&v.libre()>=0){bd=d;b=v;}}return b;},
-  monta(g,e,v,i){if(i==null){i=v.libre();if(i<0)return false;}if(!v.sube(e,i))return false;e.vel.set(0,0,0);if(e.player){e.asoma=e.salida=0;e.cura=null;if(i===0){e.yaw=v.yaw+Math.PI;e.pitch=v.T.tanque?-.045:-.13;v.camYaw=v.yaw;}g.ui.toast(i===0?(v.T.tanque?'Tanque · W/S avanzar, A/D girar, la torreta sigue a la cámara, clic dispara el cañón, F bajar':v.T.aire?'Helicóptero · Espacio subir, C bajar, W/S avanzar, A/D girar, Mayús turbo, F saltar (en paracaídas)':`${v.T.n} · W/S acelerar, A/D girar, Mayús turbo, Espacio freno, F bajar`):i===1?'Copiloto · Clic disparar · R recargar · F bajar':'De pasajero · F bajar · 1-4 cambiar de asiento');}if(g.net)Red.coche(g,e,v,i);return true;},
+  monta(g,e,v,i){if(i==null){i=v.libre();if(i<0)return false;}if(!v.sube(e,i))return false;e.vel.set(0,0,0);if(e.player){e.asoma=e.salida=0;e.cura=null;if(i===0){e.yaw=v.yaw+Math.PI;e.pitch=v.T.tanque?-.045:-.13;v.camYaw=v.yaw;}g.ui.toast(i===0?(v.T.tanque?'Tanque · W/S avanzar, A/D girar, la torreta sigue a la cámara, clic dispara el cañón, F bajar':v.T.aire?v.T.n+' · Espacio subir, C bajar, W/S avanzar, A/D girar, Mayús turbo, F saltar (en paracaídas)':`${v.T.n} · W/S acelerar, A/D girar, Mayús turbo, Espacio freno, F bajar`):i===1?'Copiloto · Clic disparar · R recargar · F bajar':'De pasajero · F bajar · 1-4 cambiar de asiento');}if(g.net)Red.coche(g,e,v,i);return true;},
   desmonta(g,e){const v=e.veh;if(!v)return;v.baja(g,e);if(v.asientos[0]==null)v.in={th:0,st:0,turbo:false,freno:true,alt:0};
     // saltar del helicóptero en vuelo: caída libre y paracaídas, como desde el avión
     if(v.T.aire&&!e.rem&&!e.aj&&e.alive&&!e.cae&&e.pos.y-g.w.suelo(e.pos.x,e.pos.y,e.pos.z)>12){e.fase='caida';e.caidaT=2;e.dir=e.dir||{x:0,z:0};e.vel.set(Math.sin(v.yaw)*v.v*.6,-4,Math.cos(v.yaw)*v.v*.6);if(e.ch){e.ch.root.visible=true;e.ch.root.rotation.order='YXZ';}if(e.player){sfx.whiz(null);g.ui.toast('Pulsa F para abrir el paracaídas');}}if(e.player){g.equip();}if(g.net)Red.coche(g,e,v,-1);},
