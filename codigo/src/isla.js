@@ -951,7 +951,8 @@ export class Isla extends World{
           float poco=1.-smoothstep(0.,5.,hondo);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.52,.5),poco*.75);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.27,.36),smoothstep(3.,8.,hondo)*.45);// más oscura donde cubre mucho
-          diffuseColor.a*=mix(.5,1.,smoothstep(0.,3.,hondo));`)
+          diffuseColor.a*=mix(.5,1.,smoothstep(0.,3.,hondo));
+          diffuseColor.a=mix(diffuseColor.a,1.,smoothstep(5.,7.9,hondo));// en lo hondo (y fuera del mapa, donde no hay fondo) el agua tapa: si no, el borde de la isla se veia como una raya`)
         .replace('#include <normal_fragment_maps>',`
           #include <normal_fragment_maps>
           // ondas de varios tamaños y direcciones para que no se vea la textura repetida; las pequeñas se apagan a lo lejos
