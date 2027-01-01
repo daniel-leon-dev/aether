@@ -134,6 +134,7 @@ export class UI{
     return h+(m?'<p class="note">Tú y los bots lleváis la misma arma toda la partida, más el cuchillo y las granadas.</p>':'');
   }
   menu(){
+    this.app.miniaturas(equipadas(S.eq));
     const vuelve=foco('#menu'),el=$('#menu'),clave=this.vista+this.modo,igual=this.pin===clave&&!el.hidden,top=igual?el.querySelector('.ops')?.scrollTop||0:0;this.show('menu');
     const o=uno(),R=recs(),dif=DIFF.map((d,i)=>[i,d.n]),nivel=()=>grupo('diff','Dificultad','diff',dif,S.set.diff),num=(n,a,b)=>n+' '+(n===1?a:b);
     const M={
@@ -219,6 +220,7 @@ export class UI{
     // solo se ven las armas de un hueco y de una clase: la del arma elegida, o la que se pulse arriba
     const hueco=w.slot-1,clases=Object.entries(CLASES).filter(([,q])=>q.slot===w.slot),clase=this.clase||clases.find(([,q])=>q.cls.includes(w.cls))?.[0];
     const armas=clase?catalogo(clase):[];
+    this.app.miniaturas([...eqs,...(this.tab==='especial'?Object.keys(alternativas):armas.map(([i])=>i))]);
     const foto=i=>`<img src="${this.app.thumbs[i]||''}" alt="">`;
     const list=this.tab==='cuchillo'?`<div class="li"><h3 class="sub">Cuchillo</h3><p class="note">Lo llevas siempre, en todas las partidas. Sácalo con el 3 o da un tajo rápido con la V.</p><p class="note">Sus camuflajes se desbloquean con bajas a cuchillo. Llevas ${nf(mio('cuchillo').k)}.</p></div>`:this.tab!=='armas'?'':`<div class="li">
       <div class="eqp">${['Principal','Secundaria'].map((n,i)=>`<button data-a="hueco" data-v="${i}" class="${i===hueco?'on':''}" aria-pressed="${i===hueco}"><small>${n}</small>${foto(eqs[i])}<b>${WEAPONS[eqs[i]].name}</b></button>`).join('')}</div>

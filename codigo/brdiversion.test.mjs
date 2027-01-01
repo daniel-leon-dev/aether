@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ruido,oye,ganas,acercamiento,rampa,nivelBots,mezcla,OIDO} from './src/brritmo.js';
 import {sitiosTorres,junto,activa,apagadas,consola,TORRE} from './src/brtorres.js';
-import {isla} from './src/isla.js';
+import {isla,Isla} from './src/isla.js';
 // zona.js, game.js y coop.js tiran del navegador: aquí van copias mínimas
 const DIFF=[{n:'Recluta',err:.07,dmg:.42},{n:'Regular',err:.043,dmg:.6},{n:'Veterano',err:.027,dmg:.82},{n:'Élite',err:.017,dmg:1,mueve:1}];
 const dado=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -103,7 +103,7 @@ test('El trackpad permite pasos pequeños y el zoom respeta los límites',()=>{
 });
 
 import {amenaza,roza} from './src/amenaza.js';
-import {PerspectiveCamera} from 'three';
+import {PerspectiveCamera,Matrix4,Sphere,Vector3} from 'three';
 import {marcaMira,marcaRecibida} from './src/marcas.js';
 
 test('La marca conserva la altura y solo la recibe la escuadra',()=>{
@@ -154,4 +154,16 @@ test('Las velas y cajas comparten geometría sin compartir la animación',async(
       assert.ok(Number.isFinite(o.geometry.boundingSphere.radius));
     });
   }
+});
+
+test('Los árboles solo actualizan las matrices que cambian de posición en la lista visible',()=>{
+  const cam=new PerspectiveCamera(60,1,.1,100),escritas=[];
+  const m={instanceMatrix:{},setMatrixAt(i,M){escritas.push([i,M.elements[12]]);}};
+  const lista=[-4,4].map(x=>({M:new Matrix4().makeTranslation(x,0,-10),s:new Sphere(new Vector3(x,0,-10),.1)}));
+  const w={acLista:[[[m],lista]]};
+  const mira=x=>{cam.position.x=x;escritas.length=0;m.instanceMatrix.needsUpdate=false;Isla.prototype.arbolesVista.call(w,cam);};
+  mira(0);assert.deepEqual(escritas,[[0,-4],[1,4]]);
+  mira(0);assert.equal(m.instanceMatrix.needsUpdate,false);assert.equal(escritas.length,0);
+  mira(4);assert.equal(m.count,1);assert.deepEqual(escritas,[[0,4]]);
+  mira(0);assert.equal(m.count,2);assert.deepEqual(escritas,[[0,-4],[1,4]]);
 });
