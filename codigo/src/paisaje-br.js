@@ -455,9 +455,13 @@ function pieza(L,tipo,q,r){
   if(tipo==='hidrante'){const c=[.72,.12,.08];L.cil('metal',x,y+.32,z,.13,.64,0,c);L.cil('metal',x,y+.68,z,.16,.08,0,c);L.geo(CUPULA,'metal',x,y+.72,z,.12,.1,.12,E.set(0,0,0),c);
     L.cil('metal',x,y+.45,z,.06,.42,0,c.map(v=>v*.8),{rz:Math.PI/2});return;}
   if(tipo==='aparcado'){const k=q[4],pin=['#b8352b','#2d5f9a','#e8e4da','#2a2c30','#7a8288','#3f6b45','#c9a23a','#6b2f5a'][k];cocheDeco(L,x,y,z,q[3],rgb(pin,.9+r()*.15),{furgo:k%3===2,r});return;}
-  if(tipo==='arbolcalle'){const s=q[3],h=2.3*s,v=rgb('#4f7a32',.8+r()*.3);L.caja('liso',x,y-.2,z,1.3,.27,1.3,0,[.32,.26,.2]);L.caja('liso',x,y-.2,z,1.45,.29,.12,0,[.62,.6,.56]);
-    L.cil('liso',x,y+h/2,z,.09*s,h,0,[.36,.28,.21],{lados:6});
-    for(let i=0;i<5;i++){const b=i*1.37+r()*.8,d=i?.5*s:0;L.geo(BOLA,'liso',x+Math.cos(b)*d,y+h+.35*s+(i?r()*.5*s:.55*s),z+Math.sin(b)*d,.8*s*(i?.8:1),.75*s,.8*s*(i?.8:1),E.set(r(),b,0),v.map(c=>c*(.85+r()*.25)));}return;}
+  if(tipo==='arbolcalle'){const s=q[3],h=2.3*s,v=rgb(['#3f6a2c','#4a6b26','#355f33','#56702c'][r()*4|0],.8+r()*.25);L.caja('liso',x,y-.2,z,1.3,.27,1.3,0,[.32,.26,.2]);L.caja('liso',x,y-.2,z,1.45,.29,.12,0,[.62,.6,.56]);
+    // tronco que se abre en tres ramas y copa de muchos grumos en dos tonos (antes: cinco bolas verde lima)
+    const tr=[.33,.26,.2],g0=r()*6.28;L.cil('liso',x,y+h*.42,z,.1*s,h*.84,0,tr,{lados:6});
+    for(let i=0;i<3;i++){const b=g0+i*2.09+r()*.4,l=.75*s;L.cil('liso',x+Math.cos(b)*l*.28,y+h*.8+l*.41,z+Math.sin(b)*l*.28,.055*s,l,Math.PI-b,tr,{lados:6,rz:.6});}
+    const cop=v.map((c,k)=>c*[.8,.78,.9][k]);
+    for(let i=0;i<16;i++){const b=i*2.4+r()*.6,ar=i<4,d=ar?r()*.35*s:(.5+r()*.4)*s,hy=ar?(.95+r()*.3)*s:(.2+r()*.8)*s,e=(ar?.55:.36+r()*.16)*s,osc=i%3===0?.68:1;
+      L.geo(BOLA,'liso',x+Math.cos(b)*d,y+h+hy,z+Math.sin(b)*d,e,e*.85,e,E.set(r()*3,b,r()),cop.map(c=>c*osc*(.88+r()*.2)));}return;}
   if(tipo==='farola'){const g=[.18,.19,.2];L.cil('metal',x,y+2,z,.07,4,0,g,{lados:6});L.cil('metal',x,y+.25,z,.14,.5,0,g,{lados:6});L.cil('luz',x,y+4.15,z,.2,.35,0,[1.5,1.25,.8],{lados:6});L.cil('metal',x,y+4.38,z,.28,.1,0,g,{lados:6});return;}
   if(tipo==='banco'){const a=q[3],ca=Math.cos(a),sa=Math.sin(a),put=(lx,ly,lz,w,h,d,m,c)=>L.caja(m,x+ca*lx+sa*lz,y+ly,z-sa*lx+ca*lz,w,h,d,a,c),m=rgb('#8a6a48',.9+r()*.2);
     for(const u of[-.75,.75]){put(u,0,0,.08,.45,.5,'metal',[.2,.2,.2]);put(u,.45,-.22,.08,.5,.06,'metal',[.2,.2,.2]);}
