@@ -48,11 +48,15 @@ const R={
 const TILE={arena:4,adobe:4,ladrillo:2,piedra:3,oscura:4,hormigon:4,asfalto:5,chapa:2.4,metal:3,rejilla:2,madera:2,nieve:6,roca:5,tejas:3,laton:2.5,fachada:13,blanco:1};
 const ROUGH={metal:[.5,.65],chapa:[.62,.25],laton:[.38,.9],rejilla:[.5,.6],oscura:[.45,.12],nieve:[.75,0],asfalto:[.85,0]};
 // desenfoque de caja periodico (st: 1 horizontal, N vertical)
-function caja(S,r,st){const O=new Float32Array(N*N),k=1/(2*r+1);for(let l=0;l<N;l++){const base=st===1?l*N:l,pas=st;let acc=0;for(let j=-r;j<=r;j++)acc+=S[base+((j+N)&M)*pas];for(let j=0;j<N;j++){O[base+j*pas]=acc*k;acc+=S[base+((j+r+1)&M)*pas]-S[base+((j-r+N)&M)*pas];}}return O;}
+function caja(S,r,st,O){const k=1/(2*r+1);for(let l=0;l<N;l++){const base=st===1?l*N:l,pas=st;let acc=0;for(let j=-r;j<=r;j++)acc+=S[base+((j+N)&M)*pas];for(let j=0;j<N;j++){O[base+j*pas]=acc*k;acc+=S[base+((j+r+1)&M)*pas]-S[base+((j-r+N)&M)*pas];}}return O;}
 const cache={};
+// Los mapas de salida son independientes. Se reutilizan los búferes de cálculo.
+let trabajo;
 export function pbr(name){
   if(cache[name])return cache[name];
-  const f=R[name]||(console.warn('material sin textura',name),R.blanco),H=new Float32Array(N*N),RO=new Float32Array(N*N).fill(-1),c1=document.createElement('canvas'),c2=document.createElement('canvas');c1.width=c1.height=c2.width=c2.height=N;
+  const [H,RO,tmp,Bl]=trabajo??=Array.from({length:4},()=>new Float32Array(N*N));
+  RO.fill(-1);
+  const f=R[name]||(console.warn('material sin textura',name),R.blanco),c1=document.createElement('canvas'),c2=document.createElement('canvas');c1.width=c1.height=c2.width=c2.height=N;
   const x1=c1.getContext('2d'),x2=c2.getContext('2d'),d1=x1.createImageData(N,N),d2=x2.createImageData(N,N);
   for(let y=0,i=0;y<N;y++)for(let x=0;x<N;x++,i++){const p=f(x,y);d1.data[i*4]=p[0];d1.data[i*4+1]=p[1];d1.data[i*4+2]=p[2];d1.data[i*4+3]=255;H[i]=p[3];if(p[4]!==undefined)RO[i]=p[4];}
   for(let y=0,i=0;y<N;y++)for(let x=0;x<N;x++,i++){
@@ -62,7 +66,8 @@ export function pbr(name){
   const mk=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;};
   const r=ROUGH[name]||[.9,0];
   // ORM: R oclusion de cavidad (juntas, grietas), G aspereza que varia con el relieve, B metal (el oxido y la suciedad no brillan)
-  const c3=document.createElement('canvas');c3.width=c3.height=N;const x3=c3.getContext('2d'),d3=x3.createImageData(N,N),Bl=caja(caja(H,6,1),6,N),met=r[1]>.2;
+  const c3=document.createElement('canvas');c3.width=c3.height=N;const x3=c3.getContext('2d'),d3=x3.createImageData(N,N),met=r[1]>.2;
+  caja(caja(H,6,1,tmp),6,N,Bl);
   for(let i=0;i<N*N;i++){const cav=clamp((Bl[i]-H[i])*2.2,0,1),c=d1.data,q=i*4,lu=(c[q]+c[q+1]+c[q+2])/765,ox=met?st(18,60,c[q]-c[q+2])*st(1.25,1.7,c[q]/Math.max(1,c[q+1])):0,g=w(i&M,i>>9);
     d3.data[q]=(1-cav*.6)*255;d3.data[q+1]=clamp(RO[i]>=0?RO[i]:r[0]+cav*.22+(g-.5)*.1+(.5-lu)*.12*(1-r[1])+ox*.4,.04,1)*255;d3.data[q+2]=(met?r[1]*(1-ox):0)*255;d3.data[q+3]=255;}
   x3.putImageData(d3,0,0);const orm=mk(c3);

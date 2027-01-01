@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ruido,oye,ganas,acercamiento,rampa,nivelBots,mezcla,OIDO} from './src/brritmo.js';
 import {sitiosTorres,junto,activa,apagadas,consola,TORRE} from './src/brtorres.js';
-import {isla,Isla} from './src/isla.js';
+import {isla,Isla,preparaIsla} from './src/isla.js';
 // zona.js, game.js y coop.js tiran del navegador: aquí van copias mínimas
 const DIFF=[{n:'Recluta',err:.07,dmg:.42},{n:'Regular',err:.043,dmg:.6},{n:'Veterano',err:.027,dmg:.82},{n:'Élite',err:.017,dmg:1,mueve:1}];
 const dado=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -166,4 +166,18 @@ test('Los árboles solo actualizan las matrices que cambian de posición en la l
   mira(0);assert.equal(m.instanceMatrix.needsUpdate,false);assert.equal(escritas.length,0);
   mira(4);assert.equal(m.count,1);assert.deepEqual(escritas,[[0,4]]);
   mira(0);assert.equal(m.count,2);assert.deepEqual(escritas,[[0,-4],[1,4]]);
+});
+
+test('La plantilla de la isla no conserva cambios entre partidas',()=>{
+  const a=preparaIsla(4207,4),y=a.alto(0,0),x=a.edificios[0].x;
+  a.H.fill(-100);
+  a.edificios[0].x=-1;
+  a.arboles[0].talado=true;
+  const b=preparaIsla(4207,4);
+  assert.equal(a.alto(0,0),-100);
+  assert.equal(b.alto(0,0),y);
+  assert.equal(b.edificios[0].x,x);
+  assert.ok(!b.arboles[0].talado);
+  assert.equal(preparaIsla(4207,8).S,8192);
+  assert.equal(preparaIsla(42,8).seed,42);
 });
