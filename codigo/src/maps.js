@@ -214,7 +214,7 @@ export const ISLA={id:'isla',name:'Isla Ceniza',mode:'br',desc:'Isla de 8 × 8 k
  // luz de media tarde: sol más bajo y cálido (sombras largas) y niebla del mismo color que el horizonte del cielo, para que no se vea una franja
  sky:{sun:[.66,.31,.5],top:[62,118,190],hor:[226,210,186],gnd:[110,112,96],sunCol:[255,214,162],cloudCol:[255,242,224],clouds:.75,cover:.45,glow:1.2},
  sunI:5,sunC:'#ffd8a6',envI:.7,luz:['#dfe8ff','#9aa07a',.75],fog:['#e2d2ba',.0011],exp:1.0,part:['polvo','#ffffff'],thumb:['#7a9a5a','#2f4a5a'],
- img(){return fotoIsla||(fotoIsla=plano(isla(this.semilla,8),360).toDataURL('image/webp',.85));}};
+ img(){return fotoIsla||(fotoIsla=plano(isla(this.semilla,8),640).toDataURL('image/webp',.85));}};
 export const MAPS=[m('zoco'),m('puerto'),RUINAS,m('nieve'),m('ciudadela'),...NUEVOS,RUINAS_EQ,CUPULA,TERMINAL,REFINERIA,ACUEDUCTO,...SEIS,DISTRITO,RUINAS_Z,CAMPO,...ARENAS,ISLA];
 export const BRM=MAPS.indexOf(ISLA);
 // de zombis en adelante (zombis, campo de tiro y arenas del duelo) no entran en la rotacion

@@ -34,7 +34,7 @@ h2 {font-size:2.1rem}
 h3 {font-size:1.2rem;font-weight:600}
 dl,dd {margin:0}
 .gold {color:var(--oro);font-variant-numeric:tabular-nums;white-space:nowrap}
-.note {font-size:.9rem;line-height:1.45;color:var(--mu);max-width:68ch}
+.note {font-size:.9rem;line-height:1.45;color:var(--mu);max-width:68ch;text-wrap:pretty}
 .ok {color:var(--oro)}
 .avi {color:var(--rojo)}
 .oro,.cab {display:inline-block;width:.72em;height:.72em;margin-left:.28em;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
@@ -64,7 +64,7 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 .sg.modos button {grid-column:span 2}
 .sg.modos button:nth-child(n+4) {grid-column:span 3}
 .sg.mapas {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.sg:not(.mapas,.modos) button.on {box-shadow:inset 0 -3px var(--hielo)}
+.sg:not(.mapas,.modos) button.on {box-shadow:inset 0 0 0 1px var(--hielo);color:#fff}
 .sg button:focus-visible {outline-offset:-3px}
 .mapas button {position:relative;display:grid;align-content:start;padding:0;overflow:hidden;text-align:left}
 .mapas .on::after {content:"";position:absolute;top:5px;right:5px;width:19px;height:19px;border-radius:50%;background:var(--hielo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10l3 3 7-7' fill='none' stroke='%230b101e' stroke-width='2.3'/%3E%3C/svg%3E");box-shadow:0 2px 5px #0009}
@@ -138,8 +138,8 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #menu .volver:hover {color:var(--tx)}
 #menu .volver svg {width:8px;fill:none;stroke:var(--laton);stroke-width:2}
 #menu.reglas h1 {font-size:clamp(2.400rem,7vh,4.200rem);line-height:1}
-#menu.reglas header p {margin-top:6px;max-width:80ch;color:#ccd5e8}
-#menu .ops {min-height:0;overflow-y:auto;padding:2px 10px 4px 2px}
+#menu.reglas header p {margin-top:6px;max-width:72ch;color:#ccd5e8;text-wrap:pretty}
+#menu .ops {min-height:0;overflow-y:auto;padding:2px 10px 32px 2px;scrollbar-width:thin;scrollbar-color:var(--linea) transparent;-webkit-mask-image:linear-gradient(#000 calc(100% - 32px),transparent);mask-image:linear-gradient(#000 calc(100% - 32px),transparent)}
 #menu .op {grid-template-columns:1fr;gap:6px;margin-top:16px;line-height:1.2}
 #menu .op:first-child {margin-top:0}
 #menu .op:has(.modos)>span,#menu .mapa .op>span {position:absolute;clip-path:inset(50%)}
@@ -151,6 +151,10 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #menu .modos .on {color:var(--laton2);background:linear-gradient(90deg,transparent 1em,#f0b45a21 1em,transparent 95%)}
 #menu .modos button:focus-visible {outline-offset:-2px}
 #menu .ops .note {margin-top:12px}
+#menu .teclas {display:grid;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--linea);font-size:.9rem}
+#menu .teclas div {display:flex;align-items:baseline;gap:10px}
+#menu .teclas dt {display:flex;gap:3px}
+#menu .teclas dd {color:#ccd5e8}
 #menu [data-a=poder] {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin-top:12px;padding:0 14px;text-align:left;font-weight:600;background:var(--alto);border:1px solid var(--linea);border-radius:var(--r)}
 #menu [data-a=poder] svg {flex:none;width:16px;fill:none;stroke:var(--laton);stroke-width:1.8}
 #menu [data-a=poder]:hover {background:#26345a;border-color:var(--borde)}
@@ -158,6 +162,8 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #menu .mapa {display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
 #menu figure {position:relative;flex:1;min-height:0;margin:0;overflow:hidden;border-radius:var(--r);background:var(--panel)}
 #menu figure img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#menu figure[data-m=isla] {background:#164060}
+#menu figure[data-m=isla] img {object-fit:contain;padding:6px 0 36px}
 #menu figcaption {position:absolute;inset:auto 0 0;padding:64px 24px 18px;background:linear-gradient(0deg,#070a14fa,#070a14b3 45%,#070a1400)}
 #menu figcaption h2 {font-size:clamp(1.700rem,4.600vh,2.900rem)}
 #menu .mapa .op {margin:0;flex:none}
@@ -551,7 +557,7 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
   #menu .llevas,#menu .ayuda {display:none}
   #menu.raiz .perfil {grid-row:auto;grid-column:1/-1;text-align:left}
   #menu.reglas {display:flex;flex-direction:column;overflow:auto}
-  #menu .ops {flex:none;overflow:visible}
+  #menu .ops {flex:none;overflow:visible;padding-bottom:4px;-webkit-mask-image:none;mask-image:none}
   #menu .mapa {flex:none}
   #menu figure {flex:none;aspect-ratio:16/9}
   #menu .sg.mapas.mapas {grid-template-columns:repeat(3,minmax(0,1fr))!important}
