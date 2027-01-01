@@ -259,4 +259,4 @@ let fondo=0;setInterval(()=>{if(!document.hidden||!ready||!app.running||!game?.n
 setInterval(()=>musica(ready&&!app.running&&!document.hidden&&$('#load').classList.contains('off'),ui?.tono),200);
 requestAnimationFrame(loop);
 // acceso para pruebas automaticas
-Object.assign(app,{BR,MAPS,net,lock,Z,sfx,audioInfo,nodos,initAudio,suspend,S,R,begin,tick,drawGame,drawStudio,ui:()=>ui,world:()=>world,studio:()=>studio,setPaused:v=>paused=v});app.mk=(id,c={})=>makeWeapon(id,c,true);window.AETHER=app;
+Object.assign(app,{BR,Ra,MAPS,net,lock,Z,sfx,audioInfo,nodos,initAudio,suspend,S,R,begin,tick,drawGame,drawStudio,ui:()=>ui,world:()=>world,studio:()=>studio,setPaused:v=>paused=v});app.mk=(id,c={})=>makeWeapon(id,c,true);window.AETHER=app;

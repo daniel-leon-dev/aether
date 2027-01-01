@@ -57,7 +57,7 @@ export const DIFF=[{n:'Recluta',err:.07,react:.62,turn:4.5,dmg:.42,rof:.6},{n:'R
   {n:'Leyenda',err:.011,react:.1,turn:20,dmg:1.12,rof:1.06,espera:.25,fija:3.6,oye:22,guia:.85,ojo:.4,mueve:1,nade:.7}];
 const v0=V(),v1=V(),v2=V(),FW=V(),RT=V(),UP=V(0,1,0);
 // bajas que cuentan como habilidad en la tabla final (rachas); las armas especiales llevan s.especial
-const RACHAS_N=new Set(['Torreta','Dron','Mortero','Supernova']);
+const RACHAS_N=new Set(['Torreta','Dron','Mortero','Supernova','Perro']);
 // cohetes por vida (contando el que ya va cargado)
 const COHETES=3;
 // jugadores en total, contandote a ti

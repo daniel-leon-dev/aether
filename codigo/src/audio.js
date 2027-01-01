@@ -343,6 +343,8 @@ export const sfx={
   llama(pos=null){const o=out(pos,pos?5:1,.34,.1);if(!o)return;const t=ac.currentTime;nz(o,t,.2,'lowpass',rand(900,1500),260,1);nz(o,t,.16,'bandpass',rand(300,480),160,.7,1);},
   cuerda(pos=null,arco=false){const o=out(pos,pos?6:1,.6,.2);if(!o)return;const t=ac.currentTime;tn(o,t,arco?.25:.16,'triangle',arco?205:310,90,.8);if(!arco)cerrojo(o,t+.012,1.3,.5);nz(o,t,.06,'bandpass',2600,900,.7,3);nz(o,t+.03,.25,'highpass',2500,5200,.12);},
   martillo(pos){const o=out(pos,14,.8,.6);if(!o)return;const t=ac.currentTime;nz(o,t,.05,'bandpass',3400,1800,1,3);tn(o,t,.5,'triangle',1240,1190,.4);tn(o,t,.35,'sine',2030,1980,.22);tn(o,t,.12,'sine',150,60,1);},
+  // ladrido corto (fuerte: el de «te he visto») y gruñido al morder
+  ladrido(pos,fuerte=false){const o=out(pos,fuerte?22:12,fuerte?.75:.5,.2);if(!o)return;const t=ac.currentTime,n=fuerte?2:1;for(let i=0;i<n;i++){const s=t+i*.2,f=rand(380,460);tn(o,s,.11,'sawtooth',f,f*.55,.34);tn(o,s,.1,'square',f*1.5,f*.8,.08);nz(o,s,.12,'bandpass',1300,700,.7,3);}},
   beep(h){const o=out(null,1,.3,.2);if(o)tn(o,ac.currentTime,h?.4:.12,'sine',h?1046:523,h?1046:523,.8);},
 };
 // estado del sonido, para poder comprobarlo desde las pruebas

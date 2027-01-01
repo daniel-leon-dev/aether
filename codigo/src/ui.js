@@ -30,7 +30,9 @@ import {MAPS,ZOM,TIRO,BRM} from './maps.js';
 import {BRH} from './brhud.js';
 import {sfx,setVol} from './audio.js';
 import {MEJ,POT} from './zombis.js';
-import {Ra,RACHAS} from './rachas.js';
+import {Ra,RACHAS,HUECOS_PERRO,ordenaRachas} from './rachas.js';
+import {PERRO} from './perro.js';
+const rachasOrden=()=>{ordenaRachas();return Object.values(RACHAS).map(r=>`<kbd>${r.tecla}</kbd> ${r.n} (${r.bajas})`).join(' · ');};
 import {ESTILO,emblema} from './rachas-fx.js';
 import {net,FUERA,MODOS,mapasDe,EQ,tengo} from './duelo.js';
 import {atraviesa} from './materiales.js';
@@ -140,7 +142,9 @@ export class UI{
     const M={
       partida:()=>{this.map=mapaPara(S.tipo,this.map);const m=MAPS[this.map],k=S.tipo,obj=conObjetivo(k);return{m,t:'Partida',r:`${TIPOS[k].n} · ${m.name}${CON_UNA.includes(k)&&modoUna()?' · '+(modoUna()==='elige'?'Solo '+WEAPONS[elegida()].name:'Un arma al azar'):''}`,p:m.desc,d:TIPOS[k].d,a:'play',b:'Jugar',g:grupo('map','Mapa','map',mapasPara(k).map(([i,q])=>[i,ficha(q)]),this.map,'mapas'),
         h:grupo('tipo','Modo','tipo',Object.entries(TIPOS).map(([q,x])=>[q,x.n]),k,'modos')+nivel()+(CON_UNA.includes(k)?this.menuUna():'')
-          +(obj||esFiesta(k)?'':grupo('opt','Termina','gana',[[0,'Por tiempo'],[1,'Por bajas']],S.set.gana))+(k==='sd'?grupo('opt','Gana','rondas',RONDAS_SD.map(v=>[v,v+' rondas']),S.set.rondas||4):grupo('opt','Duración','min',[3,5,8,10,15].map(v=>[v,v+' min']),S.set.min))};},
+          +(obj||esFiesta(k)?'':grupo('opt','Termina','gana',[[0,'Por tiempo'],[1,'Por bajas']],S.set.gana))+(k==='sd'?grupo('opt','Gana','rondas',RONDAS_SD.map(v=>[v,v+' rondas']),S.set.rondas||4):grupo('opt','Duración','min',[3,5,8,10,15].map(v=>[v,v+' min']),S.set.min))
+          +grupo('opt','Perro de ataque (racha)','perro',HUECOS_PERRO.map(v=>[v,v+' bajas']),S.set.perro??4)
+          +`<p class="note">Rachas: ${rachasOrden()}. El perro corre al enemigo más cercano y le muerde durante ${PERRO.dura} s.</p>`};},
       uno:()=>{const m=ARENAS[o.map],q=o.r[S.set.diff];return{m,t:'Duelo por rondas',r:`Contra un bot · ${m.name}`,p:m.desc,d:'Tú contra un bot. Quien muere pierde la ronda.',a:'ugo',b:'Empezar duelo',g:grupo('uop','Arena','map',ARENAS.map((q,i)=>[i,ficha(q)]),o.map,'mapas'),
         h:nivel()+grupo('uop','Gana el primero a','meta',RONDAS.map(n=>[n,n+' rondas']),o.meta)+grupo('uop','Arma del bot','arma',Object.entries(ARMAS),o.arma,'tres')
           +`<p class="note">${q?`En ${DIFF[S.set.diff].n} llevas ${num(q.g,'duelo ganado','duelos ganados')} y ${num(q.p,'perdido','perdidos')}.`:`Aún no has jugado ningún duelo en ${DIFF[S.set.diff].n}.`}</p>`};},
