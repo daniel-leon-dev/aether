@@ -150,7 +150,9 @@ export class UI{
         h:nivel()+Astral.menu()+`<p class="note">Empiezas con una pistola. Mata para ganar oro y gástalo en armas, mejoras y zonas nuevas.</p><p class="note">${S.st.rz?`Tu récord es la ronda ${S.st.rz}.`:'Aún no tienes récord.'}</p>`}),
       br:()=>({m:MAPS[BRM],t:'Batalla real',r:`${['','Solos','Dúos','Tríos','Escuadras'][S.set.brTam||4]} · Isla Ceniza${S.set.brCaos?' · Caos absoluto':''}${S.set.brRpg?' · Todos con RPG':''}`,p:(S.set.brKm===4?'Isla pequeña de 4 × 4 km':'Isla de 8 × 8 km')+' · pueblos, base militar, río y carreteras',d:'100 jugadores saltan sobre una isla. Busca armas y protección, aguanta dentro de la zona y sé el último equipo en pie.',a:'br',b:'Saltar del avión',
         h:grupo('opt','Escuadras','brTam',[[1,'Solos'],[2,'Dúos'],[3,'Tríos'],[4,'De 4']],S.set.brTam||4)+grupo('opt','Isla','brKm',[[8,'8 × 8 km'],[4,'4 × 4 km']],S.set.brKm||8)+grupo('opt','Bots','brDif',dif,S.set.brDif??1)+grupo('opt','Variante','brCaos',[[0,'Clásica'],[1,'Caos absoluto']],S.set.brCaos|0)+grupo('opt','Armas','brRpg',[[0,'Normales'],[1,'Todos con RPG']],S.set.brRpg|0)
-          +`<p class="note">Los huecos de tu escuadra los llenan bots. Teclas: <kbd>F</kbd> saltar, coger, subir y levantar · <kbd>Tab</kbd> inventario · <kbd>M</kbd> mapa · <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd> <kbd>0</kbd> curas.</p><p class="note">Las torres de radio (antena azul en el mapa) te dan una segunda oportunidad: mantén <kbd>F</kbd> en su consola y vuelven tus compañeros caídos o te guardas un regreso.</p>${S.st.br?`<p class="note">Llevas ${S.st.br} ${S.st.br===1?'victoria':'victorias'} en Batalla real.</p>`:''}`}),
+          +`<p class="note">Los huecos de tu escuadra los llenan bots.${S.st.br?` Llevas ${S.st.br} ${S.st.br===1?'victoria':'victorias'} en Batalla real.`:''}</p>`
+          +`<dl class="teclas"><div><dt><kbd>F</kbd></dt><dd>Saltar, coger, subir y levantar</dd></div><div><dt><kbd>Tab</kbd></dt><dd>Inventario</dd></div><div><dt><kbd>M</kbd></dt><dd>Mapa</dd></div><div><dt><kbd>7</kbd><kbd>8</kbd><kbd>9</kbd><kbd>0</kbd></dt><dd>Curas</dd></div></dl>`
+          +'<p class="note">Las torres de radio (antena azul en el mapa) te dan una segunda oportunidad: mantén <kbd>F</kbd> en su consola y vuelven tus compañeros caídos o te guardas un regreso.</p>'}),
       tiro:()=>({m:MAPS[TIRO],t:'Campo de tiro',d:'Aquí puedes probar todas las armas antes de comprarlas.',a:'tiro',b:'Entrar',
         h:`<dl class="marcas">${Object.entries(PRUEBAS).map(([k,p])=>{const r=R[k]?.r;return`<div><dt>${p.n}<small>${p.d}</small></dt><dd>${r?p.crono?mmss(r.t):r.k+' de '+p.tot:'Sin marca'}</dd></div>`;}).join('')}</dl>`})
     };
@@ -161,7 +163,7 @@ export class UI{
       const x=M[this.modo]();this.tono=this.modo;
       el.innerHTML=`<header><button class="volver" data-a="umenu"><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M6.500 1l-5 5 5 5"/></svg>Menú principal</button><h1>${x.t}</h1><p>${x.d}</p></header>
         <div class="ops">${x.h}</div>
-        <section class="mapa"><figure><img src="${foto(x.m)}" alt="">${this.modo==='duelo'?'':`<figcaption><h2>${x.m.name}</h2><p>${x.p||x.m.desc||''}</p></figcaption>`}</figure>${x.g||''}</section>
+        <section class="mapa"><figure data-m="${x.m.id}"><img src="${foto(x.m)}" alt="">${this.modo==='duelo'?'':`<figcaption><h2>${x.m.name}</h2><p>${x.p||x.m.desc||''}</p></figcaption>`}</figure>${x.g||''}</section>
         <footer>${AYUDA}<button class="p jugar" data-a="${x.a}">${x.b}</button></footer>`;
       el.querySelector('.ops').scrollTop=top;vuelve();if(!igual)el.querySelector('.jugar').focus({preventScroll:true});return;
     }
