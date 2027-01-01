@@ -134,7 +134,8 @@ export const Bots={
   // ---------- cada fotograma, por bot (solo en el ordenador que los lleva) ----------
   update(g,e,dt,live){const br=g.br;
     // la proteccion de recien levantado se gasta tambien lejos (antes solo bajaba cerca del jugador y lejos quedaba inmortal)
-    if(e.prot>0&&e.lejos)e.prot-=dt;
+    // los especiales (ninja...) y los zombis no pasan por cerca(), que es donde se gasta cerca del jugador
+    if(e.prot>0&&(e.lejos||e.especialBR||e.zombiBR))e.prot-=dt;
     e.ayudando=0;e.ayudaLejana=false;
     if(!e.alive){this.cuerpo(g,e,dt);return;}
     if(e.preso){this.pinta(g,e,dt,false);return;}
