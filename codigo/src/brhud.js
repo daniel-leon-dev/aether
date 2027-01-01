@@ -25,6 +25,7 @@ import {Faro} from './brfaro.js';
 import {Ovni} from './brovni.js';
 import {Estampida} from './brestampida.js';
 import {Volcan} from './brvolcan.js';
+import {Guerra} from './guerra.js';
 import {OBJ,MUN,CALIBRE,ACC,PROT,admite,hay,peso,capacidad,nombreArma,tipoMunicion,nombreObjeto,textoObjeto,accNombre} from './botin.js';
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0');};
@@ -124,7 +125,8 @@ export const BRH={
     // vivos y bajas
     const vivos=g.ents.filter(e=>e.alive&&!e.fuera).length;set('vivos',vivos,v=>$('#brv span b').textContent=v);set('bajas',p.k,v=>$('#brv span:last-child b').textContent=v);
     // zona
-    const z=br.zona;if(z){const fuera=!z.dentro(p.pos.x,p.pos.z),d=Math.max(0,Math.hypot(p.pos.x-z.meta().x,p.pos.z-z.meta().z)-z.meta().r);
+    if(br.gue){const h=Guerra.hud(g);set('gue',h,v=>{$('#brz').innerHTML=v;$('#br').classList.add('gue');});}
+    const z=br.gue?null:br.zona;if(z){const fuera=!z.dentro(p.pos.x,p.pos.z),d=Math.max(0,Math.hypot(p.pos.x-z.meta().x,p.pos.z-z.meta().z)-z.meta().r);
       const txt=z.modo==='antes'?`Zona en ${mmss(z.t)}`:z.modo==='espera'?`Cierra en ${mmss(z.t)}`:z.modo==='cierre'?`Cerrándose · ${mmss(z.t)}`:'Zona final';
       const meta=z.meta(),angulo=Math.atan2(meta.x-p.pos.x,p.pos.z-meta.z)*180/Math.PI-deg;
       const flecha=d>1?'↑↗→↘↓↙←↖'[(Math.round(angulo/45)+16)%8]:'';
@@ -201,6 +203,11 @@ export const BRH={
     x.fillStyle='#eef2fa';x.font='700 13px "Saira Condensed",sans-serif';x.textAlign='center';x.fillText('N',95,13);},
   // circulos de la zona, zona roja, suministros y avion
   zonas(g,x,P,s,lw){const br=g.br,z=br.zona;
+    // Guerra: las zonas A-E con el color de quien las tiene y las dos bases
+    if(br.gue){const yo=g.p.team===1?1:0,r=lw>1.5?11:8;x.save();x.textAlign='center';x.textBaseline='middle';x.font=`bold ${r+2}px sans-serif`;
+      br.gue.base.forEach((b,i)=>{const[a,c]=P(b.x,b.z);x.fillStyle=i===yo?'#3d8bff':'#ff4b3a';x.fillRect(a-r,c-r,r*2,r*2);x.fillStyle='#fff';x.fillText('★',a,c+1);});
+      for(const q of br.gue.z){const[a,c]=P(q.x,q.z),col=q.dueno<0?'#e8e8e8':q.dueno===yo?'#3d8bff':'#ff4b3a';x.fillStyle='#0a0e14cc';x.strokeStyle=col;x.lineWidth=2.5;x.beginPath();x.arc(a,c,r,0,7);x.fill();x.stroke();x.fillStyle=col;x.fillText(q.n,a,c+1);}
+      x.restore();return;}
     for(const sitio of br.G.pueblos){
       if(!['terminal','radar'].includes(sitio.esp))continue;
       const [a,b]=P(sitio.x,sitio.z);
@@ -344,6 +351,12 @@ export const BRH={
   // resumen de la partida: al ganar, al caer tu escuadra o al acabar
   resumen(g,win,bonus){const br=g.br,p=g.p,puesto=win?1:br.puesto||BR.puestoDe(g,p.team),eqs=br.equipos.filter(q=>q.m.length).length,c=(n,v)=>`<div><dt>${n}</dt><dd>${v}</dd></div>`,t=br.t;
     const km=x=>x<1000?Math.round(x)+' m':(x/1000).toFixed(1).replace('.',',')+' km';
+    // Guerra: quien gana, refuerzos que quedan y el bando ordenado por bajas
+    if(br.gue){const G=br.gue,yo=p.team===1?1:0,mias=G.z.filter(z=>z.dueno===yo).length;
+      const tabla=`<dl class="nm">${c('Refuerzos',`${G.p[yo]} contra ${G.p[1-yo]}`)}${c('Zonas tuyas',mias+' de '+G.z.length)}${c('Bajas',p.k)}${c('Muertes',p.d|0)}${c('Daño',Math.round(br.dano))}${c('Duración',mmss(t))}</dl>`+
+        `<table class="tb2"><thead><tr><th>Tu bando</th><th>Bajas</th><th>Muertes</th></tr></thead><tbody>${[...br.equipos[yo].m].sort((a,b)=>b.k-a.k).slice(0,10).map(e=>`<tr class="${e===p?'me':''}"><td>${esc(e.name)}</td><td>${e.k}</td><td>${e.d|0}</td></tr>`).join('')}</tbody></table>`;
+      const acts=g.net?(net.host?`<button class="p" data-a="dmas" data-v="${net.op.map}">Otra partida</button><button data-a="dsala">Cambiar reglas</button>`:''):'<button class="p" data-a="repite">Otra partida</button>';
+      g.ui.fin({win:win?1:-1,t:win?'¡Victoria!':'Derrota',p:(win?'El enemigo se ha quedado sin refuerzos':'Tu bando se ha quedado sin refuerzos')+(bonus!=null?` · Premio: <b class="gold">+${bonus}</b>`:''),tabla,pie:g.net&&!net.host?'Esperando a que el anfitrión elija…':'',acts});return;}
     const tit=win?'¡Último equipo en pie!':`Puesto #${puesto}`;
     const tabla=`<dl class="nm">${c('Puesto',`#${puesto} de ${eqs}`)}${c('Bajas',p.k)}${c('Daño',Math.round(br.dano))}${c('Sobrevivido',mmss(br.tVivo??t))}${c('A pie',km(br.dist.pie))}${c('En vehículo',km(br.dist.veh))}</dl>`+
       (br.tam>1?`<table class="tb2"><thead><tr><th>Escuadra</th><th>Bajas</th><th>Daño</th></tr></thead><tbody>${br.equipos[p.team].m.map(e=>`<tr class="${e===p?'me':''}"><td>${esc(e.name)}</td><td>${e.k}</td><td>${e===p?Math.round(br.dano):'—'}</td></tr>`).join('')}</tbody></table>`:'');
