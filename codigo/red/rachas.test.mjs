@@ -24,7 +24,7 @@ test('cada vida permite ganar otra carga y el blindaje solo absorbe 50',()=>{
     for(let i=1;i<=13;i++)Ra.suma(g);
     Ra.muerte(g);
   }
-  assert.deepEqual(g.racha.tengo,{radar:2,paquete:2,mortero:2,torreta:2,dron:2,supernova:2});
+  assert.deepEqual(g.racha.tengo,{radar:2,perro:2,paquete:2,mortero:2,torreta:2,dron:2,supernova:2});
   assert.equal(Ra.premio(g,0),'blindaje');
   assert.equal(Ra.absorbe(g,35),0);
   assert.equal(Ra.absorbe(g,25),10);
@@ -171,4 +171,16 @@ test('asiste quien ha quitado 20 o más a un enemigo que elimina otro',()=>{
   assert.ok(Ra.ayudan(g,e,g.p).every(x=>x===otro));
   assert.equal(Ra.ayudan(g,e,e).length,0);
   assert.equal(Ra.ayudan(g,e,null).length,0);
+});
+
+test('el perro va en el hueco que eliges y las teclas siguen el orden de las bajas',()=>{
+  const {ordenaRachas,RACHAS}=mod.exports;
+  ordenaRachas(4);
+  assert.deepEqual(Object.keys(RACHAS),['radar','perro','paquete','mortero','torreta','dron','supernova']);
+  assert.deepEqual(Object.values(RACHAS).map(r=>r.tecla),[4,5,6,7,8,9,0]);
+  ordenaRachas(8);
+  assert.deepEqual(Object.keys(RACHAS),['radar','paquete','mortero','torreta','perro','dron','supernova']);
+  assert.equal(RACHAS.perro.tecla,8);
+  ordenaRachas(99);
+  assert.equal(RACHAS.perro.bajas,4);
 });

@@ -11,6 +11,7 @@ let grupo = null;
 // color de cada racha y dibujo de su emblema, en una caja de 48 x 48
 export const ESTILO = {
   radar:{c:'#8cbcff',i:'<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="9"/><path d="M24 24 36 12"/><circle cx="31" cy="30" r="2" fill="currentColor"/>'},
+  perro:{c:'#e0a35c',i:'<path d="M9 30c2-6 7-9 13-9h9l4-7 3 1 1 5 5 3-2 5h-6l-3 3v9h-4l-1-7H18l-2 7h-4l1-8c-2-1-4-1-4-2z" fill="currentColor"/><path d="M9 30c-3-1-4-4-3-7"/>'},
   paquete:{c:'#ffcf6b',i:'<path d="M7 20a17 14 0 0 1 34 0M7 20l12 11M41 20 29 31M24 6v25"/><path d="M17 31h14v11H17z" fill="currentColor"/>'},
   mortero:{c:'#ff9a4a',i:'<path d="M24 5c6 6 7 13 5 22H19C17 18 18 11 24 5z" fill="currentColor"/><path d="M19 27l-5 7M29 27l5 7M8 42h32M16 37l-3 5M32 37l3 5"/>'},
   torreta:{c:'#ff7a5e',i:'<path d="M12 15h17v11H12z" fill="currentColor"/><path d="M29 18h14M29 23h14M20 26v6M20 32 10 43M20 32l10 11M20 32v11"/>'},

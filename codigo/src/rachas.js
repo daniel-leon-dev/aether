@@ -5,15 +5,28 @@ import {sfx} from './audio.js';
 import {D} from './duelo.js';
 import {Fx} from './rachas-fx.js';
 import {Ta} from './tacticas.js';
+import {S} from './save.js';
+import {modeloPerro,pasoPerro,ladra,PERRO} from './perro.js';
 
 export const RACHAS = {
   radar:{n:'Radar',bajas:3,tecla:4},
+  perro:{n:'Perro',bajas:4,tecla:5},
   paquete:{n:'Paquete',bajas:4,tecla:5},
   mortero:{n:'Mortero',bajas:5,tecla:6},
   torreta:{n:'Torreta',bajas:7,tecla:7},
   dron:{n:'Dron',bajas:9,tecla:8},
   supernova:{n:'Supernova',bajas:12,tecla:9}
 };
+// El perro va en el hueco que elijas (Armería > Rachas): las rachas se ordenan por bajas y las teclas van del 4 al 0.
+// Si empata con otra, el perro va delante.
+export const HUECOS_PERRO = [3,4,5,6,7,8,10,12];
+export function ordenaRachas(n=S.set?.perro) {
+  RACHAS.perro.bajas = HUECOS_PERRO.includes(n) ? n : 4;
+  const L = Object.entries(RACHAS).sort((a,b)=>a[1].bajas-b[1].bajas || (a[0]==='perro'?-1:b[0]==='perro'?1:0));
+  for(const [k] of L)delete RACHAS[k];
+  L.forEach(([k,r],i)=>{r.tecla = (4+i)%10;RACHAS[k] = r;});
+}
+ordenaRachas(4);
 const RADAR = 20;
 const BLINDAJE = 50;
 const OBUS = {dmg:110,rad:4.5,name:'Mortero'};
@@ -28,11 +41,11 @@ const SOLAS = {
 };
 const NOVA = {name:'Supernova',sil:1};
 // Sus bajas suman en el marcador, pero no alargan la racha: si no, una traería la siguiente sin hacer nada.
-const SIN_RACHA = new Set(['Torreta','Dron','Supernova']);
+const SIN_RACHA = new Set(['Torreta','Dron','Supernova','Perro']);
 // Lo que hay que quitarle a un enemigo para que cuente como asistencia si lo remata otro.
 const ASISTE = 20;
 // Qué puede traer el paquete y con qué peso.
-const PREMIOS = [['blindaje',35],['mortero',28],['torreta',20],['dron',14],['supernova',3]];
+const PREMIOS = [['blindaje',32],['mortero',26],['perro',16],['torreta',18],['dron',12],['supernova',3]];
 
 const V = (x=0,y=0,z=0) => new THREE.Vector3(x,y,z);
 const abajo = (g,x,y,z,max) => g.w.ray(x,y,z,0,-1,0,max);
@@ -94,6 +107,7 @@ export const Ra = {
   start(g) {
     for(const o of g.racha?.obj || [])quita(o);
     Fx.start();
+    ordenaRachas();
     g.racha = g.z || g.campo || g.uno || g.br ? null : {
       tengo:Object.fromEntries(Object.keys(RACHAS).map(k=>[k,0])),puntos:0,blindaje:0,radar:0,caen:[],obj:[]
     };
@@ -183,6 +197,9 @@ export const Ra = {
     } else if(k === 'dron') {
       this.pon(g,k,p);
       g.ui.toast('Dron activo · te sigue y dispara');
+    } else if(k === 'perro') {
+      this.pon(g,k,p);
+      g.ui.toast('¡Perro suelto! Va a por el enemigo más cercano');
     } else {
       this.pon(g,k,p);
     }
@@ -217,7 +234,14 @@ export const Ra = {
   // pone en el mundo lo tuyo o, con eco, lo del rival: se ve y suena, pero el daño lo manda su juego
   pon(g, k, by, donde, eco=false) {
     const o = {k,by,eco,p:donde?.clone()||by.pos.clone(),yaw:by.yaw,pitch:0,next:0,visto:0};
-    if(k === 'supernova') {
+    if(k === 'perro') {
+      // sale a tu lado, en el suelo
+      const a = by.yaw+Math.PI/2, x = o.p.x-Math.sin(a)*.9, z = o.p.z-Math.cos(a)*.9;
+      if(g.w.ray(o.p.x,o.p.y+.5,o.p.z,x-o.p.x,0,z-o.p.z,1) > .95){o.p.x = x;o.p.z = z;}
+      o.m = modeloPerro();o.fin = g.t+PERRO.dura;o.hp = PERRO.hp;o.yaw = by.yaw;
+      o.m.position.copy(o.p);g.w.scene.add(o.m);
+      Fx.polvo(g,o.p);ladra(o.p,true);
+    } else if(k === 'supernova') {
       o.fin = g.t+AVISO;
       Fx.estrella(g,o,AVISO);
       sfx.nova(0);
@@ -248,7 +272,7 @@ export const Ra = {
 
   ajena(g, by, k, donde) {
     if(!g.racha || g.state !== 'play')return;
-    if(k==='torreta' ? donde : k==='dron' || k==='supernova')this.pon(g,k,by,donde,true);
+    if(k==='torreta' ? donde : k==='dron' || k==='supernova' || k==='perro')this.pon(g,k,by,donde,true);
   },
 
   // seis obuses alrededor de donde apuntas, con un segundo de margen para apartarse
@@ -296,8 +320,9 @@ export const Ra = {
     }
     this.obuses(g);
     for(const o of [...q.obj]) {
-      const sigue = o.k==='paquete' ? this.paquete(g,o) : o.k==='supernova' ? this.nova(g,o) : this.vigila(g,o,dt);
+      const sigue = o.k==='paquete' ? this.paquete(g,o) : o.k==='supernova' ? this.nova(g,o) : o.k==='perro' ? this.perro(g,o,dt) : this.vigila(g,o,dt);
       if(sigue)continue;
+      if(o.k==='perro')Fx.polvo(g,o.p);
       quita(o);
       q.obj.splice(q.obj.indexOf(o),1);
     }
@@ -355,6 +380,19 @@ export const Ra = {
     }
     Fx.estalla(g,o,caidos);
     return false;
+  },
+
+  // el perro: corre al enemigo más cercano que pueda alcanzar y le muerde
+  perro(g, o, dt) {
+    return pasoPerro(g,o,dt,q=>{
+      let best = null, bd = PERRO.busca;
+      for(const e of g.ents) {
+        if(!e.alive || e.prot>0 || !g.enemies(q.by,e))continue;
+        const d = e.pos.distanceTo(q.p)+(g.w.los(V(q.p.x,q.p.y+.6,q.p.z),V(e.pos.x,e.pos.y+1,e.pos.z))?0:15);
+        if(d < bd){bd = d;best = e;}
+      }
+      return best;
+    });
   },
 
   // el dron va sobre el hombro de su dueño sin meterse en paredes ni techos
