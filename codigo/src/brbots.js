@@ -1,4 +1,5 @@
 import {especial} from './brespeciales.js';
+import {Guerra} from './guerra.js';
 import {amenaza,lateral,agresor} from './amenaza.js';
 // Bots de la Batalla real. Saltan del avion con su escuadra, buscan botin, se curan, van a la zona,
 // cogen coches, levantan a los suyos y pelean. Solo los que estan cerca de alguien de verdad se mueven
@@ -84,7 +85,7 @@ export const Bots={
       for(const e of L){e.salto=t+r()*1.4;e.dest={x:x+(r()-.5)*30,z:z+(r()-.5)*30};}}
     this.paseT=0;},
   // dificultad de ahora segun la fase de la zona; tambien la usa el daño de sus balas (game.js)
-  ajusta(g){const z=g.br.zona,f=!z||z.modo==='antes'?-1:z.fase;if(f===FASE)return;FASE=f;NIV=nivelBots(BASE,f);DMIX=mezcla(diffBR(),NIV);g.brD=DMIX;},
+  ajusta(g){const z=g.br.zona,f=g.br.gue?3:!z||z.modo==='antes'?-1:z.fase;if(f===FASE)return;FASE=f;NIV=nivelBots(BASE,f);DMIX=mezcla(diffBR(),NIV);g.brD=DMIX;},
   // los lideres de escuadra que oyen tiros lejanos pueden ir a ver que pasa (llegan los terceros en discordia)
   acuden(g){const br=g.br,L=br.ruidos;if(!L?.length)return;
     for(const e of g.ents){if(!e.brb||!e.alive||e.fase||e.cae||e.veh||e.see||this.lider(g,e)!==e)continue;
@@ -256,9 +257,9 @@ export const Bots={
     return this.ve(g,e,e.flanco,5.6);},
   // falta: cuanto le falta para ir equipado
   falta(e){const inv=e.inv;return(inv.armas[0]?0:3)+(inv.armas[1]?0:1)+(inv.chaleco?0:2)+(inv.casco?0:1)+(hay(inv,'venda')+hay(inv,'botiquin')*2>4?0:1)+(inv.mochila?0:1);},
-  lider(g,e){const q=g.br.equipos[e.team];if(!q)return null;return q.m.find(x=>x.alive&&!x.cae&&!x.fase)||null;},
+  lider(g,e){if(g.br.gue)return null;const q=g.br.equipos[e.team];if(!q)return null;return q.m.find(x=>x.alive&&!x.cae&&!x.fase)||null;},
   // tiene que ir a la zona?
-  zonaDe(g,e){const z=g.br.zona;if(!z||z.modo==='antes'||z.modo==='fin'&&z.dentro(e.pos.x,e.pos.z,20))return null;const m=z.meta(),d=D2(e.pos,m),q=g.br.equipos[e.team];
+  zonaDe(g,e){if(g.br.gue)return Guerra.meta(g,e);const z=g.br.zona;if(!z||z.modo==='antes'||z.modo==='fin'&&z.dentro(e.pos.x,e.pos.z,20))return null;const m=z.meta(),d=D2(e.pos,m),q=g.br.equipos[e.team];
     const falta=d-m.r*.8;if(falta<=0)return null;
     // va con tiempo: sale cuando lo que tarda andando se acerca a lo que queda para que cierre
     const queda=z.modo==='espera'?z.t+FASES[z.fase][1]*z.k:z.modo==='cierre'?z.t:0,tarda=falta/4.8;
@@ -413,7 +414,7 @@ export const Bots={
   // recarga: ya (de golpe) o empezando la animacion
   recarga(e,a,ya){if(!a)return false;const cal=CALIBRE[a.id],st=stats(a.id,a.cfg,false);if(!cal||a.n>=st.mag||!hay(e.inv,cal))return false;if(!ya){e.reload=1;return true;}a.n+=saca(e.inv,cal,st.mag-a.n);return true;},
   // ---------- coches ----------
-  cogeCoche(g,e,z){if(e.veh||D2(z,e.pos)<450||g.t-(e.cocheT||-99)<6)return;e.cocheT=g.t;const L=this.lider(g,e);
+  cogeCoche(g,e,z){if(g.br.gue||e.veh||D2(z,e.pos)<450||g.t-(e.cocheT||-99)<6)return;e.cocheT=g.t;const L=this.lider(g,e);
     // los pasajeros suben al coche del lider
     if(L&&L!==e&&L.veh&&!(L.veh.ard>0)&&D2(L.veh.pos,e.pos)<6){BR.monta(g,e,L.veh);return;}
     for(const v of g.br.veh){if(v.roto||v.ard>0||v.gas<5||v.T.agua||v.T.aire||v.T.tanque||v.T.excava||v.asientos[0])continue;if(D2(v.pos,e.pos)<5){BR.monta(g,e,v,0);return;}}

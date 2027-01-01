@@ -806,3 +806,15 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #brc {height:48px}
 #brc>i,#brc strong {bottom:14px}
 #brc strong.aliada {bottom:0;color:#67dfff;font-size:14px}
+/* modo Guerra: refuerzos de los dos bandos y las zonas A-E */
+#br.gue #brq {display:none}
+#br.gue #brz {left:50%;top:60px;transform:translateX(-50%);width:auto;min-width:clamp(200px,20vw,260px);justify-items:center}
+#brz .guerra {display:flex;align-items:center;gap:8px;padding:4px 8px;background:#0b101ed9;border-radius:var(--r);font-variant-numeric:tabular-nums}
+#brz .guerra b {padding:0;background:none;font-size:1.05rem}
+#brz .guerra b.az,#brz .guerra i.az {color:#5aa0ff}
+#brz .guerra b.ro,#brz .guerra i.ro {color:#ff6a5a}
+#brz .guerra .zs {display:flex;gap:4px;flex:1;justify-content:center;padding:0;background:none}
+#brz .guerra i {font-style:normal;font-weight:700;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;border:2px solid currentColor;color:#ddd;font-size:.75rem}
+#brz span.gz {display:grid;gap:3px}
+#brz span.gz em {display:block;height:5px;background:#ffffff26;border-radius:3px;overflow:hidden}
+#brz span.gz u {display:block;height:100%}

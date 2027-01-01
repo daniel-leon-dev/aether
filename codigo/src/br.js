@@ -46,6 +46,7 @@ import {Faro} from './brfaro.js';
 import {Ovni} from './brovni.js';
 import {Estampida} from './brestampida.js';
 import {Volcan} from './brvolcan.js';
+import {Guerra,GUERRA} from './guerra.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V(0,1,0),CERO=V();
 export const TOTAL=100;
 // tiempos de curas, reanimar y aguantar en el suelo
@@ -65,7 +66,8 @@ export const BR={
   red:()=>Red,// para las pruebas de volver a la partida
   // ---------- empezar ----------
   start(g){
-    const op=g.net?net.op:{tam:S.set.brTam||4,km:S.set.brKm||8},km=op.km===4?4:8,tam=clamp(op.tam|0||4,1,4),sem=g.net?net.sm:Math.random()*1e6|0,r=dado(sem+7);
+    // modo Guerra (guerra.js): dos bandos de 20 en la isla, sin avion ni zona
+    const gue=g.net?!!net.op.gue:!!S.set.brGue,op=g.net?net.op:{tam:S.set.brTam||4,km:gue?S.set.grKm||4:S.set.brKm||8},km=op.km===4?4:8,tam=gue?GUERRA.tam:clamp(op.tam|0||4,1,4),TOT=gue?GUERRA.tam*2:TOTAL,sem=g.net?net.sm:Math.random()*1e6|0,r=dado(sem+7);
     const w=g.w,G=w.gen,br=g.br={km,tam,sem,G,t:0,fin:false,fuera:false,vivosEq:0,puesto:0,muertos:0,cajas:[],marca:null,dist:{pie:0,veh:0},dano:0,cura:0,ultimoPos:null,
       suelo:new Suelo(w.scene),veh:[],equipos:[],avion:null,flota:[],aviso:[],r};
     // la camara ve lejos y la niebla deja ver el horizonte
@@ -74,13 +76,14 @@ export const BR={
     br.rpg=(g.net?net.op.rpg:S.set.brRpg)?1:0;const aRpg=o=>!br.rpg?o:o.k==='arma'?{...o,a:armaNueva('rpg',1)}:o.k==='mun'?{...o,m:'cohete',n:2}:o;
     for(const o of siembra(w.botinSitios,G.seed))br.suelo.pon(aRpg(o));br.semilla=new Set(br.suelo.todos.keys());// lo del principio: para contar a quien vuelve que falta y que sobra
     G.vehiculos.forEach((v,i)=>br.veh.push(new Vehiculo(g,v.t,v.x,v.z,v.yaw,i+1)));this.helis(g);Tanques.pon(g,Vehiculo);Excavadoras.pon(g,Vehiculo);
+    br.gue=null;if(gue)Guerra.prepara(g,Vehiculo,(g.net?net.op.gt:S.set.grTam??2)===2);
     // jugadores: tu, tu hermano (si jugais por wifi) y bots hasta 100, por escuadras
-    const nEq=Math.ceil(TOTAL/tam),N=nombres(TOTAL,r),p=g.p;g.ents=[p];
+    const nEq=Math.ceil(TOT/tam),N=nombres(TOT,r),p=g.p;g.ents=[p];
     p.ni=!g.net||net.host?1:2;if(g.riv){g.riv.ni=3-p.ni;g.ents.push(g.riv);}
     const humanos=[{e:net.host||!g.net?p:g.riv,eq:0},...(g.net?[{e:net.host?g.riv:p,eq:net.sep?1:0}]:[])];
     for(const h of humanos){h.e.team=h.eq;}
     const plazas=Array.from({length:nEq},(_,i)=>tam-humanos.filter(h=>h.eq===i).length);let bi=0;
-    for(let q=0;q<nEq;q++)for(let k=0;k<plazas[q]&&g.ents.length<TOTAL;k++){const e=Bots.crea(g,bi,N[bi],q);bi++;g.ents.push(e);}
+    for(let q=0;q<nEq;q++)for(let k=0;k<plazas[q]&&g.ents.length<TOT;k++){const e=Bots.crea(g,bi,N[bi],q);bi++;g.ents.push(e);}
     for(let q=0;q<nEq;q++)br.equipos.push({id:q,m:g.ents.filter(e=>e.team===q),fuera:false,puesto:0});
     br.vivosEq=br.equipos.filter(q=>q.m.length).length;
     // tu y los tuyos
@@ -107,6 +110,7 @@ export const BR={
     br.redTunel=G.edificios.filter(e=>e.boca);
     br.zona=new Zona(g);sfx.beep(true);br.ruidos=[];this.torres(g);this.extras(g);Eventos.start(g);Zombis.registra(g);Locuras.start(g);Canones.start(g);Faro.start(g);Tren.start(g);prepara(g,g.net?net.op.caos:S.set.brCaos);
     Puertas.limpia();if(g.net){Puertas.avisa=d=>Red.puerta(g,d);Puertas.avisaRotura=d=>Red.puertaRota(g,d);}
+    g.BR=this;g.BRH=BRH;if(br.gue)Guerra.empieza(g);
   },
   // ruta del avion: una linea que cruza la isla
   avion(g){const br=g.br,S2=br.G.S,r=br.r,a=r()*Math.PI*2,off=(r()-.5)*S2*.5,dx=Math.cos(a),dz=Math.sin(a),px=-dz,pz=dx,L=S2*.62;
@@ -141,7 +145,7 @@ export const BR={
     const a=br.avion;if(a&&a.m){if(live)a.t+=dt;a.pos.lerpVectors(a.A,a.B,clamp(a.t/a.dur,0,1));a.m.position.copy(a.pos);for(const h of a.m.userData.helices)h.rotation.z+=dt*40;
       const dentro=g.ents.some(e=>e.fase==='avion'&&(e.player||e.rem));if(!a.son)a.son=bucle('avion');a.son.set(.5,dentro?.9:1,dentro?null:a.pos);
       if(a.t>=a.dur){for(const e of g.ents)if(e.fase==='avion'&&!e.rem&&!e.aj)this.salta(g,e);if(a.t>a.dur+25){a.m.removeFromParent();a.son?.stop();a.m=null;}}}
-    if(live&&br.zona)br.zona.update(dt);
+    if(live&&br.zona&&!br.gue)br.zona.update(dt);if(br.gue)Guerra.paso(g,dt,live);
     // los vehiculos lejanos no se dibujan (eran miles de piezas por toda la isla); el que lleva alguien se ve siempre
     {const c=g.cam.position;for(const v of br.veh){if(!v.m)continue;const dx=v.pos.x-c.x,dz=v.pos.z-c.z,dy=v.pos.y-c.y;if(v.T.aire)v.vistaPiloto(p.veh===v&&p.asi===0&&p.alive&&!br.exterior);v.m.visible=!!v.conductor||dx*dx+dz*dz+dy*dy<320*320;}}
     for(const v of br.veh){v.aviso(g,dt);v.sombra(g,dt);if(v.remoto>g.t||v.red&&(v.conductor?.rem||v.conductor?.aj)){v.avanzaRemoto(g,dt);v.animaRuedas(dt);continue;}if(live&&!v.roto&&!v.T.aire&&!v.T.agua&&Math.abs(v.v)>4)Excavadoras.vallas(g,v);// antes de moverlo, para que no choque con la valla que rompe
@@ -184,6 +188,7 @@ export const BR={
     // quien tenia un regreso guardado vuelve cerca del centro de la zona
     for(const e of g.ents){if(!e.vuelve)continue;if(e.alive){e.vuelve=0;continue;}if(!live||br.t<e.vuelve)continue;
       // el otro jugador vuelve en su ordenador; si no llega a volver, deja de contar
+      if(br.gue&&(e.player||e.brb&&!e.aj)){Guerra.reaparece(g,e);continue;}
       if(e.player||e.brb&&!e.aj){const m=z.meta(),a=Math.random()*6.283,d=Math.sqrt(Math.random())*m.r*.5;this.regresa(g,e,m.x+Math.cos(a)*d,m.z+Math.sin(a)*d);}else{e.vuelve=0;this.recuenta(g);}}},
   // la torre lanza el rayo: vuelven los caidos de la escuadra; si no hay, quien la activa se guarda un regreso
   activaTorre(g,t,quien,remoto){const br=g.br,p=g.p;if(t.usada)return;t.usada=true;t.cargando=false;
@@ -285,7 +290,7 @@ export const BR={
     if(e.player){g.ammo();g.equip(true);this.sincroniza(g);}
     const q=br.equipos[e.team];if(q)q.fuera=false;this.recuenta(g);},
   // repeticion final: se graba cuando quedan dos escuadras y cuenta solo la ultima baja de verdad
-  grabar(g){return g.br.vivosEq<=2&&!g.br.fin;},
+  grabar(g){return !g.br.gue&&g.br.vivosEq<=2&&!g.br.fin;},
   repite(g,e,by,s){if(g.br.vivosEq>2||!by||by===e||['Sin equipo','Desangrado','Zona','Caída'].includes(s?.name))return false;g.killcam.last=null;return true;},
   sol(g,dt){const s=g.br.sol;if(!s)return;const c=g.cam.position,d=g.w.sunDir;const q=g.br.solP||(g.br.solP=V(1e9,0,0));if(q.distanceTo(c)>22||(g.br.solT=(g.br.solT||0)+dt)>1.2){g.br.solT=0;q.copy(c);s.target.position.set(Math.round(c.x/4)*4,Math.round(c.y),Math.round(c.z/4)*4);s.position.copy(s.target.position).addScaledVector(d,300);s.target.updateMatrixWorld();s.updateMatrixWorld();g.R.shadowMap.needsUpdate=true;}},
   // ---------- salto, caida libre y paracaidas (sirve para todos) ----------
@@ -469,7 +474,7 @@ export const BR={
   // ---------- derribos ----------
   // true si en vez de morir se queda en el suelo
   derribaYo(){},
-  derriba(g,e,by,head,from,s){if(e.zbr){Zombis.muere(g,e,by);return true;}if(e.cae||g.br.tam<2||e.fase)return false;const eq=g.br.equipos[e.team];if(!eq||!eq.m.some(x=>x!==e&&x.alive&&!x.cae))return false;
+  derriba(g,e,by,head,from,s){if(e.zbr){Zombis.muere(g,e,by);return true;}if(e.cae||g.br.tam<2||g.br.gue||e.fase)return false;const eq=g.br.equipos[e.team];if(!eq||!eq.m.some(x=>x!==e&&x.alive&&!x.cae))return false;
     if(e.rem||e.aj)return true;
     e.cae=1;e.caeN=(e.caeN||0)+1;e.hp=100;e.max=100;e.derriba=by;e.cura=null;e.salva=null;e.ayudaLejana=false;e.reviveT=0;e.prot=0;e.reload=0;e.vel.set(0,0,0);
     if(e.veh)this.desmonta(g,e);
@@ -480,7 +485,11 @@ export const BR={
   compaCaido(g,p){for(const e of g.ents)if(e!==p&&e.alive&&e.cae&&e.team===p.team&&Math.hypot(e.pos.x-p.pos.x,e.pos.z-p.pos.z)<2.2&&Math.abs(e.pos.y-p.pos.y)<1.6)return e;return null;},
   levanta(g,e,quien,remoto){e.cae=0;e.caido=0;e.hp=12;e.max=100;e.salva=null;e.ayudaLejana=false;e.reviveT=0;e.prot=1;e.derriba=null;if(e.player){e.slot=e.slotPrevio??2;e.ultima=null;g.equip(true);g.ui.toast('Te han levantado');}if(quien?.player)g.ui.toast('Has levantado a '+e.name);sfx.charge();if(g.net&&!remoto)Red.levanta(g,e);},
   // ---------- muerte: caja con todo y fuera de la partida ----------
-  muere(g,e,by){const br=g.br;if(e.player)this.sueltaTiro(g);e.fuera=true;e.resp=Infinity;e.cae=0;e.caido=0;e.cura=null;if(e.veh)this.desmonta(g,e);if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}
+  muere(g,e,by){const br=g.br;
+    // en la Guerra se reaparece a los pocos segundos (guerra.js), sin dejar caja
+    if(br.gue){if(e.player)this.sueltaTiro(g);e.fuera=true;e.resp=Infinity;e.cae=0;e.caido=0;e.cura=null;if(e.veh)this.desmonta(g,e);br.muertos++;Guerra.baja(g,e);
+      if(e.player)BRH.regreso(g,by);return;}
+    if(e.player)this.sueltaTiro(g);e.fuera=true;e.resp=Infinity;e.cae=0;e.caido=0;e.cura=null;if(e.veh)this.desmonta(g,e);if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}
     // con un regreso guardado (torre de radio) vuelve en unos segundos
     if((e.player||e.rem)&&e.regreso&&!apagadas(br.zona)){e.regreso=false;e.vuelve=br.t+(e.player?5:30);}
     br.muertos++;
@@ -491,7 +500,7 @@ export const BR={
     if(e.player&&e.vuelve)BRH.regreso(g,by);
     else if(e.player){br.fuera=true;br.tVivo=br.t;br.puesto=br.puesto||this.puestoDe(g,e.team);BRH.muerto(g,by);}
   },
-  recuenta(g){const br=g.br;let vivos=0;for(const q of br.equipos){if(!q.m.length)continue;const v=q.m.some(x=>x.alive||x.vuelve);if(!v&&!q.fuera){q.fuera=true;q.puesto=br.equipos.filter(o=>o.m.length&&!o.fuera).length+1;}if(v)vivos++;}br.vivosEq=vivos;
+  recuenta(g){const br=g.br;if(br.gue){br.vivosEq=2;return;}let vivos=0;for(const q of br.equipos){if(!q.m.length)continue;const v=q.m.some(x=>x.alive||x.vuelve);if(!v&&!q.fuera){q.fuera=true;q.puesto=br.equipos.filter(o=>o.m.length&&!o.fuera).length+1;}if(v)vivos++;}br.vivosEq=vivos;
     const gente=br.equipos.some(q=>!q.fuera&&q.m.some(x=>(x.player||x.rem)));
     if((vivos<=1||!gente)&&!br.fin&&g.state==='play'&&(!g.net||net.host))this.fin(g);},
   puestoDe(g,t){const q=g.br.equipos[t];return q?.puesto||g.br.equipos.filter(o=>o.m.length&&!o.fuera).length;},
