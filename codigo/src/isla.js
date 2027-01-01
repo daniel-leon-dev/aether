@@ -956,20 +956,20 @@ export class Isla extends World{
           #include <normal_fragment_maps>
           // ondas de varios tamaños y direcciones para que no se vea la textura repetida; las pequeñas se apagan a lo lejos
           // (son las que formaban la cuadrícula) y de cerca se añade un rizo fino
-          float aDist=length(vViewPosition),aLejos=smoothstep(25.,220.,aDist),aCerca=1.-smoothstep(4.,40.,aDist);
-          normal=normalize(mix(normal,nonPerturbedNormal,aLejos*.8));
+          float aDist=length(vViewPosition),aLejos=smoothstep(2.,12.,aDist),aCerca=1.-smoothstep(4.,40.,aDist);
+          normal=normalize(mix(normal,nonPerturbedNormal,aLejos));// la textura base se repite cada 6 m y formaba una cuadricula: solo se deja a pocos metros
           vec2 o1=texture2D(normalMap,vAguaW*.027+vec2(.012,.007)*brTiempo).rg-.5;
           vec2 o2=texture2D(normalMap,mat2(.8,-.6,.6,.8)*vAguaW*.09-vec2(.02,.035)*brTiempo).rg-.5;
           vec2 o3=texture2D(normalMap,mat2(.6,.8,-.8,.6)*vAguaW*1.1+vec2(.06,-.04)*brTiempo).rg-.5;
           vec2 ondas=texture2D(normalMap,vNormalMapUv.yx*2.7-vec2(.045,.018)*brTiempo).rg-.5;
-          normal=normalize(normal+vec3(ondas*.12*(1.-aLejos)+o2*.15+o1*.2+o3*.1*aCerca,0.));
+          normal=normalize(normal+vec3(ondas*.12*aCerca+o2*.17+o1*.24+o3*.1*aCerca,0.));
         `).replace('#include <opaque_fragment>',`
           float reflejo=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
           outgoingLight=mix(outgoingLight,vec3(.39,.64,.78),.08+.68*reflejo);
           // espuma: una franja pegada a la orilla y olas que llegan y se deshacen
           float rizo=texture2D(normalMap,vAguaW*.06+vec2(.02,.013)*brTiempo).g;
           float ola=smoothstep(.55,1.,sin(hondo*4.2-brTiempo*1.6+rizo*3.)*.5+.5)*(1.-smoothstep(.2,1.6,hondo));
-          float espuma=clamp((1.-smoothstep(0.,.35,hondo))+ola*.8,0.,1.)*smoothstep(.3,.62,rizo+.18)*step(0.,hondo);
+          float espuma=clamp((1.-smoothstep(0.,.6,hondo))*.95+ola*.85,0.,1.)*smoothstep(.2,.55,rizo+.26)*step(0.,hondo);// franja mas ancha: antes casi no se veia
           outgoingLight=mix(outgoingLight,vec3(.86,.9,.9),espuma*.75);
           #include <opaque_fragment>
         `);
