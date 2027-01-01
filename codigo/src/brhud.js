@@ -64,7 +64,10 @@ export const BRH={
       <div id="brinv" hidden></div><div id="brfin" hidden></div></div>`);
     // la cinta de la brujula: 1080 grados para que nunca se acabe
     let h='';for(let a=0;a<1080;a+=15){const n=a%360;h+=`<span style="left:${a*4}px" class="${n%45?'':'m'}">${n%45?n%90?'':'':RUMBO[n/45]}${n%45?'<i></i>':''}</span>`;}$('#brc .cinta').innerHTML=h;
-    br.img=plano(br.G,br.km===4?1024:1536);br.imgK=br.img.width/br.G.S;br.zoom=1;br.centro=null;
+    // El fondo es fijo. Los jugadores, las marcas y la zona se pintan aparte.
+    const clave=br.G.seed+'|'+br.km;
+    if(this.fondoIsla?.clave!==clave)this.fondoIsla={clave,img:plano(br.G,br.km===4?1024:1536)};
+    br.img=this.fondoIsla.img;br.imgK=br.img.width/br.G.S;br.zoom=1;br.centro=null;
     const mapa=$('#brmapa canvas');mapa.addEventListener('click',e=>this.marca(g,e));
     $('#brmapa').addEventListener('wheel',e=>{
       e.stopPropagation();
@@ -77,7 +80,8 @@ export const BRH={
     },{passive:false});
     // se actua al pulsar (no al soltar): si la mochila se redibujaba entre pulsar y soltar, el clic se perdia
     const M=$('#brinv');M.addEventListener('pointerdown',e=>{this.pulsa=true;if(e.button===2){const b=e.target.closest('[data-t]');if(b){BR.accion(g,'tira',b.dataset.t);sfx.ui(1);this.inv(g,true);}return;}if(e.button!==0)return;const b=e.target.closest('[data-q]');if(b){this.pulsado=performance.now();actua(b);}});
-    addEventListener('pointerup',()=>{this.pulsa=false;});
+    this.suelta??=()=>{this.pulsa=false;};
+    addEventListener('pointerup',this.suelta);
     M.addEventListener('click',e=>{if(performance.now()-(this.pulsado||0)<1500&&e.detail>0)return;const b=e.target.closest('[data-q]');if(b)actua(b);});// con teclado (Enter) llega solo el click
     const actua=b=>{
       if(b.dataset.q==='cerrar'){this.cierra(g);return;}

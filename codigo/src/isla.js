@@ -46,6 +46,23 @@ function aLinea(L,x,z){let b=Infinity,bi=0,bt=0;for(let i=0;i<L.length-1;i++){co
 function cruce(a,b,c,d){const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],k=r[0]*s[1]-r[1]*s[0];if(Math.abs(k)<1e-9)return null;const t=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/k,u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/k;return t>=0&&t<=1&&u>=0&&u<=1?[a[0]+r[0]*t,a[1]+r[1]*t]:null;}
 
 // ---------- datos de la isla ----------
+function muestreo(H,half,res){
+  const I=(i,j)=>j*(N+1)+i;
+  return (x,z)=>{const fx=clamp((x+half)/res,0,N-1e-4),fz=clamp((z+half)/res,0,N-1e-4),i=fx|0,j=fz|0,u=fx-i,v=fz-j,a=H[I(i,j)],b=H[I(i+1,j)],c=H[I(i,j+1)],d=H[I(i+1,j+1)];return u+v<1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);};
+}
+
+// Solo una plantilla. Cada partida modifica alturas, edificios y árboles propios.
+let plantilla;
+export function preparaIsla(seed,km=8){
+  if(plantilla?.seed!==seed||plantilla?.km!==km){
+    const {alto,...datos}=isla(seed,km);
+    plantilla=datos;
+  }
+  const G=structuredClone(plantilla);
+  G.alto=muestreo(G.H,G.half,G.res);
+  return G;
+}
+
 export function isla(seed,km=8){
   const S=TAM[km]||TAM[8],half=S/2,res=S/N,sc=S/8192,R=rng(seed),nz=ruido(seed),nz2=ruido(seed+17);
   const H=new Float32Array((N+1)*(N+1)),I=(i,j)=>j*(N+1)+i;
@@ -54,7 +71,7 @@ export function isla(seed,km=8){
     const col=nz.fbm(x/(900*sc**.5),z/(900*sc**.5),5)*.5+.5,sie=Math.max(0,nz2.fbm(x/(1500*sc**.5)+40,z/(1500*sc**.5),4)+.05)*1.6;
     return tierra*(2.5+col*30+sie*sie*85)+(1-tierra)*-22;};
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)H[I(i,j)]=cruda(-half+i*res,-half+j*res);
-  const alto=(x,z)=>{const fx=clamp((x+half)/res,0,N-1e-4),fz=clamp((z+half)/res,0,N-1e-4),i=fx|0,j=fz|0,u=fx-i,v=fz-j,a=H[I(i,j)],b=H[I(i+1,j)],c=H[I(i,j+1)],d=H[I(i+1,j+1)];return u+v<1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);};
+  const alto=muestreo(H,half,res);
   const tocar=(x0,z0,x1,z1,f)=>{const i0=clamp(Math.floor((x0+half)/res),0,N),i1=clamp(Math.ceil((x1+half)/res),0,N),j0=clamp(Math.floor((z0+half)/res),0,N),j1=clamp(Math.ceil((z1+half)/res),0,N);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=I(i,j);H[k]=f(-half+i*res,-half+j*res,H[k]);}};
 
   // ---------- rio: cruza la isla de norte a sur haciendo curvas ----------
@@ -701,7 +718,7 @@ export class Isla extends World{
   // en la pasada de las cajas no hace falta dibujar nada
   grpVacio(){return{p:[],n:[],u:[],c:[],i:[],far:[]};}
   build(){
-    const d=this.def,G=this.gen=isla(d.semilla,d.km);this.modo='cajas';this.vidrios=true;this.ventanas=[];this.puertas=[];
+    const d=this.def,G=this.gen=preparaIsla(d.semilla,d.km);this.modo='cajas';this.vidrios=true;this.ventanas=[];this.puertas=[];
     this.half={x:G.half,z:G.half};this.def.half=this.half;this.H=G.H;this.res=G.res;this.alto=G.alto;
     this.edificios=[];this.botinSitios=[];
     // pueblos: un trozo cada uno; casas sueltas: trozos de 1 km
@@ -1088,15 +1105,19 @@ function colores(G){if(G.COL)return G.COL;const NN=G.N+1,C=new Float32Array(NN*N
   }
   pintaCampos(G,C);
   return G.COL=C;}
-function mallaTerreno(G,i0,j0,L,paso,sinFaldon){const n=Math.floor(L/paso),V=(n+1)*(n+1),P=new Float32Array((V+(sinFaldon?0:4*(n+1)))*3),Nn=new Float32Array(P.length),Cl=new Float32Array(P.length),U=new Float32Array(P.length/3*2),I=[],H=G.H,NN=G.N+1,nrm=[0,0,0];
+// Todos los parches de la misma resolución tienen los mismos triángulos.
+const indicesTerreno=new Map();
+function mallaTerreno(G,i0,j0,L,paso,sinFaldon){const n=Math.floor(L/paso),V=(n+1)*(n+1),P=new Float32Array((V+(sinFaldon?0:4*(n+1)))*3),Nn=new Float32Array(P.length),Cl=new Float32Array(P.length),U=new Float32Array(P.length/3*2),H=G.H,NN=G.N+1,nrm=[0,0,0];
+  const clave=sinFaldon?-n:n,I=indicesTerreno.get(clave)||[];
   const nor=(i,j)=>{const a=H[j*NN+Math.max(0,i-1)],b=H[j*NN+Math.min(G.N,i+1)],cc=H[Math.max(0,j-1)*NN+i],d=H[Math.min(G.N,j+1)*NN+i],e=G.res*2;const x=a-b,y=e,z=cc-d,l=Math.hypot(x,y,z);nrm[0]=x/l;nrm[1]=y/l;nrm[2]=z/l;return nrm;};
   const COL=colores(G);let k=0;const put=(i,j,y)=>{const X=-G.half+i*G.res,Z=-G.half+j*G.res;P[k*3]=X;P[k*3+1]=y;P[k*3+2]=Z;const q=nor(i,j);Nn.set(q,k*3);const o=(j*NN+i)*3;Cl[k*3]=COL[o];Cl[k*3+1]=COL[o+1];Cl[k*3+2]=COL[o+2];U[k*2]=X/7;U[k*2+1]=Z/7;return k++;};
   for(let b=0;b<=n;b++)for(let a=0;a<=n;a++){const i=i0+a*paso,j=j0+b*paso;put(i,j,H[j*NN+i]);}
-  for(let b=0;b<n;b++)for(let a=0;a<n;a++){const q=b*(n+1)+a;I.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2);}
+  if(Array.isArray(I))for(let b=0;b<n;b++)for(let a=0;a<n;a++){const q=b*(n+1)+a;I.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2);}
   if(!sinFaldon){// faldon hacia abajo en los bordes para que no se vean rendijas con la malla lejana
     const borde=[];for(let a=0;a<=n;a++)borde.push([a,0]);for(let b=1;b<=n;b++)borde.push([n,b]);for(let a=n-1;a>=0;a--)borde.push([a,n]);for(let b=n-1;b>0;b--)borde.push([0,b]);
-    const base=k;for(const[a,b]of borde){const i=i0+a*paso,j=j0+b*paso;put(i,j,H[j*NN+i]-25);}const m=borde.length;for(let s=0;s<m;s++){const[a,b]=borde[s],[a2,b2]=borde[(s+1)%m],p=b*(n+1)+a,q=b2*(n+1)+a2;I.push(p,base+s,q,q,base+s,base+(s+1)%m);}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P.subarray(0,k*3),3));g.setAttribute('normal',new THREE.BufferAttribute(Nn.subarray(0,k*3),3));g.setAttribute('color',new THREE.BufferAttribute(Cl.subarray(0,k*3),3));g.setAttribute('uv',new THREE.BufferAttribute(U.subarray(0,k*2),2));g.setIndex(k>65535?new THREE.Uint32BufferAttribute(I,1):new THREE.Uint16BufferAttribute(I,1));g.computeBoundingSphere();return g;}
+    const base=k;for(const[a,b]of borde){const i=i0+a*paso,j=j0+b*paso;put(i,j,H[j*NN+i]-25);}const m=borde.length;if(Array.isArray(I))for(let s=0;s<m;s++){const[a,b]=borde[s],[a2,b2]=borde[(s+1)%m],p=b*(n+1)+a,q=b2*(n+1)+a2;I.push(p,base+s,q,q,base+s,base+(s+1)%m);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P.subarray(0,k*3),3));g.setAttribute('normal',new THREE.BufferAttribute(Nn.subarray(0,k*3),3));g.setAttribute('color',new THREE.BufferAttribute(Cl.subarray(0,k*3),3));g.setAttribute('uv',new THREE.BufferAttribute(U.subarray(0,k*2),2));if(Array.isArray(I))indicesTerreno.set(clave,k>65535?new Uint32Array(I):new Uint16Array(I));
+  g.setIndex(new THREE.BufferAttribute(indicesTerreno.get(clave),1));g.computeBoundingSphere();return g;}
 let DET;
 function detalle(){return DET??=sueloNatural();}
 // manchas grandes del suelo (de unos 50 y 330 m) con la misma textura del grano, para que desde el aire no se vea liso y borroso.
@@ -1135,9 +1156,12 @@ function siluetas(L){const M=[[],[],[]];// 0 fachada con ventanas, 1 chapa, 2 te
 
 // imagen cenital de la isla para los menus y el mapa grande (lado px)
 export function plano(G,lado=512){const c=document.createElement('canvas');c.width=c.height=lado;const x=c.getContext('2d'),d=x.createImageData(lado,lado),k=G.S/lado,col=[0,0,0];
-  for(let j=0;j<lado;j++)for(let i=0;i<lado;i++){const X=-G.half+(i+.5)*k,Z=-G.half+(j+.5)*k,y=G.alto(X,Z),q=(j*lado+i)*4;
+  for(let j=0;j<lado;j++){
+    const Z=-G.half+(j+.5)*k,pueblos=G.pueblos.filter(p=>Math.abs(p.z-Z)<p.R*1.3);
+    for(let i=0;i<lado;i++){const X=-G.half+(i+.5)*k,y=G.alto(X,Z),q=(j*lado+i)*4;
     if(y<AGUA){const p=clamp(-y/22,0,1);d.data[q]=lerp(70,22,p);d.data[q+1]=lerp(130,64,p);d.data[q+2]=lerp(150,96,p);}
-    else{const a=G.alto(X-k,Z),b=G.alto(X,Z-k),sh=clamp(1+(a-y+b-y)*.06/Math.max(1,k/8),.7,1.25);colorTerreno(G,X,Z,y,.95,col);d.data[q]=col[0]*255*sh*1.25;d.data[q+1]=col[1]*255*sh*1.25;d.data[q+2]=col[2]*255*sh*1.25;}d.data[q+3]=255;}
+    else{const a=G.alto(X-k,Z),b=G.alto(X,Z-k),sh=clamp(1+(a-y+b-y)*.06/Math.max(1,k/8),.7,1.25);colorTerreno(G,X,Z,y,.95,col,pueblos);d.data[q]=col[0]*255*sh*1.25;d.data[q+1]=col[1]*255*sh*1.25;d.data[q+2]=col[2]*255*sh*1.25;}d.data[q+3]=255;}
+  }
   x.putImageData(d,0,0);x.lineCap='round';x.strokeStyle='#d9d2c0';x.lineWidth=Math.max(1,lado/400);for(const r of G.carreteras){x.beginPath();r.P.forEach(([X,Z],i)=>{const u=(X+G.half)/k,v=(Z+G.half)/k;i?x.lineTo(u,v):x.moveTo(u,v);});x.stroke();}
   x.lineWidth=Math.max(.65,6/k);x.strokeStyle='#b9b29f';
   for(const [[a,b],[u,v]] of G.calles){x.beginPath();x.moveTo((a+G.half)/k,(b+G.half)/k);x.lineTo((u+G.half)/k,(v+G.half)/k);x.stroke();}
