@@ -70,12 +70,15 @@ app.preview=(id,c)=>{const P=studio.pv;
   P.userData.id=id;
   P.clear();const g=makeWeapon(id,c);const b=new THREE.Box3().setFromObject(g),ce=b.getCenter(new THREE.Vector3());g.position.sub(ce);P.add(g);P.userData.size=b.getSize(new THREE.Vector3());P.userData.g=g;};
 function menuGun(){const id=S.principalExtra||S.eq[0];studio.ch.setGun(makeWeapon(id,cfg(id),true));}
-function thumbs(){const sc=studio.sc,T=studio.pv,cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,10),o=[canvas.width,canvas.height];R.setPixelRatio(1);R.setSize(336,124,false);studio.st.visible=false;studio.modo(true);R.setClearColor(0,0);
-  const cv=document.createElement('canvas');cv.width=336;cv.height=124;const cx=cv.getContext('2d');for(const id of Object.getOwnPropertyNames(WEAPONS)){T.clear();const g=makeWeapon(id,{});
+app.miniaturas=ids=>{
+  const faltan=[...new Set(ids)].filter(id=>WEAPONS[id]&&!app.thumbs[id]);
+  if(!faltan.length)return;
+  const sc=studio.sc,T=new THREE.Group(),cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,10),visible=studio.pv.visible;sc.add(T);studio.pv.visible=false;R.setPixelRatio(1);R.setSize(336,124,false);studio.st.visible=false;studio.modo(true);R.setClearColor(0,0);
+  const cv=document.createElement('canvas');cv.width=336;cv.height=124;const cx=cv.getContext('2d');for(const id of faltan){T.clear();const g=makeWeapon(id,{});
     if(['duales','claymore','balistico','c4'].includes(id))g.rotation.y=.72;
     if(id==='arco')g.rotation.x=1.1;
     const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3());g.position.sub(c);T.add(g);const l=Math.max(b.max.z-b.min.z,(b.max.y-b.min.y)*2.71)*.53;cam.left=-l;cam.right=l;cam.top=l*.369;cam.bottom=-l*.369;cam.position.set(-3,.0,0);cam.lookAt(0,0,0);cam.updateProjectionMatrix();T.rotation.set(0,0,0);R.toneMappingExposure=2.6;R.clear();R.render(sc,cam);cx.clearRect(0,0,336,124);cx.drawImage(canvas,0,0);app.thumbs[id]=cv.toDataURL();}
-  T.clear();R.toneMappingExposure=1;studio.st.visible=true;size();}
+  T.removeFromParent();studio.pv.visible=visible;R.toneMappingExposure=1;studio.st.visible=true;size();};
 function drawStudio(dt){const s=studio,arm=ui.cur==='arm';s.st.visible=!arm;s.pv.visible=arm;R.setClearColor('#0b101e',1);R.clear();const w=innerWidth,h=innerHeight;s.modo(arm);R.toneMappingExposure=arm?1.55:1.05;
   if(!s.drag){s.yaw+=s.vy;s.vy*=.94;}
   if(arm){if(!['armas','especial','cuchillo'].includes(ui.tab))return;const e=$('#arm .visor');if(!e)return;const r=e.getBoundingClientRect();if(!r.width||!r.height)return;R.setViewport(r.left,h-r.bottom,r.width,r.height);R.setScissor(r.left,h-r.bottom,r.width,r.height);R.setScissorTest(true);R.setClearColor('#0b101e',1);R.clear();s.cam.aspect=r.width/r.height;s.cam.clearViewOffset();s.cam.near=.02;s.cam.far=30;s.cam.fov=28;const {x,y,z}=s.pv.userData.size;
@@ -246,7 +249,7 @@ function loop(now){requestAnimationFrame(loop);const ms=now-last;last=now;if(!re
   if(app.running&&(!paused||game.net)){if(!app.test){if(!net.reconectando)tick(dt);if(ui.cur==='arm')drawStudio(dt);else drawGame();}dyn(ms);fpsT+=ms;fpsN++;if(fpsT>500){$('#fps').textContent=Math.round(fpsN*1000/fpsT)+' fps · '+Math.round(R.getPixelRatio()/DENS()*100)+' %'+(game.net?' · red '+net.ms+' ms':'');fpsT=fpsN=0;}}
   else if(ui.cur==='arm'||!app.running)drawStudio(dt);}
 function tick(dt){const d=dt*(game.slow||1);game.slow=game.state==='end'&&!game.killcam.clip?Math.max(.12,game.slow-dt*.05):1;game.update(d);world.wx.material.uniforms.T.value=game.t;world.wx.material.uniforms.cam.value.copy(game.cam.position);ui.frame(dt);}
-(async()=>{setLoad('Mezclando texturas',.1);loading(true);await precargaImportados();await Promise.all(['600 20px "Saira Condensed"','700 20px "Saira Condensed"','400 20px Saira','600 20px Saira'].map(f=>document.fonts.load(f))).catch(()=>{});await wait();initNoise();vol.v=S.set.vol;setLoad('Forjando la Aether',.4);await wait();fx=new FX();studio=makeStudio();ui=new UI(app);game=new Game(R,fx,ui);app.game=game;size();await wait();setLoad('Montando la armería',.7);thumbs();menuGun();await wait();net.app=app;ui.menu();drawStudio(.016);ready=true;setLoad('Listo',1);await wait();loading(false);if(FUERA){if(sessionStorage.getItem('entra')){sessionStorage.removeItem('entra');net.abre();}ui.duelo();}else net.conecta();})().catch(e=>{setLoad('No ha podido arrancar: '+e.message,0);console.error(e);});
+(async()=>{setLoad('Mezclando texturas',.1);loading(true);await Promise.all([precargaImportados(),Promise.all(['600 20px "Saira Condensed"','700 20px "Saira Condensed"','400 20px Saira','600 20px Saira'].map(f=>document.fonts.load(f))).catch(()=>{})]);await wait();initNoise();vol.v=S.set.vol;setLoad('Forjando la Aether',.4);await wait();fx=new FX();studio=makeStudio();ui=new UI(app);game=new Game(R,fx,ui);app.game=game;size();await wait();setLoad('Montando la armería',.7);menuGun();await wait();net.app=app;ui.menu();drawStudio(.016);ready=true;setLoad('Listo',1);await wait();loading(false);if(FUERA){if(sessionStorage.getItem('entra')){sessionStorage.removeItem('entra');net.abre();}ui.duelo();}else net.conecta();})().catch(e=>{setLoad('No ha podido arrancar: '+e.message,0);console.error(e);});
 setInterval(()=>{if(app.running&&!paused&&!document.hidden)vigila();},500);
 // en una partida en red la pestana escondida no puede pararse: el navegador deja de dar fotogramas, asi que aqui se sigue
 // simulando a trozos de 50 ms (sin dibujar) para ir a la par que el otro jugador

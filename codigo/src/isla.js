@@ -849,12 +849,14 @@ export class Isla extends World{
   // con todo el detalle que se dibujaba entera aunque miraras al cielo. Un faldon en cada borde tapa las rendijas entre niveles.
   // La altura también cuenta: desde el avión o cayendo (a más de 120 m del suelo) todo va con el detalle de la malla lejana, así
   // los trozos no cambian de detalle sin parar mientras se vuela (eso hacía parpadear la orilla de la playa).
-  trozosSuelo(x,z,y=0){const G=this.gen,[i0,j0,L]=this.cercaR,l=L/8,T=this.tSuelo||(this.tSuelo=new Map()),ve=new Set();let cambios=0;const alto=Math.max(0,y-this.h(x,z));
+  trozosSuelo(x,z,y=0){const G=this.gen,[i0,j0,L]=this.cercaR,l=L/8,T=this.tSuelo||(this.tSuelo=new Map()),ve=this.ultimaRegion===this.cercaR?null:new Set();let cambios=0;const alto=Math.max(0,y-this.h(x,z));
     for(let ti=i0;ti<i0+L;ti+=l)for(let tj=j0;tj<j0+L;tj+=l){const w=l,hh=l,x0=-G.half+ti*G.res,z0=-G.half+tj*G.res;
       const d=Math.hypot(Math.max(0,x0-x,x-(x0+w*G.res)),Math.max(0,z0-z,z-(z0+hh*G.res)),alto);let p=alto>120?4:d<300?1:d<800?2:4;
-      const k=ti+','+tj+','+w+','+hh;ve.add(k);const t=T.get(k);if(t&&(t.p===p||cambios>=2))continue;if(t)cambios++;
+      const k=ti*(G.N+1)+tj;ve?.add(k);const t=T.get(k);if(t&&(t.p===p||cambios>=2))continue;if(t)cambios++;
       const m=new THREE.Mesh(mallaTerreno(G,ti,tj,w,p,false),this.tMat);m.receiveShadow=true;m.matrixAutoUpdate=false;this.scene.add(m);
       if(t){t.m.geometry.dispose();t.m.removeFromParent();}T.set(k,{m,p});}
+    if(!ve)return;
+    this.ultimaRegion=this.cercaR;
     for(const[k,t]of T)if(!ve.has(k)){t.m.geometry.dispose();t.m.removeFromParent();T.delete(k);}}
   // la zona de detalle se recoloca cuando el jugador se aleja de su centro
   actualiza(cam,camara){const G=this.gen,x=cam.x,z=cam.z,L=Math.floor(Math.min(G.N,Math.round(2400/G.res))/32)*32,paso=Math.round(600/G.res)*G.res;
@@ -871,14 +873,23 @@ export class Isla extends World{
     this.prado?.(cam);
     this.paisajeV?.(cam);this.ambienteV?.(cam,!this.lento);
     for(const t of this.arbolesT||[]){
-      const d=Math.hypot(t.x-x,t.z-z);
-      t.m.visible=d<2100;t.m.geometry=d<350?t.cerca:t.lejos;
+      const d2=(t.x-x)**2+(t.z-z)**2;
+      t.m.visible=d2<2100**2;t.m.geometry=d2<350**2?t.cerca:t.lejos;
     }
-    for(const t of this.rocasT||[])t.m.visible=Math.hypot(t.x-x,t.z-z)<1500;
+    for(const t of this.rocasT||[])t.m.visible=(t.x-x)**2+(t.z-z)**2<1500**2;
     this.arbolesCerca(x,z);this.arbolesVista(camara);}
   // los arboles de cerca se miran uno a uno cada fotograma: solo se dibujan los que caen dentro de la vista (como en el video)
   arbolesVista(c){if(!c||!this.acLista)return;const F=this.acF||(this.acF=new THREE.Frustum()),M=this.acM||(this.acM=new THREE.Matrix4());c.updateMatrixWorld();M.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);F.setFromProjectionMatrix(M);
-    for(const[pz,L]of this.acLista){let n=0;for(const q of L)if(F.intersectsSphere(q.s)){for(const m of pz)m.setMatrixAt(n,q.M);n++;}for(const m of pz){m.count=n;m.instanceMatrix.needsUpdate=true;}}}
+    // Las matrices son fijas hasta que arbolesCerca reconstruye la lista.
+    for(const[pz,L]of this.acLista){
+      let n=0,cambio=false;
+      for(const q of L)if(F.intersectsSphere(q.s)){
+        if(q.slot!==n){for(const m of pz)m.setMatrixAt(n,q.M);cambio=true;}
+        q.slot=n++;
+      }else q.slot=-1;
+      for(const m of pz){m.count=n;if(cambio)m.instanceMatrix.needsUpdate=true;}
+    }
+  }
   rocasModelo(){const G=this.gen,M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),c=new THREE.Color(),grupos=new Map();
     for(const r of G.rocas){const f=rocaForma(...r);const k=f.n+'|'+Math.floor((r[0]+G.half)/256)+','+Math.floor((r[2]+G.half)/256);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(f);}
     this.rocasT=[];for(const[k,L]of grupos){const n=k.split('|')[0];let cx=0,cz=0;
@@ -902,7 +913,7 @@ export class Isla extends World{
       const bb=NAT.bb[nm],alto=bb.max.y-bb.min.y;
       // cada arbol con su matriz y su esfera; arbolesVista elige cada fotograma los que se ven
       const lista=L.map(t=>{const a=G.arboles[t],[,,an,yaw]=a.ref,k=a[3]/alto;return{M:new THREE.Matrix4().compose(P.set(a[0],a[1]-.15-bb.min.y*k,a[2]),Q.setFromAxisAngle(UP,yaw),S.set(k*an,k,k*an)),s:new THREE.Sphere(new THREE.Vector3(a[0],a[1]+a[3]/2,a[2]),a[3]*.75+8)};});// +8 m: que no desaparezca la sombra de los que tienes justo al lado
-      this.acLista.push([pz,lista]);for(const m of pz){lista.forEach((q,i)=>m.setMatrixAt(i,q.M));m.count=lista.length;m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;}}}
+      this.acLista.push([pz,lista]);for(const m of pz){lista.forEach((q,i)=>{q.slot=i;m.setMatrixAt(i,q.M);});m.count=lista.length;m.instanceMatrix.needsUpdate=true;m.frustumCulled=false;}}}
   // monta antes de jugar una zona de cada tipo para que sus materiales se compilen en la pantalla de carga y no en pleno vuelo
   precalienta(cam){if(cam)this.actualiza(cam);const T=this.trozos.filter(t=>!t.det),uno=f=>{const t=T.find(f);if(t&&!t.det)this.monta(t);};
     uno(t=>t.mil);uno(t=>t.puentes?.length);uno(t=>!t.mil&&!t.puentes&&t.lista?.some(e=>e.pueblo<0));
@@ -1041,12 +1052,12 @@ export class Isla extends World{
 }
 const VACIO={get p(){return[];},get n(){return[];},get u(){return[];},get c(){return[];},get i(){return[];}},TMP=[],MAT={},TERRENO={m:'roca',terreno:1,x0:0,x1:0,y0:0,y1:0,z0:0,z1:0};
 // color del terreno: arena en la costa, hierba variada, tierra en los pueblos y roca en las pendientes
-function colorTerreno(G,x,z,y,n,out){const pend=1-n;let r,g,b;const v=Math.sin(x*.013+z*.007)*.5+Math.sin(x*.0021-z*.0037)*.5;
+function colorTerreno(G,x,z,y,n,out,pueblos=G.pueblos){const pend=1-n;let r,g,b;const v=Math.sin(x*.013+z*.007)*.5+Math.sin(x*.0021-z*.0037)*.5;
   if(y<.6){r=.36;g=.34;b=.28;}else if(y<3.2){const k=ss(1.6,3.2,y);r=lerp(.78,.36,k);g=lerp(.7,.46,k);b=lerp(.52,.22,k);}
   else{const seco=.5+.24*Math.cos(x*.041+z*.024)+.26*Math.sin(z*.049-x*.015);
     r=.18+seco*.21+v*.064;g=.33+seco*.087+v*.064;b=.13+seco*.014+v*.034;if(y>60){const k=ss(60,95,y);r=lerp(r,.42,k);g=lerp(g,.43,k);b=lerp(b,.3,k);}}
   // pueblos: cesped de jardin con calvas de tierra (antes todo era tierra clara y los solares parecian a medio hacer); las bases militares, tierra
-  for(const p of G.pueblos){const d=Math.hypot(p.x-x,p.z-z);if(d<p.R*1.3){const k=ss(p.R*1.3,p.R*.7,d)*.65,m=p.mil?0:clamp(.62+.5*Math.sin(x*.083+z*.047)*Math.sin(z*.101-x*.031),0,1);
+  for(const p of pueblos){if(Math.abs(p.x-x)>=p.R*1.3)continue;const d=Math.hypot(p.x-x,p.z-z);if(d<p.R*1.3){const k=ss(p.R*1.3,p.R*.7,d)*.65,m=p.mil?0:clamp(.62+.5*Math.sin(x*.083+z*.047)*Math.sin(z*.101-x*.031),0,1);
     let tr=lerp(.46,.25,m),tg=lerp(.42,.35,m),tb=lerp(.32,.16,m);
     // base militar: tierra apisonada con manchas de grava gris y de hierba seca (antes era una explanada lisa de un solo color)
     if(p.mil){const h=clamp(.5+.75*Math.sin(x*.13+z*.07)*Math.sin(z*.15-x*.05)+.25*Math.sin(x*.29+z*.23),0,1),gr=ss(.5,.75,.5+.5*Math.sin(x*.09-z*.11+1.7)*Math.cos(z*.07+x*.04));
@@ -1055,7 +1066,11 @@ function colorTerreno(G,x,z,y,n,out){const pend=1-n;let r,g,b;const v=Math.sin(x
   if(pend>.18){const k=ss(.18,.42,pend);r=lerp(r,.45,k);g=lerp(g,.43,k);b=lerp(b,.4,k);}out[0]=r;out[1]=g;out[2]=b;}
 // colores de todas las muestras, calculados una vez
 function colores(G){if(G.COL)return G.COL;const NN=G.N+1,C=new Float32Array(NN*NN*3),c=[0,0,0],H=G.H,e=G.res*2;
-  for(let j=0;j<NN;j++)for(let i=0;i<NN;i++){const a=H[j*NN+Math.max(0,i-1)],b=H[j*NN+Math.min(G.N,i+1)],cc=H[Math.max(0,j-1)*NN+i],d=H[Math.min(G.N,j+1)*NN+i],ny=e/Math.hypot(a-b,e,cc-d);colorTerreno(G,-G.half+i*G.res,-G.half+j*G.res,H[j*NN+i],ny,c);C.set(c,(j*NN+i)*3);}
+  // Solo estos pueblos pueden teñir alguna muestra de la fila.
+  for(let j=0;j<NN;j++){
+    const z=-G.half+j*G.res,pueblos=G.pueblos.filter(p=>Math.abs(p.z-z)<p.R*1.3);
+    for(let i=0;i<NN;i++){const a=H[j*NN+Math.max(0,i-1)],b=H[j*NN+Math.min(G.N,i+1)],cc=H[Math.max(0,j-1)*NN+i],d=H[Math.min(G.N,j+1)*NN+i],ny=e/Math.hypot(a-b,e,cc-d);colorTerreno(G,-G.half+i*G.res,z,H[j*NN+i],ny,c,pueblos);C.set(c,(j*NN+i)*3);}
+  }
   // Variación de humedad y sombra difusa bajo las copas, también desde el avión.
   const humedad=ruido(G.seed+341);
   for(let j=0;j<NN;j++)for(let i=0;i<NN;i++){
