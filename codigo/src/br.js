@@ -35,6 +35,7 @@ import {lejania,quitaLejania} from './brlejos.js';
 import {prepara,caos,pulsa,junto as juntoBoton} from './brcaos.js';
 import {Locuras,LOCO} from './brlocuras.js';
 import {Tanques,TANQUE} from './brtanque.js';
+import {Blindado} from './brblindado.js';
 import {Excavadoras} from './brexcavadora.js';
 import {Tren} from './brtren.js';
 import {mueveRestos,casco,propaga,onda} from './brdanos.js';
@@ -75,7 +76,7 @@ export const BR={
     // modo Todos con RPG: cada arma del suelo es un lanzacohetes y cada caja de balas, cohetes
     br.rpg=(g.net?net.op.rpg:S.set.brRpg)?1:0;const aRpg=o=>!br.rpg?o:o.k==='arma'?{...o,a:armaNueva('rpg',1)}:o.k==='mun'?{...o,m:'cohete',n:2}:o;
     for(const o of siembra(w.botinSitios,G.seed))br.suelo.pon(aRpg(o));br.semilla=new Set(br.suelo.todos.keys());// lo del principio: para contar a quien vuelve que falta y que sobra
-    G.vehiculos.forEach((v,i)=>br.veh.push(new Vehiculo(g,v.t,v.x,v.z,v.yaw,i+1)));this.helis(g);Tanques.pon(g,Vehiculo);Excavadoras.pon(g,Vehiculo);
+    G.vehiculos.forEach((v,i)=>br.veh.push(new Vehiculo(g,v.t,v.x,v.z,v.yaw,i+1)));this.helis(g);Tanques.pon(g,Vehiculo);Excavadoras.pon(g,Vehiculo);Blindado.start(g);
     br.gue=null;br.fr=fr;if(gue)Guerra.prepara(g,Vehiculo,km>2&&(g.net?net.op.gt:S.set.grTam??2)===2);
     // jugadores: tu, tu hermano (si jugais por wifi) y bots hasta 100, por escuadras
     const nEq=Math.ceil(TOT/tam),N=nombres(TOT,r),p=g.p;g.ents=[p];
@@ -150,7 +151,7 @@ export const BR={
     {const c=g.cam.position;for(const v of br.veh){if(!v.m)continue;const dx=v.pos.x-c.x,dz=v.pos.z-c.z,dy=v.pos.y-c.y;if(v.T.aire)v.vistaPiloto(p.veh===v&&p.asi===0&&p.alive&&!br.exterior);v.m.visible=!!v.conductor||dx*dx+dz*dz+dy*dy<320*320;}}
     for(const v of br.veh){v.aviso(g,dt);v.sombra(g,dt);if(v.remoto>g.t||v.red&&(v.conductor?.rem||v.conductor?.aj)){v.avanzaRemoto(g,dt);v.animaRuedas(dt);continue;}if(live&&!v.roto&&!v.T.aire&&!v.T.agua&&Math.abs(v.v)>4)Excavadoras.vallas(g,v);// antes de moverlo, para que no choque con la valla que rompe
       if(v.conductor||v.frenando||Math.abs(v.v)>.05||v.vy||v.ard>0||v.T.aire&&v.rpm>.01)v.update(g,dt);if(v.roto&&!v.avisado){v.avisado=1;if(g.net)Red.explota(g,v);}}
-    if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);this.pasoFuertes(g,dt,live);this.pasoCob(g,dt);this.raros(g,dt,live);Eventos.paso(g,dt,live);Locuras.paso(g,dt,live);Tanques.paso(g,dt);Excavadoras.paso(g,dt);Tren.paso(g,dt,live);Faro.paso(g,dt,live,this);Ovni.paso(g,dt,live,this);Estampida.paso(g,dt,live);Volcan.paso(g,dt,live);
+    if(live){this.fuegos(g,dt);Bots.paso(g,dt);this.oyeTiros(g);}Bots.ajusta(g);this.pasoTorres(g,dt,live);this.pasoFuertes(g,dt,live);this.pasoCob(g,dt);this.raros(g,dt,live);Eventos.paso(g,dt,live);Blindado.paso(g,dt,live,this,Vehiculo);Locuras.paso(g,dt,live);Tanques.paso(g,dt);Excavadoras.paso(g,dt);Tren.paso(g,dt,live);Faro.paso(g,dt,live,this);Ovni.paso(g,dt,live,this);Estampida.paso(g,dt,live);Volcan.paso(g,dt,live);
     // Antes del desangrado para proteger incluso el último instante de vida.
     const objetivo=live&&p.alive&&!p.cae&&!p.veh&&!p.fase&&!br.libre&&g.keys.KeyF?this.compaCaido(g,p):null;
     iniciarAyuda(br,p,objetivo,dt);
@@ -692,6 +693,8 @@ export const BR={
       if(f.t<=0)br.fuegos.splice(i,1);}},
   // explosiones que tocan vehiculos
   explosion(g,p,s){
+    // explosion junto al camion blindado con el jugador cerca: cuenta como suya para el oro
+    const bv=g.br.blindado?.v;if(bv&&bv.pos.distanceTo(p)<(s.rad||6)+6&&g.p.alive&&g.p.pos.distanceTo(p)<150)Blindado.toca(g,bv,g.p);
     onda(g,p,s);
     const banco=g.br.G?.destinos?.find(d=>d.id===2);
     if(banco?.puerta&&Math.hypot(p.x-banco.x,p.y-banco.y-1,p.z-banco.z+4)<5)abreBanco(g);
@@ -703,7 +706,7 @@ export const BR={
     const base=(s.dmg||20)*(s.pel?s.pel*.6:1)*(v.T.tanque?TANQUE.blindaje:1);
     // Mismo daño entero en el tirador y en los demás clientes.
     const q=v.t==='heli'?(rpg?v.T.hp:Math.round(base*2.5)):base;
-    const parte=v.impacto(p);v.danoArma(g,q,by);g.fx.spark.add(p.x,p.y,p.z,0,1.5,0,3,1.6,.5,1,.12,.2);sfx.impact?.(p,'metal');if(g.net)Red.danoCoche(g,v,q,parte);},
+    const parte=v.impacto(p);Blindado.toca(g,v,by);v.danoArma(g,q,by);g.fx.spark.add(p.x,p.y,p.z,0,1.5,0,3,1.6,.5,1,.12,.2);sfx.impact?.(p,'metal');if(g.net)Red.danoCoche(g,v,q,parte);},
   // al salir de la partida: sonidos, modelos y pantalla
   limpia(g){const br=g.br;if(!br)return;br.avion?.son?.stop();br.avion?.m?.removeFromParent();br.viento?.stop();for(const v of br.veh){v.so?.stop();v.so=null;}br.zona?.quita();br.suelo.limpia();for(const c of br.cajas)c.m.removeFromParent();for(const t of br.torres||[]){t.m.removeFromParent();for(const b of t.cajas)g.w.quita(b);}for(const f of br.fuertes||[]){f.m.removeFromParent();g.w.quita(f.caja);}br.tiroM?.removeFromParent();for(const b of br.tiroC||[])g.w.quita(b);for(const c of br.cobs||[]){c.m.removeFromParent();if(!c.rota)g.w.quita(c.caja);}if(g.p.tiro){this.para(g.p.tiro);g.p.tiro=null;}for(const R of br.rayos||[])for(const m of[R.nucleo,R.halo,R.chispas])m.removeFromParent();
     for(const e of g.ents){if(e.paraca){e.paraca.removeFromParent();e.paraca=null;}e.veh=null;e.cae=0;e.fase=null;e.caido=0;if(e.ch)e.ch.root.rotation.x=0;}

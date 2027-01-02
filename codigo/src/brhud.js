@@ -238,6 +238,8 @@ export const BRH={
       x.save();x.fillStyle='#2a5ad855';x.beginPath();x.rect(-1e4,-1e4,3e4,3e4);x.moveTo(a+z.c.r*s,b);x.arc(a,b,z.c.r*s,0,-Math.PI*2,true);x.closePath();x.fill('evenodd');x.restore();
       if(z.n){const[c,d]=P(z.n.x,z.n.z);x.strokeStyle='#ffffff';x.lineWidth=lw;x.beginPath();x.arc(c,d,z.n.r*s,0,7);x.stroke();}}
     for(const r of z?.rojas||[]){const[a,b]=P(r.x,r.z);x.fillStyle='#ff3b2f40';x.strokeStyle='#ff5b47';x.lineWidth=lw;x.beginPath();x.arc(a,b,r.r*s,0,7);x.fill();x.stroke();}
+    // camion blindado: cuadro dorado con $
+    {const v=br.blindado?.v;if(v&&!v.roto){x.save();const[a,b]=P(v.pos.x,v.pos.z);x.fillStyle='#d6a93a';x.fillRect(a-7,b-7,14,14);x.strokeStyle='#fff';x.lineWidth=1.5;x.strokeRect(a-7,b-7,14,14);x.fillStyle='#2a1c05';x.font='bold 12px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('$',a,b+1);x.restore();}}
     for(const c of z?.cajas||[]){const[a,b]=P(c.x,c.z);x.fillStyle='#ff5b47';x.fillRect(a-4,b-4,8,8);x.strokeStyle='#fff';x.lineWidth=1;x.strokeRect(a-4,b-4,8,8);}
     const av=br.avion;if(av?.m&&av.t<av.dur){const[a,b]=P(av.A.x,av.A.z),[c,d]=P(av.B.x,av.B.z);x.strokeStyle='#ffffffaa';x.setLineDash([6,6]);x.lineWidth=lw;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.setLineDash([]);sentido(x,a,b,c,d,'#fff');const[e,f]=P(av.pos.x,av.pos.z);x.fillStyle='#fff';x.beginPath();x.arc(e,f,4,0,7);x.fill();
       if(lw===2){
