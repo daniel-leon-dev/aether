@@ -68,7 +68,26 @@ export function bunkerModelo(b){const g=new THREE.Group(),W=EVENTO.bunker.ancho/
   for(let i=0;i<6;i++)B(i%2?'n':'a',-P-.55+i*(P*2+1.1)/6,-P-.55+(i+1)*(P*2+1.1)/6,3.05,3.25,D+.05,D+.3);
   // estanterías y lámpara de techo dentro
   B('m',-W+t,-W+t+.5,0,2,-D+t+.3,D-t-1.4);B('m',W-t-.5,W-t,0,2,-D+t+.3,D-t-1.4);
-  const MAT={h:{color:'#8c8e88',roughness:.95},t:{color:'#5e5a40',roughness:1},m:{color:'#3a3e40',roughness:.5,metalness:.6},a:{color:'#e0b321',roughness:.6},n:{color:'#1b1c1e',roughness:.6}};
+  // juntas del encofrado en la fachada y los lados, suelo de dentro más oscuro y una losa delante de la puerta
+  for(const y of[1.1,2.2])for(const s of[-1,1]){B('d',s*(P+.2)-(s>0?0:W-P-.2),s*(P+.2)+(s>0?W-P-.2:0),y,y+.05,D,D+.02);B('d',s*W-(s>0?0:.02),s*W+(s>0?.02:0),y,y+.05,-D,D);}
+  B('d',-W+t,W-t,.15,.17,-D+t,D-t);B('h',-2.6,2.6,-.2,.1,D+.3,D+3.2);
+  // sacos terreros en dos muretes que protegen la entrada
+  for(const s of[-1,1])for(let f=0;f<3;f++)for(let i=0;i<4;i++){const z=D+1.2+i*.82+(f%2)*.41,x=s*(P+1.9);if(z>D+4.2)continue;B('s',x-.3,x+.3,f*.34,f*.34+.32,z-.38,z+.38);}
+  for(const s of[-1,1])for(let f=0;f<3;f++)for(let i=0;i<3;i++){const x=s*(P+2.3+i*.82+(f%2)*.41);if(Math.abs(x)>W+2.6)continue;B('s',x-.38,x+.38,f*.34,f*.34+.32,D+4,D+4.6);}
+  // red de camuflaje sobre el techo, antena con su plato y periscopio
+  for(let i=0;i<9;i++){const x=-W+.4+(i%3)*(W*2-.8)/3,z=-D+.4+Math.floor(i/3)*(D*2-.8)/3,h=H+.5+((i*7)%3)*.06;B(i%2?'v':'w',x,x+(W*2-.8)/3+.15,h,h+.08,z,z+(D*2-.8)/3+.15);}
+  B('m',W-1.1,W-1,H+.5,H+5.5,-D+.9,-D+1);B('m',W-1.5,W-.6,H+4.2,H+4.25,-D+.5,-D+1.4);B('m',-W+1,-W+1.35,H+.5,H+1.6,D-1.2,D-.85);B('m',-W+.9,-W+1.45,H+1.6,H+1.85,D-1.3,D-.5);
+  // cartel de peligro junto a la puerta
+  B('a',P+.55,P+1.75,1.5,2.4,D+.02,D+.08);B('n',P+.65,P+1.65,1.6,1.68,D+.08,D+.1);B('n',P+.65,P+1.65,2.22,2.3,D+.08,D+.1);
+  // dentro: cajas de munición, mesa con el mapa y bidones
+  for(let i=0;i<3;i++)B('c',-1.8+i*1.25,-.75+i*1.25,.15,.85,-D+t+.1,-D+t+.8);B('c',-1.2,.1,.85,1.4,-D+t+.1,-D+t+.8);
+  B('m',-.9,.9,.9,.98,-.3,.5);for(const a of[-.8,.8])for(const c of[-.2,.4])B('m',a-.04,a+.04,.15,.9,c-.04,c+.04);B('v',-.7,.7,.98,1,-.15,.35);
+  // alambrada alrededor (postes y tres hilos)
+  const A=[[-W-3,D+4],[-W-3,-D-3.5],[W+3,-D-3.5],[W+3,D+4]];for(let k=0;k<3;k++){const[a0,b0]=A[k],[a1,b1]=A[k+1],n=Math.ceil(Math.hypot(a1-a0,b1-b0)/2.5);
+    for(let i=0;i<=n;i++){const x=a0+(a1-a0)*i/n,z=b0+(b1-b0)*i/n;B('m',x-.05,x+.05,-.3,1.5,z-.05,z+.05);}
+    for(const y of[.5,.9,1.3])B('m',Math.min(a0,a1)-.02,Math.max(a0,a1)+.02,y,y+.03,Math.min(b0,b1)-.02,Math.max(b0,b1)+.02);}
+  const MAT={h:{color:'#8c8e88',roughness:.95},t:{color:'#5e5a40',roughness:1},m:{color:'#3a3e40',roughness:.5,metalness:.6},a:{color:'#e0b321',roughness:.6},n:{color:'#1b1c1e',roughness:.6},
+    d:{color:'#6e706a',roughness:1},s:{color:'#8b7d5a',roughness:1},v:{color:'#4b5a3a',roughness:1},w:{color:'#5d6a45',roughness:1},c:{color:'#4f5a3c',roughness:.8}};
   for(const k in L){const me=new THREE.Mesh(mergeGeometries(L[k]),new THREE.MeshStandardMaterial(MAT[k]));me.castShadow=true;me.receiveShadow=true;g.add(me);}
   const luz=new THREE.Mesh(new THREE.BoxGeometry(1.6,.08,.2),new THREE.MeshBasicMaterial({color:'#ffe8b0',toneMapped:false}));luz.position.set(0,H-.05,-.5);g.add(luz);
   // la puerta blindada: se desliza dentro de la pared al abrir

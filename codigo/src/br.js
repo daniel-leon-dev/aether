@@ -50,7 +50,7 @@ import {Estampida} from './brestampida.js';
 import {Volcan} from './brvolcan.js';
 import {Guerra,GUERRA} from './guerra.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V(0,1,0),CERO=V();
-export const TOTAL=100;
+export const TOTAL=100,RAPIDA=40;// en la isla de 2 × 2 km (partida rápida) van 40
 // tiempos de curas, reanimar y aguantar en el suelo
 export const REANIMA=10,DESANGRA=30;
 const ALT={8:620,4:430,2:330},VEL_AVION=78;
@@ -69,7 +69,7 @@ export const BR={
   // ---------- empezar ----------
   start(g){
     // modo Guerra (guerra.js): dos bandos de 20 en la isla, sin avion ni zona
-    const gue=g.net?!!net.op.gue:!!S.set.brGue,op=g.net?net.op:{tam:S.set.brTam||4,km:gue?S.set.grKm||2:S.set.brKm||8},km=op.km===4||op.km===2&&gue?op.km:op.km===2?4:8,fr=gue&&(g.net?net.op.gue:S.set.brGue)===2,tam=gue?(fr?GUERRA.fr.tam:GUERRA.tam):clamp(op.tam|0||4,1,4),TOT=gue?(fr?GUERRA.fr.tam:GUERRA.tam)*2:TOTAL,sem=g.net?net.sm:Math.random()*1e6|0,r=dado(sem+7);
+    const gue=g.net?!!net.op.gue:!!S.set.brGue,op=g.net?net.op:{tam:S.set.brTam||4,km:gue?S.set.grKm||2:S.set.brKm||8},km=op.km===4||op.km===2?op.km:8,fr=gue&&(g.net?net.op.gue:S.set.brGue)===2,tam=gue?(fr?GUERRA.fr.tam:GUERRA.tam):clamp(op.tam|0||4,1,4),TOT=gue?(fr?GUERRA.fr.tam:GUERRA.tam)*2:km===2?RAPIDA:TOTAL,sem=g.net?net.sm:Math.random()*1e6|0,r=dado(sem+7);
     const w=g.w,G=w.gen,br=g.br={km,tam,sem,G,t:0,fin:false,fuera:false,vivosEq:0,puesto:0,muertos:0,cajas:[],marca:null,dist:{pie:0,veh:0},dano:0,cura:0,ultimoPos:null,
       suelo:new Suelo(w.scene),veh:[],equipos:[],avion:null,flota:[],aviso:[],r};
     // la camara ve lejos y la niebla deja ver el horizonte
