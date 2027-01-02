@@ -49,7 +49,13 @@ export const CAMOS={
  cukintsugi:{name:'Kintsugi',t:27,a:'#14161c',b:'#ffc04a',c:'#ffffff',k:1.4,price:25000,baj:100,only:'cuchillo',g:'#ffd88a',m:['#c8a24a',.25,1],r:.25,mt:.3,w:1},
  culla:{name:'Llama azul',t:16,a:'#02081a',b:'#2a8aff',c:'#d8f0ff',k:1.6,price:25000,baj:100,only:'cuchillo',g:'#a0d0ff',m:['#0a1020',.3,.8],w:1},
  cuconst:{name:'Constelación',t:21,a:'#060a24',b:'#2a1660',c:'#cfe4ff',k:1.8,price:25000,baj:100,only:'cuchillo',g:'#cfe4ff',m:['#1a1c2a',.3,.8],w:1},
- escamas:{name:'Escamas',t:9,a:'#1c0503',b:'#8e1408',c:'#ffb020',k:1.6,price:25000,baj:100,only:'dragon',g:'#ffc040',m:['#c08a42',.25,1]}};
+ escamas:{name:'Escamas',t:9,a:'#1c0503',b:'#8e1408',c:'#ffb020',k:1.6,price:25000,baj:100,only:'dragon',g:'#ffc040',m:['#c08a42',.25,1]},
+// del pase de temporada (pase.js): solo se consiguen subiendo de nivel, valen para todas las armas y no se ven en la armeria hasta ganarlos
+ paseduna:{name:'Duna',t:7,a:'#3a2210',b:'#b07a3a',c:'#ffe0a0',k:1,price:0,baj:0,pase:1,g:'#ffd08a',m:['#5a3a1c',.35,.9]},
+ paseventisca:{name:'Ventisca',t:24,a:'#0c1a2a',b:'#7fa6c8',c:'#ffffff',k:1.4,price:0,baj:0,pase:1,g:'#e6f4ff',m:['#c9d8e6',.2,1]},
+ paserevolver:{name:'Revólver',t:11,a:'#1a0c05',b:'#5e3416',c:'#ffc46a',k:1.2,price:0,baj:0,pase:1,g:'#ffcf7a',m:['#6a4a2a',.3,1],r:.45,mt:.35},
+ paseblindado:{name:'Blindado',t:13,a:'#0c0e10',b:'#3c4248',c:'#e0b040',k:1.3,price:0,baj:0,pase:1,g:'#ffd060',m:['#2a2e32',.3,.9],r:.35,mt:.7},
+ paseojo:{name:'Ojo de la tormenta',t:18,a:'#07031a',b:'#4a1a8a',c:'#ffd84a',k:2.4,price:0,baj:0,pase:1,g:'#ffe08a',m:['#1a1030',.25,1],r:.35,mt:.4}};
 export const camoCss=k=>{const c=CAMOS[k];return k==='prisma'?'linear-gradient(90deg,#ff5a5a,#ffd24a,#5aff8a,#4ab8ff,#c06aff,#ff5a5a) 0/200% 100%':`linear-gradient(110deg,${c.a},${c.b} 25%,${c.c} 50%,${c.b} 75%,${c.a}) 0/200% 100%`;};
 const FN=`varying vec2 vC;uniform float uT,uF;uniform vec3 uA,uB,uD;
 float ch(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}

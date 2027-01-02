@@ -12,6 +12,7 @@ import {WEAPONS,makeWeapon,stats} from './weapons.js';
 import {Character} from './character.js';
 import {canvasTex,glowTex} from './textures.js';
 import {S,save,cfg} from './save.js';
+import {gana as ganaPase,PASE} from './pase.js';
 import {sfx} from './audio.js';
 import {net} from './duelo.js';
 import {Co} from './coop.js';
@@ -246,7 +247,7 @@ export const Z={
   // a tu cuenta pasa la decima parte de lo ganado en la partida
   cobra(g){const z=g.z;if(!z)return;const n=Math.round(z.tot*.1);if(n===z.pag)return;S.gold+=n-z.pag;z.pag=n;save();},
   muere(g,e,by,head,s){const z=g.z,p=g.p;Historia.muerte(g,e);if(by===p)Astral.baja(g,e,head,s?.id||p.id);e.mt=0;Rar.muere(g,e,by,s);g.zfue.add(e.ni);if(by?.rem)by.k++;sfx.zombi(e.pos,3);
-    if(by===p){p.k++;S.st.k++;p.multi=g.t-p.lastK<3?p.multi+1:1;p.lastK=g.t;if(head){p.hs++;S.st.h++;}const n=this.paga(g,e.jefe?1500:head?100:60);g.ui.killed(e,head,n,{multi:e.jefe?1:p.multi>4&&p.multi%5===0?9:1,streak:0});if(e.jefe){save();sfx.horn(true);}}
+    if(by===p){p.k++;S.st.k++;ganaPase(PASE.baja*.3);p.multi=g.t-p.lastK<3?p.multi+1:1;p.lastK=g.t;if(head){p.hs++;S.st.h++;}const n=this.paga(g,e.jefe?1500:head?100:60);g.ui.killed(e,head,n,{multi:e.jefe?1:p.multi>4&&p.multi%5===0?9:1,streak:0});if(e.jefe){save();sfx.horn(true);}}
     if(e.z==='bomba')g.nades.push({z:1,m:new THREE.Group(),p:V(e.pos.x,e.pos.y+.9,e.pos.z),v:V(),by:by===p||by?.rem?by:e,t:.18,s:{dmg:by===p?120:115,name:by===p?'Explosión':'Zombi explosivo'}});
     if(e.aj)return;z.sin=(z.sin||0)+1;if(e.jefe||((by===p||by?.rem)&&Math.random()<.028)||z.sin>38){z.sin=0;this.suelta(g,e.pos,e.jefe?'carga':pick(Object.keys(POT)));}},
   salva(g,p){const z=g.z;if(!p.player)return false;if(!z.per.otra)return Ca.cae(g,p);delete z.per.otra;p.hp=p.max*.6;p.prot=2.5;sfx.charge();g.fx.lamp(g.cam.position,'#3f86ff',60);g.ui.toast('Segunda vida · te levantas');if(g.net&&!net.host)net.manda({t:'zv'});else this.aparta(g,p);return true;},
@@ -304,5 +305,5 @@ export const Z={
   forjada(g,id){const z=g.z,p=g.p;z.niv[id]=(z.niv[id]||0)+1;const i=z.eq.indexOf(id);if(i>=0)this.llena(g,i,true);if(p.id===id)g.equip();sfx.charge();g.fx.lamp(g.cam.position,'#8f6bff',50);g.ui.toast('Lista: '+g.est(id).name);g.ui.weapon(p);},
   abre(g,k){if(!ZONAS[k])return;const z=g.z,c=z.cort[k];z.abre.add(k);if(c){c.fin=1;for(const b of c.bs)g.w.quita(b);}this.principal(g);z.campoT=0;sfx.charge();g.ui.toast(ZONAS[k].n+' · abierto');g.ui.miniMap();},
   // ---------- FIN ----------
-  fin(g){if(g.state==='end')return;const z=g.z;Astral.fin(g);g.state='end';g.slow=.25;this.cobra(g);const nuevo=z.ronda>(S.st.rz||0);if(nuevo)S.st.rz=z.ronda;S.st.g++;save();sfx.horn(!!z.victoria);g.ui.endZ({victoria:z.victoria,xp:z.astral.xp,ronda:z.ronda,k:g.p.k,hs:g.p.hs,oro:z.tot,cuenta:z.pag,t:z.t,nuevo,riv:g.riv});}
+  fin(g){if(g.state==='end')return;const z=g.z;Astral.fin(g);g.state='end';g.slow=.25;this.cobra(g);const nuevo=z.ronda>(S.st.rz||0);if(nuevo)S.st.rz=z.ronda;S.st.g++;save();ganaPase(PASE.partida+z.ronda*PASE.zombiRonda);sfx.horn(!!z.victoria);g.ui.endZ({victoria:z.victoria,xp:z.astral.xp,ronda:z.ronda,k:g.p.k,hs:g.p.hs,oro:z.tot,cuenta:z.pag,t:z.t,nuevo,riv:g.riv});}
 };
