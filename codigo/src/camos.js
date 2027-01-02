@@ -55,7 +55,13 @@ export const CAMOS={
  paseventisca:{name:'Ventisca',t:24,a:'#0c1a2a',b:'#7fa6c8',c:'#ffffff',k:1.4,price:0,baj:0,pase:1,g:'#e6f4ff',m:['#c9d8e6',.2,1]},
  paserevolver:{name:'Revólver',t:11,a:'#1a0c05',b:'#5e3416',c:'#ffc46a',k:1.2,price:0,baj:0,pase:1,g:'#ffcf7a',m:['#6a4a2a',.3,1],r:.45,mt:.35},
  paseblindado:{name:'Blindado',t:13,a:'#0c0e10',b:'#3c4248',c:'#e0b040',k:1.3,price:0,baj:0,pase:1,g:'#ffd060',m:['#2a2e32',.3,.9],r:.35,mt:.7},
- paseojo:{name:'Ojo de la tormenta',t:18,a:'#07031a',b:'#4a1a8a',c:'#ffd84a',k:2.4,price:0,baj:0,pase:1,g:'#ffe08a',m:['#1a1030',.25,1],r:.35,mt:.4}};
+ paseojo:{name:'Ojo de la tormenta',t:18,a:'#07031a',b:'#4a1a8a',c:'#ffd84a',k:2.4,price:0,baj:0,pase:1,g:'#ffe08a',m:['#1a1030',.25,1],r:.35,mt:.4},
+ // temporada 2 · Fiebre del oro
+ paseforajido:{name:'Forajido',t:16,a:'#1c120a',b:'#6a4424',c:'#c8a070',k:1.1,price:0,baj:0,pase:1,g:'#e0b880',m:['#3a2614',.35,.9]},
+ pasecactus:{name:'Cactus',t:24,a:'#0e2a12',b:'#4a8a3a',c:'#ffd0e0',k:1.3,price:0,baj:0,pase:1,g:'#c0f0a0',m:['#1a3a1a',.35,.9]},
+ paseatardecer:{name:'Atardecer',t:21,a:'#2a0a1a',b:'#ff6a2a',c:'#ffe08a',k:1.6,price:0,baj:0,pase:1,g:'#ffb070',m:['#3a1a14',.3,.9],r:.3,mt:.35},
+ pasepepita:{name:'Pepita de oro',t:42,a:'#5a3a08',b:'#ffc83a',c:'#fff4c0',k:1.2,price:0,baj:0,pase:1,g:'#ffe08a',m:['#c8a24a',.2,1],r:.15,mt:.9},
+ pasesheriff:{name:'Estrella del sheriff',t:47,a:'#0a0a12',b:'#ffd84a',c:'#ff5a2a',k:1.8,price:0,baj:0,pase:1,g:'#ffe08a',m:['#c8a24a',.25,1],r:.18,mt:.6}};
 export const camoCss=k=>{const c=CAMOS[k];return k==='prisma'?'linear-gradient(90deg,#ff5a5a,#ffd24a,#5aff8a,#4ab8ff,#c06aff,#ff5a5a) 0/200% 100%':`linear-gradient(110deg,${c.a},${c.b} 25%,${c.c} 50%,${c.b} 75%,${c.a}) 0/200% 100%`;};
 const FN=`varying vec2 vC;uniform float uT,uF;uniform vec3 uA,uB,uD;
 float ch(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}

@@ -228,6 +228,20 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 @keyframes pasecamo {to {background-position:200% 0}}
 .pase .premios li span {font-size:13px;line-height:1.2}
 .pase .premios li.hecho span::after {content:" ✓";color:var(--oro)}
+.pase .premios li.cerrado {opacity:.45;filter:grayscale(.6)}
+.pase .temps {display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pase .temps button.on {border-color:var(--oro);color:var(--oro)}
+.pase .cerrada {margin:14px 0;color:var(--hielo)}
+.pase h3 {margin:16px 0 8px;font:600 18px var(--tit)}
+.pase h3 small {font:400 13px inherit;color:var(--mu);margin-left:8px}
+.pase .retos {list-style:none;padding:0;display:grid;gap:8px}
+.pase .retos li {display:grid;grid-template-columns:1.4fr 1fr auto auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--linea);border-radius:var(--r);padding:8px 12px}
+.pase .retos li div {height:8px;background:var(--alto);border-radius:4px;overflow:hidden}
+.pase .retos li i {display:block;height:100%;background:linear-gradient(90deg,var(--laton),var(--oro))}
+.pase .retos li small {color:var(--mu);min-width:64px;text-align:right}
+.pase .retos li b {color:var(--oro)}
+.pase .retos li.hecho {border-color:var(--laton)}
+.pase .retos li.hecho span::after {content:" ✓";color:var(--oro)}
 .ks {display:grid;grid-template-columns:1fr 1fr;gap:26px 40px;margin:22px 0}
 .ks dl {margin-top:8px}
 .ks div {display:grid;grid-template-columns:138px 1fr;gap:14px;align-items:center;padding:4px 0}
