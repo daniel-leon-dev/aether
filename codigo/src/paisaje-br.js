@@ -149,10 +149,12 @@ export function paisaje(G){
       if(Q()<.7)for(const sx of[-1,1]){if(Q()<.3)continue;const x=cx+sx*12.2,tipo=Q()<.6?'seto':'tapia';for(let t=-11;t<11;t+=2)pueblo.push([tipo,x,alto(x,cz+t),cz+t+1,Math.PI/2]);}
       if(Q()<.35){const x=cx+(Q()<.5?-1:1)*14.6,z=cz+(Q()<.5?-1:1)*14.6;pueblo.push(['basura',x,alto(x,z),z,Q()*6.28,Q()*3|0]);}}}
   // carreteras: quitamiedos donde el terraplen cae y un hito cada 500 m
-  for(const c of G.carreteras){const Y=c.Y||c.P.map(([x,z])=>alto(x,z));let acc=0;
-    for(let i=1;i<c.P.length;i++){const[x0,z0]=c.P[i-1],[x1,z1]=c.P[i],l=Math.hypot(x1-x0,z1-z0);if(!l)continue;const nx=-(z1-z0)/l,nz=(x1-x0)/l,yy=Y[i];
-      for(const sd of[-1,1]){const xm=(x0+x1)/2+nx*4.3*sd,zm=(z0+z1)/2+nz*4.3*sd,caida=yy-alto((x0+x1)/2+nx*9*sd,(z0+z1)/2+nz*9*sd);
-        if(caida>1.6&&yy>1.2&&!enPueblo(xm,zm,1.1))via.push(['quita',xm,(Y[i-1]+yy)/2+.07,zm,Math.atan2(-(z1-z0),x1-x0),l]);}
+  // (a trozos de 6 m y con la altura del suelo de ahora: la de c.Y es de antes de allanar los pueblos y dejaba el quitamiedos en el aire)
+  for(const c of G.carreteras){let acc=0;
+    for(let i=1;i<c.P.length;i++){const[x0,z0]=c.P[i-1],[x1,z1]=c.P[i],l=Math.hypot(x1-x0,z1-z0);if(!l)continue;const nx=-(z1-z0)/l,nz=(x1-x0)/l,nt=Math.ceil(l/6),lt=l/nt;
+      for(let k=0;k<nt;k++){const t=(k+.5)/nt,cx=x0+(x1-x0)*t,cz=z0+(z1-z0)*t,yy=alto(cx,cz);
+        for(const sd of[-1,1]){const xm=cx+nx*4.3*sd,zm=cz+nz*4.3*sd,caida=yy-alto(cx+nx*9*sd,cz+nz*9*sd),ym=alto(xm,zm);
+          if(caida>1.6&&yy>1.2&&Math.abs(ym-yy)<.6&&!enPueblo(xm,zm,1.3))via.push(['quita',xm,ym+.07,zm,Math.atan2(-(z1-z0),x1-x0),lt]);}}
       const a0=acc;acc+=l;if(Math.floor(a0/500)!==Math.floor(acc/500)){const x=x1+nx*5,z=z1+nz*5;if(!enPueblo(x,z,1.05))via.push(['hito',x,alto(x,z),z,Math.atan2(nx,nz)]);}}}
   // ---------- tercera tanda: que los pueblos parezcan ciudades (otra semilla) ----------
   // En los cruces, semaforos en el centro y stop en las afueras, pasos de cebra (se pintan con las calles) y bocas de riego.

@@ -94,7 +94,7 @@ export const Guerra={
     const h=hueco(g.w,donde.x,donde.z,donde.n==='Base'?3:5,donde.n==='Base'?22:16),inv=this.kit(br.gue.fr);
     if(e.player){p.inv=inv;g.spawn(p,true);Object.assign(p,{slot:0,caido:0,brVel:1,principal:0,secundaria:1,especial:null,especial2:null,nades:0,tac:{humo:0,ciega:0},cohetes:0,rol:'libre',paraca:null,killer:null,dt:0});
       br.fuera=false;br.puesto=0;br.tVivo=null;br.mira=null;g.BRH?.vuelve(g);g.ui.toast(donde.n==='Base'?'Apareces en tu base':donde.colina?'Apareces en la '+donde.n.toLowerCase():'Apareces en la zona '+donde.n);}
-    Object.assign(e,{inv,alive:true,fuera:false,vuelve:0,cae:0,caido:0,hp:100,max:100,cura:null,derriba:null,salva:null,prot:2,veh:null,asi:-1,dmgBy:new Map(),fase:null,paraca:null});
+    Object.assign(e,{inv,alive:true,fuera:false,vuelve:0,cae:0,caido:0,hp:100,max:100,cura:null,derriba:null,salva:null,prot:2,veh:null,asi:-1,dmgBy:new Map(),fase:null,paraca:null,quieto2:0});
     e.pos.set(h.x,h.y+.1,h.z);e.vel.set(0,0,0);if(e.ch){e.ch.root.visible=true;e.ch.root.rotation.order='YXZ';}
     if(e.brb){Object.assign(e,{dest:null,sigue:null,meta:null,acude:null,target:null,see:false,manoI:null,lejos:true,ruta:null,item:null,sueloT:g.t,gzT:0,gzp:null});Bots.arma(g,e);Bots.empuja(g,e);}
     if(e.player){const mira=br.gue.z[2]||br.gue.base[1-e.team]||{x:0,z:0};e.yaw=Math.atan2(-(mira.x-e.pos.x||0),-(mira.z-e.pos.z||1));g.ammo();g.equip(true);BR?.sincroniza(g);}},
