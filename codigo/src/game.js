@@ -110,7 +110,7 @@ export class Game{
   // el equipamiento comprado no cuenta en un 1 contra 1 igualado
   gear(k){return!(this.net&&net.justo)&&this.mode!=='uno'&&S.gear.includes(k);}
   est(id){const s=stats(id,this.cf(id),this.val);return this.z?Z.arma(this,s,id):s;}
-  cf(id){if(this.br)return BR.cf(this,id);const c=cfg(id);if(this.net&&net.justo){const{skin,optic,charm,forma}=c;return{skin,optic,charm,forma};}const piel=this.z&&Astral.piel(this.z,id);return piel?{...c,skin:piel,legendaria:['eclipse','mandibula','ciclon'].includes(id)}:c;}
+  cf(id){if(this.br)return BR.cf(this,id);const c=cfg(id);if(this.net&&net.justo){const{skin,optic,charm,forma}=c;return{skin,optic,charm,forma};}const piel=this.z&&Astral.piel(this.z,id);if(piel)Astral.apunta(id,piel);return piel?{...c,skin:piel,legendaria:['eclipse','mandibula','ciclon'].includes(id)}:c;}
   blob(){const g=new THREE.PlaneGeometry(1.15,1.15).rotateX(-PI/2),m=new THREE.MeshBasicMaterial({map:glowTex(),color:'#000',transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});this.bl=new THREE.InstancedMesh(g,m,Math.max(this.ents.length,this.z?64:0));this.bl.frustumCulled=false;this.w.scene.add(this.bl);}
   enviaRonda(){net.manda({t:'ronda',n:this.uno.n+1,sc:this.scores});}
   enemies(a,b){return a!==b&&(a.team<0||a.team!==b.team);}
