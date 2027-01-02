@@ -28,6 +28,7 @@ import {flashTex} from './fx.js';
 import {glowTex} from './textures.js';
 import {sfx,listener} from './audio.js';
 import {S,save,cfg,mio,aspecto} from './save.js';
+import {gana as ganaPase,PASE} from './pase.js';
 import {Z,reserva} from './zombis.js';
 import {U} from './duelobot.js';
 import {C} from './campo.js';
@@ -147,7 +148,7 @@ export class Game{
     recoge(this);avanzaEspeciales(this,dt);this.projectiles(dt);Ta.update(this,dt);Ra.update(this,dt);if(this.killcam.clip)return;Sangre.update(this,dt);this.fx.update(dt);
     let i=0;this.bl.count=Math.min(this.ents.length,this.bl.instanceMatrix.count);for(const e of this.ents){if(i>=this.bl.count)break;const vis=!(e.player&&!this.third&&e.alive);const k=e.alive?1:.6;v0.set(e.pos.x,(e.gy??e.pos.y)+.03,e.pos.z);M4.makeScale(k,1,k).setPosition(v0);if(!vis)M4.makeScale(.8,1,.8).setPosition(v0);this.bl.setMatrixAt(i++,M4);}this.bl.instanceMatrix.needsUpdate=true;
     for(const c of this.w.anim)c(this.t,dt);}
-  finish(){this.state='end';const p=this.p;let win;if(this.net&&net.host)D.fin(this);const orden=this.fi?F.orden(this):(a,b)=>b.k-a.k||a.d-b.d;const rank=[...this.ents].sort((a,b)=>orden(a,b)||(this.net?a.ni-b.ni:0));if(this.eqs)win=this.scores[0]===this.scores[1]?0:this.scores[0]>this.scores[1]?1:-1;else if(this.uno)win=this.scores[0]>this.scores[1]?1:-1;else if(this.fi)win=F.gana(this,rank);else win=this.mode==='duelo'&&p.k===this.riv.k?0:rank[0]===p?1:-1;if(win>0){S.st.win++;}const bonus=this.uno&&!this.net?U.fin(this):win>0?1000:rank.indexOf(p)<3?500:250;S.gold+=bonus;p.gold+=bonus;S.st.g++;save();
+  finish(){this.state='end';const p=this.p;let win;if(this.net&&net.host)D.fin(this);const orden=this.fi?F.orden(this):(a,b)=>b.k-a.k||a.d-b.d;const rank=[...this.ents].sort((a,b)=>orden(a,b)||(this.net?a.ni-b.ni:0));if(this.eqs)win=this.scores[0]===this.scores[1]?0:this.scores[0]>this.scores[1]?1:-1;else if(this.uno)win=this.scores[0]>this.scores[1]?1:-1;else if(this.fi)win=F.gana(this,rank);else win=this.mode==='duelo'&&p.k===this.riv.k?0:rank[0]===p?1:-1;if(win>0){S.st.win++;}const bonus=this.uno&&!this.net?U.fin(this):win>0?1000:rank.indexOf(p)<3?500:250;S.gold+=bonus;p.gold+=bonus;S.st.g++;save();ganaPase(PASE.partida+(win>0?PASE.victoria:0));
     // primero la repetición de la última baja y luego el resultado; con un menú abierto no se repite nada
     const cierra=ya=>{sfx.horn(win>0);this.slow=.25;this.ui.end({win,rank,bonus,scores:this.scores,mode:this.mode,p,ya});};if(this.ui.cur!==null||!this.killcam.final(this,()=>cierra(true)))cierra(false);}
   // ---------- JUGADOR ----------
@@ -336,7 +337,7 @@ export class Game{
       const pieza=DOMINIO[s.id]?.extras.find(x=>x.baj===bajas);
       if(pieza){save();this.ui.toast(WEAPONS[s.id].name+' · Desbloqueado '+pieza.name);}
     }if(e.ch&&this.fx.baja(S.ef,e.pos,e.tam||1))e.ch.root.visible=false;}if(e.player&&by?.rem)this.fx.baja(by.ef,e.pos);if(this.uno)U.muere(this,e);if(this.o)O.muere(this,e,by);if(this.fi)F.muere(this,e,by,s);if(e.tiro)return C.muere(this,e,head);if(e.z){Z.muere(this,e,by,head,s);if(by&&by.player){sfx.kill(by.multi,head,s.snd&&e.pos.distanceTo(from)>28,s.ultima);sfx.coin();}return;}
-    if(by&&by!==e){const suma=by.alive&&!this.fi&&Ra.cuenta(s);by.k++;if(suma)by.streak++;if(head)by.hs++;if(s.name==='Granada')by.kg=(by.kg|0)+1;else if(s.especial||RACHAS_N.has(s.name))by.kh=(by.kh|0)+1;const g=head?500:200;by.gold+=g;by.multi=this.t-by.lastK<4?by.multi+1:1;by.lastK=this.t;if(this.mode==='tdm')this.scores[by.team]++;if(by.player){S.gold+=g;S.st.k++;if(head)S.st.h++;save();sfx.kill(by.multi,head,s.snd&&e.pos.distanceTo(from)>28,s.ultima);sfx.coin();this.ui.killed(e,head,g,suma?by:{multi:by.multi,streak:0},this.medallas(e,from,s));if(suma)Ra.suma(this);}}e.streak=0;
+    if(by&&by!==e){const suma=by.alive&&!this.fi&&Ra.cuenta(s);by.k++;if(suma)by.streak++;if(head)by.hs++;if(s.name==='Granada')by.kg=(by.kg|0)+1;else if(s.especial||RACHAS_N.has(s.name))by.kh=(by.kh|0)+1;const g=head?500:200;by.gold+=g;by.multi=this.t-by.lastK<4?by.multi+1:1;by.lastK=this.t;if(this.mode==='tdm')this.scores[by.team]++;if(by.player){S.gold+=g;S.st.k++;if(head)S.st.h++;save();ganaPase(PASE.baja+(head?PASE.cabeza:0));sfx.kill(by.multi,head,s.snd&&e.pos.distanceTo(from)>28,s.ultima);sfx.coin();this.ui.killed(e,head,g,suma?by:{multi:by.multi,streak:0},this.medallas(e,from,s));if(suma)Ra.suma(this);}}e.streak=0;
     if(e.player){Ra.muerte(this);S.st.d++;save();e.killer=by;if(by&&by!==e)e.ven=by;e.dt=0;e.dyc=e.yaw;e.over=0;e.lk=null;this.ui.died(by,s,head);}this.ui.feed(by,e,s,head);this.asisten(e,ayudan);if(this.br)BR.muere(this,e,by);}
   // una asistencia vale lo mismo que una baja para la racha y la mitad de oro
   asisten(e,L){for(const x of L){x.as=(x.as||0)+1;x.gold+=100;if(x.alive)x.streak++;if(x.player){S.gold+=100;save();sfx.coin();this.ui.punto('Asistencia · '+e.name,100,x.alive?1:0,x.alive&&x.streak);if(!this.fi)Ra.suma(this);}}}

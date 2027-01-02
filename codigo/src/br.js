@@ -10,6 +10,7 @@ import {WEAPONS,stats,makeWeapon} from './weapons.js';
 import {Character} from './character.js';
 import {sfx,listener,bucle} from './audio.js';
 import {S,save} from './save.js';
+import {gana as ganaPase,PASE} from './pase.js';
 import {Ra} from './rachas.js';
 import {Ta} from './tacticas.js';
 import {O} from './objetivos.js';
@@ -517,7 +518,7 @@ export const BR={
   fin(g,w){const br=g.br;if(br.fin)return;br.fin=true;const p=g.p,vivos=br.equipos.filter(q=>q.m.length&&!q.fuera),gana=w!=null?br.equipos[w]||null:vivos.length===1?vivos[0]:null,win=!!gana&&gana.id===p.team;
     br.ganador=gana;br.puesto=win?1:br.puesto||this.puestoDe(g,p.team);
     if(g.net&&net.host)Red.fin(g,gana?gana.id:-1);br.tVivo=br.tVivo??br.t;
-    g.state='end';const bonus=Math.round(win?2500:Math.max(150,1600-br.puesto*60));S.gold+=bonus;p.gold+=bonus;if(win)S.st.win++;S.st.g++;save();
+    g.state='end';const bonus=Math.round(win?2500:Math.max(150,1600-br.puesto*60));S.gold+=bonus;p.gold+=bonus;if(win)S.st.win++;S.st.g++;save();ganaPase(PASE.partida+(win?PASE.victoria*2:Math.max(0,PASE.brPuesto-(br.puesto|0)*12)));
     // la ultima baja se repite a camara lenta antes del resumen
     const cierra=()=>{sfx.horn(win);BRH.fin(g,{win,bonus});};if(!g.killcam.final(g,cierra)){g.slow=.4;cierra();}},
   // ---------- inventario del jugador (desde las teclas y la pantalla de inventario) ----------
