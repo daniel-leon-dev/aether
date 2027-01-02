@@ -146,11 +146,11 @@ test('Cabina, cámara exterior y salida progresiva del copiloto',async()=>{
 });
 test('Búnker en las cuatro orientaciones: abrir una vez y mantener el acceso al cambiar de fase',async()=>{
   globalThis.location={protocol:'file:'};
-  const {Eventos,juntoPuerta,bunkerModelo,choquePuerta}=await import('./src/breventos.js');
+  const {Eventos,juntoPuerta,bunkerModelo,choquePuerta,EVENTO}=await import('./src/breventos.js');
   for(let giro=0;giro<4;giro++){
     const b={x:0,y:2,z:0,giro,abierto:false,abre:0};
     b.m=bunkerModelo(b);b.puerta=choquePuerta(b);
-    const p={alive:true,pos:new Vector3(5*Math.sin(giro*Math.PI/2),2,5*Math.cos(giro*Math.PI/2))};
+    const q=EVENTO.bunker.fondo/2+1,p={alive:true,pos:new Vector3(q*Math.sin(giro*Math.PI/2),2,q*Math.cos(giro*Math.PI/2))};
     const ev={aviones:[],meteoros:[],cristales:[]};
     let cajas=0,quitadas=0;
     const g={p,br:{bunker:b,ev,zona:{fase:0,meta:()=>({})}},ui:{toast(){}},
@@ -159,7 +159,7 @@ test('Búnker en las cuatro orientaciones: abrir una vez y mantener el acceso al
     Eventos.abreBunker(g,p);Eventos.abreBunker(g,p);
     for(let i=0;i<80;i++)Eventos.paso(g,1/60,false);
     g.br.zona.fase++;Eventos.paso(g,.1,false);
-    assert.equal(b.abre,1);assert.equal(cajas,2);assert.equal(quitadas,1);
+    assert.equal(b.abre,1);assert.equal(cajas,4);assert.equal(quitadas,1);
   }
 });
 
