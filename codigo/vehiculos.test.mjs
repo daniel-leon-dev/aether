@@ -150,7 +150,7 @@ test('Búnker en las cuatro orientaciones: abrir una vez y mantener el acceso al
   for(let giro=0;giro<4;giro++){
     const b={x:0,y:2,z:0,giro,abierto:false,abre:0};
     b.m=bunkerModelo(b);b.puerta=choquePuerta(b);
-    const q=EVENTO.bunker.fondo/2+1,p={alive:true,pos:new Vector3(q*Math.sin(giro*Math.PI/2),2,q*Math.cos(giro*Math.PI/2))};
+    const q=EVENTO.bunker.fondo/2+8.4+2.2+1,p={alive:true,pos:new Vector3(q*Math.sin(giro*Math.PI/2),2,q*Math.cos(giro*Math.PI/2))};
     const ev={aviones:[],meteoros:[],cristales:[]};
     let cajas=0,quitadas=0;
     const g={p,br:{bunker:b,ev,zona:{fase:0,meta:()=>({})}},ui:{toast(){}},

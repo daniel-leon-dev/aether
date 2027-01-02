@@ -777,8 +777,10 @@ export class Isla extends World{
     for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){const k=this.idx[j*this.gw+i];if(k<0)continue;for(const b of this.cells[k])if(b.q!==s){b.q=s;out.push(b);}}return out;}
   // altura del terreno (mismos triangulos que la malla)
   h(x,z){return this.alto(x,z);}
+  // como h, pero bajo tierra (dentro del búnker) o en el hueco de su escalera el terreno no cuenta
+  ht(x,z,y){const L=this.bajoTierra;if(L)for(const o of L)if(x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1&&y<o.y)return -1e9;return this.alto(x,z);}
   suelo(x,y,z){// lo mas alto bajo (x,y,z): terreno o una caja
-    let g=this.h(x,z);for(const b of this.near(x,z,.05,TMP))if(b.x0<=x&&b.x1>=x&&b.z0<=z&&b.z1>=z&&b.y1<=y+.05&&b.y1>g&&!b.veh)g=b.y1;return g;}
+    let g=this.ht(x,z,y);for(const b of this.near(x,z,.05,TMP))if(b.x0<=x&&b.x1>=x&&b.z0<=z&&b.z1>=z&&b.y1<=y+.05&&b.y1>g&&!b.veh)g=b.y1;return g;}
   normal(x,z,o){const e=2,a=this.h(x-e,z),b=this.h(x+e,z),c=this.h(x,z-e),d=this.h(x,z+e);o[0]=a-b;o[1]=2*e;o[2]=c-d;const l=Math.hypot(o[0],o[1],o[2]);o[0]/=l;o[1]/=l;o[2]/=l;return o;}
   ray(ox,oy,oz,dx,dy,dz,max=200,ignoraVehiculo=null){
     this.hitBox=null;let best=max,hit=false;const s=++this.stamp,ix=1/(dx||-1e-9),iy=1/(dy||1e-9),iz=1/(dz||-1e-9),n=this.hn||(this.hn=[0,0,0]);
@@ -794,7 +796,11 @@ export class Isla extends World{
     // terreno: se avanza a pasos y se afina al cruzarlo
     const tt=this.rayTerreno(ox,oy,oz,dx,dy,dz,best);if(tt<best){best=tt;hit=true;this.hitBox=TERRENO;this.normal(ox+dx*tt,oz+dz*tt,n);}
     return hit?best:Infinity;}
-  rayTerreno(ox,oy,oz,dx,dy,dz,max){if(oy-this.h(ox,oz)<-.05)return 0;const paso=Math.max(1.5,this.res*.5);let a=0,ya=oy-this.h(ox,oz);
+  cruzaHoyo(ox,oz,dx,dz,max){const m=Math.min(max,3000),x1=ox+dx*m,z1=oz+dz*m;return this.bajoTierra.some(o=>Math.max(ox,x1)>o.x0-1&&Math.min(ox,x1)<o.x1+1&&Math.max(oz,z1)>o.z0-1&&Math.min(oz,z1)<o.z1+1);}
+  // rayo contra el terreno cuando hay búnker: a pasos cortos y sin contar el terreno donde no lo hay
+  rayHoyo(ox,oy,oz,dx,dy,dz,max){const f=t=>oy+dy*t-this.ht(ox+dx*t,oz+dz*t,oy+dy*t);if(f(0)<-.05)return 0;const paso=Math.max(1,this.res*.35);let a=0;
+    for(let t=paso;;t+=paso){const tt=Math.min(t,max);if(f(tt)<0){let lo=a,hi=tt;for(let i=0;i<10;i++){const m=(lo+hi)/2;if(f(m)<0)hi=m;else lo=m;}return hi;}if(tt>=max)return Infinity;a=tt;if(t>4000)return Infinity;}}
+  rayTerreno(ox,oy,oz,dx,dy,dz,max){if(this.bajoTierra&&this.cruzaHoyo(ox,oz,dx,dz,max))return this.rayHoyo(ox,oy,oz,dx,dy,dz,max);if(oy-this.h(ox,oz)<-.05)return 0;const paso=Math.max(1.5,this.res*.5);let a=0,ya=oy-this.h(ox,oz);
     for(let t=paso;;t+=paso){const tt=Math.min(t,max),y=oy+dy*tt-this.h(ox+dx*tt,oz+dz*tt);if(y<0){let lo=a,hi=tt;for(let i=0;i<10;i++){const m=(lo+hi)/2;if(oy+dy*m-this.h(ox+dx*m,oz+dz*m)<0)hi=m;else lo=m;}return hi;}
       if(tt>=max)return Infinity;a=tt;ya=y;
       // muy por encima del terreno se puede dar un salto mas largo
@@ -814,19 +820,19 @@ export class Isla extends World{
         if(!block&&up>0){if(this.free(p.x,p.y+up+.002,p.z,r,h)){p.y+=up+.001;e.stepUp=(e.stepUp||0)+up;if(v.y<0)v.y=0;}else{p[ax]-=dl;v[ax]=0;}}
         else if(block){const back=p[ax]-dl;p[ax]=dl>0?Math.max(back-.2,Math.min(lim,back+.0001)):Math.min(back+.2,Math.max(lim,back-.0001));v[ax]=0;}
         // cuestas demasiado empinadas: no se suben andando
-        if(!block&&e.ground&&!e.nada){const t=this.h(p.x,p.z),t0=ax==='x'?this.h(antes,p.z):this.h(p.x,antes);if(t-t0>Math.abs(dl)*1.3&&t>p.y-.05){p[ax]=antes;v[ax]=0;}}
+        if(!block&&e.ground&&!e.nada){const t=this.ht(p.x,p.z,p.y),t0=ax==='x'?this.ht(antes,p.z,p.y):this.ht(p.x,antes,p.y);if(t-t0>Math.abs(dl)*1.3&&t>p.y-.05){p[ax]=antes;v[ax]=0;}}
         p[ax]=clamp(p[ax],-this.half.x+1,this.half.x-1);}
       v.y-=(this.lunar?6:20)*d;let ny=p.y+v.y*d;const was=e.ground;let baja=-1e9;e.ground=false;
       for(const b of this.near(p.x,p.z,r,TMP)){if(!(b.x1>p.x-r&&b.x0<p.x+r&&b.z1>p.z-r&&b.z0<p.z+r))continue;if(b.veh&&b.veh===e.veh)continue;
         if(v.y<=0&&b.y1<=p.y+.02&&ny<=b.y1){ny=b.y1;e.ground=true;}else if(v.y>0&&b.y0>=p.y+h-.05&&ny+h>b.y0){ny=b.y0-h-.001;v.y=0;}
         else if(v.y<=0&&was&&!e.jumped&&e.snap!==false&&b.y1<p.y&&p.y-b.y1<=STEP)baja=Math.max(baja,b.y1);}
-      const t=this.h(p.x,p.z);
+      const t=this.ht(p.x,p.z,p.y);
       if(ny<=t){ny=t;e.ground=true;}
       if(!e.ground&&baja>-1e9){e.stepUp=(e.stepUp||0)-(p.y-baja);ny=baja;e.ground=true;}
       // cuesta abajo se sigue pegado al terreno
       if(!e.ground&&v.y<=0&&was&&!e.jumped&&e.snap!==false&&p.y-t<=STEP*1.6){ny=t;e.ground=true;}
       // agua: se nada en la superficie
-      e.nada=ny<AGUA-1.25;if(e.nada){ny=AGUA-1.25;if(v.y<0)v.y=0;e.ground=true;}
+      e.nada=ny<AGUA-1.25&&t>-1e8;if(e.nada){ny=AGUA-1.25;if(v.y<0)v.y=0;e.ground=true;}
       if(e.ground){if(v.y<-2)e.land=-v.y;if(v.y<-13&&!was&&!e.nada)e.golpeCaida=-v.y;v.y=0;}p.y=ny;}}
   // sin malla de navegacion global: los bots de Batalla real van por puntos de paso
   nav(){const G=this.gen;this.nodes=G.pueblos.map(p=>({x:p.x,y:p.y,z:p.z,ok:true}));this.W=0;}
@@ -851,8 +857,10 @@ export class Isla extends World{
     // malla lejana de todo el mapa (cada 4 muestras) y malla de detalle que sigue al jugador
     const far=mallaTerreno(G,0,0,G.N,4,true);this.tFar=new THREE.Mesh(far,M.clone());this.tFar.material.color.setRGB(1,1,1);this.tFar.receiveShadow=true;this.tFar.matrixAutoUpdate=false;
     this.cerca={u:{value:new THREE.Vector4(0,0,-1,0)}};const U=this.cerca.u;this.tFar.material.onBeforeCompile=s=>{s.uniforms.uCerca=U;s.vertexShader='varying vec3 vMundo;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvMundo=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader='uniform vec4 uCerca;varying vec3 vMundo;\n'+s.fragmentShader.replace('void main() {','void main() {\nif(uCerca.z>0.&&abs(vMundo.x-uCerca.x)<uCerca.z&&abs(vMundo.z-uCerca.y)<uCerca.z)discard;').replace('#include <map_fragment>','diffuseColor.rgb*=vec3(.52,.52,.45)*'+MANCHAS+';');};
-    this.tFar.material.customProgramCacheKey=()=>'tfar';M.onBeforeCompile=s=>{
+    this.tFar.material.customProgramCacheKey=()=>'tfar';this.hoyoU={value:new THREE.Vector4(0,0,0,0)};const HU=this.hoyoU;M.onBeforeCompile=s=>{
       sombraPersonajes(s);
+      // el hueco de la escalera del búnker: ahí no se dibuja el suelo
+      s.uniforms.uHoyo=HU;s.vertexShader='varying vec2 vHoyo;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvHoyo=(modelMatrix*vec4(transformed,1.)).xz;');s.fragmentShader='uniform vec4 uHoyo;varying vec2 vHoyo;\n'+s.fragmentShader.replace('void main() {','void main() {\nif(vHoyo.x>uHoyo.x&&vHoyo.x<uHoyo.z&&vHoyo.y>uHoyo.y&&vHoyo.y<uHoyo.w)discard;');
       // campos de cultivo: espigas, surcos y rastrojo segun la mascara
       s.uniforms.uCampos={value:campos};s.uniforms.uCampoH={value:G.half};s.uniforms.uCampoS={value:G.S};
       s.fragmentShader='uniform sampler2D uCampos;uniform float uCampoH,uCampoS;\n'+s.fragmentShader.replace('#include <map_fragment>',`
