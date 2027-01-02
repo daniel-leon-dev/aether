@@ -17,8 +17,30 @@ const SERIE = 4.4;
 const ENTRE = 4;
 const pose = e => ({
   pos:e.pos.clone(), vel:e.vel.clone(), yaw:e.yaw, pitch:e.pitch,
-  ground:e.ground, crouch:e.crouch, sprint:e.sprint, zom:!!e.z
+  ground:e.ground, crouch:e.crouch, sprint:e.sprint, zom:!!e.z,
+  // si va en un vehiculo se guarda tambien el vehiculo, para repetirlo sentado y no corriendo a su velocidad
+  veh:e.veh||null, asi:e.asi, asoma:e.asoma||0,
+  vp:e.veh?.pos.clone(), vy:e.veh?.yaw, vpi:e.veh?.pitch||0, vro:e.veh?.roll||0
 });
+// coloca el vehiculo donde estaba y sienta en el a quien iba dentro (cur: la pose que se va a pintar)
+function enCoche(clip, cur, q, p, mix) {
+  const v = p.veh;
+  if(!v?.m || !p.vp)return;
+  clip.coches ??= new Map();
+  if(!clip.coches.has(v))clip.coches.set(v,{pos:v.pos.clone(),yaw:v.yaw,pitch:v.pitch,roll:v.roll});
+  const antes = q.veh===v && q.vp ? q : p;
+  v.pos.copy(antes.vp).lerp(p.vp,mix);
+  v.yaw = antes.vy+angDiff(p.vy,antes.vy)*mix;v.pitch = p.vpi;v.roll = p.vro;
+  v.coloca?.();
+  const k = p.asi===1 ? p.asoma : 0, base = v.yaw+Math.PI;
+  cur.yaw = base+angDiff(cur.yaw,base)*k;cur.pitch *= k;
+  cur.vel.set(0,0,0);cur.crouch = true;cur.ground = true;cur.sprint = false;
+}
+// deja los vehiculos como estaban antes de la repeticion
+function sueltaCoches(clip) {
+  for(const [v,s] of clip.coches || []){v.pos.copy(s.pos);v.yaw = s.yaw;v.pitch = s.pitch;v.roll = s.roll;v.coloca?.();}
+  clip.coches = null;
+}
 
 // cuánto vale una baja para ser la jugada de la partida, y por qué
 export function valora({victim, killer, s, head, serie=1, dist=0}) {
@@ -130,6 +152,7 @@ export class Killcam {
 
   endFinal(g) {
     const clip = this.clip;
+    sueltaCoches(clip);
     clip.actors.forEach((e,i)=>{e.ch.root.visible=clip.visible[i];});
     for(const m of clip.models)m.removeFromParent();
     if(clip.gun && clip.gun!==clip.oldGun)clip.killer.ch.setGun(clip.oldGun);
@@ -170,6 +193,7 @@ export class Killcam {
         yaw:q.yaw+angDiff(p.yaw,q.yaw)*mix, pitch:lerp(q.pitch,p.pitch,mix)
       };
       if(impact)cur.vel.set(0,0,0);
+      enCoche(clip,cur,q,p,mix);
       now.set(e,cur);
       clip.ultima.set(e,{...cur,vel:cur.vel.clone().set(0,0,0)});
       e.ch.update(step,{...cur,dead:impact && e===victim,deadF:clip.deadF});
@@ -195,10 +219,13 @@ export class Killcam {
         body.pos.clone().add(new THREE.Vector3(0,lerp(1,.35,smooth(after/.5)),0)),54);
     } else {
       const forward = new THREE.Vector3(-Math.sin(shooter.yaw),0,-Math.cos(shooter.yaw));
-      const offset = forward.clone().multiplyScalar(-2.2).add(new THREE.Vector3(-forward.z*.8,.55,forward.x*.8));
+      const coche = shooter.veh?.T;
+      // desde un vehiculo la camara se aleja y sube para que se vea entero
+      const atras = coche ? 3.5+(coche.largo||4)*.9 : 2.2, alto = coche ? 1.6+(coche.cuerpo||1.5) : .55;
+      const offset = forward.clone().multiplyScalar(-atras).add(new THREE.Vector3(-forward.z*.8,alto,forward.x*.8));
       const anchor = shooter.pos.clone().add(new THREE.Vector3(0,1.52,0));
       const distance = anchor.distanceTo(chest);
-      this.place(g,anchor,offset,two ? chest : anchor.clone().add(forward),lerp(66,clamp(66-distance,30,58),slow));
+      this.place(g,anchor,offset,two ? chest : anchor.clone().add(forward),lerp(66,clamp(66-distance,30,58),slow),!!coche);
     }
 
     // tiros anteriores del que mata; el último sale un instante antes del impacto para ver volar la bala
@@ -245,9 +272,10 @@ export class Killcam {
   }
 
   // cámara a cierta distancia de un punto, sin meterse en las paredes
-  place(g, anchor, offset, target, fov) {
+  // fuera: no se mira si choca (desde dentro de un vehiculo el rayo tropieza con el propio vehiculo)
+  place(g, anchor, offset, target, fov, fuera) {
     const distance = offset.length(), d = offset.clone().normalize();
-    const wall = g.w.ray(anchor.x,anchor.y,anchor.z,d.x,d.y,d.z,distance+.2);
+    const wall = fuera ? distance+.2 : g.w.ray(anchor.x,anchor.y,anchor.z,d.x,d.y,d.z,distance+.2);
     g.cam.position.copy(anchor).addScaledVector(d,clamp(wall-.2,0,distance));
     g.cam.lookAt(target);
     g.cam.fov = fov;
@@ -280,10 +308,12 @@ export class Killcam {
     const mix = impact ? 1 : clamp((clip.time-a.time)/Math.max(.001,b.time-a.time),0,1);
     const poses = b.poses.map((p,i)=>{
       const q = a.poses[i];
-      return {
+      const cur = {
         ...p, pos:q.pos.clone().lerp(p.pos,mix), vel:q.vel.clone().lerp(p.vel,mix),
         yaw:q.yaw+angDiff(p.yaw,q.yaw)*mix, pitch:lerp(q.pitch,p.pitch,mix)
       };
+      enCoche(clip,cur,q,p,mix);
+      return cur;
     });
     poses.forEach((p,i)=>{
       const e = clip.actors[i];
@@ -320,6 +350,7 @@ export class Killcam {
     }
     if(impact)g.fx.update(dt*.72);
     if(clip.time >= clip.end + HOLD) {
+      sueltaCoches(clip);
       clip.actors.forEach((e,i)=>{e.ch.root.visible=clip.visible[i];});
       this.clip = null;
       this.frames.length = 0;
