@@ -189,7 +189,7 @@ export function onda(g,p,s){
     let f=presion(g.w,p,v.pos.x,v.pos.y+v.T.cuerpo*.5,v.pos.z,r,v);
     for(const b of v.cajas||[])f=Math.max(f,sobreCaja(g.w,p,b,r));
     if(!f)continue;
-    const blindado=v.T.tanque||v.T.orugas;
+    const blindado=v.T.tanque||v.T.orugas||v.T.blindado;
     const factor=blindado?2.2:s.name==='Explosión de vehículo'?2.8:10;
     const dano=potencia*f*factor;
     if(!blindado&&!v.T.aire)v.vy=Math.max(v.vy,Math.min(10,potencia*.06)*f*Math.min(1.3,1800/v.T.hp));
