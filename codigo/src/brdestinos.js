@@ -7,6 +7,7 @@ import {dinoModelo,anima,mueveCajas,Dinos,DINO,CLASES} from './brdinos.js';
 import {Mobiliario} from './mobiliario.js';
 import {amuebla} from './interiores.js';
 
+export const CIRCUITO={radio:45,recta:120};
 const cono=new T.ConeGeometry(1,1,7),cubo=new T.BoxGeometry(),gris=0x465564,oro=0xffb521,rojo=0xcd3529,azul=0x208dad,blanco=0xe6e1d1;
 cono.userData.comun=true;// la comparten todas las partidas: no se tira al acabar
 const materiales=new Map();
@@ -199,45 +200,57 @@ function monta(g,d){
     }
     caja(0,0,cajaFuerte(r));
   }else if(id===7){
-    // mina abandonada: galería de 50 m bajo un cerro de roca, con entibado de madera, raíles, vagonetas,
-    // castillete con su polea, casetas, montones de mineral, barriles y cajas de dinamita fuera
-    const MAD=0x4a3828,MAD2=0x30241a,HIE=0x3c3f42,OX=0x5e4a3e,PIE=0x6a6357,TIE=0x3d342b;
-    B(0,0,0,15,.05,50,TIE,false);// suelo de tierra de la galería
-    for(let j=-24;j<=24;j+=4){
-      for(const s of pares){B(s*7,0,j,.9,5,.9,MAD);B(s*6.2,3.9,j,1.2,.35,.5,MAD2,false).rotation.z=s*.7;}// pies y tornapuntas
-      B(0,5,j,15,.7,1,MAD);for(const s of pares)B(s*7.6,.2,j,.3,4.6,3.4,MAD2,false);// viga y tablas contra la roca
-      luz(m,0,4.35,j+2,.28,.36,.28,0xffc870);B(0,4.7,j+2,.04,.3,.04,HIE,false);// bombilla colgando
+    // mina abandonada: galería principal de 96 m bajo un cerro grande; a media galería sale un ramal hacia el este
+    // que acaba en una caverna de 24 × 24 m y 10 de alto. Entibado de madera, raíles, vagonetas, castillete y casetas fuera.
+    const MAD=0x4a3828,MAD2=0x30241a,HIE=0x3c3f42,OX=0x5e4a3e,PIE=0x5f5d58,TIE=0x3d342b,L2=48;
+    B(0,0,0,15,.05,L2*2,TIE,false);B(23,0,10,31,.05,10,TIE,false);B(50,0,10,24,.05,24,TIE,false);// suelos de tierra
+    // galería principal: la pared de la izquierda entera; la de la derecha con el hueco del ramal (z de 5 a 15)
+    B(-9,0,0,3,6,L2*2,PIE);B(9,0,(-L2+5)/2,3,6,L2+5,PIE);B(9,0,(L2+15)/2,3,6,L2-15,PIE);B(0,6,0,21,2,L2*2,PIE);
+    for(let j=-L2+2;j<=L2-2;j+=4){
+      const hueco=j>3&&j<17;
+      for(const s of pares){if(s>0&&hueco)continue;B(s*7,0,j,.9,5,.9,MAD);B(s*6.2,3.9,j,1.2,.35,.5,MAD2,false).rotation.z=s*.7;B(s*7.6,.2,j,.3,4.6,3.4,MAD2,false);}
+      B(0,5,j,15,.7,1,MAD);luz(m,0,4.35,j+2,.28,.36,.28,0xffc870);B(0,4.7,j+2,.04,.3,.04,HIE,false);
     }
-    for(const s of pares){B(s*9,0,0,3,6,50,PIE);for(let j=-22;j<=22;j+=11)B(s*7.75,1+((j/11)&1),j,.5,1.6+((j/11)&1)*.8,5,0x554e44,false);}
-    B(0,6,0,21,2,50,PIE);
-    // el cerro: varias rocas de tonos distintos para que no sea una bola marrón
-    roca(m,r,0,-6,0,22,19,23,0x6a6862,false);roca(m,r,-10,0,-9,8,8,10,0x5e5c58,false);roca(m,r,10,0,7,8,7,9,0x77736a,false);
-    roca(m,r,-6,6,12,9,7,8,0x706c64);roca(m,r,7,7,-12,9,8,9,0x64615b);roca(m,r,0,11,0,10,6,12,0x7c786e);
-    for(const s of pares){for(const k of pares)roca(m,r,k*12,.4,s*26,1.4,1,1.2,0x6f6a60);for(let j=-20;j<=20;j+=10)luz(m,6.4,3.6,j+s*.01,.25,.35,.25,0xffb247);}
+    // ramal: de x 7,5 a 38, 10 m de ancho
+    for(const s of pares)B(23,0,10+s*6.5,31,6,3,PIE);B(23,6,10,31,2,16,PIE);
+    for(let i=10;i<=36;i+=4){for(const s of pares)B(i,0,10+s*4.6,.9,5,.9,MAD);B(i,5,10,1,.7,10,MAD);luz(m,i+2,4.35,10,.28,.36,.28,0xffc870);}
+    // caverna al final del ramal
+    const CX=50,CZ=10;B(CX,0,CZ-13.5,30,10,3,PIE);B(CX,0,CZ+13.5,30,10,3,PIE);B(CX+13.5,0,CZ,3,10,24,PIE);B(CX-13.5,0,CZ-8.5,3,10,7,PIE);B(CX-13.5,0,CZ+8.5,3,10,7,PIE);B(CX,10,CZ,30,2,30,PIE);
+    for(const[a,c,w,h,l]of[[-9,-9,5,3,4],[9,-8,4,5,5],[8,9,6,2.5,4],[-8,8,3,4,3]])roca(m,r,CX+a,0,CZ+c,w,h,l,0x55534f);// rocas caídas
+    for(const[a,c]of[[-6,-6],[6,-6],[-6,6],[6,6],[0,0]])luz(m,CX+a,7,CZ+c,.4,.5,.4,0xffc870);
+    for(const s of pares)for(const k of pares)B(CX+s*6,0,CZ+k*6,1.2,10,1.2,MAD);// puntales de la caverna
+    B(CX+8,0,CZ,4,3.5,6,0x6a5a48);B(CX+8,3.5,CZ,2,2.5,2,HIE);B(CX+5.6,1.4,CZ,1.2,.4,4,HIE,false).rotation.z=.5;// trituradora
+    for(let i=0;i<6;i++)roca(m,r,CX-4+(i%3)*1.6,0,CZ+9+Math.floor(i/3)*1.5,1.5,1,1.4,0x4a4a52);// montón de mineral
+    for(const [a,c] of[[-10,0],[-10,1.2],[-9.2,.6]]){B(CX+a,0,CZ+c,1,.7,.7,0xb0281c);B(CX+a,.7,CZ+c,1.02,.1,.72,0x2a1a10,false);}
+    // el cerro: grande y de varios tonos, tapa la galería, el ramal y la caverna (las bocas quedan fuera)
+    roca(m,r,22,-8,0,46,27,46,0x6a6862,false);roca(m,r,-21,2,-24,9,11,12,0x5e5c58,false);roca(m,r,-21,2,24,9,10,12,0x77736a,false);
+    roca(m,r,40,6,-24,14,12,10,0x706c64);roca(m,r,20,19,14,18,9,16,0x64615b);roca(m,r,52,20,12,14,8,14,0x7c786e);roca(m,r,12,18,-6,12,8,12,0x706c64);
+    for(const s of pares){for(const k of pares)roca(m,r,k*12,.4,s*(L2+2),1.4,1,1.2,0x6f6a60);for(let j=-L2+6;j<=L2-6;j+=10)luz(m,6.4,3.6,j+s*.01,.25,.35,.25,0xffb247);}
     // bocaminas: marco grueso de madera en las dos puertas y el rótulo en la de delante
-    for(const s of pares){for(const k of pares)B(k*7.4,0,s*25.4,1.3,6.6,1.3,MAD2);B(0,6.2,s*25.4,16.2,1.1,1.5,MAD2);B(0,5.45,s*25.9,11,.18,.2,0x2a1a10,false);}
-    rotulo(0,6.9,26.25);
-    // traviesas bajo el raíl de la vagoneta
-    for(let i=0;i<64;i++){const a=i*Math.PI/32,t=B(4*Math.cos(a),0,21*Math.sin(a),1.3,.1,.26,MAD2,false);t.rotation.y=Math.atan2(4*Math.sin(a),21*Math.cos(a))+Math.PI/2;}
-    recorrido(d,'Vagoneta',a=>[4*Math.cos(a),.28,21*Math.sin(a)],gris,13);
+    for(const s of pares){for(const k of pares)B(k*7.4,0,s*(L2+.4),1.3,6.6,1.3,MAD2);B(0,6.2,s*(L2+.4),16.2,1.1,1.5,MAD2);B(0,5.45,s*(L2+.9),11,.18,.2,0x2a1a10,false);}
+    rotulo(0,6.9,L2+1.25);
+    // traviesas bajo el raíl de la vagoneta (recorre la galería entera)
+    for(let i=0;i<120;i++){const a=i*Math.PI/60,t=B(4*Math.cos(a),0,44*Math.sin(a),1.3,.1,.26,MAD2,false);t.rotation.y=Math.atan2(4*Math.sin(a),44*Math.cos(a))+Math.PI/2;}
+    recorrido(d,'Vagoneta',a=>[4*Math.cos(a),.28,44*Math.sin(a)],gris,26);
     // fuera, delante de la boca: vía muerta con dos vagonetas cargadas de mineral
-    for(const k of pares)B(k*.6,.05,32,.1,.12,12,HIE,false);for(let j=27;j<=38;j+=1.2)B(0,0,j,1.7,.08,.24,MAD2,false);
-    for(const j of[30,34.5]){B(0,.35,j,1.6,.9,2.2,OX);B(0,1.25,j,1.5,.05,2.1,0x2e2a26,false);for(const k of pares)for(const q of pares)cil(m,k*.75,.05,j+q*.7,.25,.2,HIE,10).rotation.z=Math.PI/2;roca(m,r,0,1.3,j,.8,.45,1,0x4a4a52);}
+    const F=L2+2;
+    for(const k of pares)B(k*.6,.05,F+7,.1,.12,12,HIE,false);for(let j=F+1;j<=F+13;j+=1.2)B(0,0,j,1.7,.08,.24,MAD2,false);
+    for(const j of[F+4,F+8.5]){B(0,.35,j,1.6,.9,2.2,OX);B(0,1.25,j,1.5,.05,2.1,0x2e2a26,false);for(const k of pares)for(const q of pares)cil(m,k*.75,.05,j+q*.7,.25,.2,HIE,10).rotation.z=Math.PI/2;roca(m,r,0,1.3,j,.8,.45,1,0x4a4a52);}
     // castillete con su polea
-    const cx=15,cz=20;
+    const cx=16,cz=F+6;
     for(const a of pares)for(const c of pares){const p=B(cx+a*2.2,0,cz+c*2.2,.4,12,.4,HIE);p.rotation.z=-a*.08;p.rotation.x=c*.08;}
     for(let h=3;h<12;h+=3)for(const c of pares){B(cx,h,cz+c*2.2*(1-h/150),4.4*(1-h/150),.22,.22,OX,false);B(cx+c*2.2*(1-h/150),h,cz,.22,.22,4.4*(1-h/150),OX,false);}
     B(cx,12,cz,5,.4,5,HIE);const rueda=new T.Mesh(new T.TorusGeometry(1.5,.14,8,24),new T.MeshStandardMaterial({color:OX,roughness:.7,metalness:.5}));rueda.position.set(cx,13.9,cz);m.add(rueda);
     for(let i=0;i<4;i++)B(cx,13.9,cz,.08,2.9,.08,HIE,false).rotation.x=i*Math.PI/4;B(cx,1,cz,.05,12.9,.05,0x1a1a1a,false);B(cx,0,cz,3,1,3,0x55504a);
-    // caseta de los mineros y almacén
-    B(-17,0,20,7,3.2,5,0x6b4a30);B(-17,3.2,20,7.8,.3,5.8,0x4a4f55,false).rotation.z=.08;B(-17,0,22.55,1.2,2.2,.1,MAD2,false);B(-19.3,1.3,22.55,1.2,.9,.1,0x9fc3d6,false);
-    B(-17,0,-20,6,2.6,4,0x5e4430);B(-17,2.6,-20,6.6,.3,4.6,0x4a4f55,false);
+    // casetas de los mineros y almacén, una en cada boca
+    B(-17,0,F+4,7,3.2,5,0x6b4a30);B(-17,3.2,F+4,7.8,.3,5.8,0x4a4f55,false).rotation.z=.08;B(-17,0,F+6.55,1.2,2.2,.1,MAD2,false);B(-19.3,1.3,F+6.55,1.2,.9,.1,0x9fc3d6,false);
+    B(-17,0,-F-4,6,2.6,4,0x5e4430);B(-17,2.6,-F-4,6.6,.3,4.6,0x4a4f55,false);
     // mineral, barriles, cajas de dinamita y farolas
-    for(let i=0;i<5;i++)roca(m,r,-14+i*1.4,0,31+(i&1)*1.5,1.6,1.1,1.5,0x5a5a62);
-    for(const [a,c] of[[9,28],[10,29.3],[8.6,29.8],[-11,-28],[-12,-27]])cil(m,a,0,c,.42,1.2,OX,12);
-    for(const [a,c] of[[-9,27.5],[-9,29],[-8.2,28.2]]){B(a,0,c,1,.7,.7,0xb0281c);B(a,.7,c,1.02,.1,.72,0x2a1a10,false);}
-    for(const s of pares){B(s*11,0,27,.2,3.6,.2,MAD2,false);luz(m,s*11,3.3,27.4,.3,.35,.3,0xffc870);}
-    caja(0,-19,[{k:'granada',n:3},{k:'mina',n:2}]);
+    for(let i=0;i<5;i++)roca(m,r,-14+i*1.4,0,F+5+(i&1)*1.5,1.6,1.1,1.5,0x5a5a62);
+    for(const [a,c] of[[9,F+2],[10,F+3.3],[8.6,F+3.8],[-11,-F-2],[-12,-F-1]])cil(m,a,0,c,.42,1.2,OX,12);
+    for(const [a,c] of[[-9,F+1.5],[-9,F+3],[-8.2,F+2.2]]){B(a,0,c,1,.7,.7,0xb0281c);B(a,.7,c,1.02,.1,.72,0x2a1a10,false);}
+    for(const s of pares){B(s*11,0,F+1,.2,3.6,.2,MAD2,false);luz(m,s*11,3.3,F+1.4,.3,.35,.3,0xffc870);}
+    caja(0,-19,[{k:'granada',n:3},{k:'mina',n:2}]);caja(CX,CZ);caja(CX-3,CZ-8,cajaFuerte(r));
   }else if(id===8){
     B(0,0,0,2,24,2,oro);B(0,23,0,40,1.2,1.5,oro);B(-17,20,0,5,3,3,gris);
     d.cable=B(14,2,0,.14,21,.14,gris,false);d.carga=B(14,0,0,4,2,4,rojo);
@@ -250,42 +263,53 @@ function monta(g,d){
     for(const s of pares)B(-20,6.4,s*6,10,1,.1,0xe8b931,false);// cinta de obra en el último piso
     g.brCajaFija({x:x-20,y:y+6.5,z},cargaAerea(r),d.n,7200000+id*500+numero++*30);
   }else if(id===10){
-    // circuito: óvalo de asfalto con pianos, grava en las escapatorias, césped dentro, tribuna cubierta,
-    // boxes con el muro del pit, pórtico de salida con semáforo, pilas de neumáticos y torres de luz
-    const ASF=0x2b2d31,GRAVA=0x9a8f7c,NEUM=0x1c1c1e;
-    B(0,0,0,124,.02,88,GRAVA,false);
-    // césped cortado a franjas, como en los circuitos de verdad
-    for(let i=0;i<7;i++){const k=1-i*.14,c=cil(m,0,.02,0,1,.01+i*.002,i%2?0x4a6d33:0x55793a,48);c.scale.set(47*k,1,29*k);}
-    for(let j=0;j<96;j++){
-      const a=j*Math.PI/48;
-      for(const s of [-1,0,1])B((54+s*6)*Math.sin(a),s?0:.045,(36+s*6)*Math.cos(a),4.3,s?.65:.03,s?.55:12,s?(j%2?rojo:blanco):ASF,false).rotation.y=a;
-      for(const s of[-1,1])B((54+s*5.2)*Math.sin(a),.076,(36+s*5.2)*Math.cos(a),3.6,.005,.18,blanco,false).rotation.y=a;// líneas blancas del borde
-    }
-    // línea de meta a cuadros en la recta de la tribuna
-    for(let i=0;i<12;i++)for(const k of[0,1])B(-14+k*.6,.08,30.5+i,.6,.004,1,(i+k)%2?0x111111:blanco,false);
+    // circuito: pista de 14 m de ancho con dos rectas de 120 m y dos curvas de 45 m de radio (unos 520 m de vuelta),
+    // pianos, grava, césped a franjas, línea de meta, pórtico con semáforo, tribuna cubierta, boxes, neumáticos y torres de luz
+    const ASF=0x2b2d31,GRAVA=0x9a8f7c,NEUM=0x1c1c1e,RC=CIRCUITO.radio,LR=CIRCUITO.recta/2,AN=7;
+    // punto de la línea central a s metros de la salida, con su rumbo (recta de arriba hacia +x, curva derecha, recta de abajo, curva izquierda)
+    const Lc=Math.PI*RC,tot=4*LR+2*Lc;
+    const pista=u=>{u=((u%tot)+tot)%tot;
+      if(u<2*LR)return[-LR+u,RC,0];u-=2*LR;
+      if(u<Lc){const a=u/RC;return[LR+RC*Math.sin(a),RC*Math.cos(a),a];}u-=Lc;
+      if(u<2*LR)return[LR-u,-RC,Math.PI];u-=2*LR;
+      const a=u/RC;return[-LR-RC*Math.sin(a),-RC*Math.cos(a),Math.PI+a];};
+    B(0,0,0,2*(LR+RC+AN+8),.02,2*(RC+AN+8),GRAVA,false);
+    // césped de dentro a franjas (y las dos puntas redondas)
+    for(let i=0;i<12;i++)B(-LR+LR*2/12*(i+.5),.02,0,LR*2/12+.02,.03,2*(RC-AN-.5),i%2?0x4a6d33:0x55793a,false);
+    for(const s of pares){const c=cil(m,s*LR,.02,0,RC-AN-.5,.03,0x4f7336,40);c.scale.set(1,1,1);}
+    const paso=4;
+    for(let u=0;u<tot;u+=paso){const[px,pz,a]=pista(u+paso/2),nx=Math.cos(a),nz=-Math.sin(a);// normal hacia fuera en la recta de arriba
+      const y=-a;
+      B(px,.045,pz,paso+.35,.03,AN*2,ASF,false).rotation.y=y;
+      for(const s of pares){B(px-nz*s*(AN-.8),.076,pz+nx*s*(AN-.8),paso+.2,.005,.18,blanco,false).rotation.y=y;
+        B(px-nz*s*(AN+.3),0,pz+nx*s*(AN+.3),paso+.35,.65,.55,(Math.round(u/paso))%2?rojo:blanco,false).rotation.y=y;}}
+    // línea de meta a cuadros, en la recta de la tribuna
+    const MX=-30;for(let i=0;i<14;i++)for(const k of[0,1])B(MX+k*.6,.08,RC-AN+.5+i,.6,.004,1,(i+k)%2?0x111111:blanco,false);
     // pórtico de salida con el rótulo y cinco luces rojas
-    for(const s of pares)B(-14,0,36+s*8.2,.6,6.4,.6,0x30353b);B(-14,6,36,.8,1.2,17,0x30353b);
-    const rot=rotulo(-14.45,6.6,36,14);rot.m.rotation.y=-Math.PI/2;
-    for(let i=0;i<5;i++)luz(m,-14.45,5.55,32+i*2,.12,.45,.45,0xff2a1a);
-    for(const s of pares)coche('deportivo',s*6,36,Math.PI/2);
-    // tribuna cubierta detrás de la recta (gradas pisables)
-    for(let i=0;i<5;i++){B(0,0,47+i*1.3,44,.45+i*.45,1.3,0x8d9298);B(0,.45+i*.45,46.75+i*1.3,43,.35,.45,[0x2a6fc4,0xd6d6d6,0xc9352b][i%3],false);}
-    for(const s of pares)B(s*22.5,0,50,1,6,8,0x8d9298);B(0,0,53.6,46,6,.6,0x8d9298);
-    for(const k of[-21,-7,7,21])B(k,3,45.8,.3,5.2,.3,0x5a5f66,false);B(0,8.2,49.6,47,.3,9,0xdfe3e6,false);
-    // boxes al otro lado: edificio con persianas, muro del pit y pit lane
-    B(0,0,-52,46,5,7,0xe4e1d8);B(0,5,-52,47,.4,8,0xc9352b,false);
-    for(let i=0;i<8;i++){B(-19.25+i*5.5,0,-48.44,4,3.4,.1,0x2e3338,false);B(-19.25+i*5.5,3.55,-48.44,4,.5,.1,0xd8b23a,false);}
-    B(0,0,-45.3,48,1.1,.5,0xd6d6d6);for(let i=0;i<12;i++)B(-22+i*4,1.1,-45.3,2,.05,.52,rojo,false);
-    B(0,.03,-46.9,48,.02,2.6,0x3a3c40,false);
-    // pilas de neumáticos en las curvas y torres de luz
-    for(const s of pares)for(let i=-3;i<=3;i++){const z=i*5,x=s*(61.5-Math.abs(i)*.9);for(let h=0;h<3;h++)cil(m,x,h*.3,z,.55,.3,NEUM,14);}
-    for(const s of pares)for(const c of pares){B(s*64,0,c*30,.35,13,.35,0x5a5f66);B(s*64,13,c*30,.6,1.2,4,0x30353b,false);luz(m,s*63.65,13.2,c*30,.05,.8,3.6,0xfff4cc);}
+    for(const s of pares)B(MX,0,RC+s*(AN+2),.6,6.4,.6,0x30353b);B(MX,6,RC,.8,1.2,AN*2+5,0x30353b);
+    const rot=rotulo(MX-.45,6.6,RC,16);rot.m.rotation.y=-Math.PI/2;
+    for(let i=0;i<5;i++)luz(m,MX-.45,5.55,RC-4+i*2,.12,.45,.45,0xff2a1a);
+    for(const s of pares)coche('deportivo',MX+8+s*6,RC+s*3,Math.PI/2);coche('deportivo',MX+20,RC,Math.PI/2);
+    // tribuna cubierta detrás de la recta de arriba (gradas pisables)
+    const TZ=RC+AN+4,TL=Math.min(90,2*LR);
+    for(let i=0;i<6;i++){B(0,0,TZ+.65+i*1.3,TL,.45+i*.45,1.3,0x8d9298);B(0,.45+i*.45,TZ+.4+i*1.3,TL-1,.35,.45,[0x2a6fc4,0xd6d6d6,0xc9352b][i%3],false);}
+    for(const s of pares)B(s*(TL/2+.5),0,TZ+4,1,6.5,8.5,0x8d9298);B(0,0,TZ+8.1,TL+2,6.5,.6,0x8d9298);
+    for(let k=-TL/2+3;k<=TL/2-3;k+=14)B(k,3.4,TZ-.2,.3,5.2,.3,0x5a5f66,false);B(0,8.6,TZ+3.8,TL+3,.3,10,0xdfe3e6,false);
+    // boxes detrás de la recta de abajo: edificio con persianas, muro del pit y pit lane
+    const BZ=-RC-AN-8,BL=Math.min(80,2*LR-6);
+    B(0,0,BZ-3.5,BL,5,7,0xe4e1d8);B(0,5,BZ-3.5,BL+1,.4,8,0xc9352b,false);
+    for(let i=0;i<Math.floor(BL/5.5);i++){B(-BL/2+2.85+i*5.5,0,BZ+.06,4,3.4,.1,0x2e3338,false);B(-BL/2+2.85+i*5.5,3.55,BZ+.06,4,.5,.1,0xd8b23a,false);}
+    B(0,0,-RC-AN-1.6,BL+2,1.1,.5,0xd6d6d6);for(let i=0;i<BL/4;i++)B(-BL/2+i*4,1.1,-RC-AN-1.6,2,.05,.52,rojo,false);
+    B(0,.03,BZ+2.6,BL,.02,4.6,0x3a3c40,false);
+    // pilas de neumáticos por fuera de las dos curvas y torres de luz en las esquinas
+    for(const s of pares)for(let i=-4;i<=4;i++){const a=i*.32,x=s*(LR+(RC+AN+3)*Math.cos(a)),z=(RC+AN+3)*Math.sin(a);for(let h=0;h<3;h++)cil(m,x,h*.3,z,.55,.3,NEUM,14);}
+    for(const s of pares)for(const c of pares){const x=s*(LR+RC+AN+6),z=c*(RC-10);B(x,0,z,.35,14,.35,0x5a5f66);B(x,14,z,.6,1.2,4,0x30353b,false);luz(m,x-s*.35,14.2,z,.05,.8,3.6,0xfff4cc);}
     // rampas de salto en las dos rectas
     for(const s of pares){
-      const rampa=B(0,0,s*-36,10,.28,5,oro,false);
+      const rampa=B(0,0,s*-RC,10,.28,5,oro,false);
       rampa.rotation.z=s*.3;rampa.position.y=1.48;
     }
-    caja(3,0);
+    caja(3,0);caja(-LR,0);caja(LR,0);
   }else{
     for(let i=0;i<12;i++){
       const a=i*Math.PI/6,X=21*Math.cos(a),Z=21*Math.sin(a);
@@ -331,7 +355,7 @@ export function pasoDestinos(g,dt){
     if(cerca&&(d.id===3||d.id===5)&&Math.hypot(p.pos.x-d.x,p.pos.z-d.z+8,p.pos.y-d.y)<3)br.consola=d;
     if(cerca&&d.id===9&&!p.veh&&!p.fase&&p.ground&&Math.abs(p.pos.x-d.x+2)<1&&p.pos.z-d.z<5.4&&p.pos.z-d.z>-3.6)p.pos.z-=dt*2.7;
     if(d.id===10)for(const v of br.veh){
-      if(!v.conductor||v.T.aire||v.T.agua||Math.abs(v.pos.x-d.x)>5||Math.abs(Math.abs(v.pos.z-d.z)-36)>2.7||v.pos.y>d.y+.5||Math.abs(v.v)<9)continue;
+      if(!v.conductor||v.T.aire||v.T.agua||Math.abs(v.pos.x-d.x)>5||Math.abs(Math.abs(v.pos.z-d.z)-CIRCUITO.radio)>2.7||v.pos.y>d.y+.5||Math.abs(v.v)<9)continue;
       v.vy=Math.min(15,Math.abs(v.v)*.46);
     }
     if(d.id===8){
