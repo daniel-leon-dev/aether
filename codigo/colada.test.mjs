@@ -5,7 +5,7 @@ import {World} from './src/world.js';
 
 const mundo=new World(SEIS.find(m=>m.id==='fundicion'),0).build();
 for(const lado of [-1,1])for(const sentido of [-1,1]){
-  test(`Rust permite rodear el contenedor junto a la bandera (lado ${lado}, sentido ${sentido})`,()=>{
+  test(`La Colada permite rodear el contenedor junto a la bandera (lado ${lado}, sentido ${sentido})`,()=>{
     // Recorrer el perímetro y el interior del contenedor sin saltar.
     const ruta=[[-20.05,-8],[-20.05,-14.2],[-12,-14.2],[-12,-10.35],[-20.05,-10.35],[-20.05,-12.3],[-12,-12.3]];
     if(sentido<0)ruta.reverse();

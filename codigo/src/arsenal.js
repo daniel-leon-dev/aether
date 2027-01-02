@@ -1,6 +1,6 @@
 // Armas de otros juegos, cada una con su apartado en la armeria. Los modelos y los nombres inventados son propios; solo las armas reales llevan su nombre.
 // jg = apartado. Numeros: los de WEAPONS (clasico y zombis) y, en DISPARO, los de la vida de 150 y el disparo de Valorant
-export const JUEGOS=[['aether','Aether'],['val','Tipo Valorant'],['cod','Tipo Call of Duty'],['otros','Otros shooters']];
+export const JUEGOS=[['aether','Aether'],['val','Tácticas'],['cod','De asalto'],['otros','Otras']];
 const P=(pitch,body,o)=>({pitch,body,...o});
 export const ARMAS2={
  // ---------- Valorant ----------
