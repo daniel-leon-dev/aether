@@ -169,43 +169,45 @@ export class UI{
         h:`<dl class="marcas">${Object.entries(PRUEBAS).map(([k,p])=>{const r=R[k]?.r;return`<div><dt>${p.n}<small>${p.d}</small></dt><dd>${r?p.crono?mmss(r.t):r.k+' de '+p.tot:'Sin marca'}</dd></div>`;}).join('')}</dl>`})
     };
     if(!M[this.modo])this.modo='partida';this.pin=clave;
-    el.className='scr '+this.vista+(igual?'':' entra');
+    el.className='scr '+(this.vista==='modos'?'raiz modos':this.vista)+(igual?'':' entra');
     if(this.vista==='titulo'){el.innerHTML='<h1 class="oculto">Aether</h1><button class="tecla" data-a="entrar">Pulsa cualquier tecla</button>';return;}
     if(this.vista==='reglas'){
       const x=M[this.modo]();this.tono=this.modo;
-      el.innerHTML=`<header><button class="volver" data-a="umenu"><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M6.500 1l-5 5 5 5"/></svg>Menú principal</button><h1>${x.t}</h1><p>${x.d}</p></header>
+      el.innerHTML=`<header><button class="volver" data-a="umenu"><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M6.500 1l-5 5 5 5"/></svg>Modos</button><h1>${x.t}</h1><p>${x.d}</p></header>
         <div class="ops">${x.h}</div>
         <section class="mapa"><figure data-m="${x.m.id}"><img src="${foto(x.m)}" alt="">${this.modo==='duelo'?'':`<figcaption><h2>${x.m.name}</h2><p>${x.p||x.m.desc||''}</p></figcaption>`}</figure>${x.g||''}</section>
         <footer>${AYUDA}<button class="p jugar" data-a="${x.a}">${x.b}</button></footer>`;
       el.querySelector('.ops').scrollTop=top;vuelve();if(!igual)el.querySelector('.jugar').focus({preventScroll:true});return;
     }
     // «Jugar ya» repite lo ultimo que se preparo; la sala por wifi no, porque hace falta la otra persona
-    const ult=this.modo==='duelo'?'partida':this.modo,y=M[ult](),L=[
-      [y.a,'','Jugar ya',`Empieza con lo último que elegiste: ${y.r||y.t}.`,ult],
+    const ult=this.modo==='duelo'?'partida':this.modo,y=M[ult](),modos=this.vista==='modos',L=modos?[
       ['modo','partida','Partida','Todos contra todos, equipos, Dominio, Buscar y destruir y Capturar la bandera.'],
       ['modo','zom','Zombis',S.st.rz?`Aguanta las rondas en la ciudad de noche. Tu récord es la ronda ${S.st.rz}.`:'Aguanta todas las rondas que puedas en la ciudad de noche.'],
       ['modo','br','Batalla real','100 jugadores en una isla de 8 km: salta, equípate y sé el último equipo en pie.'],
       ['modo','guerra','Guerra','Dos bandos de 20 en la isla: conquista las zonas y deja al enemigo sin refuerzos.'],
       ['modo','franco','Francotiradores','Solo rifles de precisión en la isla, con niebla y lluvia. Gana el primer bando en llegar a 30 bajas.'],
-      ['modo','uno','Duelo por rondas','Tú contra un bot en una arena pequeña. Quien muere pierde la ronda.'],
-      ['oeste','','Duelo del oeste','A la de tres, desenfunda: revólver contra un bot (eliges la dificultad) o contra otra persona por wifi.'],
+      ['modo','uno','Duelos','Tú contra un bot: por rondas en una arena pequeña, o el duelo del oeste a revólver (arena Calle del Oeste).'],
       ['modo','duelo','Dos jugadores','Juega con otra persona en tu mismo wifi, cada uno en su ordenador.'],
       ['modo','tiro','Campo de tiro','Prueba todas las armas y mejora tus marcas.'],
+      ['umenu','','Volver','Vuelve al menú principal.']]:[
+      // el menú principal se queda en cinco: los modos van todos en su propia pantalla
+      [y.a,'','Jugar ya',`Empieza con lo último que elegiste: ${y.r||y.t}.`,ult],
+      ['modos','','Modos','Partida, Zombis, Batalla real, Guerra, Francotiradores, duelos, dos jugadores y campo de tiro.'],
       ['pase','','Pase de temporada',`${temporada().nombre}: nivel ${nivelPase()} de ${PASE.niveles}. Sube jugando, completa los retos del día y gana oro, efectos y camuflajes que solo salen aquí.`],
       ['arm','','Armería','Compra armas, accesorios y camuflajes, y elige lo que llevas.'],
-      ['set','','Ajustes','Sensibilidad, imagen y sonido.'],
-      ['ctl','','Controles','Qué hace cada tecla.']];
-    el.innerHTML=`<div class="lista"><h1>Aether</h1><nav aria-label="Menú principal">${L.map(([a,v,n,d,to],i)=>`<button data-a="${a}" data-v="${v}" data-t="${to||v||'partida'}" data-d="${esc(d).replace(/"/g,'&quot;')}" class="${i?i===6?'corte':'':'ya'}">${n}${i?'':`<small>${y.r||y.t}</small>`}</button>`).join('')}</nav></div>
+      ['set','','Ajustes','Sensibilidad, imagen, sonido y controles.']];
+    el.innerHTML=`<div class="lista"><h1>${modos?'Modos':'Aether'}</h1><nav aria-label="${modos?'Modos':'Menú principal'}">${L.map(([a,v,n,d,to],i)=>`<button data-a="${a}" data-v="${v}" data-t="${to||v||'partida'}" data-d="${esc(d).replace(/"/g,'&quot;')}" class="${modos?i===L.length-1?'corte':'':i?'':'ya'}">${n}${i||modos?'':`<small>${y.r||y.t}</small>`}</button>`).join('')}</nav></div>
       <dl class="perfil">${CUENTA===2?'<div><dt>Cuenta</dt><dd>Secundaria</dd></div>':''}<div><dt>Oro</dt><dd class="gold">${$$(S.gold)}</dd></div><div><dt>Bajas</dt><dd>${nf(S.st.k)}</dd></div><div><dt>Victorias</dt><dd>${nf(S.st.win)}</dd></div></dl>
       <button class="llevas" data-a="arm" aria-label="Abrir la armería"><span>${equipadas(S.eq).map(id=>`<img src="${this.app.thumbs[id]}" alt="">`).join('')}</span><b>${equipadas(S.eq).map(id=>WEAPONS[id].name).join(' y ')}</b></button>
       <footer>${AYUDA}<p id="que"></p></footer>`;
     vuelve();const B=[...el.querySelectorAll('nav button')];
-    if(!B.includes(document.activeElement))(B[this.sitio]||B[0]).focus({preventScroll:true});
+    if(!B.includes(document.activeElement))(B[modos?this.sitioM:this.sitio]||B[0]).focus({preventScroll:true});
     this.mira(document.activeElement);
   }
   // el boton que se esta mirando, con raton o con teclado: su explicacion y el color del cielo
-  mira(b){if(!b||this.vista!=='raiz'||this.cur!=='menu'||!b.dataset.d)return;const B=[...$('#menu').querySelectorAll('nav button')];this.sitio=B.indexOf(b);if(document.activeElement!==b)b.focus({preventScroll:true});B.forEach(x=>x.classList.toggle('on',x===b));this.tono=b.dataset.t;$('#que').textContent=b.dataset.d;}
+  mira(b){if(!b||(this.vista!=='raiz'&&this.vista!=='modos')||this.cur!=='menu'||!b.dataset.d)return;const B=[...$('#menu').querySelectorAll('nav button')];if(this.vista==='modos')this.sitioM=B.indexOf(b);else this.sitio=B.indexOf(b);if(document.activeElement!==b)b.focus({preventScroll:true});B.forEach(x=>x.classList.toggle('on',x===b));this.tono=b.dataset.t;$('#que').textContent=b.dataset.d;}
   raiz(){this.vista='raiz';this.menu();}
+  modos(){this.vista='modos';this.menu();}
   entrar(){this.app.initAudio();sfx.ui(3);this.raiz();}
   // teclado en los menus de fuera de la partida
   tecla(e){
@@ -214,12 +216,12 @@ export class UI{
     if(this.cur==='pau'){if(esc&&this.back==='menu'&&$('#pau [data-a=back]'))this.menu();return;}
     if(this.cur!=='menu'||e.ctrlKey||e.metaKey||e.altKey)return;
     if(this.vista==='titulo'){if(/^(F\d+|Shift|Control|Alt|Meta|CapsLock|Tab|Audio.*)$/.test(e.key))return;e.preventDefault();return this.entrar();}
-    if(esc){if(this.vista==='reglas'&&!e.repeat){sfx.ui(1);this.raiz();}return;}
+    if(esc){if(this.vista==='reglas'&&!e.repeat){sfx.ui(1);this.modos();}else if(this.vista==='modos'&&!e.repeat){sfx.ui(1);this.raiz();}return;}
     const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.code];if(!d)return;
     e.preventDefault();
-    const B=[...$('#menu').querySelectorAll(this.vista==='raiz'?'nav button':'button,summary')],f=document.activeElement;
+    const lista=this.vista==='raiz'||this.vista==='modos',B=[...$('#menu').querySelectorAll(lista?'nav button':'button,summary')],f=document.activeElement;
     let n;
-    if(this.vista==='raiz')n=d[1]?B[(B.indexOf(f)+d[1]+B.length)%B.length]:null;
+    if(lista)n=d[1]?B[(B.indexOf(f)+d[1]+B.length)%B.length]:null;
     else if(!B.includes(f))n=B.find(b=>b.classList.contains('on'))||B[0];
     else{
       // el mas cercano en esa direccion; apartarse de la linea cuenta el triple
@@ -234,13 +236,17 @@ export class UI{
     // el cuchillo no esta en la lista de armas: tiene su pestana, solo con el aspecto
     if(this.tab==='cuchillo')this.sel='cuchillo';else if(this.sel==='cuchillo')this.sel=EQ()[0];
     const vuelve=foco('#arm');this.show('arm');const el=$('#arm'),id=this.sel,w=WEAPONS[id],own=S.w.includes(id)||id==='cuchillo',eqs=equipadas(EQ()),c=cfg(id),pr=this.pr,ve=pr&&pr.k?{...c,[pr.k]:pr.v}:c,val=net.sala?net.val:S.set.tiro,s=stats(id,ve,val),keep=[...el.querySelectorAll('.li,.cu')].map(x=>x.scrollTop);
-    const head=`<header><h2>Armería</h2><button class="tb ${this.tab==='armas'?'on':''}" data-a="tab" data-v="armas">Armas</button><button class="tb ${this.tab==='especial'?'on':''}" data-a="tab" data-v="especial">Especiales</button><button class="tb ${this.tab==='cuchillo'?'on':''}" data-a="tab" data-v="cuchillo">Cuchillo</button><button class="tb ${this.tab==='roles'?'on':''}" data-a="tab" data-v="roles">Clases</button><button class="tb ${this.tab==='gear'?'on':''}" data-a="tab" data-v="gear">Equipamiento</button><button class="tb ${this.tab==='efectos'?'on':''}" data-a="tab" data-v="efectos">Efectos de baja</button><span class="gold">${$$(S.gold)}</span><button class="x" data-a="close" title="Cerrar (B o Esc)" aria-label="Cerrar armería">Esc ×</button></header>`;
+    // tres pestañas: Armas (con las especiales y el cuchillo dentro), Clases y equipo, y Efectos de baja
+    const enArmas=['armas','especial','cuchillo'].includes(this.tab),enEquipo=this.tab==='roles'||this.tab==='gear';
+    const sub=L=>`<nav class="cls subt" aria-label="Apartado">${L.map(([v,n])=>`<button data-a="tab" data-v="${v}" class="${this.tab===v?'on':''}" aria-pressed="${this.tab===v}">${n}</button>`).join('')}</nav>`;
+    const subArmas=sub([['armas','Armas'],['especial','Especiales'],['cuchillo','Cuchillo']]);
+    const head=`<header><h2>Armería</h2><button class="tb ${enArmas?'on':''}" data-a="tab" data-v="armas">Armas</button><button class="tb ${enEquipo?'on':''}" data-a="tab" data-v="roles">Clases y equipo</button><button class="tb ${this.tab==='efectos'?'on':''}" data-a="tab" data-v="efectos">Efectos de baja</button>${enEquipo?sub([['roles','Clases'],['gear','Equipamiento']]).replace('cls subt','cls subt enc'):''}<span class="gold">${$$(S.gold)}</span><button class="x" data-a="close" title="Cerrar (B o Esc)" aria-label="Cerrar armería">Esc ×</button></header>`;
     // solo se ven las armas de un hueco y de una clase: la del arma elegida, o la que se pulse arriba
     const hueco=w.slot-1,clases=Object.entries(CLASES).filter(([,q])=>q.slot===w.slot),clase=this.clase||clases.find(([,q])=>q.cls.includes(w.cls))?.[0];
     const armas=clase?catalogo(clase):[];
     this.app.miniaturas([...eqs,...(this.tab==='especial'?Object.keys(alternativas):armas.map(([i])=>i))]);
     const foto=i=>`<img src="${this.app.thumbs[i]||''}" alt="">`;
-    const list=this.tab==='cuchillo'?`<div class="li"><h3 class="sub">Cuchillo</h3><p class="note">Lo llevas siempre, en todas las partidas. Sácalo con el 3 o da un tajo rápido con la V.</p><p class="note">Sus camuflajes se desbloquean con bajas a cuchillo. Llevas ${nf(mio('cuchillo').k)}.</p></div>`:this.tab!=='armas'?'':`<div class="li">
+    const list=this.tab==='cuchillo'?`<div class="li">${subArmas}<h3 class="sub">Cuchillo</h3><p class="note">Lo llevas siempre, en todas las partidas. Sácalo con el 3 o da un tajo rápido con la V.</p><p class="note">Sus camuflajes se desbloquean con bajas a cuchillo. Llevas ${nf(mio('cuchillo').k)}.</p></div>`:this.tab!=='armas'?'':`<div class="li">${subArmas}
       <div class="eqp">${['Principal','Secundaria'].map((n,i)=>`<button data-a="hueco" data-v="${i}" class="${i===hueco?'on':''}" aria-pressed="${i===hueco}"><small>${n}</small>${foto(eqs[i])}<b>${WEAPONS[eqs[i]].name}</b></button>`).join('')}</div>
       ${clases.length>1?`<nav class="cls" aria-label="Clase de arma">${clases.map(([k,q])=>`<button data-a="clase" data-v="${k}" class="${k===clase?'on':''}" aria-pressed="${k===clase}">${q.n}</button>`).join('')}</nav>`:''}
       ${armas.map(([i,x])=>{
@@ -255,7 +261,7 @@ export class UI{
     else if(this.tab==='especial'){
       const puestas=[extraDe(1),extraDe(2)],x=alternativas[this.verEspecial]||alternativas[puestas[0]||puestas[1]]||alternativas.bastion,h=huecoDe(x.id),sel=puestas[h-1]===x.id;
       const grupoEsp=(n,k)=>`<h3 class="sub">${n}</h3>${Object.values(alternativas).filter(q=>huecoDe(q.id)===k).map(q=>`<button class="wp extra ${q===x?'on':''}" data-a="verEspecial" data-v="${q.id}" aria-pressed="${q===x}">${foto(q.id)}<b>${q.name}<small>${q.tipo}</small></b><small>${puestas.includes(q.id)?'✓':''}</small></button>`).join('')}`;
-      el.innerHTML=head+`<div class="li">${grupoEsp('Principales · 1',1)}${grupoEsp('Secundarias · 2',2)}</div>
+      el.innerHTML=head+`<div class="li">${subArmas}${grupoEsp('Principales · 1',1)}${grupoEsp('Secundarias · 2',2)}</div>
         <div class="ce"><h1>${x.name}</h1><p>${x.tipo} · ${h===1?'Principal':'Secundaria'}</p><div class="visor"></div><div class="giro">Arrastra para girar <button data-a="perfil">Vista lateral</button></div>
         <div class="ft"><button class="pri" data-a="especial" data-v="${x.id}" ${sel?'disabled':''}>${sel?'Equipada · '+h:'Equipar como '+(h===1?'principal':'secundaria')}</button></div></div>
         <div class="cu"><h2>Manejo</h2><p>${x.uso}</p><p class="note">${h===1?'Sustituye a tu arma principal (1). Usa 2 para la secundaria':'Sustituye a tu secundaria (2). Usa 1 para la principal'} o gira la rueda para alternar. Puedes llevar a la vez una especial principal y una secundaria. ${x.mag?x.mag+(x.id==='katana'?' embestidas':' cargas')+' por vida.':''} Fuera de Zombis.</p></div>`;
@@ -326,7 +332,7 @@ export class UI{
     // creditos de lo que no hemos hecho nosotros (la licencia CC BY obliga a citar al autor)
     T.creditos=['Créditos',()=>`<p class="note">Aether lo hacen Dani y Carlos.</p><p class="note">Árboles y rocas del Battle Royale: <b>Stylized Nature MegaKit</b> de <b>Quaternius</b> (<a href="https://quaternius.com/packs/stylizednaturemegakit.html" target="_blank" rel="noopener">quaternius.com</a>, CC0) y <b>Nature Kit</b> de <b>Kenney</b> (<a href="https://kenney.nl/assets/nature-kit" target="_blank" rel="noopener">kenney.nl</a>, CC0).</p><p class="note">Muebles del banco, el hospital, el laboratorio y el centro comercial: <b>Furniture Kit</b> de <b>Kenney</b> (<a href="https://kenney.nl/assets/furniture-kit" target="_blank" rel="noopener">kenney.nl</a>, CC0).</p><p class="note">Casas de madera del Battle Royale: <b>Retro Modular House Pack</b> de <b>ElegantCrow</b> (<a href="https://elegantcrow.itch.io/retro-modular-house-pack" target="_blank" rel="noopener">elegantcrow.itch.io</a>), dominio público (CC0). Texturas de AmbientCG.</p><p class="note">Edificios de ciudad, aparatos de aire y letreros: <b>Ultimate Buildings Pack</b> de <b>Quaternius</b> (<a href="https://quaternius.com" target="_blank" rel="noopener">quaternius.com</a>), dominio público (CC0).</p><p class="note">Aspecto «Robot»: <b>"SciFi Robot"</b> de <b>wei66655544</b> (<a href="https://skfb.ly/6trKT" target="_blank" rel="noopener">skfb.ly/6trKT</a>), con licencia <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Atribución 4.0</a>. Adaptado: con esqueleto para moverse y texturas más pequeñas.</p><p class="note">Aspecto «Soldado»: <b>"Polish soldier"</b> de <b>buh</b> (<a href="https://skfb.ly/oHxtJ" target="_blank" rel="noopener">skfb.ly/oHxtJ</a>), con licencia <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Atribución 4.0</a>. Adaptado para el juego: sin su fusil, con menos polígonos y texturas más pequeñas.</p><p class="note">Soldados de las partidas: <b>"Polish soldier"</b> y <b>"Forest soldier (outdated)"</b> (<a href="https://skfb.ly/oRSxq" target="_blank" rel="noopener">skfb.ly/oRSxq</a>), los dos de <b>buh</b>, con licencia <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Atribución 4.0</a>, adaptados de la misma forma.</p><p class="note">La Caldera (zombis): <b>"Steam Punk Revolver"</b> de <b>A18K</b> (<a href="https://skfb.ly/6XvTq" target="_blank" rel="noopener">skfb.ly/6XvTq</a>), con licencia <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Atribución 4.0</a>.</p><p class="note">Pintura «Llanero estelar»: <b>"SciFi Lever Action Rifle"</b> de <b>Pippa</b> (<a href="https://skfb.ly/oEWYs" target="_blank" rel="noopener">skfb.ly/oEWYs</a>), con licencia <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Atribución 4.0</a>.</p>`];
     if(!T[this.aj])this.aj='control';
-    $('#pau').innerHTML=`<div class="box ajustes"><h2>Ajustes</h2><nav class="lados" aria-label="Apartados">${Object.entries(T).map(([k,[n]])=>`<button data-a="aj" data-v="${k}" class="${k===this.aj?'on':''}" aria-pressed="${k===this.aj}">${n}</button>`).join('')}</nav><div class="cuerpo">${T[this.aj][1]()}</div><div class="acts"><button class="p" data-a="back">Listo</button></div></div>`;vuelve();}
+    $('#pau').innerHTML=`<div class="box ajustes"><h2>Ajustes</h2><nav class="lados" aria-label="Apartados">${Object.entries(T).map(([k,[n]])=>`<button data-a="aj" data-v="${k}" class="${k===this.aj?'on':''}" aria-pressed="${k===this.aj}">${n}</button>`).join('')}<button data-a="ctl">Controles</button></nav><div class="cuerpo">${T[this.aj][1]()}</div><div class="acts"><button class="p" data-a="back">Listo</button></div></div>`;vuelve();}
   // ---------- pase de temporada: las temporadas, tu nivel, la barra de experiencia, los 30 premios y los retos del día ----------
   pase(back){this.back=back;this.show('pau');const d=pase(),ya=Math.min(d.t,TEMPORADAS.length-1),ver=this.paseT??ya,T=TEMPORADAS[ver],n=nivelPase(),max=n>=PASE.niveles,en=d.xp-n*PASE.xp;
     const hecho=i=>ver<ya||ver===ya&&i<=d.n,caja=(p,i)=>{const css=p.k==='camo'?camoCss(p.id):p.k==='efecto'?EFECTOS[p.id]?.css:'';
@@ -362,7 +368,7 @@ export class UI{
   click(e){const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v,A=this.app;sfx.ui(1);const c=cfg(this.sel),own=S.w.includes(this.sel)||this.sel==='cuchillo';
     if(a==='duelo'&&!net.sala&&net.host)net.op.diff=S.set.diff;if(a==='duelo')net.abre(),this.duelo();if(a==='dentra'){net.motivo='';net.abre();this.duelo();}if(a==='dsal'){net.sal();net.motivo='';this.menu();}if(a==='dgo')net.empieza();if(a==='dcopia')this.copiaDir(b);if(a==='dop'&&net.host){const q=b.dataset.k;net.op[q]=q==='modo'?v:+v;if(q==='diff'){S.set.diff=+v;save();}if(q==='modo'){net.op.map=mapasDe(v)[0][0];net.op.lim=0;}net.opciones();this.duelo();}
     if(a==='dmas')net.empieza(+v);if(a==='dsala'){net.manda({t:'sala'});A.aSala();}if(a==='listo'){A.completa?.();A.lock();$('#pau').innerHTML=`<div class="box aviso"><h2>Listo</h2><p class="note">Esperando a ${esc(net.rival?.nom||'tu rival')}…</p></div>`;net.yoListo();}
-    if(a==='uno'){if(A.running)A.quit();this.duelobot();}if(a==='oeste'){if(A.running)A.quit();uno().map=ARENAS.findIndex(m=>m.id==='oeste');save();this.duelobot();}if(a==='ugo')A.uno();if(a==='umenu')this.raiz();if(a==='entrar')this.entrar();if(a==='uarm'){A.openArmory();A.from='uno';}if(a==='uop'){const k=b.dataset.k;if(k==='diff')S.set.diff=+v;else uno()[k]=k==='arma'?v:+v;save();this.duelobot();}if(a==='modo'){this.modo=S.modo=v;this.vista='reglas';save();this.menu();}if(a==='cuUsa'){if(+v!==CUENTA)usaCuenta(+v);return;}if(a==='cuCopia'){const c=codigoCuenta(),t=$('#cuTxt');t.value=c;t.focus();t.select();let ok=false;try{ok=document.execCommand('copy');}catch{}navigator.clipboard?.writeText?.(c).catch(()=>{});this.toast(ok||navigator.clipboard?'Cuenta copiada: pégala en el otro juego, en Ajustes > Tu cuenta':'Cópiala con Ctrl+C');}if(a==='cuPega'){const n=juntaCuenta($('#cuTxt').value);if(n==null){this.toast('Ese texto no es una cuenta de Aether');return;}this.toast(n?'Cuenta juntada: '+n+' cosas nuevas':'Cuenta juntada');setTimeout(()=>location.reload(),1200);}if(a==='aj'){this.aj=v;this.settings(this.back);}
+    if(a==='uno'){if(A.running)A.quit();this.duelobot();}if(a==='oeste'){if(A.running)A.quit();uno().map=ARENAS.findIndex(m=>m.id==='oeste');save();this.duelobot();}if(a==='ugo')A.uno();if(a==='umenu'){if(this.vista==='reglas')this.modos();else this.raiz();}if(a==='modos')this.modos();if(a==='entrar')this.entrar();if(a==='uarm'){A.openArmory();A.from='uno';}if(a==='uop'){const k=b.dataset.k;if(k==='diff')S.set.diff=+v;else uno()[k]=k==='arma'?v:+v;save();this.duelobot();}if(a==='modo'){this.modo=S.modo=v;this.vista='reglas';save();this.menu();}if(a==='cuUsa'){if(+v!==CUENTA)usaCuenta(+v);return;}if(a==='cuCopia'){const c=codigoCuenta(),t=$('#cuTxt');t.value=c;t.focus();t.select();let ok=false;try{ok=document.execCommand('copy');}catch{}navigator.clipboard?.writeText?.(c).catch(()=>{});this.toast(ok||navigator.clipboard?'Cuenta copiada: pégala en el otro juego, en Ajustes > Tu cuenta':'Cópiala con Ctrl+C');}if(a==='cuPega'){const n=juntaCuenta($('#cuTxt').value);if(n==null){this.toast('Ese texto no es una cuenta de Aether');return;}this.toast(n?'Cuenta juntada: '+n+' cosas nuevas':'Cuenta juntada');setTimeout(()=>location.reload(),1200);}if(a==='aj'){this.aj=v;this.settings(this.back);}
     if(a==='poder'){Astral.cambia();this.menu();return;}if(a==='play')A.play(this.map);if(a==='zom')A.play(ZOM);if(a==='br')A.br();if(a==='guerra')A.guerra();if(a==='franco')A.franco();if(a==='tiro')A.tiro();if(a==='campo')this.campo();if(a==='pase'){this.paseT=null;this.pase(A.running?'pause':'menu');}if(a==='paseT'){this.paseT=+v;this.pase(this.back);}if(a==='prueba')A.prueba(v);if(a==='top'){ops()[b.dataset.k]=+v;save();this.campo();}if(a==='arm')A.openArmory();if(a==='set')this.settings(A.running?'pause':'menu');if(a==='ctl')this.controls(A.running?'pause':'menu');if(a==='back')this.back==='pause'?A.game.campo?this.campo():this.pause():this.menu();if(a==='resume')A.resume();if(a==='quit')A.quit();if(a==='map'){this.map=S.map=+v;save();this.menu();}if(a==='tipo'){S.tipo=v;this.map=S.map=mapaPara(v,this.map);save();this.menu();}if(a==='diff'){S.set.diff=+v;save();this.menu();}if(a==='close'){this.pr=null;A.closeArmory();}if(a==='next')A.next();if(a==='repite')A.repite();
     if(a==='una'){S.set[b.dataset.k]=v;save();this.menu();return;}
     if(a==='opt'){S.set[b.dataset.k]=+v;save();A.applySettings();this.cur==='menu'?this.menu():this.settings(this.back);}
