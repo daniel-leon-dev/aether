@@ -12,9 +12,52 @@ function maceta(W,x,z){W.B(x,0,z,1.3,.75,1.3,H,{tint:[1.05,1.05,1.05]});for(let 
 const farola=(W,x,y,z,c='#ffe0b0',i=1.3,r=11)=>{W.light(x,y-.25,z,c,i,r,.5);W.B(x,y-.1,z,1.7,.1,.3,'luz',{nc:1,tint:hex(c)});};
 
 // ---------- EL FARO ----------
-function barca(W,x,z,r,c){W.push(x,z,r);const s=new THREE.Shape();s.moveTo(-2.9,-.9);s.lineTo(1.4,-1);s.quadraticCurveTo(2.6,-.7,3.3,0);s.quadraticCurveTo(2.6,.7,1.4,1);s.lineTo(-2.9,.9);const g=new THREE.ExtrudeGeometry(s,{depth:1,bevelEnabled:false});g.rotateX(-PI/2);
-  W.G(g,0,.45,0,'madera',{tint:c});const b=g.clone().scale(1.03,.16,1.06);W.G(b,0,1.35,0,'blanco',{tint:[.85,.84,.78]});W.B(-.6,.45,0,4.6,1.06,1.9,'madera',{nv:1});W.B(2.2,.45,0,1.2,1.06,1.1,'madera',{nv:1});
-  W.B(-1.4,1.5,0,1.7,1.25,1.4,'blanco',{tint:[.86,.86,.82]});W.B(-1.4,2.05,0,1.74,.45,1.44,'blanco',{nc:1,tint:N});W.B(-1.4,2.75,0,2,.1,1.7,'madera',{nc:1,tint:c});for(const a of[-1.8,1.4])W.B(a,0,0,.3,.5,2.1,'madera',{tint:[.5,.4,.32]});W.pop();}
+// barca de pesca: casco de tracas en V, regala, cabina con cristales, mastil con cabos, defensas, redes, cajas y motor
+const POPA=-2.9,PROA=3.3;
+const contorno=(()=>{const P=[[POPA,-.9],[1.4,-1]],q=(a,c,b)=>{for(let i=1;i<=6;i++){const t=i/6,u=1-t;P.push([u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]]);}};q([1.4,-1],[2.6,-.7],[PROA,0]);q([PROA,0],[2.6,.7],[1.4,1]);P.push([POPA,.9]);return P;})();
+function forma(kz,kx=1){const f=([x,y])=>[(x-.2)*kx+.2,y*kz],s=new THREE.Shape(contorno.map(v=>new THREE.Vector2(...f(v))));return s;}
+function capa(W,kz,kx,y,h,mat,tint,hueco){const s=forma(kz,kx);if(hueco)s.holes.push(new THREE.Path(contorno.map(([x,z])=>new THREE.Vector2((x-.2)*kx*hueco+.2,z*kz*hueco)).reverse()));const g=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:false,curveSegments:6});g.rotateX(-PI/2);W.G(g,0,y,0,mat,{tint});}
+const vara=(W,a,b,r=.025,mat='metal',tint=[.2,.2,.22])=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d);W.G(GEO.box,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,mat,{s:[L,r,r],ry:-Math.atan2(d[2],d[0]),rz:Math.atan2(d[1],Math.hypot(d[0],d[2])),tint});};
+function barca(W,x,z,r,c){W.push(x,z,r);
+  // casco: cinco tracas de la quilla a la borda, cada una algo mas ancha (forma de V) y de un tono un poco distinto
+  [[.5,.84,.45,.2],[.66,.89,.65,.2],[.8,.93,.85,.2],[.9,.97,1.05,.2],[.97,1,1.25,.16]].forEach(([k,kx,y,h],i)=>capa(W,k,kx,y,h,'madera',c.map(v=>v*(i%2?.9:1.05))));
+  W.G(GEO.box,.2,.4,0,'madera',{s:[5.6,.14,.16],tint:[.3,.22,.16]});
+  // franja blanca, cubierta de tablas y regala hueca alrededor
+  capa(W,.985,1,1.41,.07,'blanco',[.94,.92,.86]);capa(W,.93,.96,1.42,.08,'madera',[.86,.72,.52]);capa(W,1.02,1.01,1.48,.14,'madera',[.34,.25,.18],.9);
+  W.B(-.6,.45,0,4.6,1.06,1.9,'madera',{nv:1});W.B(2.2,.45,0,1.2,1.06,1.1,'madera',{nv:1});
+  // matricula a los dos lados de la proa
+  for(const k of[-1,1])W.B(1.3,1.12,k*.905,1.1,.2,.02,'blanco',{nc:1,tint:[.08,.08,.1]});
+  // cabina: paredes blancas, cristales oscuros con marco, puerta atras y tejadillo del color del casco
+  const cx=-1.4,cy=1.5,cw=1.7,ch=1.25,cd=1.4,BL=[.9,.9,.86];W.B(cx,cy,0,cw,ch,cd,'blanco',{tint:BL});
+  W.B(cx+cw/2+.01,cy+.55,0,.03,.5,1.1,'metal',{nc:1,tint:[.1,.16,.2]});W.B(cx+cw/2+.02,cy+.78,0,.04,.05,cd+.02,'blanco',{nc:1,tint:c});W.B(cx+cw/2+.02,cy+.55,0,.04,.5,.06,'blanco',{nc:1,tint:BL});
+  for(const k of[-1,1]){W.B(cx+.25,cy+.58,k*(cd/2+.01),.8,.42,.03,'metal',{nc:1,tint:[.1,.16,.2]});W.B(cx+.25,cy+.55,k*(cd/2+.02),.9,.05,.04,'blanco',{nc:1,tint:c});
+    W.G(GEO.torus,cx-.55,cy+.62,k*(cd/2+.05),'blanco',{s:[.22,.22,1.6],tint:[1.2,.42,.12]});}
+  W.B(cx-cw/2-.01,cy,0,.03,1.05,.6,'madera',{nc:1,tint:[.4,.28,.2]});W.B(cx-cw/2-.02,cy+.5,.2,.05,.06,.06,'metal',{nc:1,tint:[.7,.6,.3]});
+  W.B(cx,cy+ch,0,cw+.35,.09,cd+.3,'madera',{nc:1,tint:c});W.B(cx,cy+ch+.09,0,cw+.2,.04,cd+.15,'blanco',{nc:1,tint:[.8,.8,.78]});
+  for(const[a,b]of[[-1,-1],[-1,1],[1,-1],[1,1]])W.G(GEO.pole,cx+a*.75,cy+ch+.3,b*.6,'metal',{s:[.35,.4,.35],tint:[.7,.72,.74]});for(const k of[-1,1])W.B(cx,cy+ch+.48,k*.6,1.55,.04,.04,'metal',{nc:1,tint:[.7,.72,.74]});
+  W.G(GEO.cyl,cx+.5,cy+ch+.22,0,'metal',{s:[.12,.18,.12],tint:[.25,.25,.28]});W.G(GEO.sph,cx+.6,cy+ch+.3,0,'luz',{s:[.09,.09,.09],tint:[2,1.8,1.3]});
+  W.G(GEO.pole,cx-.4,cy+ch+1.1,-.3,'metal',{s:[.3,2,.3],tint:[.75,.75,.78]});W.G(GEO.box,cx-.4,cy+ch+.35,.25,'metal',{s:[.7,.05,.12],ry:.5,tint:[.85,.85,.88]});
+  // mastil con su verga, luces arriba y cabos a proa y a la cabina
+  const mx=.9,top=4.7;W.G(GEO.pole,mx,(1.56+top)/2,0,'madera',{s:[1.4,top-1.56,1.4],tint:[.55,.42,.3]});W.G(GEO.box,mx,top-.9,0,'madera',{s:[.08,.08,1.9],tint:[.5,.38,.28]});
+  W.G(GEO.sph,mx,top+.05,0,'luz',{s:[.08,.08,.08],tint:[2.4,2.2,1.6]});W.G(GEO.sph,mx,top-.9,-.95,'luz',{s:[.07,.07,.07],tint:[2.4,.3,.2]});W.G(GEO.sph,mx,top-.9,.95,'luz',{s:[.07,.07,.07],tint:[.3,2.2,.5]});
+  vara(W,[mx,top,0],[PROA-.15,1.62,0],.018,'madera',[.75,.68,.52]);vara(W,[mx,top-.9,-.95],[cx+.8,cy+ch,-.6],.015,'madera',[.75,.68,.52]);vara(W,[mx,top-.9,.95],[cx+.8,cy+ch,.6],.015,'madera',[.75,.68,.52]);
+  for(const k of[-1,1])vara(W,[mx,top-.3,0],[mx-.2,1.6,k*.95],.014,'madera',[.75,.68,.52]);
+  // defensas de neumatico colgando de la borda
+  for(const k of[-1,1])for(const a of[-1.9,-.4,1.1]){W.G(GEO.torus,a,1.02,k*(a>1?.98:1.02),'metal',{s:[.2,.2,2.6],tint:[.12,.12,.13]});W.G(GEO.box,a,1.38,k*1.0,'madera',{s:[.02,.3,.02],tint:[.75,.68,.52]});}
+  // redes amontonadas con sus boyas naranjas, cajas de pescado y una nasa en proa
+  W.G(GEO.sph,-2.35,1.55,-.15,'blanco',{s:[.55,.22,.55],tint:[.25,.42,.38]});W.G(GEO.sph,-2.2,1.66,.2,'blanco',{s:[.35,.16,.4],tint:[.3,.5,.44]});for(let i=0;i<6;i++)W.G(GEO.sph,-2.35+Math.cos(i*1.3)*.4,1.68+(i%2)*.06,-.1+Math.sin(i*1.3)*.4,'blanco',{s:[.07,.07,.07],tint:[1.3,.5,.12]});
+  for(const[a,b,y,t]of[[1.75,-.42,0,[.15,.4,.75]],[1.75,.3,0,[.9,.9,.92]],[1.75,-.1,.24,[.15,.4,.75]]]){W.B(a,1.5+y,b,.6,.24,.42,'blanco',{nc:1,tint:t});W.B(a,1.5+y+.2,b,.52,.03,.34,'blanco',{nc:1,tint:[.75,.8,.85]});}
+  W.B(2.5,1.5,0,.55,.42,.5,'metal',{nc:1,tint:[.35,.3,.24]});W.B(2.5,1.92,0,.58,.03,.53,'madera',{nc:1,tint:[.6,.45,.3]});
+  // rollo de cabo y cornamusas en proa; ancla colgada a un lado
+  W.G(GEO.torus,2.95,1.64,0,'madera',{s:[.18,.18,2.2],rx:PI/2,tint:[.8,.72,.55]});W.G(GEO.torus,2.95,1.67,0,'madera',{s:[.12,.12,2.2],rx:PI/2,tint:[.8,.72,.55]});
+  for(const k of[-1,1])W.G(GEO.box,.2,1.66,k*.86,'metal',{s:[.26,.05,.05],tint:[.6,.62,.64]});
+  W.G(GEO.box,2.6,1.15,.82,'metal',{s:[.05,.55,.05],tint:[.3,.3,.32]});W.G(GEO.torus,2.6,.9,.84,'metal',{s:[.18,.18,1.5],rx:0,tint:[.3,.3,.32]});
+  // motor fueraborda y timon en popa
+  W.B(POPA-.18,.95,0,.36,.55,.5,'metal',{nc:1,tint:[.12,.13,.15]});W.B(POPA-.18,1.45,0,.32,.26,.36,'blanco',{nc:1,tint:[.85,.85,.82]});W.B(POPA-.2,.35,0,.12,.6,.14,'metal',{nc:1,tint:[.2,.2,.22]});
+  W.B(POPA-.05,.5,.5,.06,.6,.3,'madera',{nc:1,tint:[.4,.3,.22]});
+  // varada en tierra: dos caballetes de madera con calzos bajo la quilla
+  for(const a of[-1.7,1.3]){W.B(a,0,0,.3,.42,2.1,'madera',{tint:[.5,.4,.32]});for(const k of[-1,1]){W.G(GEO.box,a,.55,k*.62,'madera',{s:[.14,.7,.14],rx:k*.5,tint:[.46,.36,.28]});}W.B(a,.42,0,.34,.06,.5,'madera',{nc:1,tint:[.36,.28,.2]});}
+  W.pop();}
 const FARO={id:'faro',name:'El Faro',mode:'ffa',desc:'Isla rocosa · vueltas alrededor del faro',half:{x:21,z:21},alto:.4,seed:41,amb:.42,
  sky:{sun:[.6,.5,.45],top:[58,104,168],hor:[250,206,170],gnd:[90,110,126],sunCol:[255,222,176],cloudCol:[255,226,206],clouds:.9,cover:.5,glow:1.2},
  sunI:3.3,sunC:'#ffdcae',envI:.72,luz:['#dfeaff','#a89c90',.8],fog:['#dcc8c0',.005],exp:1,part:['polvo','#ffffff'],thumb:['#e8a07a','#2f6f86'],

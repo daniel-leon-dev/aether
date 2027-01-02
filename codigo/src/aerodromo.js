@@ -17,6 +17,9 @@ export const CUPULA={...dia,id:'cupula',name:'Cúpula',mode:'ffa',desc:'Radar de
     const d=r%2?21:19;
     W.B(0,0,-d,2*(40-d),3,.4,'hormigon');
     W.B(0,2.7,-d,2*(40-d),.19,.44,'blanco',{tint:naranja,nc:1});
+    // pilares del muro por fuera, postes inclinados y alambre de espino en espiral por encima
+    for(let x=-(40-d)+2;x<=40-d-2;x+=4){W.B(x,0,-d-.3,.5,3.15,.3,'hormigon',{nc:1,tint:[.85,.85,.85]});W.G(GEO.box,x,3.35,-d-.15,'metal',{s:[.05,.8,.05],rx:.35,tint:[.35,.35,.37]});}
+    for(let x=-(40-d)+.5;x<=40-d-.5;x+=.32)W.G(GEO.torus,x,3.52,-d-.28,'metal',{s:[.16,.16,.25],ry:PI/2+.35,tint:[.8,.8,.84]});for(const y of[3.4,3.66])W.B(0,y,-d-.28,2*(40-d)-1,.015,.015,'metal',{nc:1,tint:[.8,.8,.84]});
     for(let i=-2;i<=2;i++)W.G(GEO.rock,i*25,1,-57-W.rnd()*18,'roca',{s:[21,9+W.rnd()*14,15],tint:[1.3,1,.75]});
     W.wall('x',-5,-4.8,10,3.6,.4,[[4,2.5,0,2.6],[8,1.6,1.1,1.2]],'hormigon',0,{frame:'metal',ftint:naranja});
     W.B(0,3.6,-5,10.4,.36,.45,'metal',{tint:naranja});
@@ -31,6 +34,12 @@ export const CUPULA={...dia,id:'cupula',name:'Cúpula',mode:'ffa',desc:'Radar de
     W.G(arco,0,4,0,'metal',{ry:i*Math.PI/8,tint:tinta});
   }
   W.B(0,0,0,2.4,3.6,2.4,'metal',{tint:tinta});
+  // anillo de la base de la cupula, mastil encima con una antena que gira y luces rojas de aviso
+  W.G(GEO.cyl,0,4.05,0,'metal',{s:[5.05,.25,5.05],tint:tinta});for(let i=0;i<4;i++){const a=i*PI/2+PI/4;W.G(GEO.sph,Math.cos(a)*4.95,4.3,Math.sin(a)*4.95,'luz',{s:[.13,.13,.13],tint:[2.4,.3,.2]});}
+  W.G(GEO.cyl,0,8.6,0,'metal',{s:[.14,1.6,.14],tint:[.8,.8,.82]});W.G(GEO.sph,0,9.5,0,'luz',{s:[.16,.16,.16],tint:[2.4,.3,.2]});
+  {const g=new THREE.Group();g.position.set(0,9.1,0);const M=new THREE.MeshStandardMaterial({color:'#d8dade',roughness:.4,metalness:.6});const plato=new THREE.Mesh(new THREE.SphereGeometry(1.1,16,6,0,PI*2,0,PI/3.2),M);plato.rotation.x=-PI/2.4;plato.position.z=.25;g.add(plato);const brazo=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,1.2),M);brazo.position.z=.6;g.add(brazo);W.scene.add(g);W.anim.push(t=>g.rotation.y=t*.8);}
+  // placas y cables por las paredes de la sala de control
+  for(let r=0;r<4;r++){W.push(0,0,r);W.B(-3.6,2.4,-4.55,1.2,.8,.08,'metal',{nc:1,tint:[.75,.76,.78]});W.B(-3.6,2.55,-4.5,.8,.35,.05,'luz',{nc:1,tint:r%2?azul:naranja});for(const y of[3.1,3.25])W.B(1,y,-4.56,8,.06,.06,'metal',{nc:1,tint:[.1,.1,.1]});W.pop();}
   for(const r of [0,2]){
     W.push(0,0,r);
     W.B(0,0,-1.55,3,.92,.72,'metal',{tint:azul});

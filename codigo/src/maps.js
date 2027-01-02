@@ -69,6 +69,48 @@ function mosaicoFuente(w){
   }
 }
 
+// ---------- detalles del Puerto: el buque de carga y las gruas de muelle (solo se ven, no se pisan) ----------
+const viga=(W,a,b,r,mat,tint)=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d);W.G(GEO.box,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,mat,{s:[L,r,r],ry:-Math.atan2(d[2],d[0]),rz:Math.atan2(d[1],Math.hypot(d[0],d[2])),tint});};
+function buque(W,x,z,rojo){
+  // casco con proa afilada hacia el oeste y popa recta, en tres franjas: fondo oscuro, linea de flotacion y costado
+  const P=[[37,-7.5],[-20,-7.5],[-27,-5],[-30,0],[-27,5],[-20,7.5],[37,7.5]],capa=(k,y,h,tint,mat='metal')=>{const s=new THREE.Shape(P.map(([a,b])=>new THREE.Vector2(a*(k<1?.995:1),b*k)));const g=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:false});g.rotateX(-PI/2);W.G(g,x,y,z,mat,{tint});};
+  capa(.96,-3,1.6,[.12,.12,.14]);capa(.985,-1.4,.5,[.85,.85,.82],'blanco');capa(1,-.9,6.9,[.5,.12,.1]);capa(1.005,6,.35,[.75,.74,.7],'blanco');
+  // franja de pintura en el costado y escotillas
+  for(const k of[-1,1]){W.G(GEO.box,x+4,5.2,z+k*7.55,'blanco',{s:[62,.3,.05],tint:[.85,.85,.82]});for(let i=0;i<7;i++)W.G(GEO.box,x-18+i*7.2,2.2,z+k*7.55,'metal',{s:[.9,.9,.05],tint:[.25,.08,.06]});}
+  // barandilla en la cubierta
+  for(const k of[-1,1]){W.G(GEO.box,x+4,7.35,z+k*7.3,'metal',{s:[66,.06,.06],tint:[.85,.85,.82]});for(let i=0;i<34;i++)W.G(GEO.box,x-28.5+i*2,6.85,z+k*7.3,'metal',{s:[.06,1,.06],tint:[.85,.85,.82]});}
+  // castillo de proa con molinete y ancla
+  W.G(GEO.box,x-24,7,z,'metal',{s:[6,2,11],tint:[.5,.12,.1]});for(const k of[-1,1]){W.G(GEO.cyl,x-24,8.3,z+k*2.5,'metal',{s:[.7,.9,.7],tint:[.2,.5,.25]});W.G(GEO.torus,x-26.5,3.8,z+k*5.6,'metal',{s:[.6,.6,3],rx:PI/2,tint:[.15,.15,.16]});}
+  W.G(GEO.box,x-27,9.5,z,'metal',{s:[.3,5,.3],tint:[.85,.85,.82]});
+  // castillo de popa: cinco cubiertas que se estrechan, filas de ventanas, alerones del puente, chimenea y mastil de radar
+  const bx=x+31;for(let i=0;i<5;i++){const w=10-i*.6,d=13-i*(i>3?1.5:0),y=6.35+i*2.5;W.G(GEO.box,bx,y+1.25,z,'blanco',{s:[w,2.5,d],tint:[.78,.77,.73]});W.G(GEO.box,bx,y+2.52,z,'blanco',{s:[w+.2,.08,d+.2],tint:[.6,.6,.58]});
+    for(const k of[-1,1]){W.G(GEO.box,bx,y+1.45,z+k*(d/2+.01),'metal',{s:[w-1,.8,.04],tint:[.08,.12,.18]});for(let j=0;j<5;j++)W.G(GEO.box,bx-w/2+1+j*(w-2)/4,y+1.45,z+k*(d/2+.02),'blanco',{s:[.12,.85,.04],tint:[.78,.77,.73]});}
+    W.G(GEO.box,bx-w/2-.01,y+1.45,z,'metal',{s:[.04,.8,d-1.5],tint:[.08,.12,.18]});}
+  const py=6.35+5*2.5;W.G(GEO.box,bx-1,py-1.1,z,'blanco',{s:[3,.25,19],tint:[.78,.77,.73]});for(const k of[-1,1])W.G(GEO.box,bx-1,py-.4,z+k*9.2,'metal',{s:[2.6,1.2,.6],tint:[.08,.12,.18]});
+  W.G(GEO.box,bx+.5,py+.2,z,'blanco',{s:[1.2,.6,1.2],tint:[.6,.6,.6]});W.G(GEO.box,bx+.5,py+2.4,z,'metal',{s:[.25,4,.25],tint:[.85,.85,.82]});W.G(GEO.box,bx+.5,py+3.8,z,'metal',{s:[.2,.15,3.2],tint:[.2,.2,.22]});
+  W.G(GEO.cyl,bx+4.5,py+1.5,z,'metal',{s:[1.8,8,2.4],tint:[.18,.2,.24]});W.G(GEO.cyl,bx+4.5,py+3.6,z,'metal',{s:[1.85,1.2,2.45],tint:[rojo[0],rojo[1],rojo[2]]});W.G(GEO.cyl,bx+4.5,py+5.55,z,'metal',{s:[1.6,.1,2.2],tint:[.05,.05,.05]});
+  // botes salvavidas naranjas colgados en los costados del castillo
+  for(const k of[-1,1]){W.G(GEO.sph,bx-2,10.4,z+k*7.4,'blanco',{s:[3.2,.9,1.1],tint:[1.3,.45,.1]});W.G(GEO.box,bx-2,11.2,z+k*7.4,'blanco',{s:[3,.5,1],tint:[.9,.9,.88]});for(const a of[-1.4,1.4])viga(W,[bx-2+a,11.3,z+k*7.4],[bx-2+a,12.6,z+k*6.4],.15,'metal',[.6,.6,.6]);}
+  // cabos de amarre hasta el muelle
+  for(const a of[-22,30])viga(W,[x+a,6.4,z-7.6],[x+a+4,.3,24.2],.08,'madera',[.75,.68,.52]);}
+function grua(W,x,azul){
+  const N=[.75,.35,.1],o=(a,b)=>viga(W,a,b,.35,'metal',N);
+  // cuatro patas con travesanos y cruces de San Andres entre cada pareja
+  for(const a of[-4,4])for(const z of[-31,-26])W.G(GEO.box,x+a,13,z,'metal',{s:[.8,26,.8],tint:N});
+  for(const y of[1.2,12,22]){for(const a of[-4,4])o([x+a,y,-31],[x+a,y,-26]);for(const z of[-31,-26])o([x-4,y,z],[x+4,y,z]);}
+  for(const[y0,y1]of[[1.2,12],[12,22]]){for(const a of[-4,4]){o([x+a,y0,-31],[x+a,y1,-26]);o([x+a,y0,-26],[x+a,y1,-31]);}}
+  for(const a of[-4,4])for(const z of[-31,-26])W.G(GEO.box,x+a,.4,z,'metal',{s:[1.6,.8,2.2],tint:[.25,.25,.27]});
+  // pluma de celosia: cordones arriba y abajo y diagonales en zigzag, tirantes hasta el castillete
+  for(const k of[-1,1]){W.G(GEO.box,x+k*.9,26.2,-10,'metal',{s:[.35,.35,52],tint:N});W.G(GEO.box,x+k*.9,24.8,-10,'metal',{s:[.35,.35,52],tint:N});for(let i=0;i<13;i++)o([x+k*.9,24.8,-36+i*4],[x+k*.9,26.2,-34+i*4]);}
+  for(let i=0;i<14;i++)W.G(GEO.box,x,24.8,-36+i*4,'metal',{s:[1.9,.25,.25],tint:N});
+  for(const k of[-1,1])o([x+k*3.5,26,-28.5],[x,33,-28.5]);W.G(GEO.box,x,33,-28.5,'metal',{s:[1,1,1],tint:N});for(const z of[14,-4,-40])viga(W,[x,33,-28.5],[x,26.3,z],.12,'metal',[.2,.2,.22]);
+  // sala de maquinas arriba, cabina de cristal bajo la pluma, carro, cables y el contenedor colgando
+  W.G(GEO.box,x,28,-33,'metal',{s:[5,3.5,6],tint:[.72,.72,.7]});W.G(GEO.box,x,28,-29.98,'metal',{s:[4,1,.05],tint:[.15,.15,.18]});
+  W.G(GEO.box,x,23.3,2,'metal',{s:[2.4,2.2,2.6],tint:[.72,.72,.7]});W.G(GEO.box,x,23.3,3.31,'metal',{s:[2,1.4,.05],tint:[.1,.16,.22]});W.G(GEO.box,x,24.3,6,'metal',{s:[2.6,.8,2],tint:[.3,.3,.32]});
+  for(const k of[-1,1])W.G(GEO.box,x+k*.7,19.6,6,'metal',{s:[.06,8.6,.06],tint:[.1,.1,.1]});W.G(GEO.box,x,16.9,6,'metal',{s:[6.4,.35,2.8],tint:[.85,.7,.15]});
+  W.G(GEO.box,x,15.4,6,'chapa',{s:[6.2,2.6,2.6],tint:azul});
+  W.G(GEO.sph,x,34,-28.5,'luz',{s:[.3,.3,.3],tint:[2.4,.4,.3]});}
+
 const M=[
 {id:'zoco',name:'Zoco Dorado',mode:'ffa',desc:'Mercado del desierto · terrazas y callejones',half:{x:27,z:27},seed:3,amb:.36,
  sky:{sun:[.55,.72,.42],top:[62,118,190],hor:[226,206,176],gnd:[150,124,92],sunCol:[255,232,190],cloudCol:[255,248,236],clouds:.7,cover:.52,glow:1},
@@ -135,9 +177,9 @@ const M=[
   for(let x=-31;x<=31;x+=2.6)W.B(x,0,22.7,.14,1.1,.14,'metal',{nc:1,tint:[.8,.6,.15]});for(const y of[.5,1])W.B(0,y,22.7,64,.08,.08,'metal',{nc:1,tint:[.8,.6,.15]});W.B(0,0,22.7,64,1.1,.16,'metal',{nv:1});
   // mar, barco y gruas
   W.G(new THREE.PlaneGeometry(400,190,1,1).rotateX(-PI/2),0,-1.6,119,'agua',{uv:[40,20]});W.B(0,-1.9,23.6,66,1.9,.8,'hormigon',{nc:1});
-  W.G(GEO.box,8,1.5,44,'metal',{s:[74,9,15],tint:[.5,.12,.1]});W.G(GEO.box,8,-1.4,44,'metal',{s:[74.2,1.2,15.2],tint:[.12,.12,.14]});W.G(GEO.box,38,11,44,'blanco',{s:[8,11,13],tint:[.75,.74,.7]});W.G(GEO.box,38,13.6,37.4,'blanco',{s:[7,1.2,.3],tint:[.1,.14,.2]});
+  buque(W,8,44,R);
   for(let i=0;i<9;i++)for(let k=0;k<1+(i*7%3);k++)W.G(GEO.box,-22+i*6.6,7.4+k*2.7,41+(i%2)*4,'chapa',{s:[6.2,2.6,5.4],tint:[R,Bl,G,Y,Wh][(i+k*2)%5]});
-  for(const x of[-24,14]){for(const a of[-4,4])for(const z of[-31,-26]){W.G(GEO.box,x+a,13,z,'metal',{s:[.8,26,.8],tint:[.75,.35,.1]});}W.G(GEO.box,x,25.5,-10,'metal',{s:[2,1.6,52],tint:[.75,.35,.1]});W.G(GEO.box,x,28,-27,'metal',{s:[5,4,6],tint:[.7,.7,.7]});W.G(GEO.box,x,20.5,6,'metal',{s:[.1,9,.1],tint:[.1,.1,.1]});W.G(GEO.box,x,15.4,6,'chapa',{s:[6.2,2.6,2.6],tint:Bl});}
+  for(const x of[-24,14])grua(W,x,Bl);
   for(let i=0;i<14;i++)W.G(GEO.box,-90+i*14,6+(i*5%4)*2,-62-(i%3)*8,'hormigon',{s:[12,12+(i*5%4)*5,14],tint:[.5,.5,.58]});
  }},
 {id:'ciudadela',name:'Ciudadela Astral',mode:'ffa',desc:'Forja arcana de noche · el núcleo de energía',halo:true,half:{x:26,z:26},seed:21,amb:.55,
