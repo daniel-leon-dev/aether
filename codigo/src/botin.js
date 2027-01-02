@@ -76,7 +76,8 @@ export const MOCHILA=[60,150,210,270];
 export const NIVEL=['','Nivel 1','Nivel 2','Nivel 3'];
 
 // que admite cada arma
-export function admite(id,k){const w=WEAPONS[id];if(!w)return false;const h=ACC[k],c=w.cls;
+export function admite(id,k){const w=WEAPONS[id];if(!w)return false;const h=ACC[k],c=w.cls;if(w.hoja||w.sin?.includes(h))return false;// el Filo (y lo que la Armería no deja) no lleva accesorios
+  
   if(h==='optic'){if(k==='x8')return c==='precisión';if(c==='pistolas')return k==='punto'||k==='holo';return['asalto','subfusiles','precisión','ligeras'].includes(c)||id==='trituradora';}
   if(h==='boca')return c!=='escopetas'&&c!=='ligeras'&&id!=='bengala';
   if(h==='bajo')return['asalto','subfusiles','ligeras','precisión'].includes(c);
