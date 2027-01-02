@@ -10,7 +10,10 @@ const desc=['Repele a los enemigos cercanos','Ralentiza a la horda durante 8 s',
 const elementos=['Electricidad','Fuego','Hielo','Toxicidad','Vacío astral'];
 const colores=['#6ed3ff','#ff7324','#93faff','#a0fc56','#c181ff'];
 const legendarias={eclipse:['Singularidad',4],mandibula:['Leviatán',5],ciclon:['Tempestad',0]};
-const pieles=['tormenta','lava','fuegohielo','nebula','galaxia','liquido'];
+// la piel de cada elemento (y la del Leviatán): camuflajes animados propios de Zombis (zom:1 en camos.js)
+const pieles=['zelec','zfuego','zhielo','ztoxico','zvacio','zleviatan'];
+// las que se guardaron antes con el nombre del camuflaje normal
+const VIEJAS={tormenta:'zelec',lava:'zfuego',fuegohielo:'zhielo',nebula:'ztoxico',galaxia:'zvacio',liquido:'zleviatan'};
 const V=(...a)=>new THREE.Vector3(...a);
 const expedientes=[
   '01 · La central del metro alimentaba un laboratorio oculto tras La Forja.',
@@ -89,6 +92,7 @@ export const Astral={
   },
   // pieles de Zombis que ya has llevado con cada arma: se guardan para verlas en la Armería (solo se ponen en Zombis)
   coleccion:[...pieles,'astral'],
+  tiene(id){return[...new Set((S.pielesZ?.[id]||[]).map(k=>VIEJAS[k]||k))];},
   apunta(id,k){if(!id||!k||k==='brecha')return;const L=(S.pielesZ||(S.pielesZ={}))[id]||(S.pielesZ[id]=[]);if(!L.includes(k)){L.push(k);save();}},
   piel(z,id){
     const k=z.astral.elem[id]??legendarias[id]?.[1];
