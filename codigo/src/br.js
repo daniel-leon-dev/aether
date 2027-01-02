@@ -523,7 +523,9 @@ export const BR={
   armaEn(g,i){if(i===6&&g.p.cae&&g.p.ultima)return g.p.ultima;const v=g.p.inv;return i===0||i===1?v.armas[i]:i===6?v.pistola:null;},
   en(g,i){const a=this.armaEn(g,i);return a?a.id:'cuchillo';},
   eq(g){const v=g.p.inv;return[v.armas[0]?.id||'cuchillo',v.armas[1]?.id||'cuchillo'];},
-  cf(g,id){const a=this.armaEn(g,g.p.slot);if(a&&a.id===id)return a.cfg;for(const x of[...g.p.inv.armas,g.p.inv.pistola])if(x&&x.id===id)return x.cfg;return{};},
+  // la mira y los accesorios son los del botin; la pintura, el colgante y la forma del cuchillo, los tuyos de la Armeria
+  cf(g,id){const a=this.armaEn(g,g.p.slot);let c=a&&a.id===id?a.cfg:null;if(!c)for(const x of[...g.p.inv.armas,g.p.inv.pistola])if(x&&x.id===id){c=x.cfg;break;}
+    const m=S.cfg?.[id]||{},o={...(c||{})};for(const k of['skin','charm','forma'])if(m[k])o[k]=m[k];return o;},
   ammo(g){const p=g.p,v=p.inv;p.am=[v.armas[0]||{n:0},v.armas[1]||{n:0},{n:1},{n:1},{n:1},{n:1},v.pistola||{n:0}];p.principal=0;p.secundaria=1;p.especial=p.especial2=null;p.cargasEspeciales=new Map();},
   // mete en el cargador lo que haya en la mochila (hasta n)
   mete(g,am,st,n){if(g.p.cae)return;const a=am,cal=CALIBRE[st.id],inv=g.p.inv;if(!cal){a.n=Math.max(a.n,n);return;}const q=saca(inv,cal,Math.max(0,n-a.n));a.n+=q;a.r=hay(inv,cal);this.sincroniza(g);},
