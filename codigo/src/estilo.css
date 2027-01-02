@@ -820,3 +820,4 @@ kbd {display:inline-block;min-width:1.75em;padding:0 .45em;font:600 .86em/1.65 v
 #brz span.gz u {display:block;height:100%}
 .ajustes textarea.cuenta {width:100%;box-sizing:border-box;margin:10px 0;padding:8px;font:12px/1.35 monospace;background:#0d1016;color:#cfd6e0;border:1px solid #394250;border-radius:6px;resize:vertical}
 .ajustes .cuerpo .note.cu {margin:8px 0;padding:0;text-align:left;max-width:none;width:auto}
+#br .guerra .fr {padding:0 10px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#cfd6e0}

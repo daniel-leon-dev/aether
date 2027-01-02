@@ -67,7 +67,7 @@ export const BR={
   // ---------- empezar ----------
   start(g){
     // modo Guerra (guerra.js): dos bandos de 20 en la isla, sin avion ni zona
-    const gue=g.net?!!net.op.gue:!!S.set.brGue,op=g.net?net.op:{tam:S.set.brTam||4,km:gue?S.set.grKm||2:S.set.brKm||8},km=op.km===4||op.km===2&&gue?op.km:op.km===2?4:8,tam=gue?GUERRA.tam:clamp(op.tam|0||4,1,4),TOT=gue?GUERRA.tam*2:TOTAL,sem=g.net?net.sm:Math.random()*1e6|0,r=dado(sem+7);
+    const gue=g.net?!!net.op.gue:!!S.set.brGue,op=g.net?net.op:{tam:S.set.brTam||4,km:gue?S.set.grKm||2:S.set.brKm||8},km=op.km===4||op.km===2&&gue?op.km:op.km===2?4:8,fr=gue&&(g.net?net.op.gue:S.set.brGue)===2,tam=gue?(fr?GUERRA.fr.tam:GUERRA.tam):clamp(op.tam|0||4,1,4),TOT=gue?(fr?GUERRA.fr.tam:GUERRA.tam)*2:TOTAL,sem=g.net?net.sm:Math.random()*1e6|0,r=dado(sem+7);
     const w=g.w,G=w.gen,br=g.br={km,tam,sem,G,t:0,fin:false,fuera:false,vivosEq:0,puesto:0,muertos:0,cajas:[],marca:null,dist:{pie:0,veh:0},dano:0,cura:0,ultimoPos:null,
       suelo:new Suelo(w.scene),veh:[],equipos:[],avion:null,flota:[],aviso:[],r};
     // la camara ve lejos y la niebla deja ver el horizonte
@@ -76,7 +76,7 @@ export const BR={
     br.rpg=(g.net?net.op.rpg:S.set.brRpg)?1:0;const aRpg=o=>!br.rpg?o:o.k==='arma'?{...o,a:armaNueva('rpg',1)}:o.k==='mun'?{...o,m:'cohete',n:2}:o;
     for(const o of siembra(w.botinSitios,G.seed))br.suelo.pon(aRpg(o));br.semilla=new Set(br.suelo.todos.keys());// lo del principio: para contar a quien vuelve que falta y que sobra
     G.vehiculos.forEach((v,i)=>br.veh.push(new Vehiculo(g,v.t,v.x,v.z,v.yaw,i+1)));this.helis(g);Tanques.pon(g,Vehiculo);Excavadoras.pon(g,Vehiculo);
-    br.gue=null;if(gue)Guerra.prepara(g,Vehiculo,km>2&&(g.net?net.op.gt:S.set.grTam??2)===2);
+    br.gue=null;br.fr=fr;if(gue)Guerra.prepara(g,Vehiculo,km>2&&(g.net?net.op.gt:S.set.grTam??2)===2);
     // jugadores: tu, tu hermano (si jugais por wifi) y bots hasta 100, por escuadras
     const nEq=Math.ceil(TOT/tam),N=nombres(TOT,r),p=g.p;g.ents=[p];
     p.ni=!g.net||net.host?1:2;if(g.riv){g.riv.ni=3-p.ni;g.ents.push(g.riv);}
@@ -110,7 +110,7 @@ export const BR={
     br.redTunel=G.edificios.filter(e=>e.boca);
     br.zona=new Zona(g);sfx.beep(true);br.ruidos=[];this.torres(g);this.extras(g);Eventos.start(g);Zombis.registra(g);Locuras.start(g);Canones.start(g);Faro.start(g);Tren.start(g);prepara(g,g.net?net.op.caos:S.set.brCaos);
     Puertas.limpia();if(g.net){Puertas.avisa=d=>Red.puerta(g,d);Puertas.avisaRotura=d=>Red.puertaRota(g,d);}
-    g.BR=this;g.BRH=BRH;if(br.gue)Guerra.empieza(g);
+    g.BR=this;g.BRH=BRH;this.Eventos=Eventos;if(br.gue)Guerra.empieza(g);
   },
   // ruta del avion: una linea que cruza la isla
   avion(g){const br=g.br,S2=br.G.S,r=br.r,a=r()*Math.PI*2,off=(r()-.5)*S2*.5,dx=Math.cos(a),dz=Math.sin(a),px=-dz,pz=dx,L=S2*.62;

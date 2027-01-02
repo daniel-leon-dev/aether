@@ -45,7 +45,8 @@ export function caracteriza(g,id,k){
 }
 export function reparto(g){
   const br=g.br;
-  if(g.net&&!net.host||br.t<(br.casting||52)||g.p.fase)return;
+  // en Francotiradores no salen los personajes especiales
+  if(g.net&&!net.host||br.t<(br.casting||52)||g.p.fase||br.gue?.fr)return;
   br.casting=br.t+32;
   const lista=br.reparto??=Object.keys(tipos);
   if(!lista.length){br.casting=Infinity;return;}

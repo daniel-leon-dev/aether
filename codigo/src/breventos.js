@@ -229,7 +229,7 @@ export const Eventos={
   // ---------- tormenta ----------
   llueve(g,dt,live){const T=g.br.ev.tormenta,s=g.w.scene,br=g.br;if(live)T.t+=dt;
     const k=T.k=clamp(Math.min(T.t/10,(T.dur-T.t)/10),0,1);
-    if(s.fog&&T.fog){s.fog.density=lerp(T.fog.d,Math.max(T.fog.d*6,.0042),k);s.fog.color.copy(T.fog.c).lerp(GRIS,k*.85);}
+    if(s.fog&&T.fog){s.fog.density=lerp(T.fog.d,T.niebla||Math.max(T.fog.d*6,.0042),k);s.fog.color.copy(T.fog.c).lerp(GRIS,k*.85);}
     T.flash=Math.max(0,T.flash-dt*3.5);const f=T.flash>.5?1:T.flash*2;
     if(br.sol)br.sol.intensity=lerp(T.sol,T.sol*.25,k)+f*T.sol*1.5;if(T.hemi)T.hemi.intensity=lerp(T.hi,T.hi*.55,k)+f*T.hi*2.2;s.environmentIntensity=lerp(T.env,T.env*.5,k)+f*.6;s.backgroundIntensity=lerp(T.bg,T.bg*.42,k)+f*.5;
     br.ev.vistaK=lerp(1,.4,k);
