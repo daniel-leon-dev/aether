@@ -9,7 +9,7 @@ export function parcelas(G,libre,allana,limpia){
     const mar=id===0||id===11,chico=G.km===2,R=id===10?125:id===7?72:id===0?62:id===4?45:34;
     // si no cabe (en la isla de 2 × 2 km pasa con el circuito y la mina), se vuelve a probar pidiendo menos sitio libre alrededor
     let hecho=false;
-    for(const f of[1,.75,.55])for(let i=0;i<3500&&!hecho;i++){
+    for(const f of[1,.75,.55,.35,.2])for(let i=0;i<3500&&!hecho;i++){
       const a=r()*6.283,d=G.half*(mar?.74+r()*.19:.12+r()*.61),x=Math.cos(a)*d,z=Math.sin(a)*d;
       if(L.some(p=>Math.hypot(p.x-x,p.z-z)<R+p.R+140*f))continue;
       if(mar){
