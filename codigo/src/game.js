@@ -126,7 +126,7 @@ export class Game{
   equip(refill){const p=this.p;if(p.slot>=3&&this.z)p.slot=0;const id=this.en(p.slot);p.tension=0;p.seco=false;p.id=id;p.cu=null;p.trk=id==='cuchillo'&&p.slot===2?{k:trucosDe(this.cf(id).forma).saca[0],t:-.22,fin:trucosDe(this.cf(id).forma).saca[1],corto:1}:null;p.ads=0;p.melee=0;this.rapido=false;p.st=this.est(id);if(refill||!p.am[p.slot])this.ammo();p.am.forEach((a,i)=>{const m=this.est(this.en(i)).mag;if(a&&!this.z&&!this.br&&!this.fi){const w=this.en(i);if(a.w&&a.w!==w)a.n=m;a.w=w;} // si en ese hueco hay otra arma (cambiada en la armeria), sale con el cargador lleno
     if(a.n>m){if(this.z)a.r+=a.n-m;a.n=m;}});
     if(this.gun)this.hold.remove(this.gun);this.gun=makeWeapon(id,this.cf(id));this.hold.add(this.gun);p.ch.setGun(makeWeapon(id,this.cf(id),true));p.reload=0;p.draw=1;this.tacto.limpia();p.cool=Math.max(p.cool,.05);p.gir=0;this.charmV=V();this.charmA=V();sfx.mecanismo(0,p.st.snd);this.ui.weapon(p);if(this.net)net.arma();}
-  swap(i){if(this.killcam.clip||this.p.caido)return;const p=this.p;if(i>2&&!(this.br&&i===6))return;if(this.z&&i<2&&this.z.eq.length<2)i=0;
+  swap(i){if(this.killcam.clip||this.p.caido)return;const p=this.p;if(i>2&&!(this.br&&i===6))return;if(this.z?.eq&&i<2&&this.z.eq.length<2)i=0;
     if(this.fi&&!F.cambia(this,i))return;
     // con un arma solo se cambia entre ella y el cuchillo
     if(this.una&&i!==0&&i!==2)return;
