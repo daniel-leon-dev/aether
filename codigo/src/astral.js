@@ -87,6 +87,9 @@ export const Astral={
     if(k!==undefined){s.haz=colores[k]||'#ffd063';s.elemento=k;}
     return s;
   },
+  // pieles de Zombis que ya has llevado con cada arma: se guardan para verlas en la Armería (solo se ponen en Zombis)
+  coleccion:[...pieles,'astral'],
+  apunta(id,k){if(!id||!k||k==='brecha')return;const L=(S.pielesZ||(S.pielesZ={}))[id]||(S.pielesZ[id]=[]);if(!L.includes(k)){L.push(k);save();}},
   piel(z,id){
     const k=z.astral.elem[id]??legendarias[id]?.[1];
     return pieles[k]||(z.niv[id]?'astral':S.brecha?'brecha':null);

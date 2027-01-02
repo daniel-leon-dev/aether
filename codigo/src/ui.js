@@ -283,6 +283,10 @@ export class UI{
         ...(id==='cuchillo'?[{k:'forma',n:'Forma',pon:CUCHILLOS[c.forma||'recto'].name,nota:'Gratis. Todas hacen el mismo daño: solo cambia cómo se ve.',L:Object.entries(CUCHILLOS).map(([k,x])=>it('forma',k,x,(c.forma||'recto')===k,true))}]:[]),
         {k:'pintura',n:'Pintura',pon:SKINS[skin]?.name,L:Object.entries(SKINS).filter(([,x])=>!x.solo||x.solo===id).map(([k,x])=>it('skin',k,x,skin===k,!x.price||M.s.includes(k),x.css))},
         {k:'camo',n:'Camuflaje animado',pon:CAMOS[skin]?.name,nota:sig?`Se desbloquean con bajas de esta arma. Llevas ${nf(M.k)}; el siguiente es ${sig.name}, con ${nf(sig.baj)}.`:'',L:camos.map(([k,x])=>it('camo',k,x,skin===k,M.s.includes(k),camoCss(k),M.k<x.baj?`${nf(M.k)} / ${nf(x.baj)} bajas`:''))},
+        ...(id==='cuchillo'?[]:[(()=>{const L=S.pielesZ?.[id]||[],nom=k=>k==='astral'?'Astral (forjada)':CAMOS[k]?.name||k;
+          return{k:'zombis',n:'Pieles de Zombis',pon:L.length?L.length+' de '+Astral.coleccion.length:'Ninguna',
+            nota:'Tu colección: salen en Zombis al darle un elemento astral al arma o forjarla. Solo se llevan en Zombis; en las partidas normales va la pintura que elijas arriba.',
+            L:Astral.coleccion.map(k=>`<button class="it ${L.includes(k)?'':'no'}" disabled><i class="an" style="background:${k==='astral'?'linear-gradient(135deg,#07041a,#6b5bff 60%,#cfc4ff)':camoCss(k)};${L.includes(k)?'':'filter:grayscale(1) brightness(.5)'}"></i>${nom(k)}<small class="${L.includes(k)?'ok':''}">${L.includes(k)?'Conseguida':'Sin conseguir'}</small></button>`)};})()]),
         {k:'charm',n:'Amuleto',pon:CHARMS[c.charm]?.name,L:Object.entries(CHARMS).map(([k,x])=>it('charm',k,x,c.charm===k,!x.price||M.c.includes(k)))}
       ];
       const lado=this.lado==='aspecto'||!partes.length?'aspecto':'partes',H=lado==='aspecto'?aspecto:partes,ab=this.abre===''?'':H.some(q=>q.k===this.abre)?this.abre:H[0].k;
