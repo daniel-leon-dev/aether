@@ -121,6 +121,7 @@ export function pradera(w){
         if(G.pueblos.some(p=>(p.x-x)**2+(p.z-z)**2<(p.R+24)**2)||casas.some(e=>Math.abs(e.x-x)<12&&Math.abs(e.z-z)<12))continue;
         if(vias.some(([u,v])=>(x-u)**2+(z-v)**2<115))continue;
         if(G.destinos?.some(d=>d.piso&&x>d.x+d.piso[0]&&x<d.x+d.piso[1]&&z>d.z+d.piso[2]&&z<d.z+d.piso[3]))continue;// sin hierba dentro de los edificios
+        if(G.sinHierba?.some(q=>x>q[0]&&x<q[2]&&z>q[1]&&z<q[3]))continue;// ni en la caseta del búnker
         const verde=.5+.24*Math.sin(x*.45+z*.13)+.26*Math.cos(z*.32-x*.29),campo=G.paisaje?.campoEn(x,z);
         // en los campos: espigas altas y doradas en el trigo, rastrojo corto y nada en lo arado o la huerta
         if(campo&&(campo.tipo===2||campo.tipo===3))continue;
