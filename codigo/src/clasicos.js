@@ -93,12 +93,24 @@ export const REFINERIA={...CUPULA,id:'refineria',name:'Refinería',seed:84,
         W.G(GEO.cyl,x,2.25,-6,'metal',{s:[1.65,4.5,1.65]});
         W.round(x,-6,1.65,4.5);
         for(const y of [.35,3.55,4.4])W.G(GEO.cyl,x,y,-6,'metal',{s:[1.69,.23,1.69],tint:oxido});
+        // escalera de gato por fuera, barandilla arriba, manometro y valvula de rueda
+        for(const k of[-.22,.22])W.G(GEO.box,x+k,2.4,-6+1.72,'metal',{s:[.05,4.6,.05],tint:[.9,.75,.1]});for(let y=.4;y<4.6;y+=.35)W.G(GEO.box,x,y,-6+1.72,'metal',{s:[.44,.04,.04],tint:[.9,.75,.1]});
+        W.G(GEO.torus,x,5.05,-6,'metal',{s:[1.6,1.6,.5],rx:PI/2,tint:[.9,.75,.1]});for(let k=0;k<8;k++){const a=k*PI/4;W.G(GEO.box,x+Math.cos(a)*1.6,4.78,-6+Math.sin(a)*1.6,'metal',{s:[.05,.55,.05],tint:[.9,.75,.1]});}
+        W.G(GEO.cyl,x+1.2,1.3,-6+1.2,'metal',{s:[.14,.14,.14],rx:PI/2,ry:PI/4,tint:[.9,.9,.9]});W.G(GEO.torus,x-1.28,1.1,-6+1.28,'metal',{s:[.3,.3,.8],ry:-PI/4,tint:[.8,.1,.08]});
       }
+      // tuberia que une los dos depositos, con codos y soportes
+      W.G(GEO.cyl,-1,3.9,-6,'metal',{s:[.22,2.4,.22],rz:PI/2,tint:[.75,.76,.78]});for(const x of[-1.6,-.4])W.G(GEO.cyl,x,3.9,-6,'metal',{s:[.28,.12,.28],rz:PI/2,tint:oxido});
+      W.G(GEO.cyl,1,4.6,-7.9,'metal',{s:[.18,1.4,.18],tint:[.75,.76,.78]});W.G(GEO.cyl,1,5.3,-12.6,'metal',{s:[.18,9.4,.18],rx:PI/2,tint:[.75,.76,.78]});for(const z of[-10,-13,-16])W.G(GEO.box,1,2.65,z,'metal',{s:[.16,5.3,.16],tint:acero});
       for(let i=0;i<3;i++){
         const h=12+4*i;
         W.G(GEO.cyl,8+i*4,h/2,-22,'metal',{s:[1.3,h,1.3],tint:acero});
-        for(const y of [h-1,h-3])W.G(GEO.cyl,8+i*4,y,-22,'metal',{s:[1.32,1,1.32],tint:oxido});
+        for(const y of [h-1,h-3])W.G(GEO.cyl,8+i*4,y,-22,'metal',{s:[1.32,1,1.32],tint:i%2?[.9,.9,.88]:oxido});
+        // plataformas con barandilla, escalera hasta arriba y luz roja de aviso
+        for(let y=5;y<h-2;y+=5){W.G(GEO.cyl,8+i*4,y,-22,'rejilla',{s:[1.9,.1,1.9],tint:[.7,.7,.7]});W.G(GEO.torus,8+i*4,y+.9,-22,'metal',{s:[1.85,1.85,.5],rx:PI/2,tint:[.9,.75,.1]});}
+        for(const k of[-.25,.25])W.G(GEO.box,8+i*4+k,h/2,-22+1.36,'metal',{s:[.06,h,.06],tint:[.9,.75,.1]});
+        W.G(GEO.sph,8+i*4,h+.25,-22,'luz',{s:[.3,.3,.3],tint:[2.4,.25,.15]});W.G(GEO.cyl,8+i*4,h+.05,-22,'metal',{s:[1.1,.1,1.1],tint:[.05,.05,.05]});
       }
+      for(let k=0;k<3;k++)W.G(GEO.cyl,12,6+k*.6,-20.2,'metal',{s:[.2+k*.04,10,.2+k*.04],rz:PI/2,tint:[[.75,.76,.78],oxido,[.35,.5,.4]][k]});for(const x of[7,11,15,17])W.G(GEO.box,x,3.4,-20.2,'metal',{s:[.2,6.8,.2],tint:acero});
       W.pop();
     }
     plantaFondo(W);
