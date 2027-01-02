@@ -7,7 +7,7 @@ import {CUPULA} from './aerodromo.js';
 
 import {PI,ink,coral,teal,gold,white,leaf,leaf2,lawn,tierra,negro,cristal,madera,block,baranda,tree,palmera,seto,banco,coche,farola,sombrilla,tumbona,maceta,casaFondo,torreFondo,rocas} from './decorado.js';
 
-// ---------- BARRIO JARDÍN ----------
+// ---------- PLAZA DEL LIMONAR ----------
 function villa(w,x,z,tint,top,shut){
   w.push(x,z);
   const door=[[3,1.8,0,2.4]],win=[[2.2,1.6,.95,1.4],[7.4,1.6,.95,1.4]];
@@ -36,34 +36,36 @@ const JARDIN={
     for(let i=0;i<3;i++)casaFondo(w,-X-7,-Z+5+i*9,6,7,4,[1,.9,.8]);
   },
   centro(w,X){
-    // calzada con aceras, bordillos y pasos de cebra
-    w.B(0,0,0,2*X,.015,6,'asfalto',{nc:1});
+    // plaza empedrada con bordillos de piedra (ya no es una calle con rayas)
+    w.B(0,0,0,2*X,.015,6,'piedra',{nc:1,tint:[1.02,.94,.82]});
     for(const s of [-1,1]){
       w.B(0,0,s*3.6,2*X,.16,1.2,'hormigon',{tint:[1.08,1.06,1.02]});
       w.B(0,.16,s*3.02,2*X,.02,.08,'piedra',{nc:1,tint:[1.1,1.1,1.1]});
     }
-    for(let x=-X+2;x<X;x+=3)if(Math.abs(x)>3)w.B(x,.016,0,1.6,.01,.14,'blanco',{nc:1,tint:[.95,.8,.3]});
-    for(const s of [-1,1])for(let z=-2.4;z<=2.4;z+=.8)w.B(s*13,.016,z,2,.01,.42,'blanco',{nc:1,tint:[.92,.92,.9]});
-    // glorieta central con un olivo
-    w.G(new THREE.CylinderGeometry(2.6,2.7,.4,28),0,.2,0,'piedra',{tint:[1.06,1.02,.95]});
-    w.round(0,0,2.65,.4);
-    w.G(new THREE.CylinderGeometry(2.3,2.3,.06,28),0,.4,0,'arena',{tint:lawn});
-    tree(w,0,0,3.6,[.2,.3,.14]);
-    for(let i=0;i<6;i++)w.G(GEO.sph,Math.cos(i)*1.7,.5,Math.sin(i)*1.7,'blanco',{s:[.4,.3,.4],tint:i%2?[.85,.3,.45]:[.95,.8,.3]});
+    for(let x=-X+1.5;x<X;x+=3)w.B(x,.016,0,.12,.01,6,'piedra',{nc:1,tint:[.8,.74,.66]});
+    // fuente de piedra en el centro: pilon ochavado con agua, columna, taza y chorros
+    w.G(new THREE.CylinderGeometry(2.6,2.7,.7,8),0,.35,0,'piedra',{tint:[1.06,1.02,.95]});
+    w.round(0,0,2.65,.7);
+    w.G(new THREE.CylinderGeometry(2.35,2.35,.05,8),0,.62,0,'agua',{uv:[2,2]});
+    w.G(new THREE.CylinderGeometry(.35,.45,1.9,10),0,1.3,0,'piedra',{tint:[1.04,1,.94]});w.G(new THREE.CylinderGeometry(1,.3,.35,12),0,2.2,0,'piedra',{tint:[1.04,1,.94]});
+    w.G(new THREE.CylinderGeometry(.85,.85,.04,12),0,2.36,0,'agua',{uv:[1,1]});w.G(GEO.sph,0,2.7,0,'piedra',{s:[.28,.4,.28],tint:[1.04,1,.94]});
+    for(let i=0;i<4;i++){const a=i*PI/2;w.G(GEO.cyl,Math.cos(a)*.85,1.5,Math.sin(a)*.85,'agua',{s:[.04,1.5,.04]});}
+    // limoneros en macetones en las cuatro esquinas de la plaza
+    for(const[x,z]of[[-6,-2],[6,2],[-6,2],[6,-2]]){w.G(new THREE.CylinderGeometry(.55,.45,.6,10),x,.3,z,'piedra',{tint:[.95,.6,.45]});tree(w,x,z,2.6,[.2,.36,.14]);for(let i=0;i<7;i++)w.G(GEO.sph,x+Math.cos(i*2.2)*.75,1.9+(i%3)*.3,z+Math.sin(i*2.2)*.75,'blanco',{s:[.09,.11,.09],tint:[1.2,1,.2]});}
   },
   lado(w,c){
-    villa(w,-9,-8,[c===teal?.82:1,c===teal?.92:.86,c===teal?.9:.76],'room',c===teal?[.12,.36,.4]:[.55,.22,.16]);
-    // jardín delantero con valla blanca y puerta
-    w.B(-9,0,-3.4,10.4,.02,.9,'arena',{nc:1,tint:lawn});
+    villa(w,-9,-8,c===teal?[1.02,1,.96]:[1.04,.98,.9],'room',c===teal?[.12,.36,.4]:[.18,.4,.2]);
+    // patio delantero con murete encalado, albardilla de piedra y geranios encima
+    w.B(-9,0,-3.4,10.4,.02,.9,'piedra',{nc:1,tint:[.95,.86,.74]});
     for(const [a,b] of [[-14.6,-11],[-7,-3.6]]){
-      w.B((a+b)/2,0,-3.1,b-a,.95,.08,'madera',{nv:1});
-      for(let x=a;x<=b;x+=.32)w.B(x,0,-3.1,.08,.95,.05,'madera',{nc:1,tint:white});
-      w.B((a+b)/2,.7,-3.08,b-a,.08,.06,'madera',{nc:1,tint:white});
+      w.B((a+b)/2,0,-3.1,b-a,.95,.3,'adobe',{tint:[1.08,1.06,1.02]});
+      w.B((a+b)/2,.95,-3.1,b-a+.1,.08,.38,'piedra',{nc:1,tint:[.95,.88,.78]});
+      for(let x=a+.5;x<b;x+=1.2){w.G(GEO.pot,x,1.03,-3.1,'piedra',{s:[.5,.45,.5],tint:[.95,.5,.35]});w.G(GEO.sph,x,1.42,-3.1,'blanco',{s:[.2,.14,.2],tint:(x*7|0)%2?[1.1,.2,.25]:[1.1,.5,.7]});}
     }
     for(const x of [-12.3,-5.7])maceta(w,x,-2.4,.8);
     w.barrel(-14,-2.4);w.barrel(-3.2,-12.6);
-    // buzón
-    w.B(-10.4,0,-2.6,.08,1.05,.08,'metal',{nc:1,tint:negro});w.B(-10.4,1.05,-2.6,.3,.26,.45,'metal',{tint:c});
+    // farolillo de hierro en la puerta del patio
+    w.B(-10.4,0,-2.6,.08,1.6,.08,'metal',{nc:1,tint:negro});w.B(-10.4,1.6,-2.6,.26,.34,.26,'luz',{nc:1,tint:[1.3,1,.6]});
     // cochera con coche y trastos
     for(const x of [-15,-9])for(const z of [6,11.6])w.B(x,0,z,.24,2.6,.24,'madera',{tint:white});
     w.B(-12,2.6,8.8,6.6,.2,6.2,'madera',{tint:[.9,.88,.84]});
@@ -79,12 +81,12 @@ const JARDIN={
     w.B(-19,0,13.5,4.2,2.4,.3,'metal',{nv:1});
     tree(w,-4,14.3,4.3);tree(w,-22,-13.5,4.8,leaf2);tree(w,-1.5,-13,4);
     banco(w,-6.5,4.6,2);
-    // parada de autobús
+    // puesto del mercado: mostrador de madera con cajas de limones y un toldo de rayas
     w.push(-4,-4.6,0);
-    for(const a of [-1.4,1.4])w.B(a,.16,-.5,.1,2.4,.1,'metal',{nc:1,tint:negro});
-    w.B(0,.16,-.6,3,2.2,.06,'metal',{tint:cristal});
-    w.B(0,2.56,-.2,3.4,.1,1.4,'metal',{tint:c});
-    w.B(0,.56,-.35,2.4,.08,.4,'madera');
+    for(const a of [-1.4,1.4])for(const b of[-.9,.3])w.B(a,.16,b,.1,2.4,.1,'madera',{nc:1,tint:[.55,.4,.28]});
+    w.B(0,.16,-.6,3,1,.6,'madera',{tint:[.62,.46,.3]});
+    for(let i=0;i<3;i++){w.B(-1+i,1.16,-.6,.8,.22,.5,'madera',{nc:1,tint:[.75,.6,.4]});for(let k=0;k<6;k++)w.G(GEO.sph,-1.25+i+(k%3)*.25,1.42,-.75+(k>2?.25:0),'blanco',{s:[.1,.12,.1],tint:i===1?[1.2,.5,.1]:[1.2,1,.2]});}
+    for(let i=0;i<6;i++)w.B(-1.45+i*.58,2.56,-.3,.58,.08,1.6,'blanco',{nc:1,tint:i%2?[.95,.95,.92]:c});
     w.pop();
     farola(w,-17,-4.4,'#ffd9a0',4.4);farola(w,-6,4.4,'#ffd9a0',4.4);
     coche(w,-18,1.2,0,[.88,.86,.8]);
@@ -538,10 +540,10 @@ function arena(id,name,desc,seed,x,z,T,colors,sky,extra={}){
 }
 const dusk={sun:[.66,.24,.45],sunCol:[255,170,110],cloudCol:[255,180,150],glow:1.4};
 export const SEIS=[
-  arena('jardin','Nuketown','Calle de chalés · cochera, jardines y glorieta',90,25,17,JARDIN,['#7fc8d6','#e0835a'],{top:[63,138,206],hor:[255,226,190]},{suelo:[1,1,.98]}),
-  arena('mirador','Raid','Villa sobre el acantilado · piscinas y pérgolas',91,29,19,MIRADOR,['#4fb3d2','#f6dcb4'],{top:[38,124,196],hor:[250,226,196]},{suelo:[1.12,1.06,.95],fog:['#d6e4ea',.004]}),
-  arena('fundicion','Rust','Patio de colada al atardecer · horno, grúa y depósitos',92,21,15,FUNDICION,['#ee8a43','#3b2a2c'],{...dusk,top:[86,66,84],hor:[255,150,80]},{sunI:2.6,sunC:'#ffae72',fog:['#a07a68',.012],exp:1.08,amb:.36}),
-  arena('poligono','Firing Range','Escuela de tiro en el pinar · blancos, torre y barracón',93,26,18,POLIGONO,['#bba86a','#3f5236'],{top:[80,140,170],hor:[239,224,184]},{suelo:[.95,.92,.85],fog:['#d9d2b8',.006]}),
-  arena('travesia','Hijacked','Ferri en alta mar · puente de mando y botes',94,28,14,TRAVESIA,['#45b4d8','#1f3b63'],{top:[39,120,207],hor:[205,236,255],cloudCol:[255,255,255]},{suelo:[1.02,.95,.88],fog:['#c8dcea',.004]}),
-  arena('azoteas','Highrise','Tejados de la ciudad al anochecer · helipuerto y máquinas',95,29,16,AZOTEAS,['#e9806e','#2c2b58'],{...dusk,sun:[-.6,.18,.5],top:[38,36,88],hor:[255,140,100]},{sunI:2.2,sunC:'#ff9e78',envI:.55,fog:['#6a5378',.006],exp:1.12,amb:.34,lamp:1.4})
+  arena('jardin','Plaza del Limonar','Plaza de pueblo · casas encaladas, cocheras y la fuente',90,25,17,JARDIN,['#7fc8d6','#e0835a'],{top:[63,138,206],hor:[255,226,190]},{suelo:[1,1,.98]}),
+  arena('mirador','Acantilado Blanco','Casa encalada sobre el mar · alberca y pérgolas',91,29,19,MIRADOR,['#4fb3d2','#f6dcb4'],{top:[38,124,196],hor:[250,226,196]},{suelo:[1.12,1.06,.95],fog:['#d6e4ea',.004]}),
+  arena('fundicion','La Colada','Patio de colada al atardecer · horno, grúa y depósitos',92,21,15,FUNDICION,['#ee8a43','#3b2a2c'],{...dusk,top:[86,66,84],hor:[255,150,80]},{sunI:2.6,sunC:'#ffae72',fog:['#a07a68',.012],exp:1.08,amb:.36}),
+  arena('poligono','Campo del Pinar','Escuela de tiro en el pinar · blancos, torre y barracón',93,26,18,POLIGONO,['#bba86a','#3f5236'],{top:[80,140,170],hor:[239,224,184]},{suelo:[.95,.92,.85],fog:['#d9d2b8',.006]}),
+  arena('travesia','Ferri Aurora','Ferri en alta mar · puente de mando y botes',94,28,14,TRAVESIA,['#45b4d8','#1f3b63'],{top:[39,120,207],hor:[205,236,255],cloudCol:[255,255,255]},{suelo:[1.02,.95,.88],fog:['#c8dcea',.004]}),
+  arena('azoteas','Tejados de Neón','Tejados de la ciudad al anochecer · helipuerto y máquinas',95,29,16,AZOTEAS,['#e9806e','#2c2b58'],{...dusk,sun:[-.6,.18,.5],top:[38,36,88],hor:[255,140,100]},{sunI:2.2,sunC:'#ff9e78',envI:.55,fog:['#6a5378',.006],exp:1.12,amb:.34,lamp:1.4})
 ];
