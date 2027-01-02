@@ -69,7 +69,7 @@ export function generaTirolinas(w,G,r,km){
         const T=linea('cuerda',V(bx,gy+1.25,bz),V(bx,t.y+1.25,bz),{x:bx+nx*.8,y:gy,z:bz+nz*.8},{x:ax,y:t.y,z:az},0);T.n={x:nx,z:nz};pon(T);hecho=true;break;}
       if(hecho)break;}}
   // cables largos: de lo alto de una colina hasta el llano
-  const largos=km===4?4:9,sep=km===4?500:800,tops=[];
+  const largos=(km===2?2:km===4?4:9),sep=(km===2?350:km===4?500:800),tops=[];
   for(let k=0;k<500&&tops.length<largos;k++){
     const x=(r()-.5)*G.S*.84,z=(r()-.5)*G.S*.84,y=w.h(x,z);if(y<AGUA+10||tops.some(q=>Math.hypot(q.x-x,q.z-z)<sep)||!llano(x,z,y))continue;
     if(G.pueblos.some(p=>Math.hypot(p.x-x,p.z-z)<p.R+20))continue;

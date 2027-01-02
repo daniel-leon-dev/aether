@@ -51,7 +51,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),OR=V(),v0=V(),v1=V(),v2=V(),UP=V
 export const TOTAL=100;
 // tiempos de curas, reanimar y aguantar en el suelo
 export const REANIMA=10,DESANGRA=30;
-const ALT={8:620,4:430},VEL_AVION=78;
+const ALT={8:620,4:430,2:330},VEL_AVION=78;
 
 // nombres de los bots: silabas sorteadas con la semilla de la partida
 const SIL=['Ka','Ro','Ve','Ma','Da','Ox','Bra','Nyx','Tor','Hie','Lin','Za','Cor','Ga','Sa','Ony','Ri','Va','Lu','Ter','Ki','Mo','Zu','Fe','Al','Ny','Ju','Pe','So','Ta'];
@@ -67,7 +67,7 @@ export const BR={
   // ---------- empezar ----------
   start(g){
     // modo Guerra (guerra.js): dos bandos de 20 en la isla, sin avion ni zona
-    const gue=g.net?!!net.op.gue:!!S.set.brGue,op=g.net?net.op:{tam:S.set.brTam||4,km:gue?S.set.grKm||4:S.set.brKm||8},km=op.km===4?4:8,tam=gue?GUERRA.tam:clamp(op.tam|0||4,1,4),TOT=gue?GUERRA.tam*2:TOTAL,sem=g.net?net.sm:Math.random()*1e6|0,r=dado(sem+7);
+    const gue=g.net?!!net.op.gue:!!S.set.brGue,op=g.net?net.op:{tam:S.set.brTam||4,km:gue?S.set.grKm||2:S.set.brKm||8},km=op.km===4||op.km===2&&gue?op.km:op.km===2?4:8,tam=gue?GUERRA.tam:clamp(op.tam|0||4,1,4),TOT=gue?GUERRA.tam*2:TOTAL,sem=g.net?net.sm:Math.random()*1e6|0,r=dado(sem+7);
     const w=g.w,G=w.gen,br=g.br={km,tam,sem,G,t:0,fin:false,fuera:false,vivosEq:0,puesto:0,muertos:0,cajas:[],marca:null,dist:{pie:0,veh:0},dano:0,cura:0,ultimoPos:null,
       suelo:new Suelo(w.scene),veh:[],equipos:[],avion:null,flota:[],aviso:[],r};
     // la camara ve lejos y la niebla deja ver el horizonte
@@ -76,7 +76,7 @@ export const BR={
     br.rpg=(g.net?net.op.rpg:S.set.brRpg)?1:0;const aRpg=o=>!br.rpg?o:o.k==='arma'?{...o,a:armaNueva('rpg',1)}:o.k==='mun'?{...o,m:'cohete',n:2}:o;
     for(const o of siembra(w.botinSitios,G.seed))br.suelo.pon(aRpg(o));br.semilla=new Set(br.suelo.todos.keys());// lo del principio: para contar a quien vuelve que falta y que sobra
     G.vehiculos.forEach((v,i)=>br.veh.push(new Vehiculo(g,v.t,v.x,v.z,v.yaw,i+1)));this.helis(g);Tanques.pon(g,Vehiculo);Excavadoras.pon(g,Vehiculo);
-    br.gue=null;if(gue)Guerra.prepara(g,Vehiculo,(g.net?net.op.gt:S.set.grTam??2)===2);
+    br.gue=null;if(gue)Guerra.prepara(g,Vehiculo,km>2&&(g.net?net.op.gt:S.set.grTam??2)===2);
     // jugadores: tu, tu hermano (si jugais por wifi) y bots hasta 100, por escuadras
     const nEq=Math.ceil(TOT/tam),N=nombres(TOT,r),p=g.p;g.ents=[p];
     p.ni=!g.net||net.host?1:2;if(g.riv){g.riv.ni=3-p.ni;g.ents.push(g.riv);}
@@ -173,7 +173,7 @@ export const BR={
   oyeTiros(g){const br=g.br;for(const e of g.ents){if(!e.alive||e.fase||e.st?.sup)continue;const l=e.loud??-9;if(g.t-l<.4&&l>(e.ruidoT??-9)){e.ruidoT=l+1.5;ruido(br.ruidos,e.pos.x,e.pos.z,g.t,e.brb&&e.lejos?OIDO.pelea:OIDO.tiro,e.team);}}},
   // ---------- torres de radio: la segunda oportunidad (brtorres.js) ----------
   torres(g){const br=g.br,r=dado(br.sem+31);br.rayos=[];br.torreT=0;br.torreQ=null;
-    br.torres=sitiosTorres(br.G,r,br.km===4?5:8,br.km===4?900:1500).map(t=>{t.m=torreModelo(t);g.w.scene.add(t.m);t.cajas=cajasTorre(t);for(const b of t.cajas)g.w.pon(b);return t;});},
+    br.torres=sitiosTorres(br.G,r,(br.km===2?2:br.km===4?5:8),(br.km===2?600:br.km===4?900:1500)).map(t=>{t.m=torreModelo(t);g.w.scene.add(t.m);t.cajas=cajasTorre(t);for(const b of t.cajas)g.w.pon(b);return t;});},
   torreCerca(g,e){for(const t of g.br.torres||[])if(junto(t,e.pos))return t;return null;},
   pasoTorres(g,dt,live){const br=g.br,p=g.p,z=br.zona;
     if(apagadas(z)&&!br.torresOff){br.torresOff=true;if(br.torres.some(t=>!t.usada)||p.regreso)g.ui.toast(p.regreso?'Las torres de radio se han apagado · pierdes el regreso':'Las torres de radio se han apagado');p.regreso=false;}
@@ -203,12 +203,12 @@ export const BR={
   // ---------- cajas fuertes, tirolinas y coberturas que se rompen (brfuertes.js, brtirolinas.js, brcoberturas.js) ----------
   // el orden importa: cada cosa busca sitio libre teniendo en cuenta lo anterior, igual en los dos ordenadores
   extras(g){const br=g.br,w=g.w,G=br.G;
-    br.fuertes=sitiosFuertes(w,G,dado(br.sem+41),br.km===4?7:14,br.km===4?260:420).map(f=>{f.m=fuerteModelo(f);w.scene.add(f.m);f.caja=choqueFuerte(f);w.pon(f.caja);return f;});br.fuerteQ=null;br.fuerteT=0;
+    br.fuertes=sitiosFuertes(w,G,dado(br.sem+41),(br.km===2?3:br.km===4?7:14),(br.km===2?180:br.km===4?260:420)).map(f=>{f.m=fuerteModelo(f);w.scene.add(f.m);f.caja=choqueFuerte(f);w.pon(f.caja);return f;});br.fuerteQ=null;br.fuerteT=0;
     br.tiros=generaTirolinas(w,G,dado(br.sem+47),br.km);const M=modelosTiro(br.tiros);br.tiroM=M.grupo;w.scene.add(M.grupo);br.tiroC=M.choques;for(const b of M.choques)w.pon(b);
     br.cobs=generaCoberturas(w,G,dado(br.sem+53)).map(c=>{c.m=coberturaModelo(c);c.m.visible=false;w.scene.add(c.m);c.caja=choqueCob(c);c.caja.cob=c;w.pon(c.caja);return c;});br.cobT=0;
     br.saltos=generaSaltos(w,G,dado(br.sem+59)).map(s=>{s.m=saltoModelo(s);w.scene.add(s.m);s.caja=cajaSalto(s);w.pon(s.caja);return s;});br.muelles=[];br.minas=[];},
   // helicópteros: en las bases militares y algún pueblo, en un claro llano (igual en los dos ordenadores)
-  helis(g){const br=g.br,w=g.w,G=br.G,r=dado(br.sem+61),n=br.km===4?2:3,L=[...G.pueblos].sort((a,b)=>(b.mil?1:0)-(a.mil?1:0));let hechos=0;
+  helis(g){const br=g.br,w=g.w,G=br.G,r=dado(br.sem+61),n=(br.km===2?1:br.km===4?2:3),L=[...G.pueblos].sort((a,b)=>(b.mil?1:0)-(a.mil?1:0));let hechos=0;
     for(const p of L){if(hechos>=n)break;if(!p.mil&&r()<.5)continue;
       for(let k=0;k<50;k++){const a=r()*6.283,d=p.R*(.2+r()*.7),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d,y=w.h(x,z);
         if(y<AGUA+1||Math.abs(w.suelo(x,y+14,z)-y)>.1||!w.free(x,y+.1,z,6.5,4))continue;

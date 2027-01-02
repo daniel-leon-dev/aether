@@ -18,7 +18,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),v0=V(),v1=V(),v2=V(),FW=V();
 export const Tanques={
   modeloProyectil:rocketModel,
   // en las bases militares, en un claro llano (igual en los dos ordenadores: va justo después de los helicópteros)
-  pon(g,Vehiculo){const br=g.br,w=g.w,G=br.G,r=dado(br.sem+97),n=br.km===4?1:2,L=G.pueblos.filter(p=>p.mil);let hechos=0;
+  pon(g,Vehiculo){const br=g.br,w=g.w,G=br.G,r=dado(br.sem+97),n=(br.km===2?1:br.km===4?1:2),L=G.pueblos.filter(p=>p.mil);let hechos=0;
     for(let k=0;k<200&&hechos<n&&L.length;k++){const p=L[k%L.length],a=r()*6.283,d=p.R*(.15+r()*.75),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d,y=w.h(x,z);
       if(y<AGUA+1||Math.abs(w.suelo(x,y+14,z)-y)>.1||!w.free(x,y+.1,z,5,3.5))continue;
       if([[4,4],[-4,4],[4,-4],[-4,-4],[0,5],[0,-5]].some(([u,v])=>Math.abs(w.h(x+u,z+v)-y)>.5)||br.veh.some(v=>Math.hypot(v.pos.x-x,v.pos.z-z)<14))continue;

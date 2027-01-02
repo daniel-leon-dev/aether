@@ -67,7 +67,7 @@ export const BRH={
     let h='';for(let a=0;a<1080;a+=15){const n=a%360;h+=`<span style="left:${a*4}px" class="${n%45?'':'m'}">${n%45?n%90?'':'':RUMBO[n/45]}${n%45?'<i></i>':''}</span>`;}$('#brc .cinta').innerHTML=h;
     // El fondo es fijo. Los jugadores, las marcas y la zona se pintan aparte.
     const clave=br.G.seed+'|'+br.km;
-    if(this.fondoIsla?.clave!==clave)this.fondoIsla={clave,img:plano(br.G,br.km===4?1024:1536)};
+    if(this.fondoIsla?.clave!==clave)this.fondoIsla={clave,img:plano(br.G,(br.km===2?1024:br.km===4?1024:1536))};
     br.img=this.fondoIsla.img;br.imgK=br.img.width/br.G.S;br.zoom=1;br.centro=null;
     const mapa=$('#brmapa canvas');mapa.addEventListener('click',e=>this.marca(g,e));
     $('#brmapa').addEventListener('wheel',e=>{

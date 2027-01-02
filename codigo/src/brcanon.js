@@ -44,7 +44,7 @@ const cajaCanon=c=>({x0:c.x-1.1,x1:c.x+1.1,z0:c.z-1.1,z1:c.z+1.1,y0:c.y,y1:c.y+1
 
 export const Canones={
   start(g){const br=g.br,w=g.w,G=br.G;
-    br.canones=sitios(w,G,dado(br.sem+101),br.km===4?2:3,2.6,450,[...(br.globos||[]),...(br.ruletas||[])]).map(c=>{c.m=canonModelo(c);w.scene.add(c.m);c.caja=cajaCanon(c);w.pon(c.caja);c.giro=c.giro||0;c.m.userData.giro.rotation.y=c.giro;return c;});
+    br.canones=sitios(w,G,dado(br.sem+101),(br.km===2?1:br.km===4?2:3),2.6,450,[...(br.globos||[]),...(br.ruletas||[])]).map(c=>{c.m=canonModelo(c);w.scene.add(c.m);c.caja=cajaCanon(c);w.pon(c.caja);c.giro=c.giro||0;c.m.userData.giro.rotation.y=c.giro;return c;});
     if(g.net)Object.assign(Co.rx,this.rx);},
   cerca(g,p){if(p.veh||p.fase||p.canon||!p.alive||p.cae)return null;for(const c of g.br.canones||[])if(Math.hypot(c.x-p.pos.x,c.z-p.pos.z)<CANON.cerca&&Math.abs(p.pos.y-c.y)<1.8)return c;return null;},
   entra(g,p,c){p.canon={c,t:0};p.vel.set(0,0,0);p.cura=null;p.yaw=Math.PI+c.giro;p.pitch=-.15;sfx.click(500,.8);g.ui.toast('Cañón humano · apunta con el ratón, clic o F para disparar, Espacio para salir');},

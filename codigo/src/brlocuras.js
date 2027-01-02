@@ -105,8 +105,8 @@ function arbustoModelo(){const g=new THREE.Group();const m=[mat('#4f8f35',{rough
 
 export const Locuras={
   start(g){const br=g.br,w=g.w,G=br.G;
-    br.globos=sitios(w,G,dado(br.sem+83),br.km===4?4:8,2.4,300,[]).map(b=>{b.m=globoModelo(b);w.scene.add(b.m);b.caja=cajaGlobo(b);w.pon(b.caja);b.alt=0;b.libre=0;return b;});
-    br.ruletas=sitios(w,G,dado(br.sem+89),br.km===4?2:4,1.8,500,br.globos).map(r=>{r.m=ruletaModelo(r);w.scene.add(r.m);r.caja=cajaRuleta(r);w.pon(r.caja);r.listo=0;r.gira=0;r.ang=0;return r;});
+    br.globos=sitios(w,G,dado(br.sem+83),(br.km===2?2:br.km===4?4:8),2.4,300,[]).map(b=>{b.m=globoModelo(b);w.scene.add(b.m);b.caja=cajaGlobo(b);w.pon(b.caja);b.alt=0;b.libre=0;return b;});
+    br.ruletas=sitios(w,G,dado(br.sem+89),(br.km===2?1:br.km===4?2:4),1.8,500,br.globos).map(r=>{r.m=ruletaModelo(r);w.scene.add(r.m);r.caja=cajaRuleta(r);w.pon(r.caja);r.listo=0;r.gira=0;r.ang=0;return r;});
     br.pollos=[];br.arbustos=new Map();
     if(g.net)Object.assign(Co.rx,this.rx);},
   manda:g=>!g.net||net.host,
