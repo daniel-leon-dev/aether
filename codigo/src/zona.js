@@ -34,7 +34,7 @@ function paracaidasCaja(){const g=cajaSuministro();
 
 
 export class Zona{
-  constructor(g){this.g=g;const br=g.br,S=br.G.S,k=br.km===4?.6:1;this.k=k;this.S=S;
+  constructor(g){this.g=g;const br=g.br,S=br.G.S,k=(br.km===2?0.35:br.km===4?.6:1);this.k=k;this.S=S;
     this.fase=-1;this.modo='antes';this.t=ANTES+(br.avion?br.avion.dur*.35:40);this.T=this.t;
     this.c={x:0,z:0,r:S*.75};this.a={...this.c};this.n=null;this.dps=0;this.tick=0;this.rojas=[];this.cajas=[];this.rojaT=rand(110,170);this.cajaT=rand(35,55)*k;
     this.m=muro();g.w.scene.add(this.m);this.pinta();this.r=br.r;this.manda=!g.net||net.host;}

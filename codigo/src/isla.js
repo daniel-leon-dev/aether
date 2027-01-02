@@ -16,7 +16,7 @@ import {NAT,ARBOLES,PINOS,rocaForma,azar} from './naturaleza-modelos.js';
 import {paisaje,chocaPaisaje,montaPaisaje,pintaCampos,mascaraCampos,SURCOS} from './paisaje-br.js';
 
 // lado del mapa en metros segun la opcion elegida (8 km como el original, 4 km para partidas rapidas)
-export const TAM={8:8192,4:4096};
+export const TAM={8:8192,4:4096,2:2048};
 // muestras de altura por lado (N+1 con los bordes)
 const N=1024;
 export const AGUA=0;
@@ -88,12 +88,12 @@ export function isla(seed,km=8){
   const lejosRio=(x,z,m)=>aLinea(rio,x,z).d>m;
 
   // ---------- pueblos ----------
-  const nT=km===4?9:18,pueblos=[];const sep=km===4?620:880;
+  const nT=(km===2?5:km===4?9:18),pueblos=[];const sep=(km===2?430:km===4?620:880);
   const llano=(x,z,r)=>{let lo=1e9,hi=-1e9;for(let a=0;a<8;a++){const h=alto(x+Math.cos(a)*r,z+Math.sin(a)*r);lo=Math.min(lo,h);hi=Math.max(hi,h);}return hi-lo;};
   // la base militar va primero: en un extremo, lejos del centro
   for(let tries=0;tries<4000&&pueblos.length<nT;tries++){const mil=!pueblos.length,x=(R()-.5)*S*(mil?.8:.74),z=(R()-.5)*S*(mil?.8:.74);
     if(mil&&Math.hypot(x,z)<S*.25)continue;
-    const Rr=mil?170:lerp(105,180,R());if(!tierra(x,z)||alto(x,z)<5||!lejosRio(x,z,Rr+90))continue;
+    const Rr=(mil?170:lerp(105,180,R()))*(km===2?.75:1);if(!tierra(x,z)||alto(x,z)<5||!lejosRio(x,z,Rr+90))continue;
     let ok=true;for(let a=0;a<12&&ok;a++)if(!tierra(x+Math.cos(a)*Rr*1.25,z+Math.sin(a)*Rr*1.25))ok=false;if(!ok)continue;
     if(llano(x,z,Rr)>32-tries/400)continue;if(pueblos.some(p=>Math.hypot(p.x-x,p.z-z)<sep))continue;
     pueblos.push({x,z,R:Rr,y:0,mil,n:mil?'Base Ámbar':'',tier:mil?3:1});}
@@ -121,7 +121,7 @@ export function isla(seed,km=8){
   // Pasos transversales con aproximaciones rectas y enlace a cada orilla.
   let nuevos=0;
   for(const i of [14,25,19,11,28,16,22,12,26,18,24]){
-    if(nuevos>=(km===4?2:3))break;
+    if(nuevos>=((km===2?1:km===4?2:3)))break;
     const x=(rio[i][0]+rio[i+1][0])/2,z=(rio[i][1]+rio[i+1][1])/2;
     if(carreteras.some(c=>aLinea(c.P,x,z).d<anchoRio*4))continue;
     const accesos=[-1,1].map(s=>({x:x+s*anchoRio*4,z}));
@@ -190,7 +190,7 @@ export function isla(seed,km=8){
     for(let a=-nb;a<=nb+1;a++){const o=(a-.5)*paso,Rc=p.R+12;if(Math.abs(o)>=Rc)continue;const hc=Math.sqrt(Rc*Rc-o*o);calles.push([[p.x+o,p.z-hc],[p.x+o,p.z+hc]]);calles.push([[p.x-hc,p.z+o],[p.x+hc,p.z+o]]);}
     ocupado.push([p.x,p.z,p.R*1.15]);}
   // granjas y casas sueltas por el campo
-  const nG=km===4?34:95;for(let t=0;t<6000&&edif.filter(e=>e.pueblo<0).length<nG*2;t++){const x=(R()-.5)*S*.85,z=(R()-.5)*S*.85;if(!tierra(x,z)||alto(x,z)<4||!lejosRio(x,z,80)||enPaso(x,z,36)||!libre(x,z,60)||llano(x,z,18)>4)continue;
+  const nG=(km===2?12:km===4?34:95);for(let t=0;t<6000&&edif.filter(e=>e.pueblo<0).length<nG*2;t++){const x=(R()-.5)*S*.85,z=(R()-.5)*S*.85;if(!tierra(x,z)||alto(x,z)<4||!lejosRio(x,z,80)||enPaso(x,z,36)||!libre(x,z,60)||llano(x,z,18)>4)continue;
     const y=alto(x,z),r=28;tocar(x-r*1.6,z-r*1.6,x+r*1.6,z+r*1.6,(X,Z,h)=>lerp(h,y,ss(r*1.6,r,Math.hypot(X-x,Z-z))));
     // granja de 1 a 3 edificios: cada uno se separa segun su tamano real (una nave mide 18 x 12 m) para que nunca se monten
     const n=1+(R()*3|0),MED={casa:[10,8],cabana:[6,5],nave:[18,12]},hecho=[];
@@ -205,7 +205,7 @@ export function isla(seed,km=8){
   const sitios=[],MEDS={casa:[10,8],casagrande:[12,10],cabana:[6,5],nave:[18,12],torre:[4,4],bloque:[14,10],barracon:[16,8],hangar:[24,16],surtidor:[11,7.5]};
   const radioDe=P=>Math.max(...P.map(([t,dx,dz])=>Math.hypot(dx,dz)+Math.hypot(...MEDS[t])/2))+6;
   const hueco=(x,z,r)=>tierra(x,z)&&alto(x,z)>=4&&lejosRio(x,z,r+60)&&!enPaso(x,z,r+20)&&libre(x,z,r+8)&&llano(x,z,r*.7)<6&&
-    !pueblos.some(p=>Math.hypot(p.x-x,p.z-z)<p.R*1.15+r+90)&&!sitios.some(q=>Math.hypot(q.x-x,q.z-z)<(km===4?230:300));
+    !pueblos.some(p=>Math.hypot(p.x-x,p.z-z)<p.R*1.15+r+90)&&!sitios.some(q=>Math.hypot(q.x-x,q.z-z)<((km===2?160:km===4?230:300)));
   // giro del grupo entero (0..3, de 90 en 90 grados): las piezas y su orientacion giran con el
   const ponSitio=(x,z,P,n,g)=>{const rad=radioDe(P),y=alto(x,z),gx=[1,0,-1,0][g],gz=[0,1,0,-1][g];
     tocar(x-rad*1.6,z-rad*1.6,x+rad*1.6,z+rad*1.6,(X,Z,h)=>lerp(h,y,ss(rad*1.6,rad,Math.hypot(X-x,Z-z))));
@@ -215,12 +215,12 @@ export function isla(seed,km=8){
     ['Control',[['torre',0,0,0],['barracon',10,0,1]]],['Taller',[['nave',0,0,0],['cabana',-14,0,3]]]];
   const CAMPO=[['Caserío',[['casa',0,0,0],['casagrande',0,16,2],['nave',22,6,1]]],['Campamento',[['cabana',0,0,0],['cabana',9,0,0],['cabana',4.5,9,2],['torre',-9,8,0]]],
     ['Vigía',[['torre',0,0,0],['cabana',7,0,1]]],['Almacén',[['hangar',0,0,0],['barracon',0,16,0]]],['Granja',[['nave',0,0,0],['casa',0,14,2],['cabana',14,12,1]]]];
-  {const paso=km===4?330:420;
+  {const paso=(km===2?260:km===4?330:420);
     for(const c of carreteras){let acc=paso*.5;for(let k=1;k<c.P.length;k++){const[x0,z0]=c.P[k-1],[x1,z1]=c.P[k],l=Math.hypot(x1-x0,z1-z0);acc+=l;if(acc<paso)continue;
       const T=CARRETERA[R()*CARRETERA.length|0],rad=radioDe(T[1]),s=R()<.5?1:-1,nx=-(z1-z0)/(l||1),nz=(x1-x0)/(l||1),x=x1+nx*s*(rad+16),z=z1+nz*s*(rad+16);
       if(!hueco(x,z,rad))continue;if(carreteras.some(q=>q!==c&&aLinea(q.P,x,z).d<rad+10))continue;
       ponSitio(x,z,T[1],T[0],(Math.round(Math.atan2(-nz*s,-nx*s)/(Math.PI/2))+4)%4);acc=0;}}
-    const pc=km===4?300:380;
+    const pc=(km===2?240:km===4?300:380);
     for(let gz=-half+pc/2;gz<half;gz+=pc)for(let gx=-half+pc/2;gx<half;gx+=pc){const x=gx+(R()-.5)*pc*.6,z=gz+(R()-.5)*pc*.6,T=CAMPO[R()*CAMPO.length|0],rad=radioDe(T[1]);
       if(!hueco(x,z,rad))continue;if(carreteras.some(q=>aLinea(q.P,x,z).d<rad+14))continue;if(edif.some(e=>e.pueblo<0&&!e.sitio&&Math.hypot(e.x-x,e.z-z)<rad+70))continue;
       ponSitio(x,z,T[1],T[0],R()*4|0);}}
@@ -260,11 +260,11 @@ export function isla(seed,km=8){
     for(let i=arboles.length;i--;){const[x,,z]=arboles[i],k=(Math.floor(x/K)+512)*2048+Math.floor(z/K)+512,L=G.get(k);if(L&&L.some(c=>aLinea(c.P,x,z).d<9))arboles.splice(i,1);}}
 
   // ---------- vehiculos: en carreteras y pueblos; barcas en la costa ----------
-  const vehiculos=[],nV=km===4?35:80,tipos=['sedan','pickup','todo','furgo','buggy','moto','enduro','sedan'];
+  const vehiculos=[],nV=(km===2?16:km===4?35:80),tipos=['sedan','pickup','todo','furgo','buggy','moto','enduro','sedan'];
   for(let k=0;k<nV;k++){const c=carreteras[R()*carreteras.length|0];if(!c)break;const i=1+(R()*(c.P.length-3)|0),[x,z]=c.P[i],[x2,z2]=c.P[i+1],a=Math.atan2(x2-x,z2-z),s=R()<.5?1:-1,ox=Math.cos(a)*7*s,oz=-Math.sin(a)*7*s;
     if(!lejosRio(x+ox,z+oz,anchoRio*1.6))continue;vehiculos.push({t:tipos[R()*tipos.length|0],x:x+ox,z:z+oz,yaw:a+(R()<.5?0:Math.PI)});}
   for(const p of pueblos)for(let k=0;k<(p.mil?5:2);k++){const a=R()*6.28,x=p.x+Math.cos(a)*(p.R+14),z=p.z+Math.sin(a)*(p.R+14);if(tierra(x,z))vehiculos.push({t:p.mil?'todo':tipos[R()*tipos.length|0],x,z,yaw:R()*6.28});}
-  for(let t=0,n=0;t<3000&&n<(km===4?10:24);t++){const a=R()*6.28,r=half*lerp(.55,.95,R()),x=Math.cos(a)*r,z=Math.sin(a)*r;if(alto(x,z)>-2.5||alto(x,z)<-9)continue;
+  for(let t=0,n=0;t<3000&&n<((km===2?5:km===4?10:24));t++){const a=R()*6.28,r=half*lerp(.55,.95,R()),x=Math.cos(a)*r,z=Math.sin(a)*r;if(alto(x,z)>-2.5||alto(x,z)<-9)continue;
     let costa=false;for(let q=0;q<8&&!costa;q++)if(alto(x+Math.cos(q)*30,z+Math.sin(q)*30)>1)costa=true;if(!costa)continue;
     // la proa mira al mar abierto: con rumbo al azar muchas salian contra el embarcadero o la playa y al acelerar no se movian
     let sx=0,sz=0;for(let q=0;q<16;q++){const u=q/16*6.283;for(let d=6;d<60;d+=6)if(alto(x+Math.sin(u)*d,z+Math.cos(u)*d)>-.5){sx+=Math.sin(u)*(60-d);sz+=Math.cos(u)*(60-d);break;}}

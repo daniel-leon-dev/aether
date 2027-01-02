@@ -19,7 +19,7 @@ const REPOSO=[-.55,1.25,.6],ARRIBA=[-1.05,.55,-.3],ABAJO=[.12,.95,1.45];
 
 export const Excavadoras={
   // a las afueras de pueblos normales, en llano (igual en los dos ordenadores: va después de los tanques)
-  pon(g,Vehiculo){const br=g.br,w=g.w,G=br.G,r=dado(br.sem+107),n=br.km===4?1:2,L=G.pueblos.filter(p=>!p.mil);let hechos=0;
+  pon(g,Vehiculo){const br=g.br,w=g.w,G=br.G,r=dado(br.sem+107),n=(br.km===2?1:br.km===4?1:2),L=G.pueblos.filter(p=>!p.mil);let hechos=0;
     for(let k=0;k<240&&hechos<n&&L.length;k++){const p=L[(r()*L.length)|0],a=r()*6.283,d=(p.R||40)*(.7+r()*.5),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d,y=w.h(x,z);
       if(y<AGUA+1||Math.abs(w.suelo(x,y+14,z)-y)>.1||!w.free(x,y+.1,z,4,3.2))continue;
       if([[3,3],[-3,3],[3,-3],[-3,-3],[0,4],[0,-4]].some(([u,v])=>Math.abs(w.h(x+u,z+v)-y)>.5)||br.veh.some(v=>Math.hypot(v.pos.x-x,v.pos.z-z)<12))continue;

@@ -150,7 +150,7 @@ export const net={estado:'off',host:!FUERA,rival:null,dir:'',op:{modo:'zom',meta
     this.pinta();return true;
   },
   opciones(){this.manda({t:'op',op:this.op});},
-  pon(o){if(!o)return;const modo=Object.hasOwn(MODOS,o.modo)?o.modo:'duelo',M=mapasDe(modo);this.op={modo,meta:RONDAS.includes(o.meta)?o.meta:5,diff:clamp(o.diff|0,0,4),map:M.some(([i])=>i===o.map)?o.map:M[0][0],lim:esFiesta(modo)||modo==='uno'?0:clamp(o.lim|0,0,100),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:false,sep:!!o.sep,tam:clamp(o.tam|0,1,4)||4,km:o.km===4?4:8,caos:o.caos?1:0,rpg:o.rpg?1:0,gue:o.gue?1:0,gt:o.gt===0?0:2};},
+  pon(o){if(!o)return;const modo=Object.hasOwn(MODOS,o.modo)?o.modo:'duelo',M=mapasDe(modo);this.op={modo,meta:RONDAS.includes(o.meta)?o.meta:5,diff:clamp(o.diff|0,0,4),map:M.some(([i])=>i===o.map)?o.map:M[0][0],lim:esFiesta(modo)||modo==='uno'?0:clamp(o.lim|0,0,100),min:clamp(o.min|0,1,30)||5,justo:!!o.justo,val:false,sep:!!o.sep,tam:clamp(o.tam|0,1,4)||4,km:o.km===4||o.km===2?o.km:8,caos:o.caos?1:0,rpg:o.rpg?1:0,gue:o.gue?1:0,gt:o.gt===0?0:2};},
   // ---------- partida ----------
   empieza(map){if(!this.host||!this.rival||this.vieja)return;this.op.map=map??this.op.map;const sm=Math.random()*1e6|0;this.manda({t:'mapa',op:this.op,sm});this.carga(sm);},
   async carga(sm){
