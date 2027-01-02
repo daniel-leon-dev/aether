@@ -273,7 +273,7 @@ export class UI{
     else{
       const M=mio(id),px=x=>({...x,price:precio(id,x)}),skin=c.skin||'fabrica',mira=c.optic||w.optic||'hierro';
       const it=(a,k,x,on,has,sw,falta)=>`<button class="it ${on?'on':''} ${pr&&pr.a===a&&pr.v===k?'pv':''} ${!has&&S.gold<x.price?'no':''}" data-a="${a}" data-v="${k}" aria-pressed="${on}">${sw?`<i class="${a==='camo'?'an':''}" style="background:${sw}"></i>`:''}${x.name}${x.note?`<small>${x.note}</small>`:''}${on?'<small class="ok">Puesto</small>':has?'':falta?`<small>${falta}</small>`:`<small class="pr">${$$(x.price)}</small>`}</button>`;
-      const camos=Object.entries(CAMOS).filter(([k,x])=>(k!=='brecha'||S.brecha)&&(!x.only||x.only===id)&&!x.pase).sort((a,b)=>(b[1].only?1:0)-(a[1].only?1:0)),sig=camos.filter(([k,x])=>!M.s.includes(k)&&x.baj>M.k).sort(([,a],[,b])=>a.baj-b.baj)[0]?.[1];
+      const camos=Object.entries(CAMOS).filter(([k,x])=>(k!=='brecha'||S.brecha)&&(!x.only||x.only===id)&&!x.pase&&!x.zom).sort((a,b)=>(b[1].only?1:0)-(a[1].only?1:0)),sig=camos.filter(([k,x])=>!M.s.includes(k)&&x.baj>M.k).sort(([,a],[,b])=>a.baj-b.baj)[0]?.[1];
       // cada hueco del arma: que lleva puesto y, al abrirlo, que se le puede poner
       const parte=(k,n)=>({k,n,pon:PARTS[k][c[k]]?.name,L:Object.entries(PARTS[k]).map(([q,x])=>it('part-'+k,q,px(x),c[k]===q,M.p.includes(q)))});
       const partes=[
@@ -294,7 +294,7 @@ export class UI{
         (()=>{const P=Object.entries(CAMOS).filter(([,x])=>x.pase&&(!x.only||x.only===id)),n=P.filter(([k])=>tienePase(k)).length;
           return{k:'pase',n:'Pieles del pase',pon:CAMOS[skin]?.pase?CAMOS[skin].name:n+' de '+P.length,nota:'Se ganan subiendo de nivel el pase de batalla. Las que tienes se ponen como cualquier camuflaje.',
             L:P.map(([k,x])=>tienePase(k)?it('camo',k,x,skin===k,true,camoCss(k)):`<button class="it no" disabled><i class="an" style="background:${camoCss(k)};filter:grayscale(1) brightness(.5)"></i>${x.name}<small>En el pase de batalla</small></button>`)};})(),
-        ...(id==='cuchillo'?[]:[(()=>{const L=S.pielesZ?.[id]||[],nom=k=>k==='astral'?'Astral (forjada)':CAMOS[k]?.name||k;
+        ...(id==='cuchillo'?[]:[(()=>{const L=Astral.tiene(id),nom=k=>k==='astral'?'Astral (forjada)':CAMOS[k]?.name||k;
           return{k:'zombis',n:'Pieles de Zombis',pon:L.length?L.length+' de '+Astral.coleccion.length:'Ninguna',
             nota:'Tu colección: salen en Zombis al darle un elemento astral al arma o forjarla. Solo se llevan en Zombis; en las partidas normales va la pintura que elijas arriba.',
             L:Astral.coleccion.map(k=>`<button class="it ${L.includes(k)?'':'no'}" disabled><i class="an" style="background:${k==='astral'?'linear-gradient(135deg,#07041a,#6b5bff 60%,#cfc4ff)':camoCss(k)};${L.includes(k)?'':'filter:grayscale(1) brightness(.5)'}"></i>${nom(k)}<small class="${L.includes(k)?'ok':''}">${L.includes(k)?'Conseguida':'Sin conseguir'}</small></button>`)};})()]),

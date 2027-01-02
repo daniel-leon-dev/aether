@@ -61,6 +61,12 @@ export const CAMOS={
  pasecactus:{name:'Cactus',t:24,a:'#0e2a12',b:'#4a8a3a',c:'#ffd0e0',k:1.3,price:0,baj:0,pase:1,g:'#c0f0a0',m:['#1a3a1a',.35,.9]},
  paseatardecer:{name:'Atardecer',t:21,a:'#2a0a1a',b:'#ff6a2a',c:'#ffe08a',k:1.6,price:0,baj:0,pase:1,g:'#ffb070',m:['#3a1a14',.3,.9],r:.3,mt:.35},
  pasepepita:{name:'Pepita de oro',t:42,a:'#5a3a08',b:'#ffc83a',c:'#fff4c0',k:1.2,price:0,baj:0,pase:1,g:'#ffe08a',m:['#c8a24a',.2,1],r:.15,mt:.9},
+ zelec:{name:'Arco astral',t:7,a:'#030a2a',b:'#2a5aff',c:'#b8ffff',k:2.4,price:0,baj:1e9,zom:1,g:'#8ff0ff',m:['#1a1030',.25,1],r:.3,mt:.35},
+ zfuego:{name:'Brasa astral',t:16,a:'#12020a',b:'#c02a5a',c:'#ffd060',k:2.4,price:0,baj:1e9,zom:1,g:'#ffa050',m:['#1a1030',.25,1],r:.35,mt:.2},
+ zhielo:{name:'Escarcha astral',t:24,a:'#04102a',b:'#3a9aff',c:'#f0ffff',k:1.8,price:0,baj:1e9,zom:1,g:'#c8f6ff',m:['#c9d8e6',.2,1],r:.25,mt:.3},
+ ztoxico:{name:'Plaga astral',t:20,a:'#1a0a3a',b:'#7a2aff',c:'#c8ff4a',k:1.8,price:0,baj:1e9,zom:1,g:'#b0ff60',m:['#1a1030',.25,1],r:.2,mt:.4},
+ zvacio:{name:'Vacío',t:21,a:'#08001a',b:'#7a2ad8',c:'#ffb0ff',k:2.2,price:0,baj:1e9,zom:1,g:'#c181ff',m:['#1a1030',.2,1],r:.25,mt:.4},
+ zleviatan:{name:'Leviatán',t:9,a:'#02302e',b:'#0ab0a0',c:'#ffe070',k:1.8,price:0,baj:1e9,zom:1,g:'#ffe08a',m:['#c8a24a',.2,1],r:.2,mt:.45},
  pasesheriff:{name:'Estrella del sheriff',t:47,a:'#0a0a12',b:'#ffd84a',c:'#ff5a2a',k:1.8,price:0,baj:0,pase:1,g:'#ffe08a',m:['#c8a24a',.25,1],r:.18,mt:.6}};
 export const camoCss=k=>{const c=CAMOS[k];return k==='prisma'?'linear-gradient(90deg,#ff5a5a,#ffd24a,#5aff8a,#4ab8ff,#c06aff,#ff5a5a) 0/200% 100%':`linear-gradient(110deg,${c.a},${c.b} 25%,${c.c} 50%,${c.b} 75%,${c.a}) 0/200% 100%`;};
 const FN=`varying vec2 vC;uniform float uT,uF;uniform vec3 uA,uB,uD;
