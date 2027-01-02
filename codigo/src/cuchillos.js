@@ -1,6 +1,6 @@
 // formas del cuchillo (el del 3). Todas van igual en la mano: mango abajo (y de -0,07 a 0,05),
 // hoja hacia arriba y el filo hacia delante. Solo cambia cómo se ve: el daño es el mismo.
-// El karambit está en weapons.js (B.cuchillo); aquí van las demás.
+// El karambit está en weapons.js (B.cuchillo); aquí van las demás. Sin forma elegida sale el recto.
 
 // mango recto de goma con relieve, guarda y pomo dorados
 const mango=(g,ancho=.017,guarda=.034)=>{
@@ -20,6 +20,16 @@ const AN=[0,-.08];
 const puntos=(anilla=AN)=>({muzzle:[.02,.2],rail:[0,.05],sight:.1,under:[0,0],fore:[.05,-.16],grip:[0,-.01],mag:[0,-.05],charm:[-.01,-.1],eject:[0,.05],anilla});
 
 export const CUCHILLOS={
+  // el de base: cuchillo recto de acero con el filo biselado delante, punta recortada y mango con cordel
+  recto:{name:'Cuchillo',note:'Hoja recta de acero',b:g=>{
+    g.ex([[-.014,.054],[.015,.054],[.016,.17],[.011,.214],[.0,.25],[-.006,.222],[-.014,.2]],.0055,'base',{r:.001});
+    g.ex([[.01,.056],[.015,.054],[.016,.17],[.011,.214],[.0,.25],[.002,.222],[.008,.2],[.011,.17]],.0063,'metal',{r:.0007});
+    g.ex([[-.009,.075],[-.0065,.075],[-.0065,.185],[-.009,.178]],.0062,'dark',{r:0});
+    g.ex([[-.022,.044],[.022,.044],[.022,.055],[-.022,.055]],.02,'dark',{b:.002});
+    g.ex([[-.011,-.068],[.011,-.068],[.012,.044],[-.012,.044]],.018,'dark',{b:.003});
+    for(let i=0;i<9;i++)g.box(-.0125,.0125,-.06+i*.0115,-.053+i*.0115,.0195,'goma',{b:.001});
+    g.ex([[-.013,-.068],[.013,-.068],[.009,-.082],[-.009,-.082]],.02,'metal',{b:.002});g.disc(0,-.075,.004,.021,'dark',{s:10});
+    return puntos();}},
   karambit:{name:'Karambit',note:'Garra curva con anilla'},
   bayoneta:{name:'Bayoneta',note:'Hoja recta con sierra en el lomo',b:g=>{
     hoja(g,[[-.016,.056],[.017,.056],[.019,.16],[.014,.205],[.003,.245],[-.006,.228],[-.016,.205]],

@@ -509,7 +509,7 @@ export class Game{
       else{H.rotation.y+=golpe*.14;H.position.z+=golpe*.022;}
     }
     H.rotation.x+=rw*(pist?.42:.2);H.rotation.z+=rw*(pist?-.12:-.38);H.rotation.y+=rw*.16;H.position.y+=rw*(pist?.045:.0);H.position.x-=rw*.02;if(rl>.68&&rl<.8)H.position.y+=Math.sin((rl-.68)/.12*PI)*.012;
-    const dr=smooth(p.draw);H.position.y-=dr*.26;H.rotation.x-=dr*.75;if(p.melee>0&&this.rapido){const k=1-clamp(p.melee,0,1),o=smooth(k/.16)*(1-smooth((k-.72)/.28));H.position.y-=o*.32;H.position.x+=o*.1;H.rotation.x-=o*.7;H.rotation.z-=o*.25;}else if(p.melee>0){const m=Math.sin(clamp(p.melee,0,1)*PI);H.rotation.y+=m*.95;H.rotation.z-=m*.5;H.position.z-=m*.16;H.position.x-=m*.06;}if(p.slot===2){H.position.x+=.045;H.position.y+=.02;H.position.z-=.05;H.rotation.x-=.62;H.rotation.z+=.3;const c=p.cu;this.cuMano=null;if(c){const k=c.t/c.fin;if(c.f)this.fuerte(H,u,c,this.cf('cuchillo').forma);else{const a=Math.sin(clamp(c.t/.3,0,1)*PI),b=1-2*smooth(clamp((c.t-.03)/.2,0,1));H.position.x+=-a*.1+a*b*.13*c.l;H.position.z-=a*.14;H.position.y+=a*.05;H.rotation.x-=a*.35;H.rotation.z-=a*b*1.1*c.l;H.rotation.y-=a*b*.5*c.l;}}}
+    const dr=smooth(p.draw);H.position.y-=dr*.26;H.rotation.x-=dr*.75;if(p.melee>0&&this.rapido){const k=1-clamp(p.melee,0,1),o=smooth(k/.16)*(1-smooth((k-.72)/.28));H.position.y-=o*.32;H.position.x+=o*.1;H.rotation.x-=o*.7;H.rotation.z-=o*.25;}else if(p.melee>0){const m=Math.sin(clamp(p.melee,0,1)*PI);H.rotation.y+=m*.95;H.rotation.z-=m*.5;H.position.z-=m*.16;H.position.x-=m*.06;}if(p.slot===2){H.position.x+=.045;H.position.y+=.02;H.position.z-=.05;H.rotation.x-=.62;H.rotation.z+=.3;const c=p.cu;this.cuMano=null;if(c){const k=c.t/c.fin;if(c.f)this.fuerte(H,u,c,animaDe(this.cf('cuchillo').forma));else{const a=Math.sin(clamp(c.t/.3,0,1)*PI),b=1-2*smooth(clamp((c.t-.03)/.2,0,1));H.position.x+=-a*.1+a*b*.13*c.l;H.position.z-=a*.14;H.position.y+=a*.05;H.rotation.x-=a*.35;H.rotation.z-=a*b*1.1*c.l;H.rotation.y-=a*b*.5*c.l;}}}
     if(p.st.hoja){
       // armar el brazo, soltar, acompañar hacia abajo y sacar otro cuchillo de la funda
       const f=t-(p.fireT??-9),n=p.am[p.slot].n;
@@ -739,7 +739,8 @@ const FOVV=2*Math.atan(Math.tan(51.5*PI/180)*9/16)*180/PI;
 // trucos de cada forma de cuchillo: saca, al sacarlo; y, los tres de la Y en orden. [numero de truco, segundos]
 // 0 girar en la anilla, 1 mirarlo por las dos caras (comun), 2 lanzarlo y cogerlo; del 3 en adelante, propios
 const TRUCOS={karambit:{saca:[0,1],y:[[0,1.7],[1,2.2],[2,1.55]]},mariposa:{saca:[7,1.1],y:[[3,2.6],[1,2.2],[8,2.6]]},bayoneta:{saca:[9,.95],y:[[4,2.2],[1,2.2],[10,2.4]]},machete:{saca:[11,1.1],y:[[5,2.7],[1,2.2],[12,2.6]]},daga:{saca:[13,1],y:[[6,2.3],[1,2.2],[14,1.7]]}};
-const trucosDe=f=>TRUCOS[f]||TRUCOS.karambit;
+// el cuchillo recto de base se mueve como la bayoneta (también es de hoja recta)
+const animaDe=f=>!f||f==='recto'?'bayoneta':f,trucosDe=f=>TRUCOS[animaDe(f)]||TRUCOS.karambit;
 const EJY=new THREE.Vector3(0,1,0),EJZ=new THREE.Vector3(0,0,1);
 const KP=V(),KA=V(),KQ=new THREE.Quaternion(),EJX=V(1,0,0),HP=V(),M4=new THREE.Matrix4(),ZERO=V(),Q1=new THREE.Quaternion(),QG=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.28,0,0)),QK=new THREE.Quaternion(),QV=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.2,0,0)),QH=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0,1,0),V(0,0,-1),V(-1,0,0)));
 function sph(o,d,x,y,z,r){const a=x-o.x,b=y-o.y,c=z-o.z,t=a*d.x+b*d.y+c*d.z,q=a*a+b*b+c*c-t*t;return q>r*r||t<0?-1:t-Math.sqrt(r*r-q);}
