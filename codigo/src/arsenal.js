@@ -59,7 +59,7 @@ export const ESP2={
  orion:D(pct.lejos(),pct.rapido(.12)),mandibula:D(e('gancho','Bisagra suelta','Recargas un 40 % antes','gatillo',{m:{rel:.6}}),e('fuego','Postas incendiarias','Prenden fuego · −15 % daño','bala',{fuego:16,m:{dmg:.85}})),awp:D(pct.pluma(),pct.cerrojo())};
 // color de fabrica: b cuerpo, o adornos, g brillo
 const VA={b:'#3f4c56',o:'#c9b48a',g:'#37d6c0'};
-export const TINTE={matador:{b:'#2c2e33',o:'#c9a46a'},avispa:{b:'#3a3f46',o:'#e0b23a',g:'#ffcc33'},bengala:{b:'#c4561e',o:'#e3c38a',g:'#ff7a2a'},filo:{...VA,g:"#50fcd1"},posta:{...VA,b:"#632d22"},brisa:VA,susurro:VA,trituradora:VA,niebla:{...VA,o:'#8f9aa8'},llanero:VA,
+export const TINTE={matador:{b:'#2c2e33',o:'#c9a46a'},avispa:{b:'#3a3f46',o:'#e0b23a',g:'#ffcc33'},bengala:{b:'#c4561e',o:'#e3c38a',g:'#ff7a2a'},filo:{b:"#a9b1b8",o:"#3a3632",g:"#d8dde2"},posta:{...VA,b:"#632d22"},brisa:VA,susurro:VA,trituradora:VA,niebla:{...VA,o:'#8f9aa8'},llanero:VA,
  m4a1:{b:'#2b2e33'},scar:{b:'#8c7450',o:'#8a7350'},interv:{b:'#454a38'},pulsar:{b:'#dfe3e8',o:'#3a4654',g:'#b06bff'},
  orion:{b:'#d6d2c6',o:'#27405e',g:'#ff9a3a'},mandibula:{b:'#5a5450',o:'#9a7a44',g:'#ffb13a'},awp:{b:'#3d4a2b',o:'#33402a'}};
 // ---------- MODELOS ----------
@@ -69,8 +69,17 @@ export const modelos=(B,grip,THREE)=>{
   const miras=(g,a,b,y,h=.026)=>{for(const x of[-.012,.012])g.box(a,a+.01,y,y+h,.005,'dark',{b:0,x});g.box(b,b+.006,y,y+h-.002,.004,'dark',{b:0});};
   const lados=(fn)=>{for(const s of[-1,1])fn(s);};
   B.filo=g=>{
-    // la hoja de lanzamiento es el karambit tal cual: ya trae su anilla y el lomo dentado pegado a la hoja
-    return B.cuchillo(g);
+    // cuchillo de lanzar normal: hoja recta de acero (la que se pinta con el camuflaje), filo biselado delante,
+    // lomo recto con la punta recortada y mango fino envuelto en cordel. Sin nada que brille: así la Doppler zafiro se nota
+    g.ex([[-.014,.054],[.015,.054],[.016,.17],[.011,.214],[.0,.25],[-.006,.222],[-.014,.2]],.0055,'base',{r:.001});
+    g.ex([[.01,.056],[.015,.054],[.016,.17],[.011,.214],[.0,.25],[.002,.222],[.008,.2],[.011,.17]],.0063,'metal',{r:.0007});
+    g.ex([[-.009,.075],[-.0065,.075],[-.0065,.185],[-.009,.178]],.0062,'dark',{r:0});
+    // guarda pequeña y mango con cordel
+    g.ex([[-.022,.044],[.022,.044],[.022,.055],[-.022,.055]],.02,'dark',{b:.002});
+    g.ex([[-.011,-.068],[.011,-.068],[.012,.044],[-.012,.044]],.018,'dark',{b:.003});
+    for(let i=0;i<9;i++)g.box(-.0125,.0125,-.06+i*.0115,-.053+i*.0115,.0195,'goma',{b:.001});
+    g.ex([[-.013,-.068],[.013,-.068],[.009,-.082],[-.009,-.082]],.02,'metal',{b:.002});g.disc(0,-.075,.004,.021,'dark',{s:10});
+    return {muzzle:[.02,.2],rail:[0,.05],sight:.1,under:[0,0],fore:[.05,-.16],grip:[0,-.01],mag:[0,-.05],charm:[-.01,-.1],eject:[0,.05],anilla:[0,-.08]};
   };
   B.posta=g=>{
     grip(g,-.04,.035,'base',1.2);
