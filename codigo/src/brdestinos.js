@@ -199,16 +199,44 @@ function monta(g,d){
     }
     caja(0,0,cajaFuerte(r));
   }else if(id===7){
+    // mina abandonada: galería de 50 m bajo un cerro de roca, con entibado de madera, raíles, vagonetas,
+    // castillete con su polea, casetas, montones de mineral, barriles y cajas de dinamita fuera
+    const MAD=0x4a3828,MAD2=0x30241a,HIE=0x3c3f42,OX=0x5e4a3e,PIE=0x6a6357,TIE=0x3d342b;
+    B(0,0,0,15,.05,50,TIE,false);// suelo de tierra de la galería
     for(let j=-24;j<=24;j+=4){
-      for(const s of pares)B(s*7,0,j,1,5,1,0x744429);
-      B(0,5,j,15,.7,1,0x744429);
+      for(const s of pares){B(s*7,0,j,.9,5,.9,MAD);B(s*6.2,3.9,j,1.2,.35,.5,MAD2,false).rotation.z=s*.7;}// pies y tornapuntas
+      B(0,5,j,15,.7,1,MAD);for(const s of pares)B(s*7.6,.2,j,.3,4.6,3.4,MAD2,false);// viga y tablas contra la roca
+      luz(m,0,4.35,j+2,.28,.36,.28,0xffc870);B(0,4.7,j+2,.04,.3,.04,HIE,false);// bombilla colgando
     }
-    const piedra=0x5e574d;
-    for(const s of pares)B(s*9,0,0,3,6,50,piedra);
-    B(0,6,0,21,2,50,piedra);rotulo(0,5.9,25.1);
-    roca(m,r,0,-7,0,23,21,23,0x6d6253,false);roca(m,r,-9,0,-8,7,7,9,0x5f574c,false);roca(m,r,9,0,6,7,6.5,8,0x766a58,false);
+    for(const s of pares){B(s*9,0,0,3,6,50,PIE);for(let j=-22;j<=22;j+=11)B(s*7.75,1+((j/11)&1),j,.5,1.6+((j/11)&1)*.8,5,0x554e44,false);}
+    B(0,6,0,21,2,50,PIE);
+    // el cerro: varias rocas de tonos distintos para que no sea una bola marrón
+    roca(m,r,0,-6,0,22,19,23,0x6a6862,false);roca(m,r,-10,0,-9,8,8,10,0x5e5c58,false);roca(m,r,10,0,7,8,7,9,0x77736a,false);
+    roca(m,r,-6,6,12,9,7,8,0x706c64);roca(m,r,7,7,-12,9,8,9,0x64615b);roca(m,r,0,11,0,10,6,12,0x7c786e);
     for(const s of pares){for(const k of pares)roca(m,r,k*12,.4,s*26,1.4,1,1.2,0x6f6a60);for(let j=-20;j<=20;j+=10)luz(m,6.4,3.6,j+s*.01,.25,.35,.25,0xffb247);}
+    // bocaminas: marco grueso de madera en las dos puertas y el rótulo en la de delante
+    for(const s of pares){for(const k of pares)B(k*7.4,0,s*25.4,1.3,6.6,1.3,MAD2);B(0,6.2,s*25.4,16.2,1.1,1.5,MAD2);B(0,5.45,s*25.9,11,.18,.2,0x2a1a10,false);}
+    rotulo(0,6.9,26.25);
+    // traviesas bajo el raíl de la vagoneta
+    for(let i=0;i<64;i++){const a=i*Math.PI/32,t=B(4*Math.cos(a),0,21*Math.sin(a),1.3,.1,.26,MAD2,false);t.rotation.y=Math.atan2(4*Math.sin(a),21*Math.cos(a))+Math.PI/2;}
     recorrido(d,'Vagoneta',a=>[4*Math.cos(a),.28,21*Math.sin(a)],gris,13);
+    // fuera, delante de la boca: vía muerta con dos vagonetas cargadas de mineral
+    for(const k of pares)B(k*.6,.05,32,.1,.12,12,HIE,false);for(let j=27;j<=38;j+=1.2)B(0,0,j,1.7,.08,.24,MAD2,false);
+    for(const j of[30,34.5]){B(0,.35,j,1.6,.9,2.2,OX);B(0,1.25,j,1.5,.05,2.1,0x2e2a26,false);for(const k of pares)for(const q of pares)cil(m,k*.75,.05,j+q*.7,.25,.2,HIE,10).rotation.z=Math.PI/2;roca(m,r,0,1.3,j,.8,.45,1,0x4a4a52);}
+    // castillete con su polea
+    const cx=15,cz=20;
+    for(const a of pares)for(const c of pares){const p=B(cx+a*2.2,0,cz+c*2.2,.4,12,.4,HIE);p.rotation.z=-a*.08;p.rotation.x=c*.08;}
+    for(let h=3;h<12;h+=3)for(const c of pares){B(cx,h,cz+c*2.2*(1-h/150),4.4*(1-h/150),.22,.22,OX,false);B(cx+c*2.2*(1-h/150),h,cz,.22,.22,4.4*(1-h/150),OX,false);}
+    B(cx,12,cz,5,.4,5,HIE);const rueda=new T.Mesh(new T.TorusGeometry(1.5,.14,8,24),new T.MeshStandardMaterial({color:OX,roughness:.7,metalness:.5}));rueda.position.set(cx,13.9,cz);m.add(rueda);
+    for(let i=0;i<4;i++)B(cx,13.9,cz,.08,2.9,.08,HIE,false).rotation.x=i*Math.PI/4;B(cx,1,cz,.05,12.9,.05,0x1a1a1a,false);B(cx,0,cz,3,1,3,0x55504a);
+    // caseta de los mineros y almacén
+    B(-17,0,20,7,3.2,5,0x6b4a30);B(-17,3.2,20,7.8,.3,5.8,0x4a4f55,false).rotation.z=.08;B(-17,0,22.55,1.2,2.2,.1,MAD2,false);B(-19.3,1.3,22.55,1.2,.9,.1,0x9fc3d6,false);
+    B(-17,0,-20,6,2.6,4,0x5e4430);B(-17,2.6,-20,6.6,.3,4.6,0x4a4f55,false);
+    // mineral, barriles, cajas de dinamita y farolas
+    for(let i=0;i<5;i++)roca(m,r,-14+i*1.4,0,31+(i&1)*1.5,1.6,1.1,1.5,0x5a5a62);
+    for(const [a,c] of[[9,28],[10,29.3],[8.6,29.8],[-11,-28],[-12,-27]])cil(m,a,0,c,.42,1.2,OX,12);
+    for(const [a,c] of[[-9,27.5],[-9,29],[-8.2,28.2]]){B(a,0,c,1,.7,.7,0xb0281c);B(a,.7,c,1.02,.1,.72,0x2a1a10,false);}
+    for(const s of pares){B(s*11,0,27,.2,3.6,.2,MAD2,false);luz(m,s*11,3.3,27.4,.3,.35,.3,0xffc870);}
     caja(0,-19,[{k:'granada',n:3},{k:'mina',n:2}]);
   }else if(id===8){
     B(0,0,0,2,24,2,oro);B(0,23,0,40,1.2,1.5,oro);B(-17,20,0,5,3,3,gris);
@@ -222,16 +250,42 @@ function monta(g,d){
     for(const s of pares)B(-20,6.4,s*6,10,1,.1,0xe8b931,false);// cinta de obra en el último piso
     g.brCajaFija({x:x-20,y:y+6.5,z},cargaAerea(r),d.n,7200000+id*500+numero++*30);
   }else if(id===10){
+    // circuito: óvalo de asfalto con pianos, grava en las escapatorias, césped dentro, tribuna cubierta,
+    // boxes con el muro del pit, pórtico de salida con semáforo, pilas de neumáticos y torres de luz
+    const ASF=0x2b2d31,GRAVA=0x9a8f7c,NEUM=0x1c1c1e;
+    B(0,0,0,124,.02,88,GRAVA,false);
+    // césped cortado a franjas, como en los circuitos de verdad
+    for(let i=0;i<7;i++){const k=1-i*.14,c=cil(m,0,.02,0,1,.01+i*.002,i%2?0x4a6d33:0x55793a,48);c.scale.set(47*k,1,29*k);}
     for(let j=0;j<96;j++){
       const a=j*Math.PI/48;
-      for(const s of [-1,0,1])B((54+s*6)*Math.sin(a),0,(36+s*6)*Math.cos(a),4.3,s?.65:.06,s?.55:12,s?(j%2?rojo:blanco):gris,false).rotation.y=a;
+      for(const s of [-1,0,1])B((54+s*6)*Math.sin(a),s?0:.045,(36+s*6)*Math.cos(a),4.3,s?.65:.03,s?.55:12,s?(j%2?rojo:blanco):ASF,false).rotation.y=a;
+      for(const s of[-1,1])B((54+s*5.2)*Math.sin(a),.076,(36+s*5.2)*Math.cos(a),3.6,.005,.18,blanco,false).rotation.y=a;// líneas blancas del borde
     }
-    for(const s of pares){coche('deportivo',s*6,36,Math.PI/2);B(s*10,0,0,3,4,3,rojo);}
+    // línea de meta a cuadros en la recta de la tribuna
+    for(let i=0;i<12;i++)for(const k of[0,1])B(-14+k*.6,.08,30.5+i,.6,.004,1,(i+k)%2?0x111111:blanco,false);
+    // pórtico de salida con el rótulo y cinco luces rojas
+    for(const s of pares)B(-14,0,36+s*8.2,.6,6.4,.6,0x30353b);B(-14,6,36,.8,1.2,17,0x30353b);
+    const rot=rotulo(-14.45,6.6,36,14);rot.m.rotation.y=-Math.PI/2;
+    for(let i=0;i<5;i++)luz(m,-14.45,5.55,32+i*2,.12,.45,.45,0xff2a1a);
+    for(const s of pares)coche('deportivo',s*6,36,Math.PI/2);
+    // tribuna cubierta detrás de la recta (gradas pisables)
+    for(let i=0;i<5;i++){B(0,0,47+i*1.3,44,.45+i*.45,1.3,0x8d9298);B(0,.45+i*.45,46.75+i*1.3,43,.35,.45,[0x2a6fc4,0xd6d6d6,0xc9352b][i%3],false);}
+    for(const s of pares)B(s*22.5,0,50,1,6,8,0x8d9298);B(0,0,53.6,46,6,.6,0x8d9298);
+    for(const k of[-21,-7,7,21])B(k,3,45.8,.3,5.2,.3,0x5a5f66,false);B(0,8.2,49.6,47,.3,9,0xdfe3e6,false);
+    // boxes al otro lado: edificio con persianas, muro del pit y pit lane
+    B(0,0,-52,46,5,7,0xe4e1d8);B(0,5,-52,47,.4,8,0xc9352b,false);
+    for(let i=0;i<8;i++){B(-19.25+i*5.5,0,-48.44,4,3.4,.1,0x2e3338,false);B(-19.25+i*5.5,3.55,-48.44,4,.5,.1,0xd8b23a,false);}
+    B(0,0,-45.3,48,1.1,.5,0xd6d6d6);for(let i=0;i<12;i++)B(-22+i*4,1.1,-45.3,2,.05,.52,rojo,false);
+    B(0,.03,-46.9,48,.02,2.6,0x3a3c40,false);
+    // pilas de neumáticos en las curvas y torres de luz
+    for(const s of pares)for(let i=-3;i<=3;i++){const z=i*5,x=s*(61.5-Math.abs(i)*.9);for(let h=0;h<3;h++)cil(m,x,h*.3,z,.55,.3,NEUM,14);}
+    for(const s of pares)for(const c of pares){B(s*64,0,c*30,.35,13,.35,0x5a5f66);B(s*64,13,c*30,.6,1.2,4,0x30353b,false);luz(m,s*63.65,13.2,c*30,.05,.8,3.6,0xfff4cc);}
+    // rampas de salto en las dos rectas
     for(const s of pares){
       const rampa=B(0,0,s*-36,10,.28,5,oro,false);
       rampa.rotation.z=s*.3;rampa.position.y=1.48;
     }
-    rotulo(0,5,0,20);caja(3,0);
+    caja(3,0);
   }else{
     for(let i=0;i<12;i++){
       const a=i*Math.PI/6,X=21*Math.cos(a),Z=21*Math.sin(a);
