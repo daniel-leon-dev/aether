@@ -285,7 +285,7 @@ export const BR={
   regresa(g,e,x,z){const br=g.br,p=g.p,inv=invNuevo();inv.pistola=armaNueva('p19',17);mete(inv,'9mm',34);mete(inv,'venda',3);
     if(e.player){p.inv=inv;g.spawn(p,true);Object.assign(p,{slot:6,caido:0,brVel:1,principal:0,secundaria:1,especial:null,especial2:null,nades:0,tac:{humo:0,ciega:0},cohetes:0,rol:'libre',paraca:null,killer:null,dt:0});
       br.fuera=false;br.puesto=0;br.tVivo=null;br.mira=null;BRH.vuelve(g);g.ui.toast('¡Vuelves a la partida! Pulsa F para abrir el paracaídas');sfx.charge();}
-    Object.assign(e,{inv,alive:true,fuera:false,vuelve:0,cae:0,caido:0,hp:100,max:100,cura:null,derriba:null,salva:null,prot:0,veh:null,asi:-1,dmgBy:new Map(),fase:'caida',caidaT:0,dir:{x:0,z:0}});
+    Object.assign(e,{inv,alive:true,fuera:false,vuelve:0,cae:0,caido:0,hp:100,max:100,cura:null,derriba:null,salva:null,prot:0,quieto2:0,veh:null,asi:-1,dmgBy:new Map(),fase:'caida',caidaT:0,dir:{x:0,z:0}});
     e.pos.set(x,Math.max(g.w.h(x,z),AGUA)+TORRE.alto,z);e.vel.set(0,-10,0);
     if(e.ch){e.ch.root.visible=true;e.ch.root.rotation.order='YXZ';}
     if(e.brb){Object.assign(e,{dest:{x,z},sigue:null,meta:null,acude:null,target:null,see:false,manoI:null,lejos:true,ruta:null,item:null});Bots.arma(g,e);}
