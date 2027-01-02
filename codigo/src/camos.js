@@ -3,7 +3,7 @@ import {THREE} from './util.js';
 const reloj={get value(){return performance.now()/1000%3600;}};
 // t: dibujo, a/b/c: colores (oscuro, medio, brillo), k: fuerza de la luz, baj: bajas con el arma, only: exclusivo de un arma
 export const CAMOS={
- brecha:{name:'Brecha',t:2,a:'#080317',b:'#7c103e',c:'#62f4ff',k:2,price:0,baj:0,only:'aether',g:'#71eaff',m:['#a697ff',.26,.9]},
+ brecha:{name:'Brecha',t:2,a:'#080317',b:'#7c103e',c:'#62f4ff',k:2,price:0,baj:0,g:'#71eaff',m:['#a697ff',.26,.9]},
  lava:{name:'Lava',t:1,a:'#140403',b:'#7a1604',c:'#ff6a12',k:2.6,price:8000,baj:50,g:'#ff8a2a',m:['#1d0f0c',.5,.6]},
  matriz:{name:'Código',t:5,a:'#020a05',b:'#04240f',c:'#2cff74',k:1.9,price:10000,baj:100,g:'#4dff8d',m:['#0d1a12',.35,.8]},
  tormenta:{name:'Tormenta',t:3,a:'#070c1c',b:'#15305e',c:'#7fd0ff',k:3,price:15000,baj:150,g:'#8fd8ff',m:['#c9d6e8',.2,1]},
