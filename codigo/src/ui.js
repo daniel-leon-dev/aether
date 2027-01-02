@@ -280,7 +280,7 @@ export class UI{
           x.baj?M.k>=x.baj:M.p.includes(k),null,x.baj?nf(M.k)+' / '+x.baj+' bajas · Gratis':''))
       });
       const aspecto=[
-        ...(id==='cuchillo'?[{k:'forma',n:'Forma',pon:CUCHILLOS[c.forma||'karambit'].name,nota:'Gratis. Todas hacen el mismo daño: solo cambia cómo se ve.',L:Object.entries(CUCHILLOS).map(([k,x])=>it('forma',k,x,(c.forma||'karambit')===k,true))}]:[]),
+        ...(id==='cuchillo'?[{k:'forma',n:'Forma',pon:CUCHILLOS[c.forma||'recto'].name,nota:'Gratis. Todas hacen el mismo daño: solo cambia cómo se ve.',L:Object.entries(CUCHILLOS).map(([k,x])=>it('forma',k,x,(c.forma||'recto')===k,true))}]:[]),
         {k:'pintura',n:'Pintura',pon:SKINS[skin]?.name,L:Object.entries(SKINS).filter(([,x])=>!x.solo||x.solo===id).map(([k,x])=>it('skin',k,x,skin===k,!x.price||M.s.includes(k),x.css))},
         {k:'camo',n:'Camuflaje animado',pon:CAMOS[skin]?.name,nota:sig?`Se desbloquean con bajas de esta arma. Llevas ${nf(M.k)}; el siguiente es ${sig.name}, con ${nf(sig.baj)}.`:'',L:camos.map(([k,x])=>it('camo',k,x,skin===k,M.s.includes(k),camoCss(k),M.k<x.baj?`${nf(M.k)} / ${nf(x.baj)} bajas`:''))},
         {k:'charm',n:'Amuleto',pon:CHARMS[c.charm]?.name,L:Object.entries(CHARMS).map(([k,x])=>it('charm',k,x,c.charm===k,!x.price||M.c.includes(k)))}

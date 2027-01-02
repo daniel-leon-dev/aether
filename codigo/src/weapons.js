@@ -363,7 +363,7 @@ B.vectra=g=>{
 
 // karambit: hoja curva en garra (filo por dentro), mango de goma con relieve y anilla abajo para meter el dedo y hacerlo girar
 // las demas formas (bayoneta, mariposa...) estan en cuchillos.js
-B.cuchillo=(g,forma)=>{if(CUCHILLOS[forma]?.b)return CUCHILLOS[forma].b(g);
+B.cuchillo=(g,forma='recto')=>{forma=forma||'recto';if(CUCHILLOS[forma]?.b)return CUCHILLOS[forma].b(g);
   const C=[.086,.046],R=.086,A=1.95,N=24,fuera=[],dentro=[],filo=[],brillo=[],brillo2=[];
   for(let i=0;i<=N;i++){const a=i/N*A,w=.0165*(1-Math.pow(i/N,1.6))+.0008,x=C[0]-Math.cos(a)*R,y=C[1]+Math.sin(a)*R,nx=-Math.cos(a),ny=Math.sin(a);
     fuera.push([x+nx*w,y+ny*w]);dentro.push([x-nx*w,y-ny*w]);filo.push([x-nx*w*.25,y-ny*w*.25]);brillo.push([x+nx*w*.3,y+ny*w*.3]);brillo2.push([x+nx*w*.5,y+ny*w*.5]);}
@@ -587,7 +587,7 @@ export function makeWeapon(id,c={},low=false){
   }
   const key=id+(c.legendaria?"|z":"")+[c.optic,c.boca,c.bajo,c.esp,c.forma].join(),ab=(c.optic||WEAPONS[id].optic||'hierro')!=='hierro';if(low){let q=cache[key+'|b'];if(!q){const g=new Gun(true);g.abatida=ab;const a=B[id](g,c.forma);if(c.legendaria)legendaria(g,a,id);attach(g,a,id,c);ocluye(Object.values(g.p).flat(),.01,1);const by={};for(const k in g.p){let m=k.split('|')[1];if(m==='glass'||m==='white')continue;m=BASTO[m]||m;(by[m]||(by[m]=[])).push(...g.p[k]);}q=cache[key+'|b']={a,low:Object.entries(by).map(([m,l])=>{const g=mergeGeometries(l);g.userData.keep=1;return{m,g};})};}}
   let r=low?cache[key+'|b']:cache[key];if(!r){const g=new Gun();g.abatida=ab;const a=B[id](g,c.forma);if(c.legendaria)legendaria(g,a,id);attach(g,a,id,c);if(!NOB.has(id)&&!g.p['body|negro']){const[f,y]=a.muzzle;for(const x of a.par?[0,a.par]:[0])g.disc2(f,y,.0052,x);}ocluye(Object.values(g.p).flat());r=cache[key]={g,a};}
-  const o=new THREE.Group(),grps={};let skin=c.skin||'fabrica';if(skin==='fabrica'&&(id==='aether'||id==='vectra'))skin='firma';if(skin==='fabrica'&&TH['f_'+id])skin='f_'+id;
+  const o=new THREE.Group(),grps={};let skin=c.skin||'fabrica';if(skin==='fabrica'&&(id==='aether'||id==='vectra'))skin='firma';if(skin==='fabrica'&&TH['f_'+id])skin='f_'+id;if(skin==='fabrica'&&id==='cuchillo'&&(!c.forma||c.forma==='recto'))skin='f_filo';
   if(low)for(const m of r.low){const me=new THREE.Mesh(m.g,part(skin,m.m));me.userData.keep=1;o.add(me);}
   else build(r.g,skin,o,grps);
   if(!low)for(const[t,f,y,h,x,l]of r.g.txt||[]){const q=letrero(t),me=new THREE.Mesh(q.g,q.m);me.userData.keep=1;me.scale.set(h*q.k,h,1);me.position.set(l*x,y,-f);me.rotation.y=l*Math.PI/2;o.add(me);}
